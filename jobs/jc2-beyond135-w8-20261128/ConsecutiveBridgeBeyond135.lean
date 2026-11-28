@@ -40,6 +40,41 @@ This file formalizes two self-contained advances for the 2D Jacobian Conjecture 
        on `(18/5, 8)` for both `(3, 2)` and `(2, 3)`.
 -/
 
+/-! ## Helper Coprimality Lemmas -/
+
+private theorem coprime_two_of_mod_two_eq_one (x : ℕ) (hodd : x % 2 = 1) :
+    Nat.Coprime 2 x := by
+  rw [Nat.coprime_iff_gcd_eq_one]
+  have hd2 : Nat.gcd 2 x ∣ 2 := Nat.gcd_dvd_left 2 x
+  have hdx : Nat.gcd 2 x ∣ x := Nat.gcd_dvd_right 2 x
+  have hle : Nat.gcd 2 x ≤ 2 := Nat.le_of_dvd (by decide) hd2
+  have hpos : 0 < Nat.gcd 2 x := Nat.pos_of_dvd_of_pos hd2 (by decide)
+  have hne2 : Nat.gcd 2 x ≠ 2 := by
+    intro h2
+    rw [h2] at hdx
+    rcases hdx with ⟨c, hc⟩
+    omega
+  omega
+
+private theorem coprime_three_of_mod_three_ne_zero (x : ℕ) (hmod : x % 3 ≠ 0) :
+    Nat.Coprime 3 x := by
+  rw [Nat.coprime_iff_gcd_eq_one]
+  have hd3 : Nat.gcd 3 x ∣ 3 := Nat.gcd_dvd_left 3 x
+  have hdx : Nat.gcd 3 x ∣ x := Nat.gcd_dvd_right 3 x
+  have hle : Nat.gcd 3 x ≤ 3 := Nat.le_of_dvd (by decide) hd3
+  have hpos : 0 < Nat.gcd 3 x := Nat.pos_of_dvd_of_pos hd3 (by decide)
+  have hne2 : Nat.gcd 3 x ≠ 2 := by
+    intro h2
+    rw [h2] at hd3
+    rcases hd3 with ⟨c, hc⟩
+    omega
+  have hne3 : Nat.gcd 3 x ≠ 3 := by
+    intro h3
+    rw [h3] at hdx
+    rcases hdx with ⟨c, hc⟩
+    omega
+  omega
+
 /-! ## Part I: Regular–Horizontal Chart Bridge & Consecutive `G = 2` Lock -/
 
 /-- Regular-chart prefix index range: for `p₁ > p₂ ≥ 1` and `g ≥ 1`,
@@ -51,7 +86,7 @@ theorem reg_prefix_index_iff (p₁ p₂ g : ℕ) (s : ℤ)
   constructor
   · intro h
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have hle : s + (g : ℤ) ≤ 0 := by omega
     have hmul : ((p₁ + p₂ : ℕ) : ℤ) * (s + (g : ℤ)) ≤ 0 :=
       mul_nonpos_of_nonneg_of_nonpos (by omega) hle
@@ -70,7 +105,7 @@ theorem horiz_prefix_index_iff (p₁ g : ℕ) (s : ℤ) (hp₁ : 2 ≤ p₁) :
   constructor
   · intro h
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have hle : s + (g : ℤ) ≤ 0 := by omega
     have hmul : (p₁ : ℤ) * (s + (g : ℤ)) ≤ 0 :=
       mul_nonpos_of_nonneg_of_nonpos (by omega) hle
@@ -115,7 +150,7 @@ theorem chart_bridge_coeff_eq {α : Type*} [AddGroup α]
 
 /-- Divisor Lock: when the shared prefix divisor `D` satisfies `e = (p₁ + p₂) * D` and
 `e_x = p₁ * D`, the horizontal multiplicity `N = (d - r) * e_x / d` equals `(p₁ - p₂) * D`. -/
-theorem divisor_lock_N (p₁ p₂ g D : ℕ) (hg : 0 < g) (hp₁ : 0 < p₁) (hrel : p₂ ≤ p₁) :
+theorem divisor_lock_N (p₁ p₂ g D : ℕ) (hg : 0 < g) (hp₁ : 0 < p₁) :
     (g * p₁ - g * p₂) * (p₁ * D) / (g * p₁) = (p₁ - p₂) * D := by
   have hnum : (g * p₁ - g * p₂) * (p₁ * D) = (g * p₁) * ((p₁ - p₂) * D) := by
     rw [← Nat.mul_sub_left_distrib]
@@ -130,7 +165,7 @@ theorem consecutive_divisor_lock (k g D : ℕ) (hg : 0 < g) :
     let N := (g * p₁ - g * p₂) * (p₁ * D) / (g * p₁)
     N = D ∧ (p₁ + p₂) * D = (2 * k + 1) * N ∧ p₁ * D = (k + 1) * N := by
   have hN : (g * (k + 1) - g * k) * ((k + 1) * D) / (g * (k + 1)) = D := by
-    have h := divisor_lock_N (k + 1) k g D hg (by omega) (by omega)
+    have h := divisor_lock_N (k + 1) k g D hg (by omega)
     simpa using h
   refine ⟨hN, ?_, ?_⟩
   · rw [hN]; ring
@@ -139,10 +174,7 @@ theorem consecutive_divisor_lock (k g D : ℕ) (hg : 0 < g) :
 /-- Parity Lock on `(k + 1, k)`: `2 ∣ (2k + 1) * N ↔ 2 ∣ N`, i.e., `v₂(e) = v₂(N)`. -/
 theorem consecutive_parity_lock (k N : ℕ) :
     2 ∣ (2 * k + 1) * N ↔ 2 ∣ N := by
-  have hcop : Nat.Coprime 2 (2 * k + 1) := by
-    rw [Nat.coprime_comm]
-    have hodd : (2 * k + 1) % 2 = 1 := by omega
-    exact (Nat.coprime_two_left).2 (Nat.odd_iff.2 hodd)
+  have hcop : Nat.Coprime 2 (2 * k + 1) := coprime_two_of_mod_two_eq_one (2 * k + 1) (by omega)
   constructor
   · intro h
     exact hcop.dvd_of_dvd_mul_left h
@@ -276,8 +308,8 @@ theorem endpoint2_consecutive_k1_D2_unique (g m : ℕ) (hg : 0 < g) (h2g : 2 ∣
   · rintro rfl
     refine ⟨hhalf_pos, by omega, ?_⟩
     refine ⟨1, ?_⟩
-    calc g * 2 * 1 = ((g / 2) * 2) * 2 := by rw [hhalf]; ring
-      _ = g / 2 * 4 := by ring
+    calc g / 2 * 4 = ((g / 2) * 2) * 2 := by ring
+      _ = g * 2 * 1 := by rw [hhalf]; ring
 
 /-- Anti-fake-closure Laurent Keller witness at `(p₁, p₂) = (2, 1)`, `g = 4, g' = 6`,
 `G = 2, D = 2`: `P = 16 x^8 y^4`, `Q = 64 x^12 y^6 + (1/64) x^{-7} y^{-3}` satisfies
@@ -306,25 +338,26 @@ then `ρ = N / Nat.gcd N D`. -/
 theorem case1_rho_eq (ρ s N D : ℕ) (hcop : Nat.Coprime ρ s) (hD : 0 < D)
     (heq : ρ * D = s * N) :
     ρ = N / Nat.gcd N D := by
-  have hdvd_N : ρ ∣ N := hcop.dvd_of_dvd_mul_left ⟨D, heq.symm⟩
-  rcases hdvd_N with ⟨k, hk⟩
-  have hD_eq : D = s * k := by
-    have h1 : ρ * D = ρ * (s * k) := by
-      calc ρ * D = s * N := heq
-        _ = s * (ρ * k) := by rw [hk]
-        _ = ρ * (s * k) := by ring
-    have hρ_pos : 0 < ρ := by
-      rcases Nat.eq_zero_or_pos ρ with rfl | hp
-      · rw [zero_mul] at hk; subst hk; simp at heq; rcases heq with rfl | rfl <;> omega
+  rcases Nat.eq_zero_or_pos ρ with rfl | hρ_pos
+  · have hs1 : s = 1 := Nat.coprime_zero_left.mp hcop
+    rw [hs1, zero_mul, one_mul] at heq
+    rw [← heq]
+    simp
+  · have hdvd_N : ρ ∣ N := hcop.dvd_of_dvd_mul_left ⟨D, heq.symm⟩
+    rcases hdvd_N with ⟨k, hk⟩
+    have hD_eq : D = s * k := by
+      have h1 : ρ * D = ρ * (s * k) := by
+        calc ρ * D = s * N := heq
+          _ = s * (ρ * k) := by rw [hk]
+          _ = ρ * (s * k) := by ring
+      exact Nat.eq_of_mul_eq_mul_left hρ_pos h1
+    have hk_pos : 0 < k := by
+      rcases Nat.eq_zero_or_pos k with rfl | hp
+      · simp at hD_eq; omega
       · exact hp
-    exact Nat.eq_of_mul_eq_mul_left hρ_pos h1
-  have hk_pos : 0 < k := by
-    rcases Nat.eq_zero_or_pos k with rfl | hp
-    · simp at hD_eq; omega
-    · exact hp
-  have hgcd : Nat.gcd N D = k := by
-    rw [hk, hD_eq, Nat.gcd_mul_right, hcop.gcd_eq_one, one_mul]
-  rw [hgcd, hk, Nat.mul_div_cancel _ hk_pos]
+    have hgcd : Nat.gcd N D = k := by
+      rw [hk, hD_eq, Nat.gcd_mul_right, hcop.gcd_eq_one, one_mul]
+    rw [hgcd, hk, Nat.mul_div_cancel _ hk_pos]
 
 /-- When `δ_b = (m + n) * b - 1` with `m ≥ 2, n ≥ 2, b ≥ 1`, `δ_b` strictly exceeds
 both `m * b` and `n * b` (blocking any non-monomial Case I edge in `P` or `Q`). -/
@@ -332,7 +365,8 @@ theorem case1_step_exceeds_max_deg (m n b : ℕ) (hm : 2 ≤ m) (hn : 2 ≤ n) (
     m * b < (m + n) * b - 1 ∧ n * b < (m + n) * b - 1 := by
   have hmb : 2 ≤ m * b := by nlinarith
   have hnb : 2 ≤ n * b := by nlinarith
-  constructor <;> nlinarith
+  have hadd : (m + n) * b = m * b + n * b := Nat.add_mul m n b
+  omega
 
 /-- Exact `l = 1` GCD reduction: for `S ≥ 1`, `1 ≤ a ≤ b`,
 `Nat.gcd (S * b - 1) (S * a - 1) = Nat.gcd (b - a) (S * a - 1)`. -/
@@ -356,9 +390,11 @@ theorem case1_l1_gcd_reduction (S a b : ℕ) (hS : 0 < S) (ha : 0 < a) (hab : a 
   · apply Nat.dvd_gcd
     · have hd1 : Nat.gcd (S * b - 1) (S * a - 1) ∣ S * b - 1 := Nat.gcd_dvd_left _ _
       have hd2 : Nat.gcd (S * b - 1) (S * a - 1) ∣ S * a - 1 := Nat.gcd_dvd_right _ _
-      have hds : Nat.gcd (S * b - 1) (S * a - 1) ∣ S * (b - a) := by
-        rw [hsplit] at hd1
-        exact (Nat.dvd_add_right hd2).mp hd1
+      have hd1' : Nat.gcd (S * b - 1) (S * a - 1) ∣ (S * a - 1) + S * (b - a) := by
+        conv at hd1 => rhs; rw [hsplit]
+        exact hd1
+      have hds : Nat.gcd (S * b - 1) (S * a - 1) ∣ S * (b - a) :=
+        (Nat.dvd_add_right hd2).mp hd1'
       have hcop_g : Nat.Coprime (Nat.gcd (S * b - 1) (S * a - 1)) S :=
         (hcopS.symm).coprime_dvd_left hd2
       exact hcop_g.dvd_of_dvd_mul_left hds
@@ -422,8 +458,7 @@ theorem case1_blocked_ratio3_even (m n a : ℕ)
     rw [hsub]
     have hcop2 : Nat.Coprime 2 ((m + n) * a - 1) := by
       rcases heven with ⟨c, hc⟩
-      rw [Nat.coprime_comm, Nat.coprime_two_left, Nat.odd_iff]
-      omega
+      exact coprime_two_of_mod_two_eq_one ((m + n) * a - 1) (by omega)
     have hcop_a : Nat.Coprime a ((m + n) * a - 1) := by
       rw [Nat.coprime_iff_gcd_eq_one]
       apply Nat.eq_one_of_dvd_one
@@ -449,12 +484,8 @@ theorem case1_blocked_ratio4_mod3 (m n a : ℕ)
     rw [case1_l1_gcd_reduction (m + n) a (4 * a) hS ha (by omega)]
     have hsub : 4 * a - a = 3 * a := by omega
     rw [hsub]
-    have hcop3 : Nat.Coprime 3 ((m + n) * a - 1) := by
-      have hndvd : ¬ (3 ∣ (m + n) * a - 1) := by
-        intro h3
-        rcases h3 with ⟨c, hc⟩
-        omega
-      exact (Nat.Prime.coprime_iff_not_dvd (by decide)).2 hndvd
+    have hcop3 : Nat.Coprime 3 ((m + n) * a - 1) :=
+      coprime_three_of_mod_three_ne_zero ((m + n) * a - 1) (by omega)
     have hcop_a : Nat.Coprime a ((m + n) * a - 1) := by
       rw [Nat.coprime_iff_gcd_eq_one]
       apply Nat.eq_one_of_dvd_one
@@ -472,7 +503,7 @@ the Case I numerator `l * (l * b - 1)` and denominator `l * a - l = l * (a - 1)`
 `gcd = l`, yielding `ρ = l * b - 1`, `gcd(ρ, l) = 1`, and lattice `y`-step
 `δ_b = ρ / gcd(ρ, l) = (m + n) * b - 1 > max(m, n) * b`. -/
 theorem case1_blocked_fractional_l_eq_sum (m n a b : ℕ)
-    (hm : 2 ≤ m) (hn : 2 ≤ n) (ha : 2 ≤ a) (hb : 1 ≤ b)
+    (hm : 2 ≤ m) (hn : 2 ≤ n) (hb : 1 ≤ b)
     (hcop : Nat.Coprime ((m + n) * b - 1) (a - 1)) :
     let l := m + n
     let N := l * (l * b - 1)
@@ -514,9 +545,8 @@ theorem deg150_open_chain_16_5_6_case1_blocked :
     let ρ := N / Nat.gcd N D
     let δ_b := ρ / Nat.gcd ρ 5
     ρ = 29 ∧ δ_b = 29 ∧ 3 * 6 < δ_b ∧ 2 * 6 < δ_b := by
-  have h := case1_blocked_fractional_l_eq_sum 3 2 16 6
-    (by decide) (by decide) (by decide) (by decide) (by decide)
-  simpa using h
+  exact case1_blocked_fractional_l_eq_sum 3 2 16 6
+    (by decide) (by decide) (by decide) (by decide)
 
 /-- Concrete Degree-150 Chain Corollary: `(10, 40) → (18/5, 8)` has Case I
 eliminated for both `(3, 2)` and `(2, 3)` (`ρ = 39, δ_b = 39 > 24`). -/
@@ -526,9 +556,8 @@ theorem deg150_chain_18_5_8_case1_blocked :
     let ρ := N / Nat.gcd N D
     let δ_b := ρ / Nat.gcd ρ 5
     ρ = 39 ∧ δ_b = 39 ∧ 3 * 8 < δ_b ∧ 2 * 8 < δ_b := by
-  have h := case1_blocked_fractional_l_eq_sum 3 2 18 8
-    (by decide) (by decide) (by decide) (by decide) (by decide)
-  simpa using h
+  exact case1_blocked_fractional_l_eq_sum 3 2 18 8
+    (by decide) (by decide) (by decide) (by decide)
 
 /-- Concrete Degree-144 & Degree-140 Frontier Corollaries:
 Case I is eliminated on `(12, 36)` at `(2, 3)` (deg `(96, 144)`),
