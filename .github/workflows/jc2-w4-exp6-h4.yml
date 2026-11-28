@@ -1,0 +1,57 @@
+name: JC2 Wave 4 Exp6 Height-4 All-d 3-Adic Lean 4.36 & msolve F4 d=7,8
+
+on:
+  push:
+    branches:
+      - jc2-w4-exp6-h4-3adic-msolve
+    paths:
+      - 'jobs/jc2-w4-exp6-h4/**'
+      - '.github/workflows/jc2-w4-exp6-h4.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-3adic-all-d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Height4ThreeAdicAllD.lean (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$GITHUB_WORKSPACE/jobs/jc2-w4-exp6-h4/Height4ThreeAdicAllD.lean"
+          echo "LEAN_3ADIC_ALL_D_VERIFIED_OK"
+
+  msolve-d7-all-delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+          msolve -h | head -n 5
+      - name: Run msolve F4 Transfer-Theorem certificates for d=5,6,7 (all delta)
+        run: |
+          python3 jobs/jc2-w4-exp6-h4/run_h4_msolve.py --suite d7_all --threads 4
+
+  msolve-d8-frontier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+          msolve -h | head -n 5
+      - name: Run msolve F4 Transfer-Theorem certificates for d=8 (delta=0 and all delta)
+        run: |
+          python3 jobs/jc2-w4-exp6-h4/run_h4_msolve.py --suite d8_frontier --threads 4
