@@ -715,13 +715,15 @@ theorem exists_shortest_induced_cycle {W : Type*} [Fintype W] [DecidableEq W]
             split_ifs with he
             · rw [he, Nat.mod_self]
             · exact Nat.mod_eq_of_lt (by omega)
-          omega
+          rw [h1, h2] at hnot
+          split_ifs at hnot <;> omega
         · have h1 : (j.val + 1) % L = j.val + 1 := Nat.mod_eq_of_lt (by omega)
           have h2 : (i.val + 1) % L = if i.val + 1 = L then 0 else i.val + 1 := by
             split_ifs with he
             · rw [he, Nat.mod_self]
             · exact Nat.mod_eq_of_lt (by omega)
-          omega
+          rw [h1, h2] at hnot
+          split_ifs at hnot <;> omega
       have hlt_L : d + 1 < L := by omega
       have hshort : 3 ≤ d + 1 ∧ ∃ g : Fin (d + 1) → W, Function.Injective g ∧
           ∀ t : Fin (d + 1), H.Adj (g t) (g ⟨(t.val + 1) % (d + 1), Nat.mod_lt _ (by omega)⟩) := by
@@ -1549,7 +1551,7 @@ theorem p4Free_exists_join_partition {V : Type*} [DecidableEq V]
             have hS_eq : S = {u, v} := by
               rw [← Finset.insert_erase hvS]
               change insert v S' = {u, v}
-              rw [hu, Finset.insert_comm]
+              rw [hu]; exact Finset.pair_comm v u
             rw [hS_eq] at hwS
             simp only [Finset.mem_insert, Finset.mem_singleton] at hwS
             rcases hwS with rfl | rfl
