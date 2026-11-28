@@ -1,0 +1,41 @@
+name: JC2 Profile IV 7-Var Elimination msolve 0.9.4 F4 (Wave 9)
+
+on:
+  push:
+    branches:
+      - 'ci/jc2-prof4-7var-w9-20261128'
+    paths:
+      - 'jobs/jc2-prof4-7var-w9/**'
+      - '.github/workflows/jc2-prof4-7var-w9-msolve.yml'
+  workflow_dispatch:
+
+jobs:
+  msolve-7var:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        case:
+          - r3_0_sing_branches
+          - r3_1_sing_branches
+          - r3_0_elim7_gf
+          - r3_0_elim8_A4_gf
+          - r3_0_elim7_Q
+          - r3_0_elim8_A4_Q
+          - r3_1_elim7_gf
+          - r3_1_elim8_A4_gf
+          - r3_1_elim8_A4_Q
+          - r3_1_elim7_Q
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install msolve 0.9.4
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y msolve
+          msolve -h | head -n 4
+      - name: Run msolve 0.9.4 (-t 4, 25 min timeout) for ${{ matrix.case }}
+        run: python3 jobs/jc2-prof4-7var-w9/run_msolve_7var.py --case "${{ matrix.case }}" --threads 4 --timeout 1500
