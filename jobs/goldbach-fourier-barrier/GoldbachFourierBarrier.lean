@@ -68,14 +68,6 @@ lemma val_add_val_neg {N : ℕ} [NeZero N] (x : ZMod N) (hx : x ≠ 0) :
     exact this.symm
   omega
 
-def finEquivZMod (N : ℕ) [NeZero N] : Fin N ≃ ZMod N where
-  toFun i := (i.val : ZMod N)
-  invFun x := ⟨x.val, ZMod.val_lt x⟩
-  left_inv i := by
-    ext
-    exact ZMod.val_natCast_of_lt i.isLt
-  right_inv x := ZMod.natCast_zmod_val x
-
 /-! ### Theorem Group 1: Exact Reflection-Asymmetry Equivalence -/
 
 theorem refl_decomp {N : ℕ} [NeZero N] (f : ZMod N → ℝ) (x : ZMod N) :
@@ -145,9 +137,6 @@ theorem goldbachConv_primeIndicator_pos_iff (N : ℕ) [NeZero N] :
     have hp_lt : p < N := by
       have := hq.two_le
       omega
-    have hq_lt : q < N := by
-      have := hp.two_le
-      omega
     let x : ZMod N := (p : ZMod N)
     have hxval : x.val = p := ZMod.val_natCast_of_lt hp_lt
     have hxne : x ≠ 0 := by
@@ -206,11 +195,11 @@ theorem goldbachConv_transference {N : ℕ} [NeZero N] (f g : ZMod N → ℝ)
         _ = ∑ x : ZMod N, g x * (f x - g x) :=
               Equiv.sum_comp (Equiv.neg (ZMod N)) (fun x => g x * (f x - g x))
     unfold innerProd reflEven
-    have : ∑ x : ZMod N, g x * ((f x - g x + (f (-x) - g (-x))) / 2) =
+    have hsum_div : ∑ x : ZMod N, g x * ((f x - g x + (f (-x) - g (-x))) / 2) =
         (∑ x : ZMod N, g x * (f x - g x) + ∑ x : ZMod N, g x * (f (-x) - g (-x))) / 2 := by
       rw [← Finset.sum_add_distrib, Finset.sum_div]
       refine Finset.sum_congr rfl fun x _ => by ring
-    rw [this, hswap]
+    rw [hsum_div, hswap]
     ring
   have hsq : l2Sq (reflEven f) =
       l2Sq g + 2 * innerProd g (reflEven (fun y => f y - g y)) +
@@ -283,15 +272,6 @@ lemma omega_pow_eq_one_iff (N : ℕ) [NeZero N] (m : ℕ) : omega N ^ m = 1 ↔ 
 
 lemma root_of_unity_sum (N : ℕ) [NeZero N] (m : ℕ) :
     ∑ ξ : ZMod N, (omega N ^ m) ^ ξ.val = if N ∣ m then (N : ℂ) else 0 := by
-  have hrew : ∑ ξ : ZMod N, (omega N ^ m) ^ ξ.val =
-      ∑ i ∈ Finset.range N, (omega N ^ m) ^ i := by
-    rw [← Equiv.sum_comp (finEquivZMod N)]
-    rw [Fin.sum_univ_eq_sum_range (fun i => (omega N ^ m) ^ (finEquivZMod N ⟨i, by omega⟩).val)]
-    · refine Finset.sum_congr rfl fun i hi => ?_
-      have hilt : i < N := Finset.mem_range.mp hi
-      simp [finEquivZMod, ZMod.val_natCast_of_lt hilt]
-  -- Wait: simpler rewrite via Finset.sum_nbij to avoid Fin proof obligation in Fin.sum_univ_eq_sum_range
-  clear hrew
   have hbij : ∑ ξ : ZMod N, (omega N ^ m) ^ ξ.val =
       ∑ i ∈ Finset.range N, (omega N ^ m) ^ i := by
     symm
@@ -321,8 +301,8 @@ lemma omega_pow_conj (N : ℕ) [NeZero N] (k : ℕ) :
   have hmul : omega N ^ k * starRingEnd ℂ (omega N ^ k) = 1 := by
     rw [Complex.mul_conj, Complex.normSq_apply, omega_pow_re, omega_pow_im]
     norm_cast
-    have := Real.cos_sq_add_sin_sq (2 * Real.pi * (k : ℝ) / (N : ℝ))
-    linarith
+    have hcs := Real.cos_sq_add_sin_sq (2 * Real.pi * (k : ℝ) / (N : ℝ))
+    nlinarith
   exact eq_inv_of_mul_eq_one_right hmul
 
 lemma omega_pow_neg_val (N : ℕ) [NeZero N] (ξ y : ZMod N) :
@@ -525,16 +505,6 @@ lemma orientMap_injOn {N : ℕ} [NeZero N] {S : Finset ℕ}
   have hb' := hS b hb
   have ha_lt : a < N := by omega
   have hb_lt : b < N := by omega
-  have ha_ne : (a : ZMod N) ≠ 0 := by
-    intro h0
-    have := (ZMod.val_eq_zero (a : ZMod N)).mpr h0
-    rw [ZMod.val_natCast_of_lt ha_lt] at this
-    omega
-  have hb_ne : (b : ZMod N) ≠ 0 := by
-    intro h0
-    have := (ZMod.val_eq_zero (b : ZMod N)).mpr h0
-    rw [ZMod.val_natCast_of_lt hb_lt] at this
-    omega
   unfold orientMap at hab
   cases hσa : σ a <;> cases hσb : σ b <;> simp only [hσa, hσb, ↓reduceIte] at hab
   · have hneg : (a : ZMod N) = (b : ZMod N) := neg_inj.mp hab
@@ -624,9 +594,9 @@ theorem pairedSet_dft_eq_sum {N : ℕ} [NeZero N] {S : Finset ℕ}
     dft (pairedInd N S σ) ξ =
       ∑ x ∈ S, omega N ^ (ξ.val * (orientMap N σ x).val) := by
   unfold dft pairedInd
-  have h1 : ∑ z : ZMod N, (if z ∈ pairedSet N S σ then (1 : ℝ) else 0 : ℂ) * omega N ^ (ξ.val * z.val) =
+  have h1 : ∑ z : ZMod N, ((if z ∈ pairedSet N S σ then (1 : ℝ) else 0 : ℝ) : ℂ) *
+        omega N ^ (ξ.val * z.val) =
       ∑ z ∈ pairedSet N S σ, omega N ^ (ξ.val * z.val) := by
-    rw [← Finset.sum_filter]
     have hfilt : Finset.univ.filter (fun z : ZMod N => z ∈ pairedSet N S σ) = pairedSet N S σ := by
       ext z; simp
     calc
@@ -645,8 +615,7 @@ theorem pairedSet_dft_re_invariant {N : ℕ} [NeZero N] {S : Finset ℕ}
       ∑ x ∈ S, Real.cos (2 * Real.pi * ((ξ.val * x : ℕ) : ℝ) / (N : ℝ)) := by
   rw [pairedSet_dft_eq_sum hS σ ξ, Complex.re_sum]
   refine Finset.sum_congr rfl fun x hx => ?_
-  have hx' := hS x hx
-  have hxlt : x < N := by omega
+  have hxlt : x < N := by have := hS x hx; omega
   unfold orientMap
   cases hσx : σ x
   · simp only [Bool.false_eq_true, ↓reduceIte]
@@ -661,8 +630,7 @@ theorem pairedSet_dft_im_rademacher {N : ℕ} [NeZero N] {S : Finset ℕ}
         Real.sin (2 * Real.pi * ((ξ.val * x : ℕ) : ℝ) / (N : ℝ)) := by
   rw [pairedSet_dft_eq_sum hS σ ξ, Complex.im_sum, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun x hx => ?_
-  have hx' := hS x hx
-  have hxlt : x < N := by omega
+  have hxlt : x < N := by have := hS x hx; omega
   unfold orientMap
   cases hσx : σ x
   · simp only [Bool.false_eq_true, ↓reduceIte]
