@@ -292,6 +292,7 @@ theorem inv3_c4_of_comm {G : Type*} [Group G] {a b c : G}
   · intro g hg; simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
     rcases hg with rfl | rfl | rfl | rfl <;> assumption
 
+/-- **Universal 3-Involution Theorem A (No `C_3` without `C_4`)**. -/
 theorem inv3_no_c3_of_no_c4 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hab : a ≠ b)
@@ -386,6 +387,7 @@ theorem inv3_c4_or_c8_of_ord4 {G : Type*} [Group G] {a b c : G}
     · intro g hg; simp only [List.mem_cons, List.not_mem_nil, or_false] at hg
       rcases hg with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption
 
+/-- **Universal 3-Involution Theorem B (No `C_5` without `C_4 ∨ C_8`)**. -/
 theorem inv3_no_c5_of_no_c4_c8 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hab : a ≠ b)
@@ -415,6 +417,7 @@ theorem inv3_no_c5_of_no_c4_c8 {G : Type*} [Group G] {a b c : G}
     rw [h2, h1]
   exact inv3_c4_or_c8_of_ord4 ha hb hc ha1 hb1 hab hord4
 
+/-- **Universal 3-Involution Theorem C (No `(3, 3, 1)` `C_7` without `C_4`)**. -/
 theorem inv3_no_c7_331_of_no_c4 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (ha1 : a ≠ 1) (hc1 : c ≠ 1) (hac : a ≠ c)
@@ -525,6 +528,7 @@ lemma reduced3Inv_append {G : Type*} {a b c : G} {u v : List G}
           intro z y hz hy
           exact hjoin z y (by simpa using hz) hy
 
+/-- **Universal Girth-≥ 6 Theorem**. -/
 theorem inv3_girthGe6_of_no_c4_c8 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hc1 : c ≠ 1)
@@ -688,6 +692,8 @@ theorem inv3_girthGe6_of_no_c4_c8 {G : Type*} [Group G] {a b c : G}
              exact h5_pat _ _ _ (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) h4)
   | _ :: _ :: _ :: _ :: _ :: _ :: _ => simp at hw5
 
+/-- At `GirthGe6 a b c`, EVERY cyclically reduced length-8 word with `wordProd w = 1`
+is automatically a simple `C_8`. -/
 theorem inv3_c8_of_cycReduced_len8 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (hg6 : GirthGe6 a b c)
@@ -733,6 +739,7 @@ theorem inv3_c8_of_cycReduced_len8 {G : Type*} [Group G] {a b c : G}
   rw [← hlen]
   exact cayley3Inv_cycle_of_word ha hb hc w (by omega) hmem hprod hsub hstep
 
+/-- **Dihedral Length-6 Collision Killer**: `c = b*a*b*a*b` at girth ≥ 6 forces simple `C_8` (`abcbcbac`). -/
 theorem inv3_dihedral_len6_c8 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
@@ -765,6 +772,8 @@ theorem inv3_dihedral_len6_c8 {G : Type*} [Group G] {a b c : G}
     have s6 : b * a * a * b = b * (a * a) * b := by group
     rw [s6, ha, mul_one, hb]
 
+/-- **Central-Product Length-6 Collision Killer**: `c*(a*b)*c = a*b` and `a*(b*c)*a = b*c`
+at girth ≥ 6 force simple `C_8` (`ababcbcb`). -/
 theorem inv3_central_product_c8 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (hab : a ≠ b) (hbc : b ≠ c)
@@ -797,6 +806,9 @@ theorem inv3_central_product_c8 {G : Type*} [Group G] {a b c : G}
       _ = a * (c * c) * a * (b * b) := by group
       _ = 1 := by rw [hc, mul_one, hb, mul_one, ha]
 
+/-- Helper: given a cyclically reduced length-16 word `w` with `wordProd w = 1`, `GirthGe6 a b c`,
+no `C_8`, and no reduced length-7 word `= 1`, if `w` fails to be a simple `C_16`, then some
+cyclic length-6 subword `u` of `w` (or length-6 interior of a length-8 subword) satisfies `wordProd u = 1`. -/
 theorem inv3_len16_collision_reduces_to_len6 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (hg6 : GirthGe6 a b c)
@@ -841,6 +853,7 @@ theorem inv3_len16_collision_reduces_to_len6 {G : Type*} [Group G] {a b c : G}
     exact hcyc x y hx' hy'
   have hsub_red : Reduced3Inv a b c ((w.drop i).take (j - i)) :=
     reduced3Inv_take _ _ (reduced3Inv_drop w i hred)
+  -- Split by length d = j - i ∈ {1..15}
   by_cases hd5 : j - i ≤ 5
   · exact hg6 _ (by rw [List.length_take, List.length_drop]; omega)
       (by rw [List.length_take, List.length_drop]; omega) hsub_red h1
@@ -870,11 +883,13 @@ theorem inv3_len16_collision_reduces_to_len6 {G : Type*} [Group G] {a b c : G}
                 have : 6 - (16 - j) = i := by omega
                 rw [this]
               rw [heq]; exact hcomp_eq _ hsplit h1
-            · have hd8 : j - i = 8 := by omega
+            · -- Only d = j - i = 8 remains!
+              have hd8 : j - i = 8 := by omega
               let u := (w.drop i).take 8
               have hu_len : u.length = 8 := by simp [u, List.length_take, List.length_drop, hlen]; omega
               have hu_red : Reduced3Inv a b c u := by simpa [u, hd8] using hsub_red
               have hu_prod : wordProd u = 1 := by simpa [u, hd8] using h1
+              -- Check if u is cyclically reduced!
               have hne_u : u ≠ [] := by intro h; rw [h] at hu_len; simp at hu_len
               obtain ⟨x, hx⟩ : ∃ x, u.getLast? = some x := Option.ne_none_iff_exists'.mp (by
                 rw [List.getLast?_eq_none_iff]; exact hne_u)
@@ -885,14 +900,18 @@ theorem inv3_len16_collision_reduces_to_len6 {G : Type*} [Group G] {a b c : G}
                   (fun x' y' hx' hy' => by
                     rw [hx] at hx'; rw [hy] at hy'; injection hx' with hx'; injection hy' with hy'
                     subst hx'; subst hy'; exact hxy) hu_prod)
-              · have heqxy : x = y := Classical.not_not.mp hxy
+              · -- x = y! Cancel endpoints of u to get a length-6 subword starting at i + 1!
+                have heqxy : x = y := Classical.not_not.mp hxy
                 subst heqxy
-                have hxmem : x = a ∨ x = b ∨ x = c :=
-                  reduced3Inv_mem hu_red x (List.mem_of_head? hy)
+                have hxmem : x = a ∨ x = b ∨ x = c := by
+                  have : x ∈ u := List.mem_of_head? hy
+                  exact reduced3Inv_mem hu_red x this
                 have hxsq : x * x = 1 := by rcases hxmem with rfl | rfl | rfl <;> assumption
+                -- u = [x] ++ mid ++ [x], where mid = ((w ++ w).drop (i + 1)).take 6!
                 have hmid_eq : u = [x] ++ ((w ++ w).drop (i + 1)).take 6 ++ [x] := by
                   have hmid1 : ((w ++ w).drop (i + 1)).take 6 = (u.drop 1).take 6 := by
-                    have hdrop_u : u.drop 1 = ((w.drop i).drop 1).take 7 := by simp [u, List.drop_take]
+                    have hdrop_u : u.drop 1 = ((w.drop i).drop 1).take 7 := by
+                      simp [u, List.drop_take]
                     rw [hdrop_u, List.take_take, Nat.min_eq_left (by omega), List.drop_drop,
                         Nat.add_comm 1 i]
                     rw [List.drop_append_of_le_length (by omega),
@@ -902,12 +921,14 @@ theorem inv3_len16_collision_reduces_to_len6 {G : Type*} [Group G] {a b c : G}
                   have htake1 : u.take 1 = [x] := by
                     cases hu_c : u with
                     | nil => exact absurd hu_c hne_u
-                    | cons hd tl => rw [hu_c] at hy; simp at hy; subst hy; rfl
+                    | cons hd tl =>
+                        rw [hu_c] at hy; simp at hy; subst hy; rfl
                   have hdrop1_len : (u.drop 1).length = 7 := by rw [List.length_drop, hu_len]
                   have hu2 : u.drop 1 = (u.drop 1).take 6 ++ (u.drop 1).drop 6 :=
                     (List.take_append_drop 6 (u.drop 1)).symm
                   have hlast1 : (u.drop 1).drop 6 = [x] := by
-                    have hlen1 : ((u.drop 1).drop 6).length = 1 := by rw [List.length_drop, hdrop1_len]
+                    have hlen1 : ((u.drop 1).drop 6).length = 1 := by
+                      rw [List.length_drop, hdrop1_len]
                     cases hl : (u.drop 1).drop 6 with
                     | nil => rw [hl] at hlen1; simp at hlen1
                     | cons z zs =>
@@ -915,9 +936,13 @@ theorem inv3_len16_collision_reduces_to_len6 {G : Type*} [Group G] {a b c : G}
                         | cons _ _ => rw [hl] at hlen1; simp at hlen1
                         | nil =>
                             have hgl : u.getLast? = some z := by
-                              rw [hu1, hu2, hl, List.append_assoc]; simp
+                              rw [hu1, hu2, hl, List.append_assoc]
+                              simp
                             rw [hx] at hgl; injection hgl with hzx; subst hzx; rfl
-                  rw [hu1, htake1, hu2, hlast1, List.append_assoc]
+                  calc u = u.take 1 ++ u.drop 1 := hu1
+                    _ = [x] ++ ((u.drop 1).take 6 ++ (u.drop 1).drop 6) := by rw [htake1, hu2]
+                    _ = [x] ++ ((u.drop 1).take 6 ++ [x]) := by rw [hlast1]
+                    _ = [x] ++ (u.drop 1).take 6 ++ [x] := by rw [List.append_assoc]
                 have hmid_prod : wordProd (((w ++ w).drop (i + 1)).take 6) = 1 := by
                   have hp := congrArg wordProd hmid_eq
                   rw [hu_prod, wordProd_append, wordProd_append] at hp
@@ -931,6 +956,9 @@ theorem inv3_len16_collision_reduces_to_len6 {G : Type*} [Group G] {a b c : G}
 
 /-! ### Generalized Dihedral Closure (`(a * b * c)^2 = 1`) -/
 
+/-- **Generalized Dihedral 3-Involution Theorem**:
+In ANY group `G` with 3 distinct involutions `a, b, c ≠ 1` satisfying `(a * b * c)^2 = 1`,
+`cayley3Inv a b c` unconditionally contains a simple `C_4`, `C_8`, or `C_16`. -/
 theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hc1 : c ≠ 1)
@@ -943,6 +971,7 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
   · exact hasPow2Cycle_of_c8 h8
   apply hasPow2Cycle_of_c16
   have hg6 : GirthGe6 a b c := inv3_girthGe6_of_no_c4_c8 ha hb hc ha1 hb1 hc1 hab hac hbc h4 h8
+  -- Key algebraic setup: x = a*b and y = a*c commute, and a inverts both!
   set x : G := a * b
   set y : G := a * c
   have hxy : x * y = y * x := by
@@ -965,6 +994,7 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
     calc x * y = a * (b * a * c) := by simp only [x, y]; group
       _ = a * (c * a * b) := by rw [← h2]
       _ = y * x := by simp only [x, y]; group
+  -- Basic conjugation & inverse identities for x, y
   have hax : a * x * a = x⁻¹ := by
     have hxinv : x⁻¹ = b * a := by
       apply inv_eq_of_mul_eq_one_right
@@ -987,33 +1017,24 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
   have hc_eq : c = a * y := by
     simp only [y]; have : a * (a * c) = (a * a) * c := by group
     rw [this, ha, one_mul]
+  -- Helper: powers of x and y commute, and a inverts x^i * y^j
   have hcomm_xy : Commute x y := hxy
   have hpow_comm : ∀ i j : ℤ, x ^ i * y ^ j = y ^ j * x ^ i :=
     fun i j => (hcomm_xy.zpow_zpow i j).eq
-  have hconj_zpow_one : ∀ (u : G), a * u * a = u⁻¹ → ∀ k : ℤ, a * u ^ k * a = u ^ (-k) := by
-    intro u hu k
-    have hmul : ∀ m n : ℤ, a * u ^ m * a = u ^ (-m) → a * u ^ n * a = u ^ (-n) →
-        a * u ^ (m + n) * a = u ^ (-(m + n)) := by
-      intro m n hm hn
-      rw [zpow_add, neg_add, zpow_add]
-      calc a * (u ^ m * u ^ n) * a = (a * u ^ m * a) * (a * u ^ n * a) := by
-              have : (a * u ^ m * a) * (a * u ^ n * a) = a * u ^ m * (a * a) * u ^ n * a := by group
-              rw [this, ha, mul_one]
-        _ = u ^ (-m) * u ^ (-n) := by rw [hm, hn]
-    have hinv_u : a * u⁻¹ * a = u := by
-      calc a * u⁻¹ * a = a * (a * u * a) * a := by rw [hu]
-        _ = (a * a) * u * (a * a) := by group
-        _ = u := by rw [ha, one_mul, mul_one]
-    induction k using Int.induction_on with
-    | zero => simp [ha]
-    | succ n ih => exact hmul (n : ℤ) 1 ih (by simpa using hu)
-    | pred n ih => simpa [sub_eq_add_neg] using hmul (-(n : ℤ)) (-1) ih (by simpa using hinv_u)
   have hconj_pow : ∀ i j : ℤ, a * (x ^ i * y ^ j) * a = x ^ (-i) * y ^ (-j) := by
     intro i j
+    have ha_inv : a⁻¹ = a := inv_eq_of_mul_eq_one_right ha
+    have h1 : a * x ^ i * a = x ^ (-i) := by
+      have : a * x ^ i * a⁻¹ = (a * x * a⁻¹) ^ i := (conj_zpow x a i).symm
+      rw [ha_inv] at this; rw [this, hax, inv_zpow, zpow_neg]
+    have h2 : a * y ^ j * a = y ^ (-j) := by
+      have : a * y ^ j * a⁻¹ = (a * y * a⁻¹) ^ j := (conj_zpow y a j).symm
+      rw [ha_inv] at this; rw [this, hay, inv_zpow, zpow_neg]
     calc a * (x ^ i * y ^ j) * a = (a * x ^ i * a) * (a * y ^ j * a) := by
             have : (a * x ^ i * a) * (a * y ^ j * a) = a * x ^ i * (a * a) * y ^ j * a := by group
-            rw [this, ha, mul_one]
-      _ = x ^ (-i) * y ^ (-j) := by rw [hconj_zpow_one x hax i, hconj_zpow_one y hay j]
+            rw [this, ha, mul_one]; group
+      _ = x ^ (-i) * y ^ (-j) := by rw [h1, h2]
+  -- Every word of odd length in {a, b, c} has the form (x^i * y^j) * a; hence ≠ 1 (otherwise a commutes with x => C4!)
   have hno_odd : ∀ u : List G, (∀ g ∈ u, g = a ∨ g = b ∨ g = c) →
       ∃ i j : ℤ, wordProd u = if u.length % 2 = 0 then x ^ i * y ^ j else x ^ i * y ^ j * a := by
     intro u hu
@@ -1029,7 +1050,8 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
                   rw [this, ha, mul_one]
             _ = x ^ (-i0) * y ^ (-j0) * a := by rw [hconj_pow]
         have hstep_a_odd : ∀ (i0 j0 : ℤ), a * (x ^ i0 * y ^ j0 * a) = x ^ (-i0) * y ^ (-j0) := by
-          intro i0 j0; simpa [mul_assoc] using hconj_pow i0 j0
+          intro i0 j0
+          simpa [mul_assoc] using hconj_pow i0 j0
         by_cases hev : gs.length % 2 = 0
         · have hodd : (g :: gs).length % 2 = 1 := by simp; omega
           simp only [hev, ↓reduceIte] at hgs
@@ -1047,7 +1069,8 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
                 _ = a * (x ^ i * (y * y ^ j)) := by group
                 _ = a * (x ^ i * y ^ (1 + j)) := by rw [zpow_add, zpow_one]
             rw [hc_eq, h1, hstep_a]
-        · have hev2 : (g :: gs).length % 2 = 0 := by simp; omega
+        · have hodd : gs.length % 2 = 1 := by omega
+          have hev2 : (g :: gs).length % 2 = 0 := by simp; omega
           simp only [hev, ↓reduceIte] at hgs
           simp only [wordProd, hgs, hev2, ↓reduceIte]
           rcases hg with rfl | rfl | rfl
@@ -1069,6 +1092,7 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
     rw [hlen7] at hu
     simp only [show (7 : ℕ) % 2 ≠ 0 by decide, ↓reduceIte] at hu
     rw [hprod7] at hu
+    -- 1 = x^i * y^j * a => a = x^i * y^j => a commutes with x => (a*b)^2 = 1 => C4!
     have ha_eq : a = x ^ i * y ^ j := by
       calc a = 1 * a := (one_mul a).symm
         _ = (x ^ i * y ^ j * a) * a := by rw [hu]
@@ -1082,11 +1106,14 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
         _ = x * (x ^ i * y ^ j) := mul_assoc _ _ _
     have hcomm_ab : a * b * a * b = 1 := by
       have : x * x = 1 := by
-        calc x * x = (a * x * a) * x := by rw [hax_comm, mul_assoc, ha, mul_one]
+        calc x * x = (x * (a * a)) * x := by rw [ha, mul_one]
+          _ = ((x * a) * a) * x := by group
+          _ = (a * x * a) * x := by rw [← hax_comm]
           _ = x⁻¹ * x := by rw [hax]
           _ = 1 := inv_mul_cancel x
       simpa [x, mul_assoc] using this
     exact h4 (inv3_c4_of_comm ha hb hc ha1 hb1 hab hcomm_ab)
+  -- Helper: evaluate any 2-step pair in {a, b, c} in terms of x, y
   have hmul_xy : ∀ (i1 j1 i2 j2 : ℤ),
       (x ^ i1 * y ^ j1) * (x ^ i2 * y ^ j2) = x ^ (i1 + i2) * y ^ (j1 + j2) := by
     intro i1 j1 i2 j2
@@ -1113,10 +1140,12 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
             rw [this, ha, mul_one]
       _ = (x ^ (0 : ℤ) * y ^ (-1 : ℤ)) * (x ^ (1 : ℤ) * y ^ (0 : ℤ)) := by rw [hca_p, hab_p]
       _ = x ^ (1 : ℤ) * y ^ (-1 : ℤ) := by rw [hmul_xy]; norm_num
+  -- Helper: any vector (i, j) = 1 implies (-i, -j) = 1
   have hneg_v : ∀ i j : ℤ, x ^ i * y ^ j = 1 → x ^ (-i) * y ^ (-j) = 1 := by
     intro i j h
     calc x ^ (-i) * y ^ (-j) = a * (x ^ i * y ^ j) * a := (hconj_pow i j).symm
       _ = 1 := by rw [h, mul_one, ha]
+  -- Eliminate ALL 11 forbidden vectors (6 from C4, 5 from C8):
   have hforb : ∀ (w : List G), w.length = 4 ∨ w.length = 8 →
       Reduced3Inv a b c w →
       (∀ u v, w.getLast? = some u → w.head? = some v → u ≠ v) →
@@ -1125,91 +1154,77 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
     rcases hlenw with h4w | h8w
     · exact hg6 w (by omega) (by omega) hredw hprodw
     · exact h8 (inv3_c8_of_cycReduced_len8 ha hb hc hg6 w h8w hredw hcycw hprodw)
+  -- Helper macro to kill x^i * y^j = 1 from an explicit 4- or 8-letter word:
   have hv_20 : x ^ (2 : ℤ) * y ^ (0 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, b] (Or.inl rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hab, Or.inr (Or.inl rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hab.symm
     · have : wordProd [a, b, a, b] = (a * b) * (a * b) := by simp [wordProd]; group
-      rw [this, hab_p, hmul_xy]; norm_num; exact hv
+      rw [this, hab_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_02 : x ^ (0 : ℤ) * y ^ (2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, c, a, c] (Or.inl rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inl rfl, hac, Or.inr (Or.inr rfl), hac.symm, Or.inl rfl, hac, Or.inr (Or.inr rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, c, a, c] = (a * c) * (a * c) := by simp [wordProd]; group
-      rw [this, hac_p, hmul_xy]; norm_num; exact hv
+      rw [this, hac_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_2m2 : x ^ (2 : ℤ) * y ^ (-2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [c, b, c, b] (Or.inl rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hbc
     · have : wordProd [c, b, c, b] = (c * b) * (c * b) := by simp [wordProd]; group
-      rw [this, hcb_p, hmul_xy]; norm_num; exact hv
+      rw [this, hcb_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_2m1 : x ^ (2 : ℤ) * y ^ (-1 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, c, b] (Or.inl rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hab.symm
     · have : wordProd [a, b, c, b] = (a * b) * (c * b) := by simp [wordProd]; group
-      rw [this, hab_p, hcb_p, hmul_xy]; norm_num; exact hv
+      rw [this, hab_p, hcb_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_11 : x ^ (1 : ℤ) * y ^ (1 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, c] (Or.inl rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hac, Or.inr (Or.inr rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, a, c] = (a * b) * (a * c) := by simp [wordProd]; group
-      rw [this, hab_p, hac_p, hmul_xy]; norm_num; exact hv
+      rw [this, hab_p, hac_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_1m2 : x ^ (1 : ℤ) * y ^ (-2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [c, a, c, b] (Or.inl rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inr (Or.inr rfl), hac.symm, Or.inl rfl, hac, Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hbc
     · have : wordProd [c, a, c, b] = (c * a) * (c * b) := by simp [wordProd]; group
-      rw [this, hca_p, hcb_p, hmul_xy]; norm_num; exact hv
+      rw [this, hca_p, hcb_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_12 : x ^ (1 : ℤ) * y ^ (2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, b, a, c, b, c] (Or.inr rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm,
-        Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hac,
-        Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, a, b, a, c, b, c] = (a * b) * (a * b) * (a * c) * (b * c) := by simp [wordProd]; group
-      rw [this, hab_p, hac_p, hbc_p, hmul_xy, hmul_xy, hmul_xy]; norm_num; exact hv
+      rw [this, hab_p, hac_p, hbc_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_21 : x ^ (2 : ℤ) * y ^ (1 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, c, b, a, c, a, c] (Or.inr rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hbc,
-        Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hac,
-        Or.inr (Or.inr rfl), hac.symm, Or.inl rfl, hac, Or.inr (Or.inr rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, c, b, a, c, a, c] = (a * b) * (c * b) * (a * c) * (a * c) := by simp [wordProd]; group
-      rw [this, hab_p, hcb_p, hac_p, hmul_xy, hmul_xy, hmul_xy]; norm_num; exact hv
+      rw [this, hab_p, hcb_p, hac_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_3m2 : x ^ (3 : ℤ) * y ^ (-2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, b, c, a, c, b] (Or.inr rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm,
-        Or.inl rfl, hab, Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl), hac.symm,
-        Or.inl rfl, hac, Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hab.symm
     · have : wordProd [a, b, a, b, c, a, c, b] = (a * b) * (a * b) * (c * a) * (c * b) := by simp [wordProd]; group
-      rw [this, hab_p, hca_p, hcb_p, hmul_xy, hmul_xy, hmul_xy]; norm_num; exact hv
+      rw [this, hab_p, hca_p, hcb_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_3m1 : x ^ (3 : ℤ) * y ^ (-1 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, c, b, c, b, a, c] (Or.inr rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hbc,
-        Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl), hbc.symm,
-        Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hac, Or.inr (Or.inr rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, c, b, c, b, a, c] = (a * b) * (c * b) * (c * b) * (a * c) := by simp [wordProd]; group
-      rw [this, hab_p, hcb_p, hac_p, hmul_xy, hmul_xy, hmul_xy]; norm_num; exact hv
+      rw [this, hab_p, hcb_p, hac_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_30 : x ^ (3 : ℤ) * y ^ (0 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, b, c, b, a, c] (Or.inr rfl)
-    · simp only [Reduced3Inv]; exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm,
-        Or.inl rfl, hab, Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl), hbc.symm,
-        Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hac, Or.inr (Or.inr rfl)⟩
+    · simp [Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, a, b, c, b, a, c] = (a * b) * (a * b) * (c * b) * (a * c) := by simp [wordProd]; group
-      rw [this, hab_p, hcb_p, hac_p, hmul_xy, hmul_xy, hmul_xy]; norm_num; exact hv
+      rw [this, hab_p, hcb_p, hac_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
+  -- Now apply `inv3_len16_collision_reduces_to_len6` to W_GD = abababcacababcbc!
   let wgd : List G := [a, b, a, b, a, b, c, a, c, a, b, a, b, c, b, c]
   have hwgd_red : Reduced3Inv a b c wgd := by
-    simp only [wgd, Reduced3Inv]
-    exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hab,
-      Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hab, Or.inr (Or.inl rfl), hbc,
-      Or.inr (Or.inr rfl), hac.symm, Or.inl rfl, hac, Or.inr (Or.inr rfl), hac.symm,
-      Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hab,
-      Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl), hbc,
-      Or.inr (Or.inr rfl)⟩
+    simp [wgd, Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
   have hwgd_cyc : ∀ u v, wgd.getLast? = some u → wgd.head? = some v → u ≠ v := by
     intro u v hu hv'; simp [wgd] at hu hv'; subst hu; subst hv'; exact hac.symm
   have hwgd_prod : wordProd wgd = 1 := by
@@ -1224,52 +1239,72 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
   fin_cases i <;>
     simp only [wgd, List.append_assoc, List.cons_append, List.nil_append, List.drop, List.take,
       wordProd, mul_one] at hi
-  · have : a * (b * (a * (b * (a * b)))) = (a * b) * (a * b) * (a * b) := by group
-    rw [this, hab_p, hmul_xy, hmul_xy] at hi; norm_num at hi; exact hv_30 hi
-  · have : b * (a * (b * (a * (b * c)))) = (b * a) * (b * a) * (b * c) := by group
-    rw [this, hba_p, hbc_p, hmul_xy, hmul_xy] at hi; norm_num at hi
-    exact hv_3m1 (by simpa using hneg_v (-3) 1 hi)
-  · have : a * (b * (a * (b * (c * a)))) = (a * b) * (a * b) * (c * a) := by group
-    rw [this, hab_p, hca_p, hmul_xy, hmul_xy] at hi; norm_num at hi; exact hv_2m1 hi
-  · have : b * (a * (b * (c * (a * c)))) = (b * a) * (b * c) * (a * c) := by group
-    rw [this, hba_p, hbc_p, hac_p, hmul_xy, hmul_xy] at hi; norm_num at hi
-    exact hv_2m2 (by simpa using hneg_v (-2) 2 hi)
-  · have : a * (b * (c * (a * (c * a)))) = (a * b) * (c * a) * (c * a) := by group
-    rw [this, hab_p, hca_p, hmul_xy, hmul_xy] at hi; norm_num at hi; exact hv_1m2 hi
-  · have : b * (c * (a * (c * (a * b)))) = (b * c) * (a * c) * (a * b) := by group
-    rw [this, hbc_p, hac_p, hab_p, hmul_xy, hmul_xy] at hi; norm_num at hi; exact hv_02 hi
-  · have : c * (a * (c * (a * (b * a)))) = (c * a) * (c * a) * (b * a) := by group
-    rw [this, hca_p, hba_p, hmul_xy, hmul_xy] at hi; norm_num at hi
-    exact hv_12 (by simpa using hneg_v (-1) (-2) hi)
-  · have : a * (c * (a * (b * (a * b)))) = (a * c) * (a * b) * (a * b) := by group
-    rw [this, hac_p, hab_p, hmul_xy, hmul_xy] at hi; norm_num at hi; exact hv_21 hi
-  · have : c * (a * (b * (a * (b * c)))) = (c * a) * (b * a) * (b * c) := by group
-    rw [this, hca_p, hba_p, hbc_p, hmul_xy, hmul_xy] at hi; norm_num at hi
-    exact hv_20 (by simpa using hneg_v (-2) 0 hi)
-  · have : a * (b * (a * (b * (c * b)))) = (a * b) * (a * b) * (c * b) := by group
-    rw [this, hab_p, hcb_p, hmul_xy, hmul_xy] at hi; norm_num at hi; exact hv_3m1 hi
-  · have : b * (a * (b * (c * (b * c)))) = (b * a) * (b * c) * (b * c) := by group
-    rw [this, hba_p, hbc_p, hmul_xy, hmul_xy] at hi; norm_num at hi
-    exact hv_3m2 (by simpa using hneg_v (-3) 2 hi)
-  · have : a * (b * (c * (b * (c * a)))) = (a * b) * (c * b) * (c * a) := by group
-    rw [this, hab_p, hcb_p, hca_p, hmul_xy, hmul_xy] at hi; norm_num at hi; exact hv_2m2 hi
-  · have : b * (c * (b * (c * (a * b)))) = (b * c) * (b * c) * (a * b) := by group
-    rw [this, hbc_p, hab_p, hmul_xy, hmul_xy] at hi; norm_num at hi
-    exact hv_1m2 (by simpa using hneg_v (-1) 2 hi)
-  · have : c * (b * (c * (a * (b * a)))) = (c * b) * (c * a) * (b * a) := by group
-    rw [this, hcb_p, hca_p, hba_p, hmul_xy, hmul_xy] at hi; norm_num at hi
-    exact hv_02 (by simpa using hneg_v 0 (-2) hi)
-  · have : b * (c * (a * (b * (a * b)))) = (b * c) * (a * b) * (a * b) := by group
-    rw [this, hbc_p, hab_p, hmul_xy, hmul_xy] at hi; norm_num at hi; exact hv_11 hi
-  · have : c * (a * (b * (a * (b * a)))) = (c * a) * (b * a) * (b * a) := by group
-    rw [this, hca_p, hba_p, hmul_xy, hmul_xy] at hi; norm_num at hi
-    exact hv_21 (by simpa using hneg_v (-2) (-1) hi)
+  -- Each of the 16 cases evaluates to ± one of our 11 forbidden vectors!
+  · -- i=0: ababab -> (3, 0)
+    have : a * (b * (a * (b * (a * b)))) = (a * b) * (a * b) * (a * b) := by group
+    rw [this, hab_p, hmul_xy, hmul_xy] at hi; exact hv_30 (by simpa using hi)
+  · -- i=1: bababc -> (-3, 1)
+    have : b * (a * (b * (a * (b * c)))) = (b * a) * (b * a) * (b * c) := by group
+    rw [this, hba_p, hbc_p, hmul_xy, hmul_xy] at hi
+    exact hv_3m1 (by simpa using hneg_v (-3) 1 (by simpa using hi))
+  · -- i=2: ababca -> (2, -1)
+    have : a * (b * (a * (b * (c * a)))) = (a * b) * (a * b) * (c * a) := by group
+    rw [this, hab_p, hca_p, hmul_xy, hmul_xy] at hi; exact hv_2m1 (by simpa using hi)
+  · -- i=3: babcac -> (-2, 2)
+    have : b * (a * (b * (c * (a * c)))) = (b * a) * (b * c) * (a * c) := by group
+    rw [this, hba_p, hbc_p, hac_p, hmul_xy, hmul_xy] at hi
+    exact hv_2m2 (by simpa using hneg_v (-2) 2 (by simpa using hi))
+  · -- i=4: abcaca -> (1, -2)
+    have : a * (b * (c * (a * (c * a)))) = (a * b) * (c * a) * (c * a) := by group
+    rw [this, hab_p, hca_p, hmul_xy, hmul_xy] at hi; exact hv_1m2 (by simpa using hi)
+  · -- i=5: bcacab -> (0, 2)
+    have : b * (c * (a * (c * (a * b)))) = (b * c) * (a * c) * (a * b) := by group
+    rw [this, hbc_p, hac_p, hab_p, hmul_xy, hmul_xy] at hi; exact hv_02 (by simpa using hi)
+  · -- i=6: cacaba -> (-1, -2)
+    have : c * (a * (c * (a * (b * a)))) = (c * a) * (c * a) * (b * a) := by group
+    rw [this, hca_p, hba_p, hmul_xy, hmul_xy] at hi
+    exact hv_12 (by simpa using hneg_v (-1) (-2) (by simpa using hi))
+  · -- i=7: acabab -> (2, 1)
+    have : a * (c * (a * (b * (a * b)))) = (a * c) * (a * b) * (a * b) := by group
+    rw [this, hac_p, hab_p, hmul_xy, hmul_xy] at hi; exact hv_21 (by simpa using hi)
+  · -- i=8: cababc -> (-2, 0)
+    have : c * (a * (b * (a * (b * c)))) = (c * a) * (b * a) * (b * c) := by group
+    rw [this, hca_p, hba_p, hbc_p, hmul_xy, hmul_xy] at hi
+    exact hv_20 (by simpa using hneg_v (-2) 0 (by simpa using hi))
+  · -- i=9: ababcb -> (3, -1)
+    have : a * (b * (a * (b * (c * b)))) = (a * b) * (a * b) * (c * b) := by group
+    rw [this, hab_p, hcb_p, hmul_xy, hmul_xy] at hi; exact hv_3m1 (by simpa using hi)
+  · -- i=10: babcbc -> (-3, 2)
+    have : b * (a * (b * (c * (b * c)))) = (b * a) * (b * c) * (b * c) := by group
+    rw [this, hba_p, hbc_p, hmul_xy, hmul_xy] at hi
+    exact hv_3m2 (by simpa using hneg_v (-3) 2 (by simpa using hi))
+  · -- i=11: abcbca -> (2, -2)
+    have : a * (b * (c * (b * (c * a)))) = (a * b) * (c * b) * (c * a) := by group
+    rw [this, hab_p, hcb_p, hca_p, hmul_xy, hmul_xy] at hi; exact hv_2m2 (by simpa using hi)
+  · -- i=12: bcbcab -> (-1, 2)
+    have : b * (c * (b * (c * (a * b)))) = (b * c) * (b * c) * (a * b) := by group
+    rw [this, hbc_p, hab_p, hmul_xy, hmul_xy] at hi
+    exact hv_1m2 (by simpa using hneg_v (-1) 2 (by simpa using hi))
+  · -- i=13: cbcaba -> (0, -2)
+    have : c * (b * (c * (a * (b * a)))) = (c * b) * (c * a) * (b * a) := by group
+    rw [this, hcb_p, hca_p, hba_p, hmul_xy, hmul_xy] at hi
+    exact hv_02 (by simpa using hneg_v 0 (-2) (by simpa using hi))
+  · -- i=14: bcabab -> (1, 1)
+    have : b * (c * (a * (b * (a * b)))) = (b * c) * (a * b) * (a * b) := by group
+    rw [this, hbc_p, hab_p, hmul_xy, hmul_xy] at hi; exact hv_11 (by simpa using hi)
+  · -- i=15: cababa -> (-2, -1)
+    have : c * (a * (b * (a * (b * a)))) = (c * a) * (b * a) * (b * a) := by group
+    rw [this, hca_p, hba_p, hmul_xy, hmul_xy] at hi
+    exact hv_21 (by simpa using hneg_v (-2) (-1) (by simpa using hi))
 
 /-! ### Metabelian Master Theorem 1 (Zero-Girth, All Orders, Finite or Infinite!) -/
 
+/-- A group `G` is metabelian if its commutator subgroup `commutator G` is abelian. -/
 def IsMetabelian (G : Type*) [Group G] : Prop :=
   ∀ x y : G, x ∈ commutator G → y ∈ commutator G → x * y = y * x
 
+/-- In ANY metabelian group, if an involution `x ∈ {a, b, c}` lies in `commutator G`,
+then `x` commutes with `y * x * y ∈ commutator G`, forcing `(x * y)^4 = 1` and hence `C_4 ∨ C_8`! -/
 theorem metabelian_gen_not_in_commutator {G : Type*} [Group G]
     (hmet : IsMetabelian G) {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
@@ -1297,6 +1332,7 @@ theorem metabelian_gen_not_in_commutator {G : Type*} [Group G]
     rw [this, h1, hinv]
   exact inv3_c4_or_c8_of_ord4 ha hb hc ha1 hb1 hab hord4
 
+/-- Exact metabelian commutator identity: `W_{a,b;c} = ababcabcbabacbac = 1` in EVERY metabelian group! -/
 theorem metabelian_w16_eq_one {G : Type*} [Group G]
     (hmet : IsMetabelian G) {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1) :
@@ -1338,6 +1374,7 @@ theorem metabelian_w16_eq_one {G : Type*} [Group G]
     rw [t4, hb, mul_one]
     have t5 : c * a * a * c = c * (a * a) * c := by group
     rw [t5, ha, mul_one, hc]
+  -- Now simplify (b*a)*(b*a*b*a)*(a*b) = b*a*b*a in h1!
   have hmid : (b * a) * (b * a * b * a) * (a * b) = b * a * b * a := by
     have t1 : (b * a) * (b * a * b * a) * (a * b) = b * a * b * a * b * (a * a) * b := by group
     rw [t1, ha, mul_one]
@@ -1352,6 +1389,9 @@ theorem metabelian_w16_eq_one {G : Type*} [Group G]
           group
     _ = 1 := h1
 
+/-- Helper: in any metabelian group with 3 involutions and no `C_4, C_8`, NO reduced length-7 word equals `1`!
+Proof: every length-7 reduced word on `{a, b, c}` has counts either `(3, 2, 2)` (putting the count-3
+generator in `commutator G` → `C_4 ∨ C_8`) or `(3, 3, 1)` (giving a `(3, 3, 1)` 7-cycle → `C_4`). -/
 theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
     (hmet : IsMetabelian G) {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
@@ -1362,6 +1402,7 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
     (u : List G) (hlen : u.length = 7) (hred : Reduced3Inv a b c u) :
     wordProd u ≠ 1 := by
   have hg6 := inv3_girthGe6_of_no_c4_c8 ha hb hc ha1 hb1 hc1 hab hac hbc hno4 hno8
+  -- No generator is in commutator G:
   have hna : a ∉ commutator G := fun h => by
     rcases metabelian_gen_not_in_commutator hmet ha hb hc ha1 hb1 hab h with h4 | h8
     · exact hno4 h4
@@ -1374,16 +1415,23 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
     rcases metabelian_gen_not_in_commutator hmet hc ha hb hc1 ha1 hac.symm h with h4 | h8
     · exact hno4 (cayley3Inv_rot ha hb hc (cayley3Inv_rot hb hc ha h4))
     · exact hno8 (cayley3Inv_rot ha hb hc (cayley3Inv_rot hb hc ha h8))
+  -- Abelianization map q : G →* G ⧸ commutator G
   let q := QuotientGroup.mk' (commutator G)
   have hq_comm : ∀ x y : G, q x * q y = q y * q x := by
     intro x y
-    rw [← map_mul, ← map_mul, QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq]
-    have h := Subgroup.commutator_mem_commutator (Subgroup.mem_top y⁻¹) (Subgroup.mem_top x⁻¹)
-    have : ⁅y⁻¹, x⁻¹⁆ = (x * y)⁻¹ * (y * x) := by simp [commutatorElement_def, mul_assoc]
-    rwa [← this]
+    rw [← map_mul, ← map_mul]
+    rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply, QuotientGroup.eq]
+    have hmem : (x * y)⁻¹ * (y * x) ∈ commutator G := by
+      have h := Subgroup.commutator_mem_commutator (Subgroup.mem_top y⁻¹) (Subgroup.mem_top x⁻¹)
+      have : ⁅y⁻¹, x⁻¹⁆ = (x * y)⁻¹ * (y * x) := by
+        simp [commutatorElement_def, mul_assoc]
+      rwa [← this]
+    exact hmem
   have hqa2 : q a * q a = 1 := by rw [← map_mul, ha, map_one]
   have hqb2 : q b * q b = 1 := by rw [← map_mul, hb, map_one]
   have hqc2 : q c * q c = 1 := by rw [← map_mul, hc, map_one]
+  -- q(wordProd u) = (q a)^na * (q b)^nb * (q c)^nc in G / G'
+  -- Cleaner: define exact counts using DecidableEq via classical!
   classical
   let ca (l : List G) : ℕ := l.count a
   let cb (l : List G) : ℕ := l.count b
@@ -1468,11 +1516,13 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
           rw [← pow_succ', hpow_mod c hqc2, hpow_mod c hqc2 (cc xs + 1)]
           have : (cc xs % 2 + 1) % 2 = (cc xs + 1) % 2 := by omega
           rw [this]
+  -- Helper: in any reduced list of length 7, no generator appears ≥ 5 times (and if cyclically reduced, ≤ 3 times!)
   intro hprod
   have hmem := reduced3Inv_mem hred
   have hsum7 : ca u + cb u + cc u = 7 := by rw [hsum_cnt u hmem, hlen]
   have hq1 : (q a) ^ (ca u % 2) * (q b) ^ (cb u % 2) * (q c) ^ (cc u % 2) = 1 := by
     rw [← hq_cnt u hmem, hprod, map_one]
+  -- If two parities are 0 and one is 1, that generator is in commutator G!
   have hpar_kill : ¬ (ca u % 2 = 1 ∧ cb u % 2 = 0 ∧ cc u % 2 = 0) ∧
                    ¬ (ca u % 2 = 0 ∧ cb u % 2 = 1 ∧ cc u % 2 = 0) ∧
                    ¬ (ca u % 2 = 0 ∧ cb u % 2 = 0 ∧ cc u % 2 = 1) := by
@@ -1483,7 +1533,10 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
       exact hnb ((QuotientGroup.eq_one_iff b).mp hq1)
     · rintro ⟨h1, h2, h3⟩; rw [h1, h2, h3] at hq1; simp only [pow_one, pow_zero, one_mul] at hq1
       exact hnc ((QuotientGroup.eq_one_iff c).mp hq1)
+  -- Since ca + cb + cc = 7 is odd, the ONLY remaining parity is (1, 1, 1)!
   have hodd_all : ca u % 2 = 1 ∧ cb u % 2 = 1 ∧ cc u % 2 = 1 := by omega
+  -- In a reduced list of length 7, at most 4 entries can equal any single generator,
+  -- and if the first and last entries are equal, cancelling them gives a reduced length-5 word = 1 (contradicting hg6)!
   match u with
   | [w1, w2, w3, w4, w5, w6, w7] =>
       by_cases h17 : w1 = w7
@@ -1496,10 +1549,14 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
               = (w1 * w1) * (w2 * (w3 * (w4 * (w5 * w6)))) * (w1 * w1) := by rw [hw1sq, one_mul, mul_one]
             _ = w1 * (w1 * (w2 * (w3 * (w4 * (w5 * (w6 * w1)))))) * w1 := by group
             _ = 1 := by rw [hprod, mul_one, hw1sq]
-        have hred5 : Reduced3Inv a b c [w2, w3, w4, w5, w6] :=
-          reduced3Inv_take _ 5 (reduced3Inv_drop [w1, w2, w3, w4, w5, w6, w1] 1 hred)
+        have hred5 : Reduced3Inv a b c [w2, w3, w4, w5, w6] := by
+          exact reduced3Inv_take _ 5 (reduced3Inv_drop [w1, w2, w3, w4, w5, w6, w1] 1 hred)
         exact hg6 [w2, w3, w4, w5, w6] (by decide) (by decide) hred5 hmid5
-      · have hmax3 : ∀ g : G, [w1, w2, w3, w4, w5, w6, w7].count g ≤ 3 := by
+      · -- Cyclically reduced of length 7 with ALL THREE counts odd (≥ 1) and sum 7!
+        -- Any letter appearing 4 times would be even; any letter appearing ≥ 5 times has adjacent repeat!
+        -- So the counts MUST be a permutation of (3, 3, 1)!
+        -- Let's verify max count ≤ 3 for a cyclically reduced length-7 list:
+        have hmax3 : ∀ g : G, [w1, w2, w3, w4, w5, w6, w7].count g ≤ 3 := by
           intro g
           have h12 := hred.2.1; have h23 := hred.2.2.2.1; have h34 := hred.2.2.2.2.2.1
           have h45 := hred.2.2.2.2.2.2.2.1; have h56 := hred.2.2.2.2.2.2.2.2.2.1
@@ -1509,6 +1566,9 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
         have hca3 : ca [w1, w2, w3, w4, w5, w6, w7] ≤ 3 := hmax3 a
         have hcb3 : cb [w1, w2, w3, w4, w5, w6, w7] ≤ 3 := hmax3 b
         have hcc3 : cc [w1, w2, w3, w4, w5, w6, w7] ≤ 3 := hmax3 c
+        -- Thus (ca, cb, cc) ∈ {(1,3,3), (3,1,3), (3,3,1)}!
+        -- In ALL 3 cases, the unique count-1 generator appears once, and the other 6 entries strictly alternate,
+        -- so rotating the count-1 generator to the front gives z * x * y * x * y * x * y = 1 → C_4!
         have hrot7 : ∀ u1 u2 u3 u4 u5 u6 u7 : G, u1 * u1 = 1 →
             u1 * u2 * u3 * u4 * u5 * u6 * u7 = 1 → u2 * u3 * u4 * u5 * u6 * u7 * u1 = 1 := by
           intro u1 u2 u3 u4 u5 u6 u7 hu1 h
@@ -1533,6 +1593,8 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
               (inv3_no_c7_331_of_no_c4 hc ha hb hc1 hb1 hbc.symm h7))
           · exact cayley3Inv_rot ha hb hc (cayley3Inv_rot hb hc ha
               (cayley3Inv_swap_bc hc ha hb (inv3_no_c7_331_of_no_c4 hc hb ha hc1 ha1 hac.symm h7)))
+        -- Helper: if a cyclically reduced length-7 word has exactly ONE occurrence of `z`,
+        -- rotating `z` to the front yields `z * x * y * x * y * x * y = 1`!
         have hprod_flat : w1 * w2 * w3 * w4 * w5 * w6 * w7 = 1 := by
           simpa [wordProd, mul_assoc] using hprod
         have h1_once : ∀ (z x y : G), (z = a ∨ z = b ∨ z = c) → (x = a ∨ x = b ∨ x = c) →
@@ -1544,6 +1606,7 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
             rcases hmem v hv with rfl | rfl | rfl <;>
               rcases hz with rfl | rfl | rfl <;> rcases hx with rfl | rfl | rfl <;>
               rcases hy with rfl | rfl | rfl <;> tauto
+          -- Rotate so z is first; remaining 6 elements lie in {x, y} and alternate!
           have h12 := hred.2.1; have h23 := hred.2.2.2.1; have h34 := hred.2.2.2.2.2.1
           have h45 := hred.2.2.2.2.2.2.2.1; have h56 := hred.2.2.2.2.2.2.2.2.2.1
           have h67 := hred.2.2.2.2.2.2.2.2.2.2.2.1
@@ -1657,6 +1720,8 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
         · exact h1_once b a c (Or.inr (Or.inl rfl)) (Or.inl rfl) (Or.inr (Or.inr rfl)) hab.symm hbc hac h1
         · exact h1_once c a b (Or.inr (Or.inr rfl)) (Or.inl rfl) (Or.inr (Or.inl rfl)) hac.symm hbc.symm hab h1
 
+/-- Clean version: if `W_{a,b;c}` fails to be a simple `C_16` (with no `C_4, C_8`), then
+EITHER `(a * b * c)^2 = 1` OR `c * (a * b) * c = a * b`! -/
 theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
     (hmet : IsMetabelian G) {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
@@ -1670,18 +1735,13 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
   have hno7 := metabelian_inv3_no_len7 hmet ha hb hc ha1 hb1 hc1 hab hac hbc hno4 hno8
   let w : List G := [a, b, a, b, c, a, b, c, b, a, b, a, c, b, a, c]
   have hw_red : Reduced3Inv a b c w := by
-    simp only [w, Reduced3Inv]
-    exact ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hab,
-      Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl), hac.symm, Or.inl rfl, hab,
-      Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl), hab.symm,
-      Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hac,
-      Or.inr (Or.inr rfl), hbc.symm, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hac,
-      Or.inr (Or.inr rfl)⟩
+    simp [w, Reduced3Inv, hab, hac, hbc, hab.symm, hac.symm, hbc.symm]
   have hw_cyc : ∀ x y, w.getLast? = some x → w.head? = some y → x ≠ y := by
     intro x y hx hy; simp [w] at hx hy; subst hx; subst hy; exact hac.symm
   have hw_prod : wordProd w = 1 := metabelian_w16_eq_one hmet ha hb hc
   obtain ⟨i, hi⟩ := inv3_len16_collision_reduces_to_len6 ha hb hc hg6 hno7 hno8 w rfl
     hw_red hw_cyc hw_prod hno16
+  -- Helper lemmas to eliminate the 16 length-6 subwords cleanly:
   have hkill_c_babab : c = b * a * b * a * b → False := fun h =>
     hno8 (inv3_dihedral_len6_c8 ha hb hc hab hac hbc hg6 h)
   have hkill_c_ababa : c = a * b * a * b * a → False := fun h =>
@@ -1698,45 +1758,54 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
       wordProd u = 1 → False := fun u h1 h5 hr hp => hg6 u h1 h5 hr hp
   have hfrom_bacbac : (b * a * c) * (b * a * c) = 1 → (a * b * c) * (a * b * c) = 1 := by
     intro h
+    -- invert (b*a*c)^2 = 1 => (c*a*b)^2 = 1 => conjugate by c: (a*b*c)^2 = 1!
     have hcab : (c * a * b) * (c * a * b) = 1 := by
-      have hi2 : (c * a * b) * (b * a * c) = 1 := by
-        have s1 : c * a * b * (b * a * c) = c * a * (b * b) * a * c := by group
-        rw [s1, hb, mul_one]
-        have s2 : c * a * a * c = c * (a * a) * c := by group
-        rw [s2, ha, mul_one, hc]
+      have hi1 : (b * a * c) * (c * a * b) = 1 := by
+        have s1 : b * a * c * (c * a * b) = b * a * (c * c) * a * b := by group
+        rw [s1, hc, mul_one]
+        have s2 : b * a * a * b = b * (a * a) * b := by group
+        rw [s2, ha, mul_one, hb]
       calc (c * a * b) * (c * a * b)
           = (c * a * b) * (c * a * b) * ((b * a * c) * (b * a * c)) := by rw [h, mul_one]
         _ = (c * a * b) * ((c * a * b) * (b * a * c)) * (b * a * c) := by group
-        _ = 1 := by rw [hi2, mul_one, hi2]
+        _ = 1 := by
+            have hi2 : (c * a * b) * (b * a * c) = 1 := by
+              have s1 : c * a * b * (b * a * c) = c * a * (b * b) * a * c := by group
+              rw [s1, hb, mul_one]
+              have s2 : c * a * a * c = c * (a * a) * c := by group
+              rw [s2, ha, mul_one, hc]
+            rw [hi2, mul_one, hi2]
     calc (a * b * c) * (a * b * c) = c * ((c * a * b) * (c * a * b)) * c := by
             have : c * ((c * a * b) * (c * a * b)) * c = (c * c) * a * b * c * a * b * (c * c) := by group
             rw [this, hc, one_mul, mul_one]; group
       _ = 1 := by rw [hcab, mul_one, hc]
   have hfrom_cbacab : c * b * a * c * a * b = 1 → c * (a * b) * c = a * b := by
     intro h
-    have hinv2 : (c * a * b * c) * (c * b * a * c) = 1 := by
-      have s1 : c * a * b * c * (c * b * a * c) = c * a * b * (c * c) * b * a * c := by group
-      rw [s1, hc, mul_one]
-      have s2 : c * a * b * b * a * c = c * a * (b * b) * a * c := by group
-      rw [s2, hb, mul_one]
-      have s3 : c * a * a * c = c * (a * a) * c := by group
-      rw [s3, ha, mul_one, hc]
     calc c * (a * b) * c = (c * a * b * c) * 1 := by group
-      _ = (c * a * b * c) * ((c * b * a * c) * (a * b)) := by
-            rw [show c * b * a * c * (a * b) = 1 by simpa [mul_assoc] using h]
+      _ = (c * a * b * c) * ((c * b * a * c) * (a * b)) := by rw [show c * b * a * c * (a * b) = 1 by simpa [mul_assoc] using h]
       _ = ((c * a * b * c) * (c * b * a * c)) * (a * b) := by group
-      _ = a * b := by rw [hinv2, one_mul]
+      _ = a * b := by
+          have hinv2 : (c * a * b * c) * (c * b * a * c) = 1 := by
+            have s1 : c * a * b * c * (c * b * a * c) = c * a * b * (c * c) * b * a * c := by group
+            rw [s1, hc, mul_one]
+            have s2 : c * a * b * b * a * c = c * a * (b * b) * a * c := by group
+            rw [s2, hb, mul_one]
+            have s3 : c * a * a * c = c * (a * a) * c := by group
+            rw [s3, ha, mul_one, hc]
+          rw [hinv2, one_mul]
   fin_cases i <;>
     simp only [w, List.append_assoc, List.cons_append, List.nil_append, List.drop, List.take,
       wordProd, mul_one] at hi
-  · exfalso; apply hkill_short [b, a, b, c] (by decide) (by decide)
+  · -- i=0: ababca -> a*b*a*b*c*a = 1 => b*a*b*c = 1 (len 4!)
+    exfalso; apply hkill_short [b, a, b, c] (by decide) (by decide)
       ⟨Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hab, Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl)⟩
     simp only [wordProd, mul_one]
     calc b * (a * (b * c)) = a * (a * (b * (a * (b * (c * a))))) * a := by
             have : a * (a * (b * (a * (b * (c * a))))) * a = (a * a) * b * a * b * c * (a * a) := by group
             rw [this, ha, one_mul, mul_one]; group
       _ = 1 := by rw [hi, mul_one, ha]
-  · exfalso; apply hkill_short [b, c] (by decide) (by decide)
+  · -- i=1: babcab -> b*a*b*c*a*b = 1 => a*b*c*a = 1 (len 4? No: b cancels -> a*b*c*a = 1 -> b*c = 1!)
+    exfalso; apply hkill_short [b, c] (by decide) (by decide)
       ⟨Or.inr (Or.inl rfl), hbc, Or.inr (Or.inr rfl)⟩
     simp only [wordProd, mul_one]
     calc b * c = a * (b * (b * (a * (b * (c * (a * b))))) * b) * a := by
@@ -1746,8 +1815,10 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
             have s2 : a * a * b * c * a * a = (a * a) * b * c * (a * a) := by group
             rw [s2, ha, one_mul, mul_one]
       _ = 1 := by rw [hi, mul_one, hb, mul_one, ha]
-  · left; simpa [mul_assoc] using hi
-  · exfalso; apply hkill_short [a, b] (by decide) (by decide)
+  · -- i=2: abcabc -> (abc)^2 = 1!
+    left; simpa [mul_assoc] using hi
+  · -- i=3: bcabcb -> b*c*a*b*c*b = 1 => c*a*b*c = 1 => a*b = 1!
+    exfalso; apply hkill_short [a, b] (by decide) (by decide)
       ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl)⟩
     simp only [wordProd, mul_one]
     calc a * b = c * (b * (b * (c * (a * (b * (c * b))))) * b) * c := by
@@ -1757,7 +1828,8 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
             have s2 : c * c * a * b * c * c = (c * c) * a * b * (c * c) := by group
             rw [s2, hc, one_mul, mul_one]
       _ = 1 := by rw [hi, mul_one, hb, mul_one, hc]
-  · right
+  · -- i=4: cabcba -> c*a*b*c*b*a = 1 => c*(ab)*c = a*b!
+    right
     have h1 : c * b * a * c * a * b = 1 := by
       have hi1 : (c * a * b * c * b * a) * (a * b * c * b * a * c) = 1 := by
         have s1 : c * a * b * c * b * a * (a * b * c * b * a * c) =
@@ -1782,7 +1854,8 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
               rw [s2, hb, one_mul]
         _ = 1 := by rw [h2, mul_one]; have s1 : b * a * (a * b) = b * (a * a) * b := by group; rw [s1, ha, mul_one, hb]
     exact hfrom_cbacab h1
-  · exfalso; apply hkill_c_babab
+  · -- i=5: abcbab -> c = babab!
+    exfalso; apply hkill_c_babab
     have : a * b * c * b * a * b = 1 := by simpa [mul_assoc] using hi
     calc c = (b * a) * (a * b * c * b * a * b) * (b * a * b) := by
             have s1 : (b * a) * (a * b * c * b * a * b) * (b * a * b) =
@@ -1791,7 +1864,8 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
             have s2 : b * b * c * b * a * a * b = (b * b) * c * b * (a * a) * b := by group
             rw [s2, hb, ha, one_mul, mul_one, mul_assoc, hb, mul_one]
       _ = b * a * b * a * b := by rw [this, mul_one]; group
-  · exfalso; apply hkill_c_babab
+  · -- i=6: bcbaba -> c = babab!
+    exfalso; apply hkill_c_babab
     have : b * c * b * a * b * a = 1 := by simpa [mul_assoc] using hi
     calc c = b * (b * c * b * a * b * a) * (a * b * a * b) := by
             have s1 : b * (b * c * b * a * b * a) * (a * b * a * b) =
@@ -1802,21 +1876,24 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
             have s3 : c * b * a * a * b = c * b * (a * a) * b := by group
             rw [s3, ha, mul_one, mul_assoc, hb, mul_one]
       _ = b * a * b * a * b := by rw [this, mul_one]; group
-  · exfalso; apply hkill_short [b, a, b, a] (by decide) (by decide)
+  · -- i=7: cbabac -> b*a*b*a = 1 (len 4!)
+    exfalso; apply hkill_short [b, a, b, a] (by decide) (by decide)
       ⟨Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl⟩
     simp only [wordProd, mul_one]
     calc b * (a * (b * a)) = c * (c * (b * (a * (b * (a * c))))) * c := by
             have : c * (c * (b * (a * (b * (a * c))))) * c = (c * c) * b * a * b * a * (c * c) := by group
             rw [this, hc, one_mul, mul_one]; group
       _ = 1 := by rw [hi, mul_one, hc]
-  · exfalso; apply hkill_short [a, b, a, c] (by decide) (by decide)
+  · -- i=8: babacb -> b cancels -> a*b*a*c = 1 (len 4!)
+    exfalso; apply hkill_short [a, b, a, c] (by decide) (by decide)
       ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hac, Or.inr (Or.inr rfl)⟩
     simp only [wordProd, mul_one]
     calc a * (b * (a * c)) = b * (b * (a * (b * (a * (c * b))))) * b := by
             have : b * (b * (a * (b * (a * (c * b))))) * b = (b * b) * a * b * a * c * (b * b) := by group
             rw [this, hb, one_mul, mul_one]; group
       _ = 1 := by rw [hi, mul_one, hb]
-  · exfalso; apply hkill_short [a, c] (by decide) (by decide)
+  · -- i=9: abacba -> a cancels -> b*a*c*b = 1 -> a*c = 1!
+    exfalso; apply hkill_short [a, c] (by decide) (by decide)
       ⟨Or.inl rfl, hac, Or.inr (Or.inr rfl)⟩
     simp only [wordProd, mul_one]
     calc a * c = b * (a * (a * (b * (a * (c * (b * a))))) * a) * b := by
@@ -1826,8 +1903,10 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
             have s2 : b * b * a * c * b * b = (b * b) * a * c * (b * b) := by group
             rw [s2, hb, one_mul, mul_one]
       _ = 1 := by rw [hi, mul_one, ha, mul_one, hb]
-  · left; exact hfrom_bacbac (by simpa [mul_assoc] using hi)
-  · exfalso; apply hkill_short [b, a] (by decide) (by decide)
+  · -- i=10: bacbac -> (bac)^2 = 1 => (abc)^2 = 1!
+    left; exact hfrom_bacbac (by simpa [mul_assoc] using hi)
+  · -- i=11: acbaca -> a cancels -> c*b*a*c = 1 -> b*a = 1!
+    exfalso; apply hkill_short [b, a] (by decide) (by decide)
       ⟨Or.inr (Or.inl rfl), hab.symm, Or.inl rfl⟩
     simp only [wordProd, mul_one]
     calc b * a = c * (a * (a * (c * (b * (a * (c * a))))) * a) * c := by
@@ -1837,8 +1916,10 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
             have s2 : c * c * b * a * c * c = (c * c) * b * a * (c * c) := by group
             rw [s2, hc, one_mul, mul_one]
       _ = 1 := by rw [hi, mul_one, ha, mul_one, hc]
-  · right; exact hfrom_cbacab (by simpa [mul_assoc] using hi)
-  · exfalso; apply hkill_c_ababa
+  · -- i=12: cbacab -> c*(ab)*c = a*b!
+    right; exact hfrom_cbacab (by simpa [mul_assoc] using hi)
+  · -- i=13: bacaba -> c = ababa!
+    exfalso; apply hkill_c_ababa
     have : b * a * c * a * b * a = 1 := by simpa [mul_assoc] using hi
     calc c = (a * b) * (b * a * c * a * b * a) * (a * b * a) := by
             have s1 : (a * b) * (b * a * c * a * b * a) * (a * b * a) =
@@ -1847,7 +1928,8 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
             have s2 : a * a * c * a * b * b * a = (a * a) * c * a * (b * b) * a := by group
             rw [s2, ha, hb, one_mul, mul_one, mul_assoc, ha, mul_one]
       _ = a * b * a * b * a := by rw [this, mul_one]; group
-  · exfalso; apply hkill_c_ababa
+  · -- i=14: acabab -> c = ababa!
+    exfalso; apply hkill_c_ababa
     have : a * c * a * b * a * b = 1 := by simpa [mul_assoc] using hi
     calc c = a * (a * c * a * b * a * b) * (b * a * b * a) := by
             have s1 : a * (a * c * a * b * a * b) * (b * a * b * a) =
@@ -1858,7 +1940,8 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
             have s3 : c * a * b * b * a = c * a * (b * b) * a := by group
             rw [s3, hb, mul_one, mul_assoc, ha, mul_one]
       _ = a * b * a * b * a := by rw [this, mul_one]; group
-  · exfalso; apply hkill_short [a, b, a, b] (by decide) (by decide)
+  · -- i=15: cababc -> a*b*a*b = 1 (len 4!)
+    exfalso; apply hkill_short [a, b, a, b] (by decide) (by decide)
       ⟨Or.inl rfl, hab, Or.inr (Or.inl rfl), hab.symm, Or.inl rfl, hab, Or.inr (Or.inl rfl)⟩
     simp only [wordProd, mul_one]
     calc a * (b * (a * b)) = c * (c * (a * (b * (a * (b * c))))) * c := by
@@ -1882,6 +1965,7 @@ theorem metabelian_three_involution_unconditional_hasPower {G : Type*} [Group G]
   · exact hasPow2Cycle_of_c8 h8
   by_cases h16 : HasCycleLen (cayley3Inv a b c ha hb hc) 16
   · exact hasPow2Cycle_of_c16 h16
+  -- Apply dichotomy to (a, b, c) and rotated (b, c, a)!
   have h1 := metabelian_w16_collision_dichotomy hmet ha hb hc ha1 hb1 hc1 hab hac hbc h4 h8 h16
   have h4' : ¬ HasCycleLen (cayley3Inv b c a hb hc ha) 4 := fun h => h4 (cayley3Inv_rot ha hb hc h)
   have h8' : ¬ HasCycleLen (cayley3Inv b c a hb hc ha) 8 := fun h => h8 (cayley3Inv_rot ha hb hc h)
@@ -1907,19 +1991,19 @@ theorem nilpotent_class3_three_involution_hasPower {G : Type*} [Group G]
     HasPow2Cycle (cayley3Inv a b c ha hb hc) := by
   have hmet : IsMetabelian G := by
     intro u v hu hv
-    have hgen : ∀ g₁ g₂ : G, (∃ x ∈ (⊤ : Subgroup G), ∃ y ∈ (⊤ : Subgroup G), ⁅x, y⁆ = g₁) →
-        (∃ z ∈ (⊤ : Subgroup G), ∃ w ∈ (⊤ : Subgroup G), ⁅z, w⁆ = g₂) → g₁ * g₂ = g₂ * g₁ := by
-      rintro _ _ ⟨x, _, y, _, rfl⟩ ⟨z, _, w, _, rfl⟩
+    -- commutator G is generated by commutators ⁅x, y⁆; every pair of generators commutes by hcls3
+    have hgen : ∀ g₁ g₂ : G, (∃ x y, ⁅x, y⁆ = g₁) → (∃ z w, ⁅z, w⁆ = g₂) → g₁ * g₂ = g₂ * g₁ := by
+      rintro _ _ ⟨x, y, rfl⟩ ⟨z, w, rfl⟩
       have h := hcls3 x y z w
       rw [commutatorElement_def] at h
       exact eq_of_mul_inv_eq_one (by
         calc ⁅x, y⁆ * ⁅z, w⁆ * (⁅z, w⁆ * ⁅x, y⁆)⁻¹
             = ⁅x, y⁆ * ⁅z, w⁆ * ⁅x, y⁆⁻¹ * ⁅z, w⁆⁻¹ := by group
           _ = 1 := h)
-    have hcomm_def : commutator G = Subgroup.closure {g : G | ∃ x ∈ (⊤ : Subgroup G), ∃ y ∈ (⊤ : Subgroup G), ⁅x, y⁆ = g} := by
-      change ⁅(⊤ : Subgroup G), (⊤ : Subgroup G)⁆ = _
-      rw [Subgroup.commutator_def]
-      congr 1; ext g; simp [commutatorSet]
+    -- Use Subgroup.closure_induction on hu and hv
+    have hcomm_def : commutator G = Subgroup.closure {g : G | ∃ x y : G, ⁅x, y⁆ = g} := by
+      rw [commutator_eq_closure]
+      congr 1; ext g; simp [Set.mem_image2]
     rw [hcomm_def] at hu hv
     refine Subgroup.closure_induction (p := fun u _ => u * v = v * u) ?_ ?_ ?_ ?_ hu
     · intro g₁ hg₁
