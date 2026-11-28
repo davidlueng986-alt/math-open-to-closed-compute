@@ -1,0 +1,107 @@
+name: JC2 Wave 3 Exp3 Deterministic Exact Q slimgb (d=5 all delta, d=6 delta=0)
+
+on:
+  push:
+    branches: [jc2-w3-exp3-h4-det]
+    paths:
+      - '.github/workflows/jc2-w3-exp3-h4-det.yml'
+  workflow_dispatch:
+
+jobs:
+  d5-all-delta-slimgb-q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run 100% deterministic exact Q slimgb for d=5 (ALL delta)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          def write_unelim(d, delta0, filename):
+              V, delta, m0 = sp.symbols('V delta m0')
+              cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+              xs = [sp.Symbol(f'x{k}') for k in range(3, 2*d + 1)]
+              d_val = sp.Integer(0) if delta0 else delta
+              a1 = -d_val + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+              X = -d_val**2/4 + V + 3*m0*V**2 + sum(xs[k-3]*V**k for k in range(3, 2*d + 1))
+              ode = sp.Poly(
+                  16*X*(2*V*sp.diff(X, V) - 3*X + sp.Rational(3,2)*a1**2 + sp.Rational(3,2)*d_val*a1 + V)
+                  - 3*(a1**4 + 2*d_val*a1**3 + 4*V*a1**2 - 8*m0*d_val*V**2*a1 + 16*m0*V**3),
+                  V
+              )
+              eqs = []
+              for k in range(ode.degree() + 1):
+                  e = sp.expand(ode.nth(k))
+                  if e != 0:
+                      num, _ = sp.fraction(sp.together(e))
+                      eqs.append(sp.expand(num))
+              vlist = [f"x{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)] + ([] if delta0 else ["delta"])
+              vars_str = ", ".join(vlist)
+              eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+              with open(filename, "w") as f:
+                  f.write(f"""int t0 = timer;
+          ring R = 0, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("RESULT d={d} delta={'0' if delta0 else 'free'} char=0 algo=slimgb elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+
+          write_unelim(5, False, "d5_all_slimgb_q.sing")
+          PYEOF
+          Singular -q d5_all_slimgb_q.sing
+
+  d6-d0-slimgb-q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run 100% deterministic exact Q slimgb for d=6 (delta=0) with wp and dp
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          V, m0 = sp.symbols('V m0')
+          d = 6
+          cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+          xs = [sp.Symbol(f'x{k}') for k in range(3, 2*d + 1)]
+          a1 = sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+          X = V + 3*m0*V**2 + sum(xs[k-3]*V**k for k in range(3, 2*d + 1))
+          ode = sp.Poly(
+              16*X*(2*V*sp.diff(X, V) - 3*X + sp.Rational(3,2)*a1**2 + V)
+              - 3*(a1**4 + 4*V*a1**2 + 16*m0*V**3),
+              V
+          )
+          eqs = []
+          for k in range(ode.degree() + 1):
+              e = sp.expand(ode.nth(k))
+              if e != 0:
+                  num, _ = sp.fraction(sp.together(e))
+                  eqs.append(sp.expand(num))
+          # Use exact quasi-homogeneous weights: w(x_k) = 2k - 2, w(m0) = 2, w(c_k) = 2k - 1?
+          # Wait: w(V) = -2 => w(c_k) = 2k - 1 (for k=2..5: 3,5,7,9; c_6=1 has w=11? No, c_6=1 breaks homogeneity!)
+          # So use dp with c_k first or x_k first:
+          vlist = [f"x{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+          vars_str = ", ".join(vlist)
+          eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+          with open("d6_d0_slimgb_q.sing", "w") as f:
+              f.write(f"""int t0 = timer;
+          ring R = 0, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("RESULT d=6 delta=0 char=0 algo=slimgb elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+          PYEOF
+          Singular -q d6_d0_slimgb_q.sing
