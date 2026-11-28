@@ -106,19 +106,19 @@ theorem critical_char3_valuation_identities (d : ℕ) (hd : 2 ≤ d) :
       (2 * (d : ℚ) - 1) * (-1 / (2 * (2 * (d : ℚ) - 1))) - 1 / 2 = -1 ∧
       (d : ℚ) * (-1 / (2 * (2 * (d : ℚ) - 1))) + 1 / 2 < 1 / 4 := by
   have h2 : (2 : ℚ) ≤ (d : ℚ) := by exact_mod_cast hd
-  have hpos : (0 : ℚ) < 2 * (d : ℚ) - 1 := by linarith
-  have hne : (2 * (d : ℚ) - 1 : ℚ) ≠ 0 := ne_of_gt hpos
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · field_simp; ring
-  · field_simp; ring
-  · field_simp; ring
-  · have hden : (0 : ℚ) < 2 * (2 * (d : ℚ) - 1) := by linarith
-    have hrew : (d : ℚ) * (-1 / (2 * (2 * (d : ℚ) - 1))) + 1 / 2 =
-        ((d : ℚ) - 1) / (2 * (2 * (d : ℚ) - 1)) := by
-      field_simp
-      ring
-    rw [hrew, div_lt_div_iff₀ hden (by norm_num : (0 : ℚ) < 4)]
-    linarith
+  have hden : (0 : ℚ) < 2 * (2 * (d : ℚ) - 1) := by linarith
+  have hne2 : (2 * (2 * (d : ℚ) - 1) : ℚ) ≠ 0 := ne_of_gt hden
+  have h2ne : (2 : ℚ) ≠ 0 := by norm_num
+  have hcore : (2 * (d : ℚ) - 1) * (-1 / (2 * (2 * (d : ℚ) - 1))) = -1 / 2 := by
+    rw [mul_div_assoc', div_eq_div_iff hne2 h2ne]
+    ring
+  refine ⟨by linarith, by linarith, by linarith, ?_⟩
+  have hrew : (d : ℚ) * (-1 / (2 * (2 * (d : ℚ) - 1))) + 1 / 2 =
+      ((d : ℚ) - 1) / (2 * (2 * (d : ℚ) - 1)) := by
+    rw [mul_div_assoc', div_add_div _ _ hne2 h2ne, div_eq_div_iff (mul_ne_zero hne2 h2ne) hne2]
+    ring
+  rw [hrew, div_lt_div_iff₀ hden (by norm_num : (0 : ℚ) < 4)]
+  linarith
 
 /-- Theorem 8 (`Z'' = 0` Degree Coupling for `d ≡ 2 (mod 3)`):
 When `3 * k + 1 = 2 * d`, `s + 4 * b = 2 * d`, `s + 1 + 4 * q = k`, and `t + b = k`,
@@ -160,7 +160,7 @@ If `Y = G^3 + 3*H` in `R[X]`, then `derivative Y = 3 * (G^2 * derivative G + der
 theorem char3_div3_cube_lift_derivative {R : Type*} [CommRing R] (G H : R[X]) :
     derivative (G ^ 3 + 3 * H) = 3 * (G ^ 2 * derivative G + derivative H) := by
   rw [derivative_add, derivative_pow, derivative_mul, derivative_ofNat, zero_mul, zero_add]
-  simp only [Nat.cast_ofNat, Nat.reduceSub]
+  simp only [Nat.cast_ofNat, Nat.reduceSub, map_ofNat]
   ring
 
 end Height4Char3AllD
