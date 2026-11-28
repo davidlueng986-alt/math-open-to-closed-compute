@@ -1,5 +1,6 @@
 import Mathlib.Combinatorics.SimpleGraph.Basic
 import Mathlib.Algebra.Group.Subgroup.Basic
+import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic
 
 namespace E64Wave10Agent4Barbell
@@ -32,11 +33,11 @@ def voltageCover {V A : Type*} [CommGroup A] (Γ : SimpleGraph V)
   Adj p q := Γ.Adj p.1 q.1 ∧ q.2 = p.2 * α p.1 q.1
   symm := ⟨by
     intro p q ⟨hadj, hvol⟩
-    refine ⟨Γ.symm hadj, ?_⟩
-    rw [hvol, hα, mul_assoc, mul_inv_cancel, mul_one]⟩
+    refine ⟨Γ.symm.symm _ _ hadj, ?_⟩
+    rw [hvol, hα, mul_assoc, inv_mul_cancel, mul_one]⟩
   loopless := ⟨by
     intro p ⟨hadj, _⟩
-    exact Γ.loopless p.1 hadj⟩
+    exact Γ.loopless.irrefl p.1 hadj⟩
 
 lemma cayley_cycle_of_fn {G : Type*} [Group G] {S : Set G}
     {hS_one : (1 : G) ∉ S} {hS_symm : ∀ s ∈ S, s⁻¹ ∈ S}
@@ -167,13 +168,13 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
     have hxa2 : a₁ * x = x * a₂ := by
       calc a₁ * x = (x * a₂ * x⁻¹) * x := by rw [hpos]
         _ = x * a₂ := by group
-    let f : Fin (2 * (L + d)) → G := fun idx =>
-      let k := idx.val
-      if h1 : k < L then prefixProd B.w₁ k
-      else if h2 : k < L + d then a₁ * prefixProd B.p (k - L)
-      else if h3 : k < 2 * L + d then
+    let fNat : ℕ → G := fun k =>
+      if k < L then prefixProd B.w₁ k
+      else if k < L + d then a₁ * prefixProd B.p (k - L)
+      else if k < 2 * L + d then
         if k = L + d then a₁ * x else x * prefixProd B.w₂ (2 * L + d - k)
       else prefixProd B.p (2 * L + 2 * d - k)
+    let f : Fin (2 * (L + d)) → G := fun idx => fNat idx.val
     have hinj : Function.Injective f := by
       intro i j hij
       have h_form : ∀ u : Fin (2 * (L + d)),
@@ -186,29 +187,29 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
           (2 * L + d < u.val ∧ f u = 1 * prefixProd B.p (2 * L + 2 * d - u.val)) := by
         intro u
         by_cases h1 : u.val < L
-        · left; exact ⟨h1, by dsimp only [f]; split_ifs <;> try omega; simp⟩
+        · left; exact ⟨h1, by dsimp only [f, fNat]; (split_ifs <;> try omega); simp⟩
         · by_cases hL_eq : u.val = L
           · right; left
             refine ⟨hL_eq, ?_⟩
-            dsimp only [f]; split_ifs <;> try omega
+            dsimp only [f, fNat]; split_ifs <;> try omega
             · simp [hL_eq, prefixProd_zero]
             · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
               simp [hx1, prefixProd_zero]
           · by_cases h2 : u.val < L + d
-            · right; right; left; exact ⟨by omega, h2, by dsimp only [f]; split_ifs <;> try omega; rfl⟩
+            · right; right; left; exact ⟨by omega, h2, by dsimp only [f, fNat]; (split_ifs <;> try omega); rfl⟩
             · by_cases hLd : u.val = L + d
               · right; right; right; left
-                exact ⟨hLd, by dsimp only [f]; split_ifs <;> try omega; simp [prefixProd_zero]⟩
+                exact ⟨hLd, by dsimp only [f, fNat]; (split_ifs <;> try omega); simp [prefixProd_zero]⟩
               · by_cases h3 : u.val < 2 * L + d
                 · right; right; right; right; left
-                  exact ⟨by omega, h3, by dsimp only [f]; split_ifs <;> try omega; simp⟩
+                  exact ⟨by omega, h3, by dsimp only [f, fNat]; (split_ifs <;> try omega); simp⟩
                 · by_cases h2Ld : u.val = 2 * L + d
                   · right; right; right; right; right; left
                     refine ⟨h2Ld, ?_⟩
-                    dsimp only [f]; split_ifs <;> try omega
+                    dsimp only [f, fNat]; split_ifs <;> try omega
                     rw [show 2 * L + 2 * d - u.val = d by omega]; simp [x, prefixProd_zero]
                   · right; right; right; right; right; right
-                    exact ⟨by omega, by dsimp only [f]; split_ifs <;> try omega; simp⟩
+                    exact ⟨by omega, by dsimp only [f, fNat]; (split_ifs <;> try omega); simp⟩
       have hsame_coset : ∀ α β r₁ r₂ : G, α ∈ A → β ∈ A → α * r₁ = β * r₂ → r₁⁻¹ * r₂ ∈ A := by
         intro α β r₁ r₂ hα hβ heq
         by_contra hnot
@@ -329,50 +330,41 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
     by_cases h1 : k + 1 < L
     · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
       refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
-      simp only [f, hmod, h1, show k < L by omega, dite_true]
+      dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
       exact prefixProd_succ_lt B.w₁ (by omega)
     · by_cases h1eq : k + 1 = L
       · have hmod : (k + 1) % (2 * (L + d)) = L := by rw [h1eq]; exact Nat.mod_eq_of_lt (by omega)
         refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
         have hLstep : a₁ = prefixProd B.w₁ k * B.w₁ ⟨k, by omega⟩ :=
           (congrArg (prefixProd B.w₁) h1eq.symm).trans (prefixProd_succ_lt B.w₁ (show k < L by omega))
-        dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+        dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
         · rw [Nat.sub_self, prefixProd_zero, mul_one, hLstep]
         · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
           rw [hx1, mul_one, hLstep]
       · by_cases h2 : k + 1 < L + d
         · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
           refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
-          simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-            show k < L + d by omega, h2, dite_true, dite_false]
+          dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
           rw [show k + 1 - L = (k - L) + 1 by omega, prefixProd_succ_lt B.p (by omega), mul_assoc]
         · by_cases h2eq : k + 1 = L + d
           · have hmod : (k + 1) % (2 * (L + d)) = L + d := by rw [h2eq]; exact Nat.mod_eq_of_lt (by omega)
             refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
-            simp only [f, hmod, show ¬(k < L) by omega, show ¬(L + d < L) by omega,
-              show k < L + d by omega, show ¬(L + d < L + d) by omega,
-              show L + d < 2 * L + d by omega, dite_true, dite_false, if_true]
+            dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
             rw [mul_assoc, ← prefixProd_succ_lt B.p (by omega), show k - L + 1 = d by omega]
           · by_cases h3eq : k = L + d
             · have hmod : (k + 1) % (2 * (L + d)) = L + d + 1 := by rw [h3eq]; exact Nat.mod_eq_of_lt (by omega)
               refine ⟨(B.w₂ ⟨L - 1, by omega⟩)⁻¹, hS_symm _ (B.hw₂ _), ?_⟩
-              simp only [f, hmod, h3eq, show ¬(L + d < L) by omega, show ¬(L + d + 1 < L) by omega,
-                show ¬(L + d < L + d) by omega, show ¬(L + d + 1 < L + d) by omega,
-                show L + d < 2 * L + d by omega, show L + d + 1 < 2 * L + d by omega,
-                show ¬(L + d + 1 = L + d) by omega, dite_true, dite_false, if_true, if_false]
+              dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
               rw [show 2 * L + d - (L + d + 1) = L - 1 by omega, hxa2]
               have hstep : a₂ = prefixProd B.w₂ (L - 1) * B.w₂ ⟨L - 1, by omega⟩ := by
-                have := prefixProd_succ_lt B.w₂ (n := L - 1) (by omega)
+                have := prefixProd_succ_lt B.w₂ (show L - 1 < L by omega)
                 simpa [show L - 1 + 1 = L by omega] using this
               rw [hstep]; group
             · by_cases h3 : k + 1 < 2 * L + d
               · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
                 set m := 2 * L + d - (k + 1)
                 refine ⟨(B.w₂ ⟨m, by omega⟩)⁻¹, hS_symm _ (B.hw₂ _), ?_⟩
-                simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-                  show ¬(k < L + d) by omega, show ¬(k + 1 < L + d) by omega,
-                  show k < 2 * L + d by omega, h3, show ¬(k = L + d) by omega,
-                  show ¬(k + 1 = L + d) by omega, dite_true, dite_false, if_false]
+                dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                 rw [show 2 * L + d - (k + 1) = m from rfl, show 2 * L + d - k = m + 1 by omega,
                     prefixProd_succ_lt B.w₂ (by omega)]
                 group
@@ -384,10 +376,10 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                   refine ⟨(B.w₂ ⟨0, by omega⟩)⁻¹, hS_symm _ (B.hw₂ _), ?_⟩
                   by_cases hd0 : d = 0
                   · have hx1 : x = 1 := by simp [x, hd0, prefixProd_zero]
-                    dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                    dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                     rw [show 2 * L + d - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                         prefixProd_zero, hx1]; group
-                  · dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                  · dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                     rw [show 2 * L + 2 * d - (2 * L + d) = d by omega,
                         show 2 * L + d - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                         prefixProd_zero]; change x = _; group
@@ -395,13 +387,13 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                   refine ⟨(B.p ⟨m, by omega⟩)⁻¹, hS_symm _ (B.hp _), ?_⟩
                   by_cases hlast : k + 1 = 2 * (L + d)
                   · have hmod : (k + 1) % (2 * (L + d)) = 0 := by rw [hlast, Nat.mod_self]
-                    dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                    dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                     have hm0 : m = 0 := by omega
                     have hm_eq : (⟨m, by omega⟩ : Fin d) = ⟨0, by omega⟩ := Fin.ext hm0
                     rw [hm_eq, show 2 * L + 2 * d - k = 1 by omega, prefixProd_succ_lt B.p (show 0 < d by omega),
                         prefixProd_zero]; group
                   · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
-                    dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                    dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                     rw [show 2 * L + 2 * d - (k + 1) = m from rfl,
                         show 2 * L + 2 * d - k = m + 1 by omega, prefixProd_succ_lt B.p (by omega)]
                     group
@@ -410,12 +402,12 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
       calc a₁ * x * a₂ = a₁ * (x * a₂ * x⁻¹) * x := by group
         _ = a₁ * a₁⁻¹ * x := by rw [hneg]
         _ = x := by group
-    let f : Fin (2 * (L + d)) → G := fun idx =>
-      let k := idx.val
-      if h1 : k < L then prefixProd B.w₁ k
-      else if h2 : k < L + d then a₁ * prefixProd B.p (k - L)
-      else if h3 : k < 2 * L + d then a₁ * (x * prefixProd B.w₂ (k - (L + d)))
+    let fNat : ℕ → G := fun k =>
+      if k < L then prefixProd B.w₁ k
+      else if k < L + d then a₁ * prefixProd B.p (k - L)
+      else if k < 2 * L + d then a₁ * (x * prefixProd B.w₂ (k - (L + d)))
       else prefixProd B.p (2 * L + 2 * d - k)
+    let f : Fin (2 * (L + d)) → G := fun idx => fNat idx.val
     have hinj : Function.Injective f := by
       intro i j hij
       have h_form : ∀ u : Fin (2 * (L + d)),
@@ -427,24 +419,24 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
           (2 * L + d < u.val ∧ f u = 1 * prefixProd B.p (2 * L + 2 * d - u.val)) := by
         intro u
         by_cases h1 : u.val < L
-        · left; exact ⟨h1, by dsimp only [f]; split_ifs <;> try omega; simp⟩
+        · left; exact ⟨h1, by dsimp only [f, fNat]; (split_ifs <;> try omega); simp⟩
         · by_cases hLeq : u.val = L
           · right; left; refine ⟨hLeq, ?_⟩
-            dsimp only [f]; split_ifs <;> try omega
+            dsimp only [f, fNat]; split_ifs <;> try omega
             · simp [hLeq, prefixProd_zero]
             · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
               rw [show u.val - (L + d) = 0 by omega, hx1, prefixProd_zero]; simp
           · by_cases h2 : u.val < L + d
-            · right; right; left; exact ⟨by omega, h2, by dsimp only [f]; split_ifs <;> try omega; rfl⟩
+            · right; right; left; exact ⟨by omega, h2, by dsimp only [f, fNat]; (split_ifs <;> try omega); rfl⟩
             · by_cases h3 : u.val < 2 * L + d
-              · right; right; right; left; exact ⟨by omega, h3, by dsimp only [f]; split_ifs <;> try omega; rfl⟩
+              · right; right; right; left; exact ⟨by omega, h3, by dsimp only [f, fNat]; (split_ifs <;> try omega); rfl⟩
               · by_cases h2Ld : u.val = 2 * L + d
                 · right; right; right; right; left
                   refine ⟨h2Ld, ?_⟩
-                  dsimp only [f]; split_ifs <;> try omega
+                  dsimp only [f, fNat]; split_ifs <;> try omega
                   rw [show 2 * L + 2 * d - u.val = d by omega]; simp [x, prefixProd_zero]
                 · right; right; right; right; right
-                  exact ⟨by omega, by dsimp only [f]; split_ifs <;> try omega; simp⟩
+                  exact ⟨by omega, by dsimp only [f, fNat]; (split_ifs <;> try omega); simp⟩
       have hsame_coset : ∀ α β r₁ r₂ : G, α ∈ A → β ∈ A → α * r₁ = β * r₂ → r₁⁻¹ * r₂ ∈ A := by
         intro α β r₁ r₂ hα hβ heq; by_contra hnot; exact coset_sep_left hAn hnot hα hβ heq
       rcases h_form i with ⟨hi1, hfi⟩ | ⟨hi1, hfi⟩ | ⟨hi1, hi2, hfi⟩ | ⟨hi1, hi2, hfi⟩ | ⟨hi1, hfi⟩ | ⟨hi1, hfi⟩ <;>
@@ -536,37 +528,32 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
     by_cases h1 : k + 1 < L
     · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
       refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
-      simp only [f, hmod, h1, show k < L by omega, dite_true]
+      dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
       exact prefixProd_succ_lt B.w₁ (by omega)
     · by_cases h1eq : k + 1 = L
       · have hmod : (k + 1) % (2 * (L + d)) = L := by rw [h1eq]; exact Nat.mod_eq_of_lt (by omega)
         refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
         have hLstep : a₁ = prefixProd B.w₁ k * B.w₁ ⟨k, by omega⟩ :=
           (congrArg (prefixProd B.w₁) h1eq.symm).trans (prefixProd_succ_lt B.w₁ (show k < L by omega))
-        dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+        dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
         · rw [Nat.sub_self, prefixProd_zero, mul_one, hLstep]
         · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
           rw [show L - (L + d) = 0 by omega, prefixProd_zero, hx1, mul_one, mul_one, hLstep]
       · by_cases h2 : k + 1 < L + d
         · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
           refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
-          simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-            show k < L + d by omega, h2, dite_true, dite_false]
+          dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
           rw [show k + 1 - L = (k - L) + 1 by omega, prefixProd_succ_lt B.p (by omega), mul_assoc]
         · by_cases h2eq : k + 1 = L + d
           · have hmod : (k + 1) % (2 * (L + d)) = L + d := by rw [h2eq]; exact Nat.mod_eq_of_lt (by omega)
             refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
-            simp only [f, hmod, show ¬(k < L) by omega, show ¬(L + d < L) by omega,
-              show k < L + d by omega, show ¬(L + d < L + d) by omega,
-              show L + d < 2 * L + d by omega, dite_true, dite_false]
+            dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
             rw [Nat.sub_self, prefixProd_zero, mul_one, mul_assoc, ← prefixProd_succ_lt B.p (by omega),
                 show k - L + 1 = d by omega]
           · by_cases h3 : k + 1 < 2 * L + d
             · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
               refine ⟨B.w₂ ⟨k - (L + d), by omega⟩, B.hw₂ _, ?_⟩
-              simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-                show ¬(k < L + d) by omega, show ¬(k + 1 < L + d) by omega,
-                show k < 2 * L + d by omega, h3, dite_true, dite_false]
+              dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
               rw [show k + 1 - (L + d) = (k - (L + d)) + 1 by omega,
                   prefixProd_succ_lt B.w₂ (by omega), mul_assoc, mul_assoc]
             · by_cases h3end : k + 1 = 2 * L + d
@@ -577,26 +564,26 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                 refine ⟨B.w₂ ⟨L - 1, by omega⟩, B.hw₂ _, ?_⟩
                 have hk_sub : k - (L + d) = L - 1 := by omega
                 have hstep : prefixProd B.w₂ (L - 1) * B.w₂ ⟨L - 1, by omega⟩ = a₂ := by
-                  have := prefixProd_succ_lt B.w₂ (n := L - 1) (by omega)
+                  have := prefixProd_succ_lt B.w₂ (show L - 1 < L by omega)
                   simpa [show L - 1 + 1 = L by omega] using this.symm
                 by_cases hd0 : d = 0
                 · have hx1 : x = 1 := by simp [x, hd0, prefixProd_zero]
-                  dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                  dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                   rw [prefixProd_zero, hk_sub, mul_assoc, mul_assoc, hstep, ← mul_assoc, hxa2, hx1]
-                · dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                · dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                   rw [show 2 * L + 2 * d - (2 * L + d) = d by omega, hk_sub,
                       mul_assoc, mul_assoc, hstep, ← mul_assoc, hxa2]
               · set m := 2 * L + 2 * d - (k + 1)
                 refine ⟨(B.p ⟨m, by omega⟩)⁻¹, hS_symm _ (B.hp _), ?_⟩
                 by_cases hlast : k + 1 = 2 * (L + d)
                 · have hmod : (k + 1) % (2 * (L + d)) = 0 := by rw [hlast, Nat.mod_self]
-                  dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                  dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                   have hm0 : m = 0 := by omega
                   have hm_eq : (⟨m, by omega⟩ : Fin d) = ⟨0, by omega⟩ := Fin.ext hm0
                   rw [hm_eq, show 2 * L + 2 * d - k = 1 by omega, prefixProd_succ_lt B.p (show 0 < d by omega),
                       prefixProd_zero]; group
                 · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
-                  dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                  dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                   rw [show 2 * L + 2 * d - (k + 1) = m from rfl,
                       show 2 * L + 2 * d - k = m + 1 by omega, prefixProd_succ_lt B.p (by omega)]
                   group
@@ -631,14 +618,16 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     calc b₂ = a₁⁻¹ * (a₁ * b₂) := by group
       _ = a₁⁻¹ * 1 := by rw [h]
       _ = a₁⁻¹ := by group)
+  -- The 4 A-elements {1, a₁, a₁*b₂, b₂} are pairwise distinct!
   let coeff : Fin 4 → G := ![1, a₁, a₁ * b₂, b₂]
   have hcoeffA : ∀ c : Fin 4, coeff c ∈ A := fun c => by
     fin_cases c <;> simp [coeff, A.one_mem, ha₁A, habA, hb₂A]
   have hcoeff_inj : Function.Injective coeff := by
     intro c₁ c₂ hc
-    fin_cases c₁ <;> fin_cases c₂ <;> simp only [coeff, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val, Matrix.head_cons, Fin.mk.injEq] at hc ⊢
-    all_goals first | rfl | exact absurd hc ha₁_ne1 | exact absurd hc.symm ha₁_ne1
+    fin_cases c₁ <;> fin_cases c₂ <;> dsimp [coeff] at hc ⊢
+    all_goals first
+      | exact rfl
+      | exact absurd hc ha₁_ne1 | exact absurd hc.symm ha₁_ne1
       | exact absurd hc hb₂_ne1 | exact absurd hc.symm hb₂_ne1
       | exact absurd hc hab_ne1 | exact absurd hc.symm hab_ne1
       | exact absurd hc hneq | exact absurd hc.symm hneq
@@ -656,8 +645,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     rw [this]; exact B.hC₂_inj i j hne
   have hxa2 : x * a₂ = b₂ * x := by simp [b₂]
   let M := L + d
-  let f : Fin (4 * M) → G := fun idx =>
-    let k := idx.val
+  let fNat : ℕ → G := fun k =>
     if k < L then prefixProd B.w₁ k
     else if k < M then a₁ * prefixProd B.p (k - L)
     else if k < M + L then a₁ * (x * prefixProd B.w₂ (k - M))
@@ -668,6 +656,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     else if k < 3 * M + L then
       if k = 3 * M then b₂ * (x * prefixProd B.w₂ 0) else x * prefixProd B.w₂ (3 * M + L - k)
     else prefixProd B.p (4 * M - k)
+  let f : Fin (4 * M) → G := fun idx => fNat idx.val
   let repOf : Fin (4 * M) → G := fun idx =>
     let k := idx.val
     if k < L then prefixProd B.w₁ k
@@ -698,51 +687,51 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     set k := u.val
     have hM_def : M = L + d := rfl
     by_cases h1 : k < L
-    · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+    · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
       simp
     · by_cases hLeq : k = L
-      · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+      · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
         · simp [hLeq, prefixProd_zero]
         · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
           rw [show k - M = 0 by omega, prefixProd_zero, hx1]; simp
       · by_cases h2 : k < M
-        · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+        · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
           simp
         · by_cases h3 : k < M + L
-          · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+          · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
             simp
           · by_cases hML : k = M + L
-            · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+            · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
               · rw [show 2 * M - k = d by omega]; simp [x, prefixProd_zero]
               · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
                 simp [hx1, prefixProd_zero]
             · by_cases h4 : k < 2 * M
-              · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+              · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                 simp
               · by_cases h2M : k = 2 * M
-                · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+                · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                   simp
                 · by_cases h5 : k < 2 * M + L
-                  · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+                  · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                     simp
                   · by_cases h2ML : k = 2 * M + L
-                    · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+                    · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                       · rw [show k - (2 * M + L) = 0 by omega, prefixProd_zero]; simp
                       · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
                         simp [hx1, prefixProd_zero]
                     · by_cases h6 : k < 3 * M
-                      · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+                      · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                         simp
                       · by_cases h3M : k = 3 * M
-                        · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+                        · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                           simp
                         · by_cases h7 : k < 3 * M + L
-                          · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+                          · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                             simp
                           · by_cases h3ML : k = 3 * M + L
-                            · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+                            · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                               rw [show 4 * M - k = d by omega]; simp [x, prefixProd_zero]
-                            · dsimp only [f, coeff, cOf, repOf]; split_ifs <;> try omega
+                            · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                               simp
   let tagOf : Fin (4 * M) → (Fin L ⊕ Fin (d + 1) ⊕ Fin L) := fun idx =>
     let k := idx.val
@@ -814,36 +803,32 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
   by_cases h1 : k + 1 < L
   · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
     refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
-    simp only [f, hmod, h1, show k < L by omega, if_true]
+    dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
     exact prefixProd_succ_lt B.w₁ (by omega)
   · by_cases h1e : k + 1 = L
     · have hmod : (k + 1) % (4 * M) = L := by rw [h1e]; exact Nat.mod_eq_of_lt (by omega)
       refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
       have hLstep : a₁ = prefixProd B.w₁ k * B.w₁ ⟨k, by omega⟩ :=
         (congrArg (prefixProd B.w₁) h1e.symm).trans (prefixProd_succ_lt B.w₁ (show k < L by omega))
-      dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+      dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
       · rw [Nat.sub_self, prefixProd_zero, mul_one, hLstep]
       · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
         rw [show L - M = 0 by omega, prefixProd_zero, hx1, mul_one, mul_one, hLstep]
     · by_cases h2 : k + 1 < M
       · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
         refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
-        simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-          show k < M by omega, h2, if_true, if_false]
+        dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
         rw [show k + 1 - L = (k - L) + 1 by omega, prefixProd_succ_lt B.p (by omega), mul_assoc]
       · by_cases h2e : k + 1 = M
         · have hmod : (k + 1) % (4 * M) = M := by rw [h2e]; exact Nat.mod_eq_of_lt (by omega)
           refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
-          simp only [f, hmod, show ¬(k < L) by omega, show ¬(M < L) by omega,
-            show k < M by omega, show ¬(M < M) by omega, show M < M + L by omega, if_true, if_false]
+          dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
           rw [Nat.sub_self, prefixProd_zero, mul_one, mul_assoc, ← prefixProd_succ_lt B.p (by omega),
               show k - L + 1 = d by omega]
         · by_cases h3 : k + 1 < M + L
           · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
             refine ⟨B.w₂ ⟨k - M, by omega⟩, B.hw₂ _, ?_⟩
-            simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-              show ¬(k < M) by omega, show ¬(k + 1 < M) by omega,
-              show k < M + L by omega, h3, if_true, if_false]
+            dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
             rw [show k + 1 - M = (k - M) + 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                 mul_assoc, mul_assoc]
           · by_cases h3e : k + 1 = M + L
@@ -851,11 +836,11 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
               refine ⟨B.w₂ ⟨L - 1, by omega⟩, B.hw₂ _, ?_⟩
               have hk_sub : k - M = L - 1 := by omega
               have hstep : prefixProd B.w₂ (L - 1) * B.w₂ ⟨L - 1, by omega⟩ = a₂ := by
-                have := prefixProd_succ_lt B.w₂ (n := L - 1) (by omega)
+                have := prefixProd_succ_lt B.w₂ (show L - 1 < L by omega)
                 simpa [show L - 1 + 1 = L by omega] using this.symm
               have hxa2_step : a₁ * (x * prefixProd B.w₂ (k - M)) * B.w₂ ⟨L - 1, by omega⟩ = a₁ * b₂ * x := by
                 rw [hk_sub, mul_assoc, mul_assoc, hstep, hxa2]; group
-              dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+              dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
               · rw [show 2 * M - (M + L) = d by omega]; exact hxa2_step.symm
               · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
                 rw [prefixProd_zero, mul_one, hxa2_step, hx1, mul_one]
@@ -863,48 +848,32 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
               · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
                 set m := 2 * M - (k + 1)
                 refine ⟨(B.p ⟨m, by omega⟩)⁻¹, hS_symm _ (B.hp _), ?_⟩
-                simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-                  show ¬(k < M) by omega, show ¬(k + 1 < M) by omega,
-                  show ¬(k < M + L) by omega, show ¬(k + 1 < M + L) by omega,
-                  show k < 2 * M by omega, h4, if_true, if_false]
+                dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                 rw [show 2 * M - (k + 1) = m from rfl, show 2 * M - k = m + 1 by omega, prefixProd_succ_lt B.p (by omega)]; group
               · by_cases h4e : k + 1 = 2 * M
                 · have hmod : (k + 1) % (4 * M) = 2 * M := by rw [h4e]; exact Nat.mod_eq_of_lt (by omega)
                   refine ⟨(B.p ⟨0, by omega⟩)⁻¹, hS_symm _ (B.hp _), ?_⟩
-                  simp only [f, hmod, show ¬(k < L) by omega, show ¬(2 * M < L) by omega,
-                    show ¬(k < M) by omega, show ¬(2 * M < M) by omega,
-                    show ¬(k < M + L) by omega, show ¬(2 * M < M + L) by omega,
-                    show k < 2 * M by omega, show ¬(2 * M < 2 * M) by omega,
-                    show 2 * M < 2 * M + L by omega, if_true, if_false]
+                  dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                   rw [show 2 * M - k = 1 by omega, prefixProd_succ_lt B.p (by omega), prefixProd_zero]; group
                 · by_cases h50 : k = 2 * M
                   · have hmod : (k + 1) % (4 * M) = 2 * M + 1 := by rw [h50]; exact Nat.mod_eq_of_lt (by omega)
                     refine ⟨(B.w₁ ⟨L - 1, by omega⟩)⁻¹, hS_symm _ (B.hw₁ _), ?_⟩
-                    simp only [f, hmod, h50, show ¬(2 * M < L) by omega, show ¬(2 * M + 1 < L) by omega,
-                      show ¬(2 * M < M) by omega, show ¬(2 * M + 1 < M) by omega,
-                      show ¬(2 * M < M + L) by omega, show ¬(2 * M + 1 < M + L) by omega,
-                      show ¬(2 * M < 2 * M) by omega, show ¬(2 * M + 1 < 2 * M) by omega,
-                      show 2 * M < 2 * M + L by omega, show 2 * M + 1 < 2 * M + L by omega,
-                      show ¬(2 * M + 1 = 2 * M) by omega, if_true, if_false, prefixProd_zero, mul_one]
+                    dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
+                    rw [prefixProd_zero, mul_one]
                     have hstep : a₁ = prefixProd B.w₁ (L - 1) * B.w₁ ⟨L - 1, by omega⟩ := by
-                      have := prefixProd_succ_lt B.w₁ (n := L - 1) (by omega)
+                      have := prefixProd_succ_lt B.w₁ (show L - 1 < L by omega)
                       simpa [show L - 1 + 1 = L by omega] using this
                     rw [show 2 * M + L - (2 * M + 1) = L - 1 by omega, hcomm, hstep]; group
                   · by_cases h5 : k + 1 < 2 * M + L
                     · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
                       set m := 2 * M + L - (k + 1)
                       refine ⟨(B.w₁ ⟨m, by omega⟩)⁻¹, hS_symm _ (B.hw₁ _), ?_⟩
-                      simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-                        show ¬(k < M) by omega, show ¬(k + 1 < M) by omega,
-                        show ¬(k < M + L) by omega, show ¬(k + 1 < M + L) by omega,
-                        show ¬(k < 2 * M) by omega, show ¬(k + 1 < 2 * M) by omega,
-                        show k < 2 * M + L by omega, h5, show ¬(k = 2 * M) by omega,
-                        show ¬(k + 1 = 2 * M) by omega, if_true, if_false]
+                      dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                       rw [show 2 * M + L - (k + 1) = m from rfl, show 2 * M + L - k = m + 1 by omega, prefixProd_succ_lt B.w₁ (by omega)]; group
                     · by_cases h5e : k + 1 = 2 * M + L
                       · have hmod : (k + 1) % (4 * M) = 2 * M + L := by rw [h5e]; exact Nat.mod_eq_of_lt (by omega)
                         refine ⟨(B.w₁ ⟨0, by omega⟩)⁻¹, hS_symm _ (B.hw₁ _), ?_⟩
-                        dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                        dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                         · rw [Nat.sub_self, prefixProd_zero, show 2 * M + L - k = 1 by omega,
                               prefixProd_succ_lt B.w₁ (by omega), prefixProd_zero]; group
                         · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
@@ -913,53 +882,29 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                       · by_cases h6 : k + 1 < 3 * M
                         · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
                           refine ⟨B.p ⟨k - (2 * M + L), by omega⟩, B.hp _, ?_⟩
-                          simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-                            show ¬(k < M) by omega, show ¬(k + 1 < M) by omega,
-                            show ¬(k < M + L) by omega, show ¬(k + 1 < M + L) by omega,
-                            show ¬(k < 2 * M) by omega, show ¬(k + 1 < 2 * M) by omega,
-                            show ¬(k < 2 * M + L) by omega, show ¬(k + 1 < 2 * M + L) by omega,
-                            show k < 3 * M by omega, h6, if_true, if_false]
+                          dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                           rw [show k + 1 - (2 * M + L) = (k - (2 * M + L)) + 1 by omega,
                               prefixProd_succ_lt B.p (by omega), mul_assoc]
                         · by_cases h6e : k + 1 = 3 * M
                           · have hmod : (k + 1) % (4 * M) = 3 * M := by rw [h6e]; exact Nat.mod_eq_of_lt (by omega)
                             refine ⟨B.p ⟨k - (2 * M + L), by omega⟩, B.hp _, ?_⟩
-                            simp only [f, hmod, show ¬(k < L) by omega, show ¬(3 * M < L) by omega,
-                              show ¬(k < M) by omega, show ¬(3 * M < M) by omega,
-                              show ¬(k < M + L) by omega, show ¬(3 * M < M + L) by omega,
-                              show ¬(k < 2 * M) by omega, show ¬(3 * M < 2 * M) by omega,
-                              show ¬(k < 2 * M + L) by omega, show ¬(3 * M < 2 * M + L) by omega,
-                              show k < 3 * M by omega, show ¬(3 * M < 3 * M) by omega,
-                              show 3 * M < 3 * M + L by omega, if_true, if_false]
+                            dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                             rw [prefixProd_zero, mul_one, mul_assoc, ← prefixProd_succ_lt B.p (by omega),
                                 show k - (2 * M + L) + 1 = d by omega]
                           · by_cases h70 : k = 3 * M
                             · have hmod : (k + 1) % (4 * M) = 3 * M + 1 := by rw [h70]; exact Nat.mod_eq_of_lt (by omega)
                               refine ⟨(B.w₂ ⟨L - 1, by omega⟩)⁻¹, hS_symm _ (B.hw₂ _), ?_⟩
-                              simp only [f, hmod, h70, show ¬(3 * M < L) by omega, show ¬(3 * M + 1 < L) by omega,
-                                show ¬(3 * M < M) by omega, show ¬(3 * M + 1 < M) by omega,
-                                show ¬(3 * M < M + L) by omega, show ¬(3 * M + 1 < M + L) by omega,
-                                show ¬(3 * M < 2 * M) by omega, show ¬(3 * M + 1 < 2 * M) by omega,
-                                show ¬(3 * M < 2 * M + L) by omega, show ¬(3 * M + 1 < 2 * M + L) by omega,
-                                show ¬(3 * M < 3 * M) by omega, show ¬(3 * M + 1 < 3 * M) by omega,
-                                show 3 * M < 3 * M + L by omega, show 3 * M + 1 < 3 * M + L by omega,
-                                show ¬(3 * M + 1 = 3 * M) by omega, if_true, if_false, prefixProd_zero, mul_one]
+                              dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
+                              rw [prefixProd_zero, mul_one]
                               have hstep : a₂ = prefixProd B.w₂ (L - 1) * B.w₂ ⟨L - 1, by omega⟩ := by
-                                have := prefixProd_succ_lt B.w₂ (n := L - 1) (by omega)
+                                have := prefixProd_succ_lt B.w₂ (show L - 1 < L by omega)
                                 simpa [show L - 1 + 1 = L by omega] using this
                               rw [show 3 * M + L - (3 * M + 1) = L - 1 by omega, ← hxa2, hstep]; group
                             · by_cases h7 : k + 1 < 3 * M + L
                               · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
                                 set m := 3 * M + L - (k + 1)
                                 refine ⟨(B.w₂ ⟨m, by omega⟩)⁻¹, hS_symm _ (B.hw₂ _), ?_⟩
-                                simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-                                  show ¬(k < M) by omega, show ¬(k + 1 < M) by omega,
-                                  show ¬(k < M + L) by omega, show ¬(k + 1 < M + L) by omega,
-                                  show ¬(k < 2 * M) by omega, show ¬(k + 1 < 2 * M) by omega,
-                                  show ¬(k < 2 * M + L) by omega, show ¬(k + 1 < 2 * M + L) by omega,
-                                  show ¬(k < 3 * M) by omega, show ¬(k + 1 < 3 * M) by omega,
-                                  show k < 3 * M + L by omega, h7, show ¬(k = 3 * M) by omega,
-                                  show ¬(k + 1 = 3 * M) by omega, if_true, if_false]
+                                dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                                 rw [show 3 * M + L - (k + 1) = m from rfl, show 3 * M + L - k = m + 1 by omega, prefixProd_succ_lt B.w₂ (by omega)]; group
                               · by_cases h7e : k + 1 = 3 * M + L
                                 · have hmod : (k + 1) % (4 * M) = if d = 0 then 0 else 3 * M + L := by
@@ -969,10 +914,10 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                   refine ⟨(B.w₂ ⟨0, by omega⟩)⁻¹, hS_symm _ (B.hw₂ _), ?_⟩
                                   by_cases hd0 : d = 0
                                   · have hx1 : x = 1 := by simp [x, hd0, prefixProd_zero]
-                                    dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                                    dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                                     rw [show 3 * M + L - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                                         prefixProd_zero, hx1]; group
-                                  · dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                                  · dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                                     rw [show 4 * M - (3 * M + L) = d by omega,
                                         show 3 * M + L - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                                         prefixProd_zero]; change x = _; group
@@ -980,13 +925,13 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                   refine ⟨(B.p ⟨m, by omega⟩)⁻¹, hS_symm _ (B.hp _), ?_⟩
                                   by_cases hlast : k + 1 = 4 * M
                                   · have hmod : (k + 1) % (4 * M) = 0 := by rw [hlast, Nat.mod_self]
-                                    dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                                    dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                                     have hm0 : m = 0 := by omega
                                     have hm_eq : (⟨m, by omega⟩ : Fin d) = ⟨0, by omega⟩ := Fin.ext hm0
                                     rw [hm_eq, show 4 * M - k = 1 by omega, prefixProd_succ_lt B.p (show 0 < d by omega),
                                         prefixProd_zero]; group
                                   · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
-                                    dsimp only [f]; rw [hmod]; split_ifs <;> try omega
+                                    dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                                     rw [show 4 * M - (k + 1) = m from rfl,
                                         show 4 * M - k = m + 1 by omega, prefixProd_succ_lt B.p (by omega)]
                                     group
@@ -1023,12 +968,12 @@ theorem semidirect_abelian_barbell_lift_master {G : Type*} [Group G]
         have hlen : 2 ^ (r + 1) = 2 * (L + d) := by rw [pow_succ', hLd_eq]
         rw [hlen]
         exact semidirect_abelian_barbell_lift_case_comm_or_inv A hAn S hS_one hS_symm hL3 B ha1 hrel
-      · push_neg at hrel
+      · rcases not_or.mp hrel with ⟨hrel1, hrel2⟩
         refine ⟨r + 2, by omega, ?_⟩
         have hlen : 2 ^ (r + 2) = 4 * (L + d) := by
           rw [show r + 2 = (r + 1) + 1 by omega, pow_succ', pow_succ', hLd_eq]; ring
         rw [hlen]
-        exact semidirect_abelian_barbell_lift_case_general A hAn hAc S hS_one hS_symm hL3 B ha1 ha2 hrel.1 hrel.2
+        exact semidirect_abelian_barbell_lift_case_general A hAn hAc S hS_one hS_symm hL3 B ha1 ha2 hrel1 hrel2
 
 /-! ## Section 4: General Non-Cayley Abelian Voltage Barbell Lift (Corollary 2B)
     and Unconditional Zero-Girth Type-I Metabelian Closure -/
@@ -1092,15 +1037,15 @@ theorem noncayley_abelian_voltage_barbell_lift {V A : Type*} [CommGroup A]
       · have hmod : (i.val + 1) % 2 ^ k = 0 := by rw [hlast, Nat.mod_self]
         simp only [hmod, cycleVolt]
         have hstep : cycleVolt B.hL α B.c₁ (2 ^ k) =
-            cycleVolt B.hL α B.c₁ i.val * α (B.c₁ i) (B.c₁ ⟨(i.val + 1) % 2 ^ k, Nat.mod_lt _ (by omega)⟩) := by
+            cycleVolt B.hL α B.c₁ i.val * α (B.c₁ i) (B.c₁ ⟨0, by omega⟩) := by
           have h1' : cycleVolt B.hL α B.c₁ (2 ^ k) = cycleVolt B.hL α B.c₁ (i.val + 1) :=
             congrArg (cycleVolt B.hL α B.c₁) hlast.symm
-          rw [h1', cycleVolt, dif_pos i.isLt]
+          rw [h1']; simp only [cycleVolt, i.isLt, ↓reduceDIte, hmod]
         rw [← hstep, h1]
       · have hlt : i.val + 1 < 2 ^ k := by omega
         have hmod : (i.val + 1) % 2 ^ k = i.val + 1 := Nat.mod_eq_of_lt hlt
         simp only [hmod]
-        rw [cycleVolt, dif_pos i.isLt]
+        simp only [cycleVolt, i.isLt, ↓reduceDIte, hmod]
   · refine ⟨k, hk, B.hL, fun i => (B.c₂ i, cycleVolt B.hL α B.c₂ i.val), ?_, ?_⟩
     · intro i j hij
       exact B.hc₂_inj (congrArg Prod.fst hij)
@@ -1110,15 +1055,15 @@ theorem noncayley_abelian_voltage_barbell_lift {V A : Type*} [CommGroup A]
       · have hmod : (i.val + 1) % 2 ^ k = 0 := by rw [hlast, Nat.mod_self]
         simp only [hmod, cycleVolt]
         have hstep : cycleVolt B.hL α B.c₂ (2 ^ k) =
-            cycleVolt B.hL α B.c₂ i.val * α (B.c₂ i) (B.c₂ ⟨(i.val + 1) % 2 ^ k, Nat.mod_lt _ (by omega)⟩) := by
+            cycleVolt B.hL α B.c₂ i.val * α (B.c₂ i) (B.c₂ ⟨0, by omega⟩) := by
           have h1' : cycleVolt B.hL α B.c₂ (2 ^ k) = cycleVolt B.hL α B.c₂ (i.val + 1) :=
             congrArg (cycleVolt B.hL α B.c₂) hlast.symm
-          rw [h1', cycleVolt, dif_pos i.isLt]
+          rw [h1']; simp only [cycleVolt, i.isLt, ↓reduceDIte, hmod]
         rw [← hstep, h2]
       · have hlt : i.val + 1 < 2 ^ k := by omega
         have hmod : (i.val + 1) % 2 ^ k = i.val + 1 := Nat.mod_eq_of_lt hlt
         simp only [hmod]
-        rw [cycleVolt, dif_pos i.isLt]
+        simp only [cycleVolt, i.isLt, ↓reduceDIte, hmod]
 
 /-- **UNCONDITIONAL ZERO-GIRTH TYPE-I METABELIAN CLOSURE (`ord_{G/A}(ā) ≥ 7`)**:
     Let `G` be ANY group (finite or infinite, zero girth assumption!) with a normal abelian
@@ -1127,6 +1072,7 @@ theorem noncayley_abelian_voltage_barbell_lift {V A : Type*} [CommGroup A]
     - `b² ∈ A` and `b ∉ ⟨a⟩ · A` (prism quotient `C_m □ K_2`),
     - `a^j ∉ A` for all `1 ≤ j ≤ 6` (i.e. `ord_{G/A}(ā) ≥ 7`).
     Then `Cay(G, S)` UNCONDITIONALLY contains a simple `C_4`, `C_16`, or `C_32`! -/
+set_option maxHeartbeats 800000 in
 theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
     (A : Subgroup G) (hAn : A.Normal) (hAc : ∀ u ∈ A, ∀ v ∈ A, u * v = v * u)
     (S : Set G) (hS_one : (1 : G) ∉ S) (hS_symm : ∀ s ∈ S, s⁻¹ ∈ S)
@@ -1216,14 +1162,14 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
       prefixProd p 4 = a ^ (-4 : ℤ) := by
     refine ⟨by simp [prefixProd],
             by simp [prefixProd, p],
-            by simp [prefixProd, p, show (-2 : ℤ) = -1 + -1 by rfl, zpow_add],
-            by simp [prefixProd, p, show (-3 : ℤ) = -1 + -1 + -1 by rfl, zpow_add],
-            by simp [prefixProd, p, show (-4 : ℤ) = -1 + -1 + -1 + -1 by rfl, zpow_add]⟩
+            by simp [prefixProd, p]; group,
+            by simp [prefixProd, p]; group,
+            by simp [prefixProd, p]; group⟩
   have hcoset_shift : ∀ α β r₁ r₂ : G, α ∈ A → β ∈ A → r₁⁻¹ * r₂ ∉ A → (α * r₁)⁻¹ * (β * r₂) ∉ A := by
     intro α β r₁ r₂ hα hβ hsep hmem
-    have h1 : r₁⁻¹ * r₂ = r₁⁻¹ * (α⁻¹ * β) * r₁ * ((α * r₁)⁻¹ * (β * r₂)) := by group
-    have h2 : r₁⁻¹ * (α⁻¹ * β) * r₁ ∈ A := by
-      simpa [inv_inv] using hAn.conj_mem (α⁻¹ * β) (A.mul_mem (A.inv_mem hα) hβ) r₁⁻¹
+    have h1 : r₁⁻¹ * r₂ = r₁⁻¹ * (β⁻¹ * α) * r₁ * ((α * r₁)⁻¹ * (β * r₂)) := by group
+    have h2 : r₁⁻¹ * (β⁻¹ * α) * r₁ ∈ A := by
+      simpa [inv_inv] using hAn.conj_mem (β⁻¹ * α) (A.mul_mem (A.inv_mem hβ) hα) r₁⁻¹
     exact hsep (h1 ▸ A.mul_mem h2 hmem)
   let B : QuotientBarbell A S 4 4 := {
     w₁ := w₁
