@@ -1,0 +1,73 @@
+name: ABC Explorer 3 Belyi Orbit Frontier Verification
+
+on:
+  push:
+    branches:
+      - ci/abc-explorer3-belyi-20261129
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: c44e0c8ee63ca166450922a373c7409c5d26b00b
+          path: mathlib4
+          persist-credentials: false
+
+      - name: Record source hashes
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD | tee evidence/commit.txt
+          sha256sum jobs/abc-explorer3-belyi/* | tee evidence/sources.sha256
+
+      - name: Install Lean v4.19.0
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh |
+            sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib dependencies
+        working-directory: mathlib4
+        run: |
+          lake exe cache get \
+            Mathlib/Analysis/SpecialFunctions/Pow/Real.lean \
+            Mathlib/Data/Nat/Dist.lean \
+            Mathlib/Data/Nat/Factorization/Basic.lean \
+            Mathlib/Data/Nat/Factorization/PrimePow.lean \
+            Mathlib/Data/Nat/Prime/Int.lean \
+            Mathlib/Tactic/Linarith.lean \
+            Mathlib/Tactic/NormNum.lean \
+            Mathlib/Tactic/Positivity.lean \
+            Mathlib/Tactic/Ring.lean
+
+      - name: Verify Lean proofs and transitive axioms
+        working-directory: mathlib4
+        run: |
+          lean --version | tee "$GITHUB_WORKSPACE/evidence/toolchain.txt"
+          git rev-parse HEAD | tee -a "$GITHUB_WORKSPACE/evidence/toolchain.txt"
+          source="$GITHUB_WORKSPACE/jobs/abc-explorer3-belyi/BelyiOrbitFrontier.lean"
+          log="$GITHUB_WORKSPACE/evidence/lean.log"
+          lake env lean --root="$GITHUB_WORKSPACE" -DwarningAsError=true "$source" | tee "$log"
+          test "$(grep -c 'depends on axioms' "$log")" -eq 13
+          test "$(grep -Ec 'depends on axioms: \[propext, (Classical\.choice, )?Quot\.sound\]' "$log")" -eq 13
+
+      - name: Run C++20 Belyi frontier verification
+        run: |
+          g++ -std=c++20 -O3 -Wall -Wextra -Werror \
+            jobs/abc-explorer3-belyi/verify_belyi_frontiers.cpp -o "$RUNNER_TEMP/verify_belyi_frontiers"
+          "$RUNNER_TEMP/verify_belyi_frontiers" | tee evidence/belyi_frontiers.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: abc-explorer3-belyi-verification
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: error
