@@ -1,0 +1,45 @@
+name: JC2 Universal Semigroup Syzygy & Belyi Rigidity
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/jc2-universal-syzygy-belyi/**'
+      - '.github/workflows/jc2-universal-syzygy-belyi.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Universal Semigroup Syzygy and Belyi Rigidity in Lean 4.36.0
+        run: bash jobs/jc2-universal-syzygy-belyi/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jc2-universal-syzygy-belyi-lean
+          path: out/
+          retention-days: 90
+  sympy-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install SymPy
+        run: pip install sympy==1.13.3
+      - name: Run exact SymPy verification suite
+        run: python3 jobs/jc2-universal-syzygy-belyi/verify_universal_syzygy_and_reviewA.py
