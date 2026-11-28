@@ -1,0 +1,27 @@
+name: JSP W8-06 Erdos 699 Lean 4.36.0 Verification
+
+on:
+  push:
+    branches:
+      - ci/jsp-w8-06-20261128
+    paths:
+      - '.github/workflows/jsp-w8-06-erdos699-lean.yml'
+      - 'jobs/jsp-w8-06/Erdos699.lean'
+      - 'jobs/jsp-w8-06/verify_lean.sh'
+  workflow_dispatch:
+
+jobs:
+  verify-lean:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify Erdos699.lean in Lean 4.36.0
+        run: bash jobs/jsp-w8-06/verify_lean.sh
+      - name: Upload verification log
+        uses: actions/upload-artifact@v4
+        with:
+          name: jsp-w8-06-erdos699-lean
+          path: out/
