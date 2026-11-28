@@ -590,8 +590,8 @@ theorem biCayley_abelian_has_4_8_16 {A : Type*} [AddCommGroup A] {a₀ a₁ a₂
   · have hv_eq : v = (-2 : ℤ) • u := by
       rw [neg_zsmul]; exact eq_neg_of_add_eq_zero_right h2uv
     have h4u : (4 : ℤ) • u ≠ 0 := by
-      intro h4; apply h2v; rw [hv_eq, ← mul_zsmul]
-      norm_num; rw [neg_zsmul, neg_eq_zero]; exact h4
+      intro h4; apply h2v; rw [hv_eq, ← mul_zsmul, show (2 : ℤ) * -2 = -4 by norm_num, neg_zsmul, neg_eq_zero]
+      exact h4
     exact Or.inr (Or.inl (biCayley_c8_of_v_eq_neg_two_u (by simpa using hu) h2u h3u h4u hv_eq))
   by_cases hu2v' : u + (2 : ℤ) • v = 0
   · have hu_eq : u = (-2 : ℤ) • v := by
@@ -604,8 +604,8 @@ theorem biCayley_abelian_has_4_8_16 {A : Type*} [AddCommGroup A] {a₀ a₁ a₂
         abel
       exact sub_eq_zero.mp (this.trans (by rw [h3, neg_zero]))
     have h4v : (4 : ℤ) • v ≠ 0 := by
-      intro h4; apply h2u; rw [hu_eq, ← mul_zsmul]
-      norm_num; rw [neg_zsmul, neg_eq_zero]; exact h4
+      intro h4; apply h2u; rw [hu_eq, ← mul_zsmul, show (2 : ℤ) * -2 = -4 by norm_num, neg_zsmul, neg_eq_zero]
+      exact h4
     exact Or.inr (Or.inl (biCayley_c8_of_u_eq_neg_two_v (by simpa using hv) h2v h3v h4v hu_eq))
   exact Or.inr (Or.inr (biCayley_c16_generic hv h2v hu h2u h3u h1m1 hadd h2vu hu2v hv2u hu2v' h2uv hv3u))
 
@@ -1091,8 +1091,8 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
       · right; left; exact ⟨rfl, by simpa using hblock1 t ht⟩
       · right; right; left; exact ⟨rfl, hblock2 t ht⟩
       · right; right; right; exact ⟨rfl, hblock3 t ht⟩
-    have hab_ne_a : β.prod * α.prod ≠ α.prod := fun h => hb1 (mul_right_cancel (by simpa using h))
-    have hab_ne_b : β.prod * α.prod ≠ β.prod := fun h => ha1 (mul_left_cancel (by simpa using h))
+    have hab_ne_a : β.prod * α.prod ≠ α.prod := fun h => hb1 (mul_eq_right.mp h)
+    have hab_ne_b : β.prod * α.prod ≠ β.prod := fun h => ha1 (mul_eq_left.mp h)
     have hab_ne_1 : β.prod * α.prod ≠ 1 := by rw [hA_comm β.prod hβ_closed α.prod hα_closed]; exact hab_inv
     have hmk := congrArg (QuotientGroup.mk (s := A)) hij
     rw [hi_eq, hj_eq] at hij hmk
@@ -1124,7 +1124,7 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
         exact absurd hmk (hα_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · have hfin : (⟨ti, by omega⟩ : Fin α.length) = ⟨L - tj, by omega⟩ := hα_inj hmk
         have hteq : ti = L - tj := congrArg Fin.val hfin
-        rw [← hteq] at hij; exact absurd (mul_right_cancel (by simpa using hij.symm)) hb1
+        rw [← hteq] at hij; exact absurd (mul_eq_right.mp hij.symm) hb1
     -- (0,3)
     · by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
       · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hβ_len, prefixProd_length] at hij
@@ -1168,7 +1168,7 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
         exact absurd hmk (hβ_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · have hfin : (⟨ti, by omega⟩ : Fin β.length) = ⟨L - tj, by omega⟩ := hβ_inj hmk
         have hteq : ti = L - tj := congrArg Fin.val hfin
-        rw [← hteq] at hij; exact absurd (mul_right_cancel (by simpa using hij)) ha1
+        rw [← hteq] at hij; exact absurd (mul_eq_right.mp hij) ha1
     -- (2,0)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
@@ -1180,7 +1180,7 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
         exact absurd hmk (hα_ne1 (L - ti) (by omega) (by omega))
       · have hfin : (⟨L - ti, by omega⟩ : Fin α.length) = ⟨tj, by omega⟩ := hα_inj hmk
         have hteq : L - ti = tj := congrArg Fin.val hfin
-        rw [hteq] at hij; exact absurd (mul_right_cancel (by simpa using hij)) hb1
+        rw [hteq] at hij; exact absurd (mul_eq_right.mp hij) hb1
     -- (2,1)
     · simp only [QuotientGroup.mk_mul, haA, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
@@ -1236,7 +1236,7 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
         exact absurd hmk (hβ_ne1 (L - ti) (by omega) (by omega))
       · have hfin : (⟨L - ti, by omega⟩ : Fin β.length) = ⟨tj, by omega⟩ := hβ_inj hmk
         have hteq : L - ti = tj := congrArg Fin.val hfin
-        rw [hteq] at hij; exact absurd (mul_right_cancel (by simpa using hij.symm)) ha1
+        rw [hteq] at hij; exact absurd (mul_eq_right.mp hij.symm) ha1
     -- (3,2)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
@@ -1559,7 +1559,7 @@ theorem metabelian_type1_girth7_has_pow2_cycle {G : Type*} [Group G]
         rw [hu7] at hφ_u
         interval_cases hi_v : i.val
         all_goals
-          simp only [hi_v, w, List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
+          simp only [w, List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
             List.prod_cons, List.prod_nil, mul_one, map_mul, hφa, hφb, hφc,
             ← ofAdd_add] at hφ_u
           exact absurd hφ_u (by decide)
@@ -1570,7 +1570,7 @@ theorem metabelian_type1_girth7_has_pow2_cycle {G : Type*} [Group G]
         rw [hu9] at hφ_u
         interval_cases hi_v : i.val
         all_goals
-          simp only [hi_v, w, List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
+          simp only [w, List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
             List.prod_cons, List.prod_nil, mul_one, map_mul, hφa, hφb, hφc,
             ← ofAdd_add] at hφ_u
           exact absurd hφ_u (by decide)
@@ -1579,7 +1579,7 @@ theorem metabelian_type1_girth7_has_pow2_cycle {G : Type*} [Group G]
       dsimp only at hpq
       by_contra hne
       wlog hlt : p.val < q.val generalizing p q
-      · exact this q p hpq.symm (Ne.symm hne) (by omega)
+      · exact this hpq.symm (Ne.symm hne) (by omega)
       let sub := (u.drop p.val).take (q.val - p.val)
       have hsub_len : sub.length = q.val - p.val := by
         simp only [sub, List.length_take, List.length_drop]; omega
