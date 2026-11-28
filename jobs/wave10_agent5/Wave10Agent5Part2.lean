@@ -257,7 +257,8 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
             have hx : wf 0 = x := wp.1
             subst hx
             refine Sigma.ext (Subtype.ext (by simp)) ?_
-            apply Subtype.ext; funext i; simp
+            refine (Subtype.heq_iff_coe_eq (fun _ => by simp)).mpr ?_
+            funext i; simp
         right_inv := fun w => by
           apply Subtype.ext; funext i
           by_cases hi0 : i.val = 0
@@ -310,7 +311,7 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
                   rw [h1, h2]; exact h⟩⟩,
             by simp [isBad, w'.property.1]⟩
         left_inv := fun ⟨⟨⟨x, hux⟩, w⟩, hbad⟩ => by
-          apply Subtype.ext; apply Sigma.ext rfl
+          apply Subtype.ext; dsimp only; apply Sigma.ext rfl
           simp only [heq_eq_eq]
           apply Subtype.ext; funext i
           by_cases hi0 : i.val = 0
@@ -509,8 +510,9 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                 Fin.ext hmod
               rw [hidx] at h; exact Ne.symm h⟩
         left_inv := fun ⟨⟨v, w⟩, hnt⟩ => by
-          apply Subtype.ext; apply Sigma.ext w.property.1
-          apply Subtype.ext; funext i
+          apply Subtype.ext; dsimp only; apply Sigma.ext w.property.1
+          refine (Subtype.heq_iff_coe_eq (fun _ => by simp [w.property.1])).mpr ?_
+          funext i
           by_cases hi : i.val < M
           · simp [hi]
           · have heq : i = Fin.last M := Fin.ext (by simp only [Fin.val_last]; omega)
@@ -552,7 +554,7 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                   rw [this, w.property.2.1]
                 rw [hlast] at h
                 dsimp only
-                have hidx : (⟨(L - 3) + 1, by omega⟩ : Fin (L + 1)) = ⟨L - 2, by omega⟩ := Fin.ext (by omega)
+                have hidx : (⟨(L - 3) + 1, by omega⟩ : Fin (L + 1)) = ⟨L - 2, by omega⟩ := Fin.ext (by dsimp; omega)
                 rw [hidx]; exact Ne.symm h⟩⟩
         invFun := fun ⟨⟨u, w'⟩, ⟨v, huv, hne1, hne2⟩⟩ =>
           ⟨⟨v, ⟨fun i => if hi0 : i.val = 0 then v else if hiL : i.val = L then v
@@ -632,7 +634,6 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
     intro ⟨u, w'⟩
     dsimp only [TailedFiber]
     rw [Fintype.card_subtype]
-    dsimp only
     have ha1 : G.Adj u (w'.val ⟨1, by omega⟩) := by
       have h := w'.property.2.2.1 ⟨0, by omega⟩; simpa [w'.property.1] using h
     have ha2 : G.Adj u (w'.val ⟨L - 3, by omega⟩) := by
@@ -747,7 +748,9 @@ theorem d_regular_tailless_trace_eq_lucas_poly {d : ℕ} (hd : 3 ≤ d)
         ((d : ℝ) - 2) • ∑ j ∈ Finset.Icc 1 (m - 1),
           Polynomial.aeval (adjMatrix G) (nbPoly ((d : ℝ) - 1) (2 * j)) := by
     have h := congrArg (Polynomial.aeval (adjMatrix G)) hpoly
-    rw [map_add, map_sub (Polynomial.aeval (adjMatrix G)), map_mul, map_sum, hC, Matrix.smul_mul, Matrix.one_mul] at h
+    have hsub := map_sub (Polynomial.aeval (adjMatrix G)) (nbPoly ((d : ℝ) - 1) (2 * m))
+      (C ((d : ℝ) - 2) * ∑ j ∈ Finset.Icc 1 (m - 1), nbPoly ((d : ℝ) - 1) (2 * j))
+    rw [map_add, hsub, map_mul, map_sum, hC, Matrix.smul_mul, Matrix.one_mul] at h
     exact h
   have haeval := congrArg Matrix.trace haeval_mat
   simp only [Matrix.trace_add, Matrix.trace_sub, Matrix.trace_smul, Matrix.trace_one,
