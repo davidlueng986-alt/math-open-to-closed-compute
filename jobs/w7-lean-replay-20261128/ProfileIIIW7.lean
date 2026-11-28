@@ -62,7 +62,8 @@ private lemma natDegree_derivative_eq_of_pos (q : K[X]) (hpos : 0 < q.natDegree)
     exact Nat.lt_irrefl 0 hpos
   have hsub : q.natDegree - 1 + 1 = q.natDegree := Nat.sub_add_cancel hpos
   have hcast : (((q.natDegree - 1 : ℕ) : K) + 1) = (q.natDegree : K) := by
-    rw [← Nat.cast_one, ← Nat.cast_add, hsub]
+    have h : ((q.natDegree - 1 + 1 : ℕ) : K) = (q.natDegree : K) := by rw [hsub]
+    simpa [Nat.cast_add] using h
   have hcoeff : (derivative q).coeff (q.natDegree - 1) = q.leadingCoeff * (q.natDegree : K) := by
     rw [coeff_derivative, hsub, coeff_natDegree, hcast]
   have hne : (derivative q).coeff (q.natDegree - 1) ≠ 0 := by
@@ -73,19 +74,34 @@ private lemma natDegree_derivative_eq_of_pos (q : K[X]) (hpos : 0 < q.natDegree)
   have hle : (derivative q).natDegree ≤ q.natDegree - 1 := natDegree_derivative_le q
   exact ⟨le_antisymm hle hge, hcoeff⟩
 
+omit [CharZero K] in
 private lemma coeff_mul_top (a b : K[X]) (ha : a ≠ 0) (hb : b ≠ 0) :
     (a * b).coeff (a.natDegree + b.natDegree) = a.leadingCoeff * b.leadingCoeff := by
   rw [← natDegree_mul ha hb, coeff_natDegree, leadingCoeff_mul]
 
+omit [CharZero K] in
 private lemma ne_zero_of_natDegree_pos (q : K[X]) (hpos : 0 < q.natDegree) : q ≠ 0 := by
   intro h
   rw [h, natDegree_zero] at hpos
   exact Nat.lt_irrefl 0 hpos
 
+omit [CharZero K] in
 private lemma derivative_sq (q : K[X]) : derivative (q ^ 2) = 2 * q * derivative q := by
   have hsq : q ^ 2 = q * q := sq q
   rw [hsq, derivative_mul]
   ring
+
+omit [CharZero K] in
+private lemma my_natDegree_C_mul_le (a : K) (q : K[X]) : (C a * q).natDegree ≤ q.natDegree := by
+  have h := natDegree_mul_le (p := C a) (q := q)
+  rw [natDegree_C, zero_add] at h
+  exact h
+
+omit [CharZero K] in
+private lemma my_natDegree_C_mul {a : K} (ha : a ≠ 0) (q : K[X]) : (C a * q).natDegree = q.natDegree := by
+  by_cases hq : q = 0
+  · simp [hq]
+  · rw [natDegree_mul (C_ne_zero.mpr ha) hq, natDegree_C, zero_add]
 
 end Helpers
 
@@ -169,10 +185,9 @@ theorem sixk_ninek_fivek_wronskian_ne_zero_and_deg
     · have h3 : (3 : K[X]) * derivative p * S = C (3 : K) * (derivative p * S) := by
         simp only [map_ofNat]; ring
       rw [h3]
-      exact le_trans (natDegree_C_mul_le _ _) (le_trans natDegree_mul_le (by omega))
+      exact le_trans (my_natDegree_C_mul_le _ _) (le_trans natDegree_mul_le (by omega))
   have hA_coeff : A.coeff (11 * k - 1) = -13 * (k : K) * p.leadingCoeff * S.leadingCoeff := by
     dsimp [A]
-    rw [coeff_sub]
     have hc1 : (p * derivative S).coeff (11 * k - 1) = p.leadingCoeff * (S.leadingCoeff * (5 * (k : K))) := by
       rw [← h11, coeff_mul_top p (derivative S) hp0 hdS0, hdS_lc]
     have hc2 : (3 * derivative p * S).coeff (11 * k - 1) = 3 * (p.leadingCoeff * (6 * (k : K)) * S.leadingCoeff) := by
@@ -188,13 +203,13 @@ theorem sixk_ninek_fivek_wronskian_ne_zero_and_deg
     le_antisymm hA_le (le_natDegree_of_ne_zero hA_ne)
   set B := 3 * C β * derivative p
   have hB_le : B.natDegree ≤ 6 * k - 1 := by
-    have hrew : B = C (3 * β) * derivative p := by dsimp [B]; simp only [map_mul, map_ofNat]; ring
+    have hrew : B = C (3 * β) * derivative p := by dsimp [B]; rw [map_mul, map_ofNat]
     rw [hrew]
-    exact le_trans (natDegree_C_mul_le _ _) (by omega)
+    exact le_trans (my_natDegree_C_mul_le _ _) (by omega)
   have h_alpha0 : α = 0 → R ≠ 0 ∧ R.natDegree = 2 * k - 1 := by
     intro hα0
     have hYR_eq : Y * R = A - B := by
-      rw [hid, hα0]; dsimp [A, B]; simp; ring
+      rw [hid, hα0]; dsimp [A, B]; simp
     have hYR_le : (Y * R).natDegree ≤ 11 * k - 1 := by
       rw [hYR_eq]
       exact le_trans (natDegree_sub_le _ _) (max_le (by omega) (by omega))
@@ -222,7 +237,7 @@ theorem sixk_ninek_fivek_wronskian_ne_zero_and_deg
       dsimp [Q]; simp only [map_mul, map_ofNat]; ring
     have h2α : (2 * α : K) ≠ 0 := mul_ne_zero (by norm_num) hα
     have hQ_deg : Q.natDegree = 12 * k - 1 := by
-      rw [hQ_rew, natDegree_C_mul h2α, natDegree_mul hp0 hdp0]
+      rw [hQ_rew, my_natDegree_C_mul h2α, natDegree_mul hp0 hdp0]
       omega
     have h12 : p.natDegree + (derivative p).natDegree = 12 * k - 1 := by omega
     have hQ_coeff : Q.coeff (12 * k - 1) = 12 * (k : K) * α * p.leadingCoeff ^ 2 := by
@@ -331,22 +346,22 @@ theorem sixk_ninek_fivek_no_saturation
     have hrew : 9 * C α * p * V ^ 2 = C (9 * α) * (p * V ^ 2) := by
       simp only [map_mul, map_ofNat]; ring
     rw [hrew]
-    exact le_trans (natDegree_C_mul_le _ _) (le_trans natDegree_mul_le (by omega))
+    exact le_trans (my_natDegree_C_mul_le _ _) (le_trans natDegree_mul_le (by omega))
   have hterm2_le : (9 * C β * V ^ 2).natDegree ≤ 6 * k := by
     have hrew : 9 * C β * V ^ 2 = C (9 * β) * V ^ 2 := by
-      simp only [map_mul, map_ofNat]; ring
+      simp only [map_mul, map_ofNat]
     rw [hrew]
-    exact le_trans (natDegree_C_mul_le _ _) (by omega)
+    exact le_trans (my_natDegree_C_mul_le _ _) (by omega)
   have hterm3_le : (9 * S * V ^ 2).natDegree ≤ 11 * k := by
     have hrew : 9 * S * V ^ 2 = C (9 : K) * (S * V ^ 2) := by
       simp only [map_ofNat]; ring
     rw [hrew]
-    exact le_trans (natDegree_C_mul_le _ _) (le_trans natDegree_mul_le (by omega))
+    exact le_trans (my_natDegree_C_mul_le _ _) (le_trans natDegree_mul_le (by omega))
   have hterm4_le : (6 * Y * V).natDegree ≤ 12 * k := by
     have hrew : 6 * Y * V = C (6 : K) * (Y * V) := by
       simp only [map_ofNat]; ring
     rw [hrew]
-    exact le_trans (natDegree_C_mul_le _ _) (le_trans natDegree_mul_le (by omega))
+    exact le_trans (my_natDegree_C_mul_le _ _) (le_trans natDegree_mul_le (by omega))
   have hrhs_rew :
       9 * (C α * p + C β + S) * V ^ 2 + 6 * Y * V + 1 =
         (9 * C α * p * V ^ 2 + 6 * Y * V) + (9 * C β * V ^ 2 + 9 * S * V ^ 2 + 1) := by ring
@@ -369,7 +384,7 @@ theorem sixk_ninek_fivek_no_saturation
     have hS18 : S.coeff (18 * k) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
     have hlin_le : (C α * p + C β).natDegree ≤ 6 * k := by
       refine le_trans (natDegree_add_le _ _) (max_le ?_ (by simp))
-      exact le_trans (natDegree_C_mul_le _ _) (by omega)
+      exact le_trans (my_natDegree_C_mul_le _ _) (by omega)
     have hlin18 : (C α * p + C β).coeff (18 * k) = 0 :=
       coeff_eq_zero_of_natDegree_lt (by omega)
     have hY2_18 : (Y ^ 2).coeff (18 * k) = Y.leadingCoeff ^ 2 := by
@@ -402,6 +417,7 @@ theorem sixk_ninek_fivek_no_saturation
         simp only [map_ofNat]; ring
       have h12 : Y.natDegree + V.natDegree = 12 * k := by omega
       rw [hrew, coeff_C_mul, ← h12, coeff_mul_top Y V hY0 hV0]
+      ring
     rw [hlhs, coeff_add, coeff_add, hlow0, add_zero, ht1, ht4] at hcoeff
     exact hcoeff
   have hR_lc0 : R.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hR0
@@ -476,7 +492,7 @@ theorem sixk_ninek_fivek_no_saturation
   have hInt_deriv : derivative (C (2 * C0) * T - 9 * V ^ 2) = 0 := by
     simp only [derivative_sub, derivative_mul, derivative_C, hd9, zero_mul, zero_add]
     rw [derivative_sq V]
-    have hrew : C (2 * C0) = 2 * C C0 := by simp [map_mul]
+    have hrew : C (2 * C0) = 2 * C C0 := by rw [map_mul, map_ofNat]
     rw [hrew]
     calc
       2 * C C0 * derivative T - 9 * (2 * V * derivative V)
@@ -496,7 +512,7 @@ theorem sixk_ninek_fivek_no_saturation
   have hT_form : T = C a * V ^ 2 + C d := by
     have hmul0 : C (2 * C0) * (T - (C a * V ^ 2 + C d)) = 0 := by
       have hc1 : C (2 * C0) * C a = 9 := by
-        rw [← map_mul, show 2 * C0 * a = 9 by rw [← h2aC0]; ring]; simp
+        rw [← map_mul, show 2 * C0 * a = 9 by rw [← h2aC0]; ring, map_ofNat]
       have hc2 : C (2 * C0) * C d = C d0 := by
         rw [← map_mul]
         congr 1
@@ -505,7 +521,7 @@ theorem sixk_ninek_fivek_no_saturation
       calc
         C (2 * C0) * (T - (C a * V ^ 2 + C d))
             = C (2 * C0) * T - (C (2 * C0) * C a) * V ^ 2 - C (2 * C0) * C d := by ring
-        _ = (C (2 * C0) * T - 9 * V ^ 2) - C d0 := by rw [hc1, hc2]; ring
+        _ = (C (2 * C0) * T - 9 * V ^ 2) - C d0 := by rw [hc1, hc2]
         _ = 0 := by rw [hInt]; ring
     have hCne : (C (2 * C0) : K[X]) ≠ 0 := by
       intro h; exact h2C0_ne (C_injective (by simpa using h))
@@ -535,7 +551,7 @@ theorem sixk_ninek_fivek_no_saturation
   -- Step 8: Substitute 9*p and T into 27*Y*V = (9*p)*T - 9
   have hY27_mul : V * (27 * Y - (C (a ^ 3) * V ^ 3 + C (3 * a ^ 2 * d) * V)) = 0 := by
     have h2ad2 : 2 * a * d ^ 2 = 9 := by rw [hd2_eq_C0]; exact h2aC0
-    have hc9 : C (2 * a * d ^ 2) = (9 : K[X]) := by rw [h2ad2]; simp
+    have hc9 : C (2 * a * d ^ 2) = (9 : K[X]) := by rw [h2ad2, map_ofNat]
     calc
       V * (27 * Y - (C (a ^ 3) * V ^ 3 + C (3 * a ^ 2 * d) * V))
           = 9 * (3 * Y * V) - (C (a ^ 2) * V ^ 2 + C (2 * a * d)) * (C a * V ^ 2 + C d) +
@@ -568,10 +584,10 @@ theorem sixk_ninek_fivek_no_saturation
               rw [ha2d2]; simp
   have hS_deg0 : S.natDegree = 0 := by
     have h729ne : (729 : K) ≠ 0 := by norm_num
-    have hrew : (729 : K[X]) * S = C (729 : K) * S := by simp
+    have hrew : (729 : K[X]) * S = C (729 : K) * S := by rw [map_ofNat]
     have h1 : (C (729 : K) * S).natDegree = 0 := by
       rw [← hrew, h729S, natDegree_C]
-    rw [natDegree_C_mul h729ne] at h1
+    rw [my_natDegree_C_mul h729ne] at h1
     exact h1
   omega
 
@@ -599,9 +615,9 @@ theorem sixk_ninek_fivek_common_divisor_deg_le
     ring
   have hgle : g.natDegree ≤ R.natDegree := natDegree_le_of_dvd hgR hR0
   by_cases hα : α = 0
-  · have hRdeg := hWron.2.1 hα
+  · have hRdeg : R.natDegree = 2 * k - 1 := hWron.2.1 hα
     omega
-  · have hRdeg := (hWron.2.2 hα).1
+  · have hRdeg : R.natDegree = 3 * k - 1 := (hWron.2.2 hα).1
     by_contra hgt
     have hg_eq : g.natDegree = 3 * k - 1 := by omega
     rcases hgR with ⟨h, hRh⟩

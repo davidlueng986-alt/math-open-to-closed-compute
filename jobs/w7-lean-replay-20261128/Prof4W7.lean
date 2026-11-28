@@ -89,7 +89,7 @@ theorem norm_poly_identity {K : Type*} [Field K] [CharZero K]
   have hderiv : 2 * q * derivative q = (3 * p ^ 2 + C α) * derivative p + derivative S := by
     have h := congrArg derivative hcurve
     simp only [derivative_pow, derivative_add, derivative_mul, derivative_C,
-      Nat.cast_ofNat, zero_mul, zero_add, add_zero] at h
+      Nat.cast_ofNat, map_ofNat, zero_mul, zero_add, add_zero] at h
     linear_combination h
   have h2qR : 2 * q * R = 2 * p * (2 * q * derivative q) - 6 * q ^ 2 * derivative p := by
     dsimp [R]; ring
@@ -109,7 +109,7 @@ theorem norm_poly_identity {K : Type*} [Field K] [CharZero K]
     simp only [map_mul, map_pow, map_ofNat]
     ring
   have h4ne : (4 : K[X]) ≠ 0 := by
-    change ((4 : K) : K[X]) ≠ 0
+    rw [← map_ofNat C 4]
     exact C_ne_zero.mpr (by norm_num)
   exact mul_left_cancel₀ h4ne h4eq
 
@@ -245,7 +245,7 @@ theorem common_derivative_divisor_degree_le {K : Type*} [Field K] [CharZero K]
     rw [← hF_deg]
     exact natDegree_le_of_dvd hg2F hF0
   by_cases hg0 : g = 0
-  · subst hg0; simp; omega
+  · subst hg0; simp
   · rw [natDegree_pow] at hdeg_le
     exact hdeg_le
 
@@ -292,7 +292,7 @@ theorem wronskian_diff_identity {K : Type*} [Field K] [CharZero K]
   have hH' : derivative H = 2 * Cpoly * derivative Cpoly - 9 * g * A ^ 3 - 18 * p * A * derivative A := by
     have h := congrArg derivative hH
     simp only [derivative_sub, derivative_pow, derivative_mul, derivative_ofNat,
-      Nat.cast_ofNat, zero_mul, zero_add] at h
+      Nat.cast_ofNat, map_ofNat, zero_mul, zero_add] at h
     rw [hp'] at h
     linear_combination -h
   have h2r' : 2 * derivative r = 2 * p * derivative Cpoly - 6 * q * derivative A - g * A * Cpoly := by
@@ -307,7 +307,7 @@ theorem wronskian_diff_identity {K : Type*} [Field K] [CharZero K]
       4 * derivative Cpoly * (-hH) - 2 * Cpoly * hH'
         - 36 * A * derivative A * (-hr) + 18 * A ^ 2 * h2r'
   have h2ne : (2 : K[X]) ≠ 0 := by
-    change ((2 : K) : K[X]) ≠ 0
+    rw [← map_ofNat C 2]
     exact C_ne_zero.mpr (by norm_num)
   exact mul_left_cancel₀ h2ne h2eq
 
@@ -335,7 +335,7 @@ theorem scaled_wronskian_diff_identity {K : Type*} [Field K] [CharZero K]
   · dsimp [gt, At]
     rw [hp']
     have hc : (18 : K[X]) * C (h⁻¹) * C (h / 18) = 1 := by
-      rw [show (18 : K[X]) = C (18 : K) by simp, ← C_mul, ← C_mul]
+      rw [← map_ofNat C 18, ← C_mul, ← C_mul]
       have : (18 : K) * h⁻¹ * (h / 18) = 1 := by field_simp
       rw [this, map_one]
     calc g * A = (18 * C h⁻¹ * C (h / 18)) * (g * A) := by rw [hc, one_mul]
@@ -366,8 +366,7 @@ theorem scaled_wronskian_diff_identity {K : Type*} [Field K] [CharZero K]
           rw [h1, hwr]
       _ = 4 * (C (h / 18) * A) * (C (h / 18) * derivative A * r - C (h / 18) * A * derivative r) := by
           have hc : C (h ^ 2 / 1458) * (18 : K[X]) = 4 * C (h / 18) * C (h / 18) := by
-            rw [show (18 : K[X]) = C (18 : K) by simp, show (4 : K[X]) = C (4 : K) by simp,
-              ← C_mul, ← C_mul, ← C_mul]
+            rw [← map_ofNat C 18, ← map_ofNat C 4, ← C_mul, ← C_mul, ← C_mul]
             congr 1; ring
           linear_combination (A * (derivative A * r - A * derivative r)) * hc
 

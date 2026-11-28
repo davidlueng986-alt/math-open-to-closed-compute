@@ -120,7 +120,7 @@ theorem pbd_variance_identity (n : Nat) (ks : List Nat)
       (ks.length : Int) * ((sumList ks : Int) * (sumList ks : Int)) +
       (ks.length : Int) * ((sumList ks : Int) * (sumList ks : Int)) := by
     have h2 : (2 : Int) * (ks.length : Int) = (ks.length : Int) + (ks.length : Int) := by omega
-    rw [h2, Int.add_mul, Int.add_mul, Int.mul_assoc, Int.mul_assoc]
+    rw [h2, Int.add_mul, Int.add_mul, Int.mul_assoc]
   have hd : (ks.length : Int) *
       ((ks.length : Int) * ((n * (n - 1) : Nat) : Int)
         + (ks.length : Int) * (sumList ks : Int)
@@ -161,9 +161,7 @@ theorem regular_linear_space_variance (m s r : Nat) (ks : List Nat)
   have he1 : (m : Int) * ((s : Int) * ((s : Int) - 1) + (s : Int) * (r : Int)) =
       (m : Int) * ((s : Int) * ((s : Int) - 1)) + (m : Int) * ((s : Int) * (r : Int)) := Int.mul_add _ _ _
   have he2 : (m : Int) * ((s : Int) * ((s : Int) - 1)) = (m : Int) * ((s : Int) * (s : Int) - (s : Int)) := by
-    have : (s : Int) * ((s : Int) - 1) = (s : Int) * (s : Int) - (s : Int) * 1 := Int.mul_sub _ _ _
-    have : (s : Int) * 1 = (s : Int) := Int.mul_one _
-    omega
+    rw [Int.mul_sub, Int.mul_one]
   have he3 : (m : Int) * ((s : Int) * (s : Int) - (s : Int)) =
       (m : Int) * ((s : Int) * (s : Int)) - (m : Int) * (s : Int) := Int.mul_sub _ _ _
   have he4 : ((s : Int) * (r : Int)) * ((s : Int) * (r : Int)) =
@@ -208,7 +206,7 @@ theorem projective_plane_truncation_identity (q s : Nat) (ks : List Nat)
   have hgen := regular_linear_space_variance (q * q + q + 1) s (q + 1) ks hlen hS1 hP hs (by omega)
   rw [hgen]
   have hcast : ((q * q + q + 1 : Nat) : Int) = (q : Int) * (q : Int) + (q : Int) + 1 := by
-    rw [Int.ofNat_add, Int.ofNat_add, Int.ofNat_mul]
+    rw [Int.ofNat_add, Int.ofNat_add, Int.ofNat_mul]; rfl
   have hr1 : ((q + 1 : Nat) : Int) = (q : Int) + 1 := Int.ofNat_add q 1
   have hr2 : ((q : Int) + 1) * ((q : Int) + 1) = (q : Int) * (q : Int) + 2 * (q : Int) + 1 := by
     have h1 := Int.add_mul (q : Int) 1 ((q : Int) + 1)
@@ -249,8 +247,6 @@ theorem affine_plane_truncation_identity (q s : Nat) (ks : List Nat)
   have hrsub : ((q + 1 : Nat) : Int) - 1 = (q : Int) := by rw [hr1]; omega
   have hmq : ((q * q + q : Nat) : Int) * (q : Int) = ((q : Int) + 1) * ((q : Int) * (q : Int)) := by
     rw [hcast, Int.add_mul, Int.add_mul, Int.one_mul, Int.mul_assoc]
-    have hcomm : (q : Int) * (q : Int) * (q : Int) = (q : Int) * ((q : Int) * (q : Int)) := Int.mul_assoc _ _ _
-    omega
   rw [hdiff, hrsub, hmq]
   have hfac : ((q : Int) + 1) * ((q : Int) * (q : Int)) - (s : Int) * ((q : Int) + 1) =
       ((q : Int) + 1) * ((q : Int) * (q : Int) - (s : Int)) := by
@@ -278,6 +274,7 @@ theorem int_mul_self_nonneg (x : Int) : 0 ≤ x * x := by
 /-- Chebyshev concentration bound in exact integer arithmetic. -/
 theorem chebyshev_bound (M S T2 : Int) (hT : 0 ≤ T2) (ks : List Nat) :
     (farCountSq M S T2 ks : Int) * T2 ≤ sumScaledDevSq M S ks := by
+  have _ := hT
   induction ks with
   | nil =>
     simp [farCountSq, sumScaledDevSq]
@@ -321,11 +318,11 @@ theorem sumCountsUpTo_cons (K k : Nat) (ks : List Nat) :
       have h1 : (j + 1 == j + 1) = true := by simp
       have h2 : ¬ (j + 1 ≤ j) := by omega
       have h3 : j + 1 ≤ j + 1 := by omega
-      simp [h1, h2, h3]
+      simp [h1, h2, h3]; omega
     · have h1 : (k == j + 1) = false := beq_false_of_ne hk
       by_cases hle : k ≤ j
       · have hle2 : k ≤ j + 1 := by omega
-        simp [h1, hle, hle2]
+        simp [h1, hle, hle2]; omega
       · have hle2 : ¬ k ≤ j + 1 := by omega
         simp [h1, hle, hle2]
 
@@ -368,7 +365,7 @@ theorem sumCountsUpTo_le_mul (K M : Nat) (ks : List Nat)
     | zero =>
       simp [sumCountsUpTo, h0, h1]
     | succ m =>
-      simp only [sumCountsUpTo]
+      change countSize (m + 2) ks + sumCountsUpTo (m + 1) ks ≤ (m + 2 - 1) * M
       have htop : countSize (m + 2) ks ≤ M := hM (m + 2) (by omega) (by omega)
       have hrest : sumCountsUpTo (m + 1) ks ≤ m * M := by
         have := ih (fun t ht1 ht2 => hM t ht1 (by omega))

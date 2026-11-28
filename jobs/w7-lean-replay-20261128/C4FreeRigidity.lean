@@ -11,6 +11,29 @@ namespace JSP000101
 
 /-! ### Section 1: Elementary List & Counting Helpers -/
 
+private theorem mem_finRange {n : Nat} (i : Fin n) : i ∈ List.finRange n := by
+  have h : (List.finRange n)[i.val]'(by rw [List.length_finRange]; exact i.isLt) = i := by
+    simp [List.getElem_finRange]
+  rw [← h]
+  exact List.getElem_mem _
+
+private theorem nodup_finRange (n : Nat) : (List.finRange n).Nodup := by
+  rw [List.Nodup, List.pairwise_iff_getElem]
+  intro i j hi hj hij heq
+  simp only [List.getElem_finRange] at heq
+  have : i = j := congrArg Fin.val heq
+  omega
+
+private theorem nodup_filter {α : Type} (p : α → Bool) :
+    ∀ {l : List α}, l.Nodup → (l.filter p).Nodup
+  | [], _ => List.Pairwise.nil
+  | x :: xs, h => by
+    have ⟨hx, hxs⟩ := List.nodup_cons.mp h
+    simp only [List.filter_cons]
+    cases p x
+    · exact nodup_filter p hxs
+    · exact List.nodup_cons.mpr ⟨fun hmem => hx (List.mem_filter.mp hmem).1, nodup_filter p hxs⟩
+
 def listSum : List Nat → Nat
   | [] => 0
   | x :: xs => x + listSum xs
@@ -25,7 +48,7 @@ theorem listSum_map_add {α : Type} (f g : α → Nat) :
 
 theorem listSum_map_const {α : Type} (c : Nat) :
     ∀ l : List α, listSum (l.map (fun _ => c)) = l.length * c
-  | [] => rfl
+  | [] => by simp [listSum]
   | _ :: xs => by
     simp only [List.map_cons, listSum, List.length_cons]
     have ih := listSum_map_const c xs
@@ -124,7 +147,7 @@ theorem countP_congr {α : Type} (p q : α → Bool) :
 
 theorem countP_eq_zero_iff {α : Type} (p : α → Bool) :
     ∀ l : List α, l.countP p = 0 ↔ ∀ x ∈ l, p x = false
-  | [] => ⟨fun _ _ h => nomatch h, fun _ => rfl⟩
+  | [] => ⟨(fun _ _ h => nomatch h), (fun _ => rfl)⟩
   | x :: xs => by
     simp only [List.countP_cons]
     have ih := countP_eq_zero_iff p xs
@@ -135,7 +158,7 @@ theorem countP_eq_zero_iff {α : Type} (p : α → Bool) :
         | head => exact hpx
         | tail _ hy' =>
           simp [hpx] at h
-          exact ih.mp h y hy'
+          exact h y hy'
       · simp [hpx] at h
     · intro h
       have hpx : p x = false := h x (List.Mem.head xs)
@@ -151,7 +174,7 @@ theorem countP_pos_iff {α : Type} (p : α → Bool) (l : List α) :
     | cons a as ih =>
       simp only [List.countP_cons] at h
       cases hpa : p a
-      · simp [hpa] at h
+      · simp only [hpa, Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at h
         obtain ⟨x, hx, hpx⟩ := ih h
         exact ⟨x, List.Mem.tail a hx, hpx⟩
       · exact ⟨a, List.Mem.head as, hpa⟩
@@ -164,7 +187,7 @@ theorem countP_pos_iff {α : Type} (p : α → Bool) (l : List α) :
       | head => simp [hpx]
       | tail _ hx' =>
         have hpos := ih hx'
-        cases p a <;> simp <;> omega
+        cases p a <;> simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_zero] <;> omega
 
 theorem countP_le_one_of_unique {α : Type} [DecidableEq α] (p : α → Bool) :
     ∀ l : List α, l.Nodup →
@@ -174,10 +197,10 @@ theorem countP_le_one_of_unique {α : Type} [DecidableEq α] (p : α → Bool) :
     simp only [List.countP_cons]
     have ⟨hxnot, hndxs⟩ := List.nodup_cons.mp hnd
     cases hpx : p x
-    · simp only [cond_false, Nat.add_zero]
+    · simp only [Bool.false_eq_true, ↓reduceIte, Nat.add_zero]
       exact countP_le_one_of_unique p xs hndxs (fun a ha b hb hpa hpb =>
         huniq a (List.Mem.tail x ha) b (List.Mem.tail x hb) hpa hpb)
-    · simp only [cond_true]
+    · simp only [↓reduceIte]
       have hzero : xs.countP p = 0 := (countP_eq_zero_iff p xs).mpr (fun y hy => by
         cases hpy : p y
         · rfl
@@ -202,10 +225,10 @@ theorem exists_two_of_countP_ge_two {α : Type} [DecidableEq α] (p : α → Boo
     simp only [List.countP_cons] at h
     have ⟨hxnot, hndxs⟩ := List.nodup_cons.mp hnd
     cases hpx : p x
-    · simp [hpx] at h
+    · simp only [hpx, Bool.false_eq_true, ↓reduceIte, Nat.add_zero] at h
       obtain ⟨a, ha, b, hb, hab, hpa, hpb⟩ := exists_two_of_countP_ge_two p xs hndxs h
       exact ⟨a, List.Mem.tail x ha, b, List.Mem.tail x hb, hab, hpa, hpb⟩
-    · simp [hpx] at h
+    · simp only [hpx, ↓reduceIte] at h
       have hpos : 0 < xs.countP p := by omega
       obtain ⟨b, hb, hpb⟩ := (countP_pos_iff p xs).mp hpos
       have hne : x ≠ b := fun heq => hxnot (heq ▸ hb)
@@ -217,7 +240,7 @@ theorem countP_filter_eq {α : Type} (p q : α → Bool) :
   | x :: xs => by
     simp only [List.filter_cons, List.countP_cons]
     have ih := countP_filter_eq p q xs
-    cases hqx : q x <;> cases hpx : p x <;> simp [ih]
+    cases hqx : q x <;> cases hpx : p x <;> simp [ih, List.countP_cons, hpx]
 
 theorem length_filter_eq_countP {α : Type} (q : α → Bool) :
     ∀ l : List α, (l.filter q).length = l.countP q
@@ -231,7 +254,7 @@ theorem countP_true_eq_length {α : Type} :
     ∀ l : List α, l.countP (fun _ => true) = l.length
   | [] => rfl
   | _ :: xs => by
-    simp only [List.countP_cons, List.length_cons, cond_true]
+    simp only [List.countP_cons, List.length_cons, ↓reduceIte]
     have ih := countP_true_eq_length xs
     omega
 
@@ -241,7 +264,10 @@ theorem listSum_symm_irrefl_even {α : Type} (rel : α → α → Bool)
     ∀ l : List α, listSum (l.map (fun x => l.countP (fun y => rel x y))) % 2 = 0
   | [] => rfl
   | a :: xs => by
-    simp only [List.map_cons, listSum, List.countP_cons, hirrefl, cond_false, Nat.add_zero]
+    simp only [List.map_cons, listSum]
+    have ha_self : (a :: xs).countP (fun y => rel a y) = xs.countP (fun y => rel a y) := by
+      simp [List.countP_cons, hirrefl]
+    rw [ha_self]
     have hsplit :
         listSum (xs.map (fun x => xs.countP (fun y => rel x y) + (if rel x a then 1 else 0))) =
         listSum (xs.map (fun x => xs.countP (fun y => rel x y))) +
@@ -257,7 +283,6 @@ theorem listSum_symm_irrefl_even {α : Type} (rel : α → α → Bool)
         apply listSum_map_congr
         intro x _
         simp only [List.countP_cons]
-        cases rel x a <;> simp
       rw [hcongr, hsplit]
       have hsymm_cnt : listSum (xs.map (fun x => if rel x a then 1 else 0)) = xs.countP (fun y => rel a y) := by
         rw [countP_eq_listSum]
@@ -303,9 +328,10 @@ theorem c4Free_iff_commonNeighbors_le_one {n : Nat} (G : SimpleGraphFin n) :
     C4Free G ↔ ∀ x y : Fin n, x ≠ y → commonNeighbors G x y ≤ 1 := by
   constructor
   · intro hc4 x y hxy
-    apply countP_le_one_of_unique _ (List.finRange n) (List.nodup_finRange n)
+    apply countP_le_one_of_unique _ (List.finRange n) (nodup_finRange n)
     intro a _ b _ hpa hpb
-    by_contra hab
+    apply Classical.byContradiction
+    intro hab
     simp only [Bool.and_eq_true] at hpa hpb
     have hxa : x ≠ a := adj_ne G hpa.1
     have hya : y ≠ a := adj_ne G hpa.2
@@ -328,14 +354,14 @@ theorem c4Free_iff_commonNeighbors_le_one {n : Nat} (G : SimpleGraphFin n) :
       have hge2 : 2 ≤ commonNeighbors G a c := by
         rw [commonNeighbors, countP_split _ (fun z => decide (z = b))]
         have h1b : (List.finRange n).countP (fun z => (G.adj a z && G.adj c z) && decide (z = b)) = 1 := by
-          apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange n) b (List.mem_finRange b)
+          apply countP_eq_one_of_mem_unique _ _ (nodup_finRange n) b (mem_finRange b)
           · simp [hb_ok]
           · intro z _ hz
             simp only [Bool.and_eq_true, decide_eq_true_eq] at hz
             exact hz.2
         have h1d : 0 < (List.finRange n).countP (fun z => (G.adj a z && G.adj c z) && !decide (z = b)) := by
           rw [countP_pos_iff]
-          exact ⟨d, List.mem_finRange d, by simp [hd_ok, hbd.symm]⟩
+          exact ⟨d, mem_finRange d, by simp [hd_ok, hbd.symm]⟩
         omega
       omega
 
@@ -354,7 +380,8 @@ def highDegCount {n : Nat} (G : SimpleGraphFin n) (k : Nat) : Nat :=
 theorem exists_deg_ge_succ {k : Nat} (hk_odd : k % 2 = 1) (G : SimpleGraphFin (k * k))
     (hmin : ∀ v : Fin (k * k), k ≤ deg G v) :
     ∃ v : Fin (k * k), k + 1 ≤ deg G v := by
-  by_contra hno
+  apply Classical.byContradiction
+  intro hno
   have hall : ∀ v ∈ List.finRange (k * k), deg G v = k := by
     intro v _
     have hle : ¬ (k + 1 ≤ deg G v) := fun h => hno ⟨v, h⟩
@@ -366,7 +393,7 @@ theorem exists_deg_ge_succ {k : Nat} (hk_odd : k % 2 = 1) (G : SimpleGraphFin (k
   have heven : sumDeg G % 2 = 0 := sumDeg_even G
   rw [hsum] at heven
   have hodd : (k * k * k) % 2 = 1 := by
-    rw [Nat.mul_mod, Nat.mul_mod, hk_odd]
+    rw [Nat.mul_mod, Nat.mul_mod k k, hk_odd]
   omega
 
 /-- Fundamental degree decomposition of u ∈ N(v): deg(u) = 1 + |N(u) ∩ N(v)| + |N(u) ∩ W|. -/
@@ -374,7 +401,7 @@ theorem deg_neighbor_decomp {n : Nat} (G : SimpleGraphFin n) (v u : Fin n) (hvu 
     deg G u = 1 + commonNeighbors G v u + blockSize G v u := by
   rw [deg, countP_split _ (fun w => decide (w = v))]
   have hv_cnt : (List.finRange n).countP (fun w => G.adj u w && decide (w = v)) = 1 := by
-    apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange n) v (List.mem_finRange v)
+    apply countP_eq_one_of_mem_unique _ _ (nodup_finRange n) v (mem_finRange v)
     · simp [G.symm u v, hvu]
     · intro b _ hb
       simp only [Bool.and_eq_true, decide_eq_true_eq] at hb
@@ -408,7 +435,7 @@ theorem card_W {n : Nat} (G : SimpleGraphFin n) (v : Fin n) :
     rw [countP_true_eq_length, List.length_finRange]
   rw [countP_split _ (fun w => decide (w = v))] at htot
   have hv1 : (List.finRange n).countP (fun w => true && decide (w = v)) = 1 := by
-    apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange n) v (List.mem_finRange v)
+    apply countP_eq_one_of_mem_unique _ _ (nodup_finRange n) v (mem_finRange v)
     · simp
     · intro b _ hb
       simp only [Bool.true_and, decide_eq_true_eq] at hb
@@ -449,10 +476,9 @@ theorem sum_blockSize_le_card_W {n : Nat} (G : SimpleGraphFin n) (hc4 : C4Free G
   apply listSum_map_le
   intro w _
   cases hwin : inW G v w
-  · simp only [Bool.false_and, ite_false]
-    have h0 := listSum_map_const 0 ((List.finRange n).filter (fun u => G.adj v u))
-    omega
-  · simp only [Bool.true_and, ite_true]
+  · simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, listSum_map_const, Nat.mul_zero]
+    exact Nat.le_refl 0
+  · simp only [Bool.true_and, ↓reduceIte]
     have hcnt : listSum (((List.finRange n).filter (fun u => G.adj v u)).map
         (fun u => if G.adj u w then 1 else 0)) = commonNeighbors G v w := by
       rw [← countP_eq_listSum, countP_filter_eq, commonNeighbors]
@@ -494,7 +520,8 @@ theorem deg_le_succ {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k * k)) (hc4 :
     (hmin : ∀ x : Fin (k * k), k ≤ deg G x) (v : Fin (k * k)) :
     deg G v ≤ k + 1 := by
   have hmoore := moore_c4_free_bound G hc4 hmin v
-  by_contra hgt
+  apply Classical.byContradiction
+  intro hgt
   have hd : k + 2 ≤ deg G v := by omega
   have hmul : (k + 2) * (k - 2) ≤ deg G v * (k - 2) := Nat.mul_le_mul_right (k - 2) hd
   have halg : 1 + (k + 2) + (k + 2) * (k - 2) = k * k + k - 1 := by
@@ -545,7 +572,7 @@ theorem rigidity_at_high_deg {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k * k
     omega
   intro u hvu
   have hu_mem : u ∈ (List.finRange (k * k)).filter (fun x => G.adj v x) :=
-    List.mem_filter.mpr ⟨List.mem_finRange u, hvu⟩
+    List.mem_filter.mpr ⟨mem_finRange u, hvu⟩
   have hbs : k - 2 = blockSize G v u :=
     listSum_map_eq_of_le (fun _ => k - 2) (blockSize G v) _
       (fun x hx => blockSize_ge G hc4 hmin v x (List.mem_filter.mp hx).2) hsum_eq u hu_mem
@@ -583,7 +610,7 @@ theorem high_deg_card_odd {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ k)
   have heven := sumDeg_even G
   rw [hsum] at heven
   have hodd : (k * k * k) % 2 = 1 := by
-    rw [Nat.mul_mod, Nat.mul_mod, hk_odd]
+    rw [Nat.mul_mod, Nat.mul_mod k k, hk_odd]
   omega
 
 /-- Theorem 6b (Exact Partition of W): Every w ∈ W has a unique neighbor in N(v). -/
@@ -598,7 +625,9 @@ theorem w_unique_neighbor_in_nv {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k 
     have hW := card_W G v
     have halg : (k + 1) * (k - 2) + 1 + (k + 1) = k * k := by
       have h1 : (k + 1) * (k - 2) + (k + 1) * 2 = (k + 1) * k := by
-        rw [← Nat.mul_add]; have : k - 2 + 2 = k := by omega; rw [this]
+        rw [← Nat.mul_add]
+        have : k - 2 + 2 = k := by omega
+        rw [this]
       have h2 : (k + 1) * k = k * k + k := by rw [Nat.add_mul, Nat.one_mul]
       omega
     omega
@@ -619,10 +648,8 @@ theorem w_unique_neighbor_in_nv {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k 
       apply listSum_map_congr
       intro x _
       cases hxin : inW G v x
-      · simp only [Bool.false_and, ite_false]
-        have h0 := listSum_map_const 0 ((List.finRange (k * k)).filter (fun u => G.adj v u))
-        omega
-      · simp only [Bool.true_and, ite_true]
+      · simp only [Bool.false_and, Bool.false_eq_true, ↓reduceIte, listSum_map_const, Nat.mul_zero]
+      · simp only [Bool.true_and, ↓reduceIte]
         rw [← countP_eq_listSum, countP_filter_eq, commonNeighbors]
         apply countP_congr
         intro u _
@@ -641,11 +668,11 @@ theorem w_unique_neighbor_in_nv {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k 
       (List.finRange (k * k))
       (fun x _ => by
         cases hxin : inW G v x
-        · simp
-        · simp only [ite_true]
+        · simp [hxin]
+        · simp only [hxin, ↓reduceIte]
           simp only [inW, Bool.and_eq_true, decide_eq_true_eq] at hxin
           exact hcn v x hxin.1.symm)
-      hlhs_eq w (List.mem_finRange w)
+      hlhs_eq w (mem_finRange w)
   simpa [hw] using hpt
 
 /-- Theorem 6c (Matched-Block Anti-Adjacency): If a, b ∈ N(v) are adjacent, no edge connects B(a) and B(b). -/
@@ -715,7 +742,8 @@ theorem exists_block_isolated_vertex {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ 
     dsimp [B]
     rw [length_filter_eq_countP]
     exact (rigidity_at_high_deg (by omega : 2 ≤ k) G hc4 hmin v hv u hvu).1
-  by_contra hno
+  apply Classical.byContradiction
+  intro hno
   have hall : ∀ w ∈ B, B.countP (fun x => G.adj w x) = 1 := by
     intro w hw
     have hwb : inBlock G v u w = true := (List.mem_filter.mp hw).2
@@ -756,7 +784,8 @@ theorem deg_w_block_decomp {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k * k))
       cases hwx : G.adj w x
       · simp
       · have hxv : x ≠ v := by
-          intro heq; subst heq
+          intro heq
+          rw [heq] at hwx
           simp only [inW, Bool.and_eq_true, Bool.not_eq_true'] at hw
           rw [G.symm w v, hw.2] at hwx; exact Bool.noConfusion hwx
         cases G.adj v x <;> simp [hxv]
@@ -778,14 +807,10 @@ theorem deg_w_block_decomp {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k * k))
     apply listSum_map_congr
     intro x _
     cases hxin : inW G v x
-    · simp only [inBlock, Bool.false_and, ite_false]
-      have h0 := listSum_map_const 0 ((List.finRange (k * k)).filter (fun u' => G.adj v u'))
-      omega
+    · simp only [inBlock, hxin, Bool.false_and, Bool.false_eq_true, ↓reduceIte, listSum_map_const, Nat.mul_zero]
     · cases hwx : G.adj w x
-      · simp only [Bool.and_false, ite_false]
-        have h0 := listSum_map_const 0 ((List.finRange (k * k)).filter (fun u' => G.adj v u'))
-        omega
-      · simp only [inBlock, hxin, hwx, Bool.true_and, Bool.and_true, ite_true]
+      · simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte, listSum_map_const, Nat.mul_zero]
+      · simp only [inBlock, hxin, hwx, Bool.true_and, Bool.and_true, ↓reduceIte]
         rw [← countP_eq_listSum, countP_filter_eq]
         have hcn : (List.finRange (k * k)).countP (fun u' => G.adj v u' && G.adj u' x) =
             commonNeighbors G v x := by
@@ -823,7 +848,7 @@ theorem block_isolated_rigidity {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k 
   have hwin : inW G v w = true := (Bool.and_eq_true _ _ ▸ hwb).1
   have huw : G.adj u w = true := (Bool.and_eq_true _ _ ▸ hwb).2
   have hcn_vu : commonNeighbors G v u = 1 := (rigidity_at_high_deg hk G hc4 hmin v hv u hvu).2.1
-  obtain ⟨b, _, hbp⟩ := (countP_pos_iff _ _).mp (by rw [← commonNeighbors]; omega : 0 < commonNeighbors G v u)
+  obtain ⟨b, _, hbp⟩ := (countP_pos_iff _ _).mp (by unfold commonNeighbors at hcn_vu; omega)
   simp only [Bool.and_eq_true] at hbp
   have hvb : G.adj v b = true := hbp.1
   have hub : G.adj u b = true := hbp.2
@@ -835,9 +860,9 @@ theorem block_isolated_rigidity {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k 
     intro u' hu'
     have hvu' : G.adj v u' = true := (List.mem_filter.mp hu').2
     by_cases h1 : u' = u
-    · subst h1; simp [f, g, hiso]
+    · rw [h1]; simp [f, g, hiso]
     · by_cases h2 : u' = b
-      · subst h2
+      · rw [h2]
         have h0 : f b = 0 := by
           dsimp [f]
           rw [countP_eq_zero_iff]
@@ -848,13 +873,13 @@ theorem block_isolated_rigidity {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k 
             simp only [inBlock, Bool.and_eq_true] at hxb
             exact no_edge_between_matched_blocks G hc4 hvu hvb hub hwin huw hxb.1 hxb.2
         simp [g, h0]
-      · simp only [g, h1, h2, decide_false, Bool.or_false, ite_false]
+      · simp only [g, h1, h2, decide_false, Bool.or_false, Bool.false_eq_true, ↓reduceIte]
         exact block_cross_le_one G hc4 v u' w hwin hvu'
   have hsumg : listSum (NV.map g) = k - 1 := by
     have hNVlen : NV.length = k + 1 := by dsimp [NV]; rw [length_filter_eq_countP]; exact hv
-    have hNVnd : NV.Nodup := List.Nodup.filter _ (List.nodup_finRange (k * k))
-    have hu_in : u ∈ NV := List.mem_filter.mpr ⟨List.mem_finRange u, hvu⟩
-    have hb_in : b ∈ NV := List.mem_filter.mpr ⟨List.mem_finRange b, hvb⟩
+    have hNVnd : NV.Nodup := nodup_filter _ (nodup_finRange (k * k))
+    have hu_in : u ∈ NV := List.mem_filter.mpr ⟨mem_finRange u, hvu⟩
+    have hb_in : b ∈ NV := List.mem_filter.mpr ⟨mem_finRange b, hvb⟩
     have hcnt0 : NV.countP (fun u' => decide (u' = u) || decide (u' = b)) = 2 := by
       rw [countP_split _ (fun u' => decide (u' = u))]
       have hcu : NV.countP (fun u' => (decide (u' = u) || decide (u' = b)) && decide (u' = u)) = 1 := by
@@ -881,7 +906,7 @@ theorem block_isolated_rigidity {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k 
       by_cases h1x : x = u <;> by_cases h2x : x = b <;> simp [h1x, h2x]
     rw [h1, h2] at htot
     omega
-  have hde := deg_w_block_decomp hk G hc4 hmin v hv w hwin
+  have hde : deg G w = 1 + listSum (NV.map f) := deg_w_block_decomp hk G hc4 hmin v hv w hwin
   have hsum_le : listSum (NV.map f) ≤ k - 1 := by
     rw [← hsumg]
     exact listSum_map_le f g NV hfle
@@ -890,9 +915,9 @@ theorem block_isolated_rigidity {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k 
   have hsum_eq : listSum (NV.map f) = listSum (NV.map g) := by omega
   refine ⟨hdw_eq, ?_⟩
   intro u' hvu' hne_u hnotadj
-  have hu'_in : u' ∈ NV := List.mem_filter.mpr ⟨List.mem_finRange u', hvu'⟩
+  have hu'_in : u' ∈ NV := List.mem_filter.mpr ⟨mem_finRange u', hvu'⟩
   have hne_b : u' ≠ b := by
-    intro heq; subst heq; rw [hub] at hnotadj; exact Bool.noConfusion hnotadj
+    intro heq; rw [heq] at hnotadj; rw [hub] at hnotadj; exact Bool.noConfusion hnotadj
   have hfg := listSum_map_eq_of_le f g NV hfle hsum_eq u' hu'_in
   simpa [g, hne_u, hne_b] using hfg
 
@@ -959,7 +984,7 @@ theorem high_deg_card_le {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ k)
       (block_isolated_rigidity (by omega : 2 ≤ k) G hc4 hmin v u w0 hv hvu hw0b hw0iso).1
     have hw0_in : w0 ∈ BnotH := by
       dsimp [BnotH, B]
-      refine List.mem_filter.mpr ⟨List.mem_filter.mpr ⟨List.mem_finRange w0, hw0b⟩, ?_⟩
+      refine List.mem_filter.mpr ⟨List.mem_filter.mpr ⟨mem_finRange w0, hw0b⟩, ?_⟩
       simp [isH, hw0_deg]
     have hlhs : listSum (BH.map (fun w => BnotH.countP (fun y => G.adj w y))) = BH.length := by
       rw [listSum_map_congr _ (fun _ => 1) BH hdeg_BH, listSum_map_const]; omega
@@ -979,8 +1004,8 @@ theorem high_deg_card_le {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ k)
       apply listSum_map_le
       intro y hy
       by_cases hy0 : y = w0
-      · subst hy0
-        simp only [ite_true]
+      · rw [hy0]
+        simp only [↓reduceIte]
         have h0 : BH.countP (fun w => G.adj w0 w) = 0 := by
           dsimp [BH, B]
           rw [countP_filter_eq, countP_filter_eq]
@@ -990,7 +1015,7 @@ theorem high_deg_card_le {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ k)
             simp only [Bool.and_eq_true] at hw ⊢; exact ⟨hw.1, hw.2.2⟩
           omega
         omega
-      · simp only [hy0, ite_false]
+      · simp only [hy0, ↓reduceIte]
         have hyB : y ∈ B := (List.mem_filter.mp hy).1
         have hyb : inBlock G v u y = true := (List.mem_filter.mp hyB).2
         have huy : G.adj u y = true := (Bool.and_eq_true _ _ ▸ hyb).2
@@ -1002,7 +1027,7 @@ theorem high_deg_card_le {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ k)
           simp only [Bool.and_eq_true] at hw ⊢; exact ⟨hw.1, hw.2.2⟩
         omega
     have hsum_not0 : listSum (BnotH.map (fun y => if y = w0 then 0 else 1)) + 1 = BnotH.length := by
-      have hnd : BnotH.Nodup := List.Nodup.filter _ (List.Nodup.filter _ (List.nodup_finRange (k * k)))
+      have hnd : BnotH.Nodup := nodup_filter _ (nodup_filter _ (nodup_finRange (k * k)))
       have hsp := countP_split (fun _ => true) (fun y => decide (y = w0)) BnotH
       rw [countP_true_eq_length] at hsp
       have h1 : BnotH.countP (fun y => true && decide (y = w0)) = 1 := by
@@ -1015,13 +1040,14 @@ theorem high_deg_card_le {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ k)
         by_cases hy0 : y = w0 <;> simp [hy0]
       omega
     omega
+  let NV := (List.finRange (k * k)).filter (fun u => G.adj v u)
   have hH_decomp : highDegCount G k =
-      1 + listSum (((List.finRange (k * k)).filter (fun u => G.adj v u)).map
+      1 + listSum (NV.map
         (fun u => (List.finRange (k * k)).countP (fun w => inBlock G v u w && isH w))) := by
     rw [highDegCount]
     rw [countP_split _ (fun x => decide (x = v))]
     have hv1 : (List.finRange (k * k)).countP (fun x => isH x && decide (x = v)) = 1 := by
-      apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange (k * k)) v (List.mem_finRange v)
+      apply countP_eq_one_of_mem_unique _ _ (nodup_finRange (k * k)) v (mem_finRange v)
       · simp [isH, hv]
       · intro b _ hb; simp only [Bool.and_eq_true, decide_eq_true_eq] at hb; exact hb.2
     have hv1' : (List.finRange (k * k)).countP (fun x => decide (deg G x = k + 1) && decide (x = v)) = 1 := hv1
@@ -1032,33 +1058,30 @@ theorem high_deg_card_le {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ k)
       dsimp [isH, inW]
       by_cases hxH : deg G x = k + 1
       · by_cases hxv : x = v
-        · subst hxv; simp [hxH]
+        · rw [hxv]; simp [hxH]
         · have hnotadj : G.adj v x = false :=
             high_deg_independent (by omega : 2 ≤ k) G hc4 hmin hv hxH
           simp [hxH, hxv, hnotadj]
       · simp [hxH]
     rw [hrest]
-    have hsw : listSum (((List.finRange (k * k)).filter (fun u => G.adj v u)).map
+    have hsw : listSum (NV.map
         (fun u => (List.finRange (k * k)).countP (fun w => inBlock G v u w && isH w))) =
         (List.finRange (k * k)).countP (fun w => inW G v w && isH w) := by
-      have h1 : listSum (((List.finRange (k * k)).filter (fun u => G.adj v u)).map
+      have h1 : listSum (NV.map
           (fun u => (List.finRange (k * k)).countP (fun w => inBlock G v u w && isH w))) =
           listSum ((List.finRange (k * k)).map (fun w =>
-            listSum (((List.finRange (k * k)).filter (fun u => G.adj v u)).map
+            listSum (NV.map
               (fun u => if inBlock G v u w && isH w then 1 else 0)))) := by
         rw [← listSum_swap]
         apply listSum_map_congr; intro u _; exact countP_eq_listSum _ _
       rw [h1, countP_eq_listSum]
       apply listSum_map_congr; intro w _
       cases hwin : inW G v w
-      · simp only [inBlock, Bool.false_and, ite_false]
-        have h0 := listSum_map_const 0 ((List.finRange (k * k)).filter (fun u => G.adj v u))
-        omega
+      · simp only [inBlock, hwin, Bool.false_and, Bool.false_eq_true, ↓reduceIte, listSum_map_const, Nat.mul_zero]
       · cases hwH : isH w
-        · simp only [Bool.and_false, ite_false]
-          have h0 := listSum_map_const 0 ((List.finRange (k * k)).filter (fun u => G.adj v u))
-          omega
-        · simp only [inBlock, hwin, hwH, Bool.true_and, Bool.and_true, ite_true]
+        · simp only [Bool.and_false, Bool.false_eq_true, ↓reduceIte, listSum_map_const, Nat.mul_zero]
+        · simp only [inBlock, hwin, hwH, Bool.true_and, Bool.and_true, ↓reduceIte]
+          dsimp [NV]
           rw [← countP_eq_listSum, countP_filter_eq]
           have hcn : (List.finRange (k * k)).countP (fun u => G.adj v u && G.adj u w) =
               commonNeighbors G v w := by
@@ -1066,7 +1089,6 @@ theorem high_deg_card_le {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ k)
           rw [hcn]
           exact w_unique_neighbor_in_nv (by omega : 2 ≤ k) G hc4 hmin v hv w hwin
     rw [hsw]
-  let NV := (List.finRange (k * k)).filter (fun u => G.adj v u)
   have hNVlen : NV.length = k + 1 := by dsimp [NV]; rw [length_filter_eq_countP]; exact hv
   have hsum_bd : listSum (NV.map (fun u =>
       2 * (List.finRange (k * k)).countP (fun w => inBlock G v u w && isH w) + 1)) ≤
@@ -1089,7 +1111,9 @@ theorem high_deg_card_le {k : Nat} (hk_odd : k % 2 = 1) (hk : 3 ≤ k)
     omega
   have halg : (k + 1) * (k - 2) + (k + 1) = k * k - 1 := by
     have h1 : (k + 1) * (k - 2) + (k + 1) * 2 = (k + 1) * k := by
-      rw [← Nat.mul_add]; have : k - 2 + 2 = k := by omega; rw [this]
+      rw [← Nat.mul_add]
+      have : k - 2 + 2 = k := by omega
+      rw [this]
     have h2 : (k + 1) * k = k * k + k := by rw [Nat.add_mul, Nat.one_mul]
     omega
   omega
@@ -1103,9 +1127,9 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
   obtain ⟨v, hv_ge⟩ := exists_deg_ge_succ (k := 3) hk_odd G hmin
   have hv_le := deg_le_succ (k := 3) (by omega) G hc4 hmin v
   have hv : deg G v = 4 := by omega
-  obtain ⟨a1, _, hva1⟩ := (countP_pos_iff _ _).mp (by rw [← deg]; omega : 0 < deg G v)
+  obtain ⟨a1, _, hva1⟩ := (countP_pos_iff _ _).mp (by unfold deg at hv; omega)
   have hcn_a1 := (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv a1 hva1).2.1
-  obtain ⟨b1, _, hb1p⟩ := (countP_pos_iff _ _).mp (by rw [← commonNeighbors]; omega : 0 < commonNeighbors G v a1)
+  obtain ⟨b1, _, hb1p⟩ := (countP_pos_iff _ _).mp (by unfold commonNeighbors at hcn_a1; omega)
   simp only [Bool.and_eq_true] at hb1p
   have hvb1 : G.adj v b1 = true := hb1p.1
   have ha1b1 : G.adj a1 b1 = true := hb1p.2
@@ -1113,11 +1137,11 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
   have hrem_cnt : (List.finRange 9).countP (fun x => G.adj v x && (!decide (x = a1) && !decide (x = b1))) = 2 := by
     have h1 := countP_split (fun x => G.adj v x) (fun x => decide (x = a1)) (List.finRange 9)
     have ha1_1 : (List.finRange 9).countP (fun x => G.adj v x && decide (x = a1)) = 1 := by
-      apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) a1 (List.mem_finRange a1) (by simp [hva1])
+      apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) a1 (mem_finRange a1) (by simp [hva1])
       intro x _ hx; simp only [Bool.and_eq_true, decide_eq_true_eq] at hx; exact hx.2
     have h2 := countP_split (fun x => G.adj v x && !decide (x = a1)) (fun x => decide (x = b1)) (List.finRange 9)
     have hb1_1 : (List.finRange 9).countP (fun x => (G.adj v x && !decide (x = a1)) && decide (x = b1)) = 1 := by
-      apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) b1 (List.mem_finRange b1)
+      apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) b1 (mem_finRange b1)
         (by simp [hvb1, hne_a1b1.symm])
       intro x _ hx; simp only [Bool.and_eq_true, decide_eq_true_eq] at hx; exact hx.2
     have hcongr : (List.finRange 9).countP (fun x => (G.adj v x && !decide (x = a1)) && !decide (x = b1)) =
@@ -1126,7 +1150,7 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
     rw [← deg] at h1
     omega
   obtain ⟨a2, _, b2, _, hne_a2b2, ha2p, hb2p⟩ :=
-    exists_two_of_countP_ge_two _ (List.finRange 9) (List.nodup_finRange 9) (by omega : 2 ≤ _)
+    exists_two_of_countP_ge_two _ (List.finRange 9) (nodup_finRange 9) (by omega : 2 ≤ _)
   simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at ha2p hb2p
   have hva2 : G.adj v a2 = true := ha2p.1
   have hvb2 : G.adj v b2 = true := hb2p.1
@@ -1141,11 +1165,11 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
       have h2 : 2 ≤ commonNeighbors G v a1 := by
         rw [commonNeighbors, countP_split _ (fun z => decide (z = b1))]
         have h1 : (List.finRange 9).countP (fun z => (G.adj v z && G.adj a1 z) && decide (z = b1)) = 1 := by
-          apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) b1 (List.mem_finRange b1)
+          apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) b1 (mem_finRange b1)
             (by simp [hvb1, ha1b1])
           intro z _ hz; simp only [Bool.and_eq_true, decide_eq_true_eq] at hz; exact hz.2
         have hpos : 0 < (List.finRange 9).countP (fun z => (G.adj v z && G.adj a1 z) && !decide (z = b1)) :=
-          (countP_pos_iff _ _).mpr ⟨a2, List.mem_finRange a2, by simp [hva2, h, hne_a2b1]⟩
+          (countP_pos_iff _ _).mpr ⟨a2, mem_finRange a2, by simp [hva2, h, hne_a2b1]⟩
         omega
       omega
   have hnot_a1b2 : G.adj a1 b2 = false := by
@@ -1155,11 +1179,11 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
       have h2 : 2 ≤ commonNeighbors G v a1 := by
         rw [commonNeighbors, countP_split _ (fun z => decide (z = b1))]
         have h1 : (List.finRange 9).countP (fun z => (G.adj v z && G.adj a1 z) && decide (z = b1)) = 1 := by
-          apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) b1 (List.mem_finRange b1)
+          apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) b1 (mem_finRange b1)
             (by simp [hvb1, ha1b1])
           intro z _ hz; simp only [Bool.and_eq_true, decide_eq_true_eq] at hz; exact hz.2
         have hpos : 0 < (List.finRange 9).countP (fun z => (G.adj v z && G.adj a1 z) && !decide (z = b1)) :=
-          (countP_pos_iff _ _).mpr ⟨b2, List.mem_finRange b2, by simp [hvb2, h, hne_b2b1]⟩
+          (countP_pos_iff _ _).mpr ⟨b2, mem_finRange b2, by simp [hvb2, h, hne_b2b1]⟩
         omega
       omega
   have hcn_b1 := (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv b1 hvb1).2.1
@@ -1170,11 +1194,11 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
       have h2 : 2 ≤ commonNeighbors G v b1 := by
         rw [commonNeighbors, countP_split _ (fun z => decide (z = a1))]
         have h1 : (List.finRange 9).countP (fun z => (G.adj v z && G.adj b1 z) && decide (z = a1)) = 1 := by
-          apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) a1 (List.mem_finRange a1)
+          apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) a1 (mem_finRange a1)
             (by simp [hva1, G.symm b1 a1, ha1b1])
           intro z _ hz; simp only [Bool.and_eq_true, decide_eq_true_eq] at hz; exact hz.2
         have hpos : 0 < (List.finRange 9).countP (fun z => (G.adj v z && G.adj b1 z) && !decide (z = a1)) :=
-          (countP_pos_iff _ _).mpr ⟨a2, List.mem_finRange a2, by simp [hva2, h, hne_a2a1]⟩
+          (countP_pos_iff _ _).mpr ⟨a2, mem_finRange a2, by simp [hva2, h, hne_a2a1]⟩
         omega
       omega
   have hnot_b1b2 : G.adj b1 b2 = false := by
@@ -1184,11 +1208,11 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
       have h2 : 2 ≤ commonNeighbors G v b1 := by
         rw [commonNeighbors, countP_split _ (fun z => decide (z = a1))]
         have h1 : (List.finRange 9).countP (fun z => (G.adj v z && G.adj b1 z) && decide (z = a1)) = 1 := by
-          apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) a1 (List.mem_finRange a1)
+          apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) a1 (mem_finRange a1)
             (by simp [hva1, G.symm b1 a1, ha1b1])
           intro z _ hz; simp only [Bool.and_eq_true, decide_eq_true_eq] at hz; exact hz.2
         have hpos : 0 < (List.finRange 9).countP (fun z => (G.adj v z && G.adj b1 z) && !decide (z = a1)) :=
-          (countP_pos_iff _ _).mpr ⟨b2, List.mem_finRange b2, by simp [hvb2, h, hne_b2a1]⟩
+          (countP_pos_iff _ _).mpr ⟨b2, mem_finRange b2, by simp [hvb2, h, hne_b2a1]⟩
         omega
       omega
   obtain ⟨w1, hw1b, hw1iso⟩ := exists_block_isolated_vertex (k := 3) hk_odd (by omega) G hc4 hmin v a1 hv hva1
@@ -1209,74 +1233,77 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
   have hBa2_1 : blockSize G v a2 = 1 := (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv a2 hva2).1
   have hBb2_1 : blockSize G v b2 = 1 := (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv b2 hvb2).1
   have hw3_eq : w3' = w3 := by
-    by_contra hne
+    apply Classical.byContradiction
+    intro hne
     have h2 : 2 ≤ blockSize G v a2 := by
       rw [blockSize, countP_split _ (fun z => decide (z = w3))]
       have h1 : (List.finRange 9).countP (fun z => inBlock G v a2 z && decide (z = w3)) = 1 := by
-        apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) w3 (List.mem_finRange w3)
+        apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) w3 (mem_finRange w3)
           (by simp [hw3p.1])
         intro z _ hz; simp only [Bool.and_eq_true, decide_eq_true_eq] at hz; exact hz.2
       have hpos : 0 < (List.finRange 9).countP (fun z => inBlock G v a2 z && !decide (z = w3)) :=
-        (countP_pos_iff _ _).mpr ⟨w3', List.mem_finRange w3', by simp [hw3'p.1, hne]⟩
+        (countP_pos_iff _ _).mpr ⟨w3', mem_finRange w3', by simp [hw3'p.1, hne]⟩
       have hcongr1 : (List.finRange 9).countP (fun z => (inW G v z && G.adj a2 z) && decide (z = w3)) = 1 := h1
       have hcongr2 : 0 < (List.finRange 9).countP (fun z => (inW G v z && G.adj a2 z) && !decide (z = w3)) := hpos
       omega
     omega
   have hw4_eq : w4' = w4 := by
-    by_contra hne
+    apply Classical.byContradiction
+    intro hne
     have h2 : 2 ≤ blockSize G v b2 := by
       rw [blockSize, countP_split _ (fun z => decide (z = w4))]
       have h1 : (List.finRange 9).countP (fun z => inBlock G v b2 z && decide (z = w4)) = 1 := by
-        apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) w4 (List.mem_finRange w4)
+        apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) w4 (mem_finRange w4)
           (by simp [hw4p.1])
         intro z _ hz; simp only [Bool.and_eq_true, decide_eq_true_eq] at hz; exact hz.2
       have hpos : 0 < (List.finRange 9).countP (fun z => inBlock G v b2 z && !decide (z = w4)) :=
-        (countP_pos_iff _ _).mpr ⟨w4', List.mem_finRange w4', by simp [hw4'p.1, hne]⟩
+        (countP_pos_iff _ _).mpr ⟨w4', mem_finRange w4', by simp [hw4'p.1, hne]⟩
       have hcongr1 : (List.finRange 9).countP (fun z => (inW G v z && G.adj b2 z) && decide (z = w4)) = 1 := h1
       have hcongr2 : 0 < (List.finRange 9).countP (fun z => (inW G v z && G.adj b2 z) && !decide (z = w4)) := hpos
       omega
     omega
   subst hw3_eq; subst hw4_eq
   have hne_w1w2 : w1 ≠ w2 := by
-    intro heq; subst heq
+    intro heq; rw [heq] at hw1b
     simp only [inBlock, Bool.and_eq_true] at hw1b hw2b
-    have hcn_vw1 : commonNeighbors G v w1 = 1 :=
-      w_unique_neighbor_in_nv (k := 3) (by omega) G hc4 hmin v hv w1 hw1b.1
-    have h2 : 2 ≤ commonNeighbors G v w1 := by
+    have hcn_vw1 : commonNeighbors G v w2 = 1 :=
+      w_unique_neighbor_in_nv (k := 3) (by omega) G hc4 hmin v hv w2 hw1b.1
+    have h2 : 2 ≤ commonNeighbors G v w2 := by
       rw [commonNeighbors, countP_split _ (fun z => decide (z = a1))]
-      have h1 : (List.finRange 9).countP (fun z => (G.adj v z && G.adj w1 z) && decide (z = a1)) = 1 := by
-        apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) a1 (List.mem_finRange a1)
-          (by simp [hva1, G.symm w1 a1, hw1b.2])
+      have h1 : (List.finRange 9).countP (fun z => (G.adj v z && G.adj w2 z) && decide (z = a1)) = 1 := by
+        apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) a1 (mem_finRange a1)
+          (by simp [hva1, G.symm w2 a1, hw1b.2])
         intro z _ hz; simp only [Bool.and_eq_true, decide_eq_true_eq] at hz; exact hz.2
-      have hpos : 0 < (List.finRange 9).countP (fun z => (G.adj v z && G.adj w1 z) && !decide (z = a1)) :=
-        (countP_pos_iff _ _).mpr ⟨b1, List.mem_finRange b1, by simp [hvb1, G.symm w1 b1, hw2b.2, hne_a1b1.symm]⟩
+      have hpos : 0 < (List.finRange 9).countP (fun z => (G.adj v z && G.adj w2 z) && !decide (z = a1)) :=
+        (countP_pos_iff _ _).mpr ⟨b1, mem_finRange b1, by simp [hvb1, G.symm w2 b1, hw2b.2, hne_a1b1.symm]⟩
       omega
     omega
   have hne_w3w4 : w3 ≠ w4 := by
-    intro heq; subst heq
+    intro heq
     have h3in := hw3p.1; have h4in := hw4p.1
+    rw [heq] at h3in
     simp only [inBlock, Bool.and_eq_true] at h3in h4in
-    have hcn_vw3 : commonNeighbors G v w3 = 1 :=
-      w_unique_neighbor_in_nv (k := 3) (by omega) G hc4 hmin v hv w3 h3in.1
-    have h2 : 2 ≤ commonNeighbors G v w3 := by
+    have hcn_vw3 : commonNeighbors G v w4 = 1 :=
+      w_unique_neighbor_in_nv (k := 3) (by omega) G hc4 hmin v hv w4 h3in.1
+    have h2 : 2 ≤ commonNeighbors G v w4 := by
       rw [commonNeighbors, countP_split _ (fun z => decide (z = a2))]
-      have h1 : (List.finRange 9).countP (fun z => (G.adj v z && G.adj w3 z) && decide (z = a2)) = 1 := by
-        apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) a2 (List.mem_finRange a2)
-          (by simp [hva2, G.symm w3 a2, h3in.2])
+      have h1 : (List.finRange 9).countP (fun z => (G.adj v z && G.adj w4 z) && decide (z = a2)) = 1 := by
+        apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) a2 (mem_finRange a2)
+          (by simp [hva2, G.symm w4 a2, h3in.2])
         intro z _ hz; simp only [Bool.and_eq_true, decide_eq_true_eq] at hz; exact hz.2
-      have hpos : 0 < (List.finRange 9).countP (fun z => (G.adj v z && G.adj w3 z) && !decide (z = a2)) :=
-        (countP_pos_iff _ _).mpr ⟨b2, List.mem_finRange b2, by simp [hvb2, G.symm w3 b2, h4in.2, hne_a2b2.symm]⟩
+      have hpos : 0 < (List.finRange 9).countP (fun z => (G.adj v z && G.adj w4 z) && !decide (z = a2)) :=
+        (countP_pos_iff _ _).mpr ⟨b2, mem_finRange b2, by simp [hvb2, G.symm w4 b2, h4in.2, hne_a2b2.symm]⟩
       omega
     omega
   have hle1 : commonNeighbors G w1 w2 ≤ 1 := (c4Free_iff_commonNeighbors_le_one G).mp hc4 w1 w2 hne_w1w2
   have hge2 : 2 ≤ commonNeighbors G w1 w2 := by
     rw [commonNeighbors, countP_split _ (fun z => decide (z = w3))]
     have h1 : (List.finRange 9).countP (fun z => (G.adj w1 z && G.adj w2 z) && decide (z = w3)) = 1 := by
-      apply countP_eq_one_of_mem_unique _ _ (List.nodup_finRange 9) w3 (List.mem_finRange w3)
+      apply countP_eq_one_of_mem_unique _ _ (nodup_finRange 9) w3 (mem_finRange w3)
         (by simp [hw3p.2, hw3'p.2])
       intro z _ hz; simp only [Bool.and_eq_true, decide_eq_true_eq] at hz; exact hz.2
     have hpos : 0 < (List.finRange 9).countP (fun z => (G.adj w1 z && G.adj w2 z) && !decide (z = w3)) :=
-      (countP_pos_iff _ _).mpr ⟨w4, List.mem_finRange w4, by simp [hw4p.2, hw4'p.2, hne_w3w4.symm]⟩
+      (countP_pos_iff _ _).mpr ⟨w4, mem_finRange w4, by simp [hw4p.2, hw4'p.2, hne_w3w4.symm]⟩
     omega
   omega
 

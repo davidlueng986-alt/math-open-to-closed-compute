@@ -235,11 +235,8 @@ theorem non_corner_aligned_gap_lower_bound (k g r1 r2 m d r : ℕ)
     (hr1 : r1 = g * (k + 1)) (hr2 : r2 = g * k) (hm : m = r1 + r2)
     (hd : r1 < d) (htot : d + r ≤ m - 1) :
     g + 3 ≤ d - r := by
-  have hdiff : r1 - r2 = g := by
-    rw [hr1, hr2]
-    have h : g * (k + 1) - g * k = g * ((k + 1) - k) := (Nat.mul_sub_left_distrib g (k + 1) k).symm
-    rw [h]
-    simp
+  have hr1_eq : r1 = r2 + g := by
+    rw [hr1, hr2, Nat.mul_add, Nat.mul_one]
   omega
 
 /-- Regime 3 Endpoint 1 (`Y_A = y_*, Y_B = b_0 != y_*, t_i/s_i -> 0`) terminal contradiction:
