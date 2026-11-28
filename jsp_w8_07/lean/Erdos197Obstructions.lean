@@ -93,7 +93,8 @@ theorem invPos_spec {A : Nat → Prop} {f : Nat → Nat} (hf : IsPermOf A f)
 
 theorem invPos_gt_of_gt_maxUpTo {A : Nat → Prop} {f : Nat → Nat} (hf : IsPermOf A f)
     (P : Nat) (x : Nat) (hx : A x) (hgt : maxUpTo f P < x) : P < invPos hf x hx := by
-  by_contra hle
+  apply Classical.byContradiction
+  intro hle
   have hle' : invPos hf x hx ≤ P := by omega
   have hbound := le_maxUpTo f P (invPos hf x hx) hle'
   rw [invPos_spec hf x hx] at hbound
@@ -128,10 +129,9 @@ theorem doubling_orbit_obstruction {A : Nat → Prop} {f : Nat → Nat}
   have hp2 : px < g (k + 1) := invPos_gt_of_gt_maxUpTo hf px _ (horb (M + (k + 1))) (hgt (k + 1))
   have hval_k : f (g k) = x + 2 ^ (M + k) * d := invPos_spec hf _ (horb (M + k))
   have hval_k1 : f (g (k + 1)) = x + 2 ^ (M + (k + 1)) * d := invPos_spec hf _ (horb (M + (k + 1)))
-  have hpow_step : 2 ^ (M + (k + 1)) = 2 * 2 ^ (M + k) := by
-    have : M + (k + 1) = (M + k) + 1 := by omega
-    rw [this, Nat.pow_succ]
-    omega
+  have hpow_step : 2 ^ (M + (k + 1)) * d = 2 * (2 ^ (M + k) * d) := by
+    have h1 : M + (k + 1) = (M + k) + 1 := by omega
+    rw [h1, Nat.pow_succ, Nat.mul_comm (2 ^ (M + k)) 2, Nat.mul_assoc]
   have hpow_pos : 0 < 2 ^ (M + k) * d := by
     have h1 : 0 < 2 ^ (M + k) := Nat.pos_of_ne_zero (by
       have := hpow (M + k); omega)
@@ -141,7 +141,8 @@ theorem doubling_orbit_obstruction {A : Nat → Prop} {f : Nat → Nat}
     have hfeq : f (g k) = f (g (k + 1)) := congrArg f heq
     rw [hval_k, hval_k1, hpow_step] at hfeq
     omega
-  by_contra hnotlt
+  apply Classical.byContradiction
+  intro hnotlt
   have hlt : g k < g (k + 1) := by omega
   apply hno
   refine ⟨px, g k, g (k + 1), hp1, hlt, ?_, ?_, ?_⟩
@@ -285,7 +286,8 @@ theorem block_syndetic_obstruction {A : Nat → Prop} {G : Nat} (hG : 1 ≤ G)
     have hfeq : f (g k) = f (g (k + 1)) := congrArg f heq
     rw [invPos_spec hf (seq k).1 (seq k).2.2, invPos_spec hf (seq (k + 1)).1 (seq (k + 1)).2.2] at hfeq
     omega
-  by_contra hnotlt
+  apply Classical.byContradiction
+  intro hnotlt
   have hlt : g k < g (k + 1) := by omega
   apply hno_inc
   refine ⟨invPos hf (x + r) (hx r hr), g k, g (k + 1), hpr_lt_k, hlt, ?_, ?_, ?_⟩
@@ -305,15 +307,18 @@ theorem block_syndetic_obstruction {A : Nat → Prop} {G : Nat} (hG : 1 ≤ G)
 theorem not_inf_blocks_imp_syndetic {A B : Nat → Prop} (hpart : IsTwoPartition A B)
     (G : Nat) (h : ¬ HasInfBlocks A G) : EventuallySyndetic B G := by
   have h1 : ∃ N, ∀ x, x ≥ N → ¬ ∀ r, r < G → A (x + r) := by
-    by_contra hneg
+    apply Classical.byContradiction
+    intro hneg
     apply h
     intro N
-    by_contra hnone
+    apply Classical.byContradiction
+    intro hnone
     apply hneg
     refine ⟨N, fun x hx hall => hnone ⟨x, hx, hall⟩⟩
   rcases h1 with ⟨N, hN⟩
   refine ⟨N, fun m hm => ?_⟩
-  by_contra hnoB
+  apply Classical.byContradiction
+  intro hnoB
   apply hN m hm
   intro r hr
   cases hpart.1 (m + r) with
@@ -333,12 +338,14 @@ theorem run_length_four_way_equiv {A B : Nat → Prop}
     ⟨fun n => (hpart.1 n).symm, fun n ⟨hb, ha⟩ => hpart.2 n ⟨ha, hb⟩⟩
   have hA_to_infB : HasBlock A G → HasInfBlocks B G := by
     intro hblkA
-    by_contra hnotinfB
+    apply Classical.byContradiction
+    intro hnotinfB
     have hsynA : EventuallySyndetic A G := not_inf_blocks_imp_syndetic hpart_sym G hnotinfB
     exact block_syndetic_obstruction hG hblkA hsynA hA
   have hB_to_infA : HasBlock B G → HasInfBlocks A G := by
     intro hblkB
-    by_contra hnotinfA
+    apply Classical.byContradiction
+    intro hnotinfA
     have hsynB : EventuallySyndetic B G := not_inf_blocks_imp_syndetic hpart G hnotinfA
     exact block_syndetic_obstruction hG hblkB hsynB hB
   have hinfA_to_A : HasInfBlocks A G → HasBlock A G := by
@@ -361,7 +368,8 @@ theorem both_sides_infinitely_many_adjacent_pairs {A B : Nat → Prop}
     HasInfBlocks A 2 ∧ HasInfBlocks B 2 := by
   have heq := run_length_four_way_equiv hpart hA hB (by decide : 1 ≤ 2)
   have hblkA : HasBlock A 2 := by
-    by_contra hnoA
+    apply Classical.byContradiction
+    intro hnoA
     have hnoB : ¬ HasBlock B 2 := fun h => hnoA (heq.1.mpr h)
     have hper : ∀ n, n ≥ 0 → (A (n + 2) ↔ A n) := by
       intro n _
@@ -411,6 +419,14 @@ theorem popcountParity_zero : popcountParity 0 = false := by
   unfold popcountParity
   simp
 
+theorem popcountParity_one : popcountParity 1 = true := by
+  unfold popcountParity
+  simp [popcountParity_zero]
+
+theorem popcountParity_three : popcountParity 3 = false := by
+  unfold popcountParity
+  simp [popcountParity_one]
+
 theorem popcountParity_two_mul (n : Nat) : popcountParity (2 * n) = popcountParity n := by
   by_cases h : n = 0
   · subst h; rfl
@@ -419,9 +435,6 @@ theorem popcountParity_two_mul (n : Nat) : popcountParity (2 * n) = popcountPari
     have hmod : (2 * n) % 2 = 0 := by omega
     have hdiv : (2 * n) / 2 = n := by omega
     simp [hne, hmod, hdiv]
-
-theorem popcountParity_three : popcountParity 3 = false := by
-  decide
 
 theorem popcountParity_pow2_mul_three (k : Nat) : popcountParity (2 ^ k * 3) = false := by
   induction k with
@@ -440,7 +453,8 @@ theorem thue_morse_is_partition : IsTwoPartition ThueMorseA ThueMorseB := by
     unfold ThueMorseA ThueMorseB
     cases popcountParity n <;> simp
   · intro n ⟨h1, h2⟩
-    unfold ThueMorseA ThueMorseB at h1 h2
+    unfold ThueMorseA at h1
+    unfold ThueMorseB at h2
     rw [h1] at h2
     exact Bool.false_ne_true h2
 
@@ -483,8 +497,8 @@ theorem bitRev_no_3ap (m : Nat) : No3APInOrder (bitRev m) := by
     omega
   | succ m ih =>
     intro i j k hi hj hk hij hjk heq
-    set L := bitRev m
-    set n := L.length
+    let L := bitRev m
+    let n := L.length
     have hlen : (bitRev (m + 1)).length = n + n := by
       simp [bitRev, L, n]
     have hget_left : ∀ idx (hidx : idx < n) (hidx' : idx < (bitRev (m + 1)).length),
