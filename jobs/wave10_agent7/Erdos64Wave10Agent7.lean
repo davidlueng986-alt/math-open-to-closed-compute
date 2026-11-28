@@ -7,19 +7,6 @@ import Mathlib
 
 Unconditional Lean 4.36.0 formalization compiled with `-DwarningAsError=true`,
 zero unfinished goals, kernel-verified decidability only, standard foundations only.
-
-Main results (valid for ALL groups `G` — finite OR infinite, ZERO girth restriction):
-1. `metabelian_cay3Inv_has_pow2_cycle`: Every 3-involution cubic Cayley graph
-   `Cay3Inv G x y z` of ANY metabelian group `G` (`G'' = 1`) contains a genuine
-   simple cycle of length `4`, `8`, or `16`.
-2. `hasPow2_of_xyxzyz_eq_one` / `hasPow2_of_comm_y_xz`: For ANY group `G`
-   (not even solvable!), if `y` commutes with `x * z` (equivalently `x * y * x = z * y * z`),
-   then `Cay3Inv G x y z` contains a genuine simple cycle of length `4`, `8`, or `16`.
-3. `hasPow2_of_xyz_sq_eq_one` / `hasPow2_of_comm_xy_yz`: For ANY group `G`
-   (not even solvable!), if `(x * y * z) ^ 2 = 1` (equivalently `x * y` commutes with `y * z`),
-   then `Cay3Inv G x y z` contains a genuine simple cycle of length `4`, `8`, or `16`.
-4. Seven additional non-metabelian short-relation closures (`xyz = 1`, `xyxz = 1`,
-   `xyxyz = 1`, `xyxyxyz = 1`, `xyxzxyz = 1`, `xyxyzxz = 1`, and dihedral `xyxyxz = 1`).
 -/
 
 namespace E64Wave10Agent7
@@ -33,7 +20,7 @@ structure SimpleCycle {V : Type*} (G : SimpleGraph V) where
   hlen : 3 ≤ verts.length
   hnodup : verts.Nodup
   hadj : ∀ (i : ℕ) (hi : i < verts.length),
-    G.Adj verts[i] verts[(i + 1) % verts.length]
+    G.Adj verts[i] (verts[(i + 1) % verts.length]'(Nat.mod_lt _ (by omega)))
 
 /-- The Erdős–Gyárfás property: `G` contains a simple cycle of length `2^k` for some `k ≥ 2`. -/
 def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
@@ -43,12 +30,12 @@ def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
 def Cay3Inv (G : Type*) [Group G] (x y z : G)
     (hx : x * x = 1) (hy : y * y = 1) (hz : z * z = 1) : SimpleGraph G where
   Adj u v := u ≠ v ∧ (v = u * x ∨ v = u * y ∨ v = u * z)
-  symm u v h := by
+  symm := ⟨fun _ _ h => by
     rcases h with ⟨hne, rfl | rfl | rfl⟩
     · exact ⟨hne.symm, Or.inl (by rw [mul_assoc, hx, mul_one])⟩
     · exact ⟨hne.symm, Or.inr (Or.inl (by rw [mul_assoc, hy, mul_one]))⟩
-    · exact ⟨hne.symm, Or.inr (Or.inr (by rw [mul_assoc, hz, mul_one]))⟩
-  loopless u h := h.1 rfl
+    · exact ⟨hne.symm, Or.inr (Or.inr (by rw [mul_assoc, hz, mul_one]))⟩⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
 
 /-- Bundled hypothesis for three distinct non-identity involutions in a group `G`. -/
 structure InvTriple {G : Type*} [Group G] (x y z : G) : Prop where
@@ -66,6 +53,16 @@ private theorem inv_eq_self_of_mul_self {G : Type*} [Group G] {a : G} (ha : a * 
     a⁻¹ = a := by
   have h : a⁻¹ * (a * a) = a⁻¹ * 1 := congrArg (a⁻¹ * ·) ha
   simpa [mul_assoc] using h.symm
+
+private theorem mul_self_mul {G : Type*} [Group G] {a b : G} (ha : a * a = 1) :
+    a * (a * b) = b := by
+  rw [← mul_assoc, ha, one_mul]
+
+/-- Conditional multiplication without `ite`/`Decidable` overhead. -/
+def condMul {G : Type*} [Group G] (b : Bool) (g : G) : G :=
+  match b with
+  | true => g
+  | false => 1
 
 /-- **Theorem 1 (`S_3` Symmetry — Swap `x` and `y`)**. -/
 theorem hasPow2_swap_xy {G : Type*} [Group G] {x y z : G}
@@ -180,9 +177,9 @@ private theorem evalWord_reverse {G : Type*} [Group G] {x y z : G} (T : InvTripl
   induction w with
   | nil => simp [evalWord]
   | cons a t ih =>
-    rw [List.reverse_cons, evalWord_append, evalWord_cons, ih, mul_inv_rev]
-    simp only [evalWord, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one]
-    rw [inv_eq_self_of_mul_self (evalSym_mul_self T a)]
+    rw [List.reverse_cons, evalWord_append, ih]
+    simp only [evalWord, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
+               mul_one, mul_inv_rev, inv_eq_self_of_mul_self (evalSym_mul_self T a)]
 
 private theorem evalWord_cycRot_eq_one {G : Type*} [Group G] {x y z : G}
     (w : List Sym3) (hw : evalWord x y z w = 1) (i : ℕ) :
@@ -206,17 +203,21 @@ theorem simpleCycle_of_word {G : Type*} [Group G] {x y z : G} (T : InvTriple x y
   have hi' : i < w.length := by omega
   have hget_i : (prefixProds x y z w)[i] = evalWord x y z (w.take i) := by
     simp [prefixProds]
-  have hstep : (prefixProds x y z w)[(i + 1) % (prefixProds x y z w).length] =
+  have hstep : (prefixProds x y z w)[(i + 1) % (prefixProds x y z w).length]'(Nat.mod_lt _ (by omega)) =
       evalWord x y z (w.take i) * evalSym x y z w[i] := by
+    have hget_m : ∀ (m : ℕ) (hm : m < (prefixProds x y z w).length),
+        (prefixProds x y z w)[m] = evalWord x y z (w.take m) := by
+      intro m _; simp [prefixProds]
+    rw [hget_m]
     by_cases hlt : i + 1 < w.length
     · have hmod : (i + 1) % (prefixProds x y z w).length = i + 1 := by
         rw [hplen]; exact Nat.mod_eq_of_lt hlt
-      simp only [hmod, prefixProds, List.getElem_ofFn]
+      rw [hmod]
       exact evalWord_take_succ x y z w i hi'
     · have heq : i + 1 = w.length := by omega
       have hmod : (i + 1) % (prefixProds x y z w).length = 0 := by
         rw [hplen, heq, Nat.mod_self]
-      simp only [hmod, prefixProds, List.getElem_ofFn]
+      rw [hmod]
       have h0 : evalWord x y z (w.take 0) = 1 := by simp [evalWord]
       rw [h0, ← evalWord_take_succ x y z w i hi', heq, List.take_length, hprod]
   rw [hget_i, hstep]
@@ -235,7 +236,7 @@ theorem simpleCycle_of_word {G : Type*} [Group G] {x y z : G} (T : InvTriple x y
 /-- A word `w` is cyclically reduced if no two cyclically adjacent letters are equal. -/
 def isCycReduced (w : List Sym3) : Bool :=
   (List.finRange w.length).all (fun i =>
-    w[i.val] != w[(i.val + 1) % w.length])
+    w[i.val] != (w[(i.val + 1) % w.length]'(Nat.mod_lt _ (Nat.lt_of_le_of_lt (Nat.zero_le _) i.isLt))))
 
 private theorem cycSub_length {α : Type*} (w : List α) (i d : ℕ) (hd : d ≤ w.length) :
     (cycSub w i d).length = d := by
@@ -246,7 +247,7 @@ private theorem cycSub_length {α : Type*} (w : List α) (i d : ℕ) (hd : d ≤
   omega
 
 private theorem cycSub_eq_drop_take {α : Type*} (w : List α) {i j : ℕ}
-    (hij : i ≤ j) (hj : j ≤ w.length) :
+    (hj : j ≤ w.length) :
     cycSub w i (j - i) = (w.drop i).take (j - i) := by
   have hlen : j - i ≤ (w.drop i).length := by simp; omega
   simp only [cycSub, cycRot, List.take_append_of_le_length hlen]
@@ -266,8 +267,23 @@ private theorem evalWord_take_sub_of_eq {G : Type*} [Group G] {x y z : G}
         evalWord x y z (w.take i) * evalWord x y z ((w.drop i).take (j - i)) := by
       simpa using heq
     exact (mul_left_cancel this).symm
-  rw [cycSub_eq_drop_take w hij hj]
+  rw [cycSub_eq_drop_take w hj]
   exact h1
+
+private theorem getElem_cycRot {α : Type*} (w : List α) {r m : ℕ}
+    (hr : r < w.length) (hm : m < w.length) :
+    (cycRot w r)[m]'(by simp [cycRot]; omega) = w[(r + m) % w.length]'(Nat.mod_lt _ (by omega)) := by
+  simp only [cycRot]
+  have hdl : (w.drop r).length = w.length - r := List.length_drop
+  by_cases hlt : m < (w.drop r).length
+  · rw [List.getElem_append_left hlt, List.getElem_drop]
+    have hrl : r + m < w.length := by omega
+    simp [Nat.mod_eq_of_lt hrl]
+  · rw [List.getElem_append_right (by omega), List.getElem_take]
+    have hsub_eq : (r + m) % w.length = m - (w.drop r).length := by
+      rw [hdl, Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
+      omega
+    simp only [hsub_eq]
 
 private theorem evalWord_comp_cycSub {G : Type*} [Group G] {x y z : G}
     (w : List Sym3) (hw : evalWord x y z w = 1) {i d : ℕ}
@@ -282,42 +298,23 @@ private theorem evalWord_comp_cycSub {G : Type*} [Group G] {x y z : G}
     · intro k hk1 _
       have hlen_rot : (cycRot w i).length = w.length := by
         simp only [cycRot, List.length_append, List.length_drop, List.length_take]; omega
-      have hget_rot : ∀ (r m : ℕ) (hm : m < w.length),
-          (cycRot w r)[m]'(by simp [cycRot]; omega) =
-          w[(r + m) % w.length]'(Nat.mod_lt _ (by omega)) := by
-        intro r m hm
-        simp only [cycRot]
-        by_cases hlt : m < (w.drop r).length
-        · rw [List.getElem_append_left hlt, List.getElem_drop]
-          have hrl : r + m < w.length := by simp at hlt; omega
-          simp [Nat.mod_eq_of_lt hrl]
-        · rw [List.getElem_append_right (by omega), List.getElem_take]
-          have hsub_eq : (r + m) % w.length = m - (w.drop r).length := by
-            simp only [List.length_drop]
-            by_cases hr : r ≤ w.length
-            · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-              omega
-            · omega
-          simp only [hsub_eq]
       have hk : k < w.length := by
         simp only [cycRot, List.length_append, List.length_drop, List.length_take] at hk1; omega
-      rw [hget_rot ((i + d) % w.length) k hk]
+      have hid : (i + d) % w.length < w.length := Nat.mod_lt _ (by omega)
+      rw [getElem_cycRot w hid hk]
+      have hdl : ((cycRot w i).drop d).length = w.length - d := by
+        rw [List.length_drop, hlen_rot]
       by_cases hkd : k < ((cycRot w i).drop d).length
-      · rw [List.getElem_append_left hkd, List.getElem_drop]
-        have hdk : d + k < w.length := by simp [hlen_rot] at hkd; omega
-        rw [hget_rot i (d + k) hdk]
+      · rw [List.getElem_append_left hkd, List.getElem_drop, getElem_cycRot w hi (by omega)]
         congr 1
         rw [Nat.mod_add_mod, Nat.add_assoc]
-      · rw [List.getElem_append_right (by omega), List.getElem_take]
-        have hkd' : k - ((cycRot w i).drop d).length < w.length := by
-          simp [hlen_rot] at hkd ⊢; omega
-        rw [hget_rot i (k - ((cycRot w i).drop d).length) hkd']
+      · rw [List.getElem_append_right (by omega), List.getElem_take,
+            getElem_cycRot w hi (by omega)]
         congr 1
-        simp only [List.length_drop, hlen_rot]
+        rw [hdl]
         have h1 : (i + d) % w.length + k ≡ i + d + k [MOD w.length] :=
           Nat.ModEq.add_right k (Nat.mod_modEq (i + d) w.length)
-        have h2 : i + (k - (w.length - d)) + w.length = i + d + k := by
-          simp only [List.length_drop, hlen_rot] at hkd; omega
+        have h2 : i + (k - (w.length - d)) + w.length = i + d + k := by omega
         rw [Nat.ModEq] at h1
         rw [h1, ← h2, Nat.add_mod_right]
   have h1 : evalWord x y z (cycRot w i) = 1 := evalWord_cycRot_eq_one w hw i
@@ -337,28 +334,12 @@ private theorem cycSub_sub_eq {α : Type*} (w : List α) {i d a b : ℕ}
       cycSub_length w ((i + a) % w.length) (b - a) (by omega)]
     omega
   · intro k _ hk2
-    have hget_sub : ∀ (r len m : ℕ) (hlen : len ≤ w.length) (hm : m < len),
-        (cycSub w r len)[m]'(by rw [cycSub_length w r len hlen]; exact hm) =
-        w[(r + m) % w.length]'(Nat.mod_lt _ (by omega)) := by
-      intro r len m hlen hm
-      simp only [cycSub, List.getElem_take, cycRot]
-      by_cases hlt : m < (w.drop r).length
-      · rw [List.getElem_append_left hlt, List.getElem_drop]
-        have hrl : r + m < w.length := by simp at hlt; omega
-        simp [Nat.mod_eq_of_lt hrl]
-      · rw [List.getElem_append_right (by omega), List.getElem_take]
-        have hsub_eq : (r + m) % w.length = m - (w.drop r).length := by
-          simp only [List.length_drop]
-          by_cases hr : r ≤ w.length
-          · rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-            omega
-          · omega
-        simp only [hsub_eq]
     have hk : k < b - a := by
       rw [cycSub_length w ((i + a) % w.length) (b - a) (by omega)] at hk2; exact hk2
-    rw [List.getElem_take, List.getElem_drop,
-        hget_sub i d (a + k) hd (by omega),
-        hget_sub ((i + a) % w.length) (b - a) k (by omega) hk]
+    have hia : (i + a) % w.length < w.length := Nat.mod_lt _ (by omega)
+    rw [List.getElem_take, List.getElem_drop]
+    simp only [cycSub, List.getElem_take]
+    rw [getElem_cycRot w hi (by omega), getElem_cycRot w hia (by omega)]
     congr 1
     rw [Nat.mod_add_mod, Nat.add_assoc]
 
@@ -382,18 +363,10 @@ private theorem cycSub_len2_ne_one {G : Type*} [Group G] {x y z : G} (T : InvTri
   have hget : ∀ (m : ℕ) (hm : m < 2),
       (cycSub w i 2)[m]'(by omega) = w[(i + m) % w.length]'(Nat.mod_lt _ (by omega)) := by
     intro m hm
-    simp only [cycSub, List.getElem_take, cycRot]
-    by_cases hlt : m < (w.drop i).length
-    · rw [List.getElem_append_left hlt, List.getElem_drop]
-      have hrl : i + m < w.length := by simp at hlt; omega
-      simp [Nat.mod_eq_of_lt hrl]
-    · rw [List.getElem_append_right (by omega), List.getElem_take]
-      have hsub_eq : (i + m) % w.length = m - (w.drop i).length := by
-        simp only [List.length_drop]
-        rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-        omega
-      simp only [hsub_eq]
-  have hne_sym : w[i] ≠ w[(i + 1) % w.length] := by
+    simp only [cycSub, List.getElem_take]
+    exact getElem_cycRot w hi (by omega)
+  have hi1_lt : (i + 1) % w.length < w.length := Nat.mod_lt _ (by omega)
+  have hne_sym : w[i] ≠ w[(i + 1) % w.length]'hi1_lt := by
     simp only [isCycReduced, List.all_eq_true] at hred
     have := hred ⟨i, hi⟩ (List.mem_finRange ⟨i, hi⟩)
     simpa using this
@@ -409,7 +382,7 @@ private theorem cycSub_len2_ne_one {G : Type*} [Group G] {x y z : G} (T : InvTri
           have := hget 0 (by omega)
           simp only [hcs, List.getElem_cons_zero, Nat.add_zero, Nat.mod_eq_of_lt hi] at this
           exact this
-        have hb : b = w[(i + 1) % w.length] := by
+        have hb : b = w[(i + 1) % w.length]'hi1_lt := by
           have := hget 1 (by omega)
           simp only [hcs, List.getElem_cons_succ, List.getElem_cons_zero] at this
           exact this
@@ -440,12 +413,12 @@ private theorem nodup_of_minimal_cycSub {G : Type*} [Group G] {x y z : G}
     simpa [prefixProds] using hab
   by_cases hlt : a.val < b.val
   · have h1 := evalWord_take_sub_of_eq (cycSub w i d) (by omega) (by omega) heq
-    rw [cycSub_eq_drop_take (cycSub w i d) (by omega) (by omega),
+    rw [cycSub_eq_drop_take (cycSub w i d) (by omega),
         cycSub_sub_eq w hi hd (by omega) (by omega)] at h1
     exact hmin (b.val - a.val) (by omega) (by omega) ((i + a.val) % w.length)
       (Nat.mod_lt _ (by omega)) h1
   · have h1 := evalWord_take_sub_of_eq (cycSub w i d) (by omega) (by omega) heq.symm
-    rw [cycSub_eq_drop_take (cycSub w i d) (by omega) (by omega),
+    rw [cycSub_eq_drop_take (cycSub w i d) (by omega),
         cycSub_sub_eq w hi hd (by omega) (by omega)] at h1
     exact hmin (a.val - b.val) (by omega) (by omega) ((i + b.val) % w.length)
       (Nat.mod_lt _ (by omega)) h1
@@ -464,8 +437,8 @@ theorem hasPow2_of_word_len8 {G : Type*} [Group G] {x y z : G} (T : InvTriple x 
     rcases simpleCycle_of_word T w (by omega) hprod hnd with ⟨C, hClen⟩
     exact ⟨C, 3, by omega, by omega⟩
   · have hex : ∃ d, 1 ≤ d ∧ d ≤ 4 ∧ ∃ i < 8, evalWord x y z (cycSub w i d) = 1 := by
-      rw [List.nodup_iff_injective_getElem] at hnd
-      push_neg at hnd
+      rw [List.nodup_iff_injective_getElem, Function.Injective] at hnd
+      simp only [not_forall] at hnd
       rcases hnd with ⟨a, b, hab, hne⟩
       have hplen : (prefixProds x y z w).length = 8 := by simp [prefixProds, hlen]
       have ha : a.val < 8 := by omega
@@ -485,12 +458,13 @@ theorem hasPow2_of_word_len8 {G : Type*} [Group G] {x y z : G} (T : InvTriple x 
       · have hcomp := evalWord_comp_cycSub w hprod (by omega) (by omega) hsub
         rw [hlen] at hcomp
         exact ⟨8 - (q - p), by omega, by omega, (p + (q - p)) % 8, Nat.mod_lt _ (by omega), hcomp⟩
-    let d := Nat.find hex
-    have hd_spec := Nat.find_spec hex
+    set d := Nat.find hex with hd_def
+    have hd_spec : 1 ≤ d ∧ d ≤ 4 ∧ ∃ i < 8, evalWord x y z (cycSub w i d) = 1 :=
+      Nat.find_spec hex
     rcases hd_spec with ⟨hd1, hd4, i, hi8, hsub⟩
     have hmin : ∀ d' : ℕ, 1 ≤ d' → d' < d → ∀ j < w.length, evalWord x y z (cycSub w j d') ≠ 1 := by
       intro d' hd'1 hd'lt j hj hcontra
-      exact Nat.find_min hex hd'lt ⟨hd'1, by omega, j, by omega, hcontra⟩
+      exact Nat.find_min hex (hd_def ▸ hd'lt) ⟨hd'1, by omega, j, by omega, hcontra⟩
     have hd_cases : d = 1 ∨ d = 2 ∨ d = 3 ∨ d = 4 := by omega
     rcases hd_cases with hd_eq | hd_eq | hd_eq | hd_eq
     · exfalso; rw [hd_eq] at hsub; exact cycSub_len1_ne_one T w (by omega) i hsub
@@ -516,8 +490,8 @@ theorem hasPow2_of_word_len16 {G : Type*} [Group G] {x y z : G} (T : InvTriple x
     rcases simpleCycle_of_word T w (by omega) hprod hnd with ⟨C, hClen⟩
     exact ⟨C, 4, by omega, by omega⟩
   · have hex : ∃ d, 1 ≤ d ∧ d ≤ 8 ∧ ∃ i < 16, evalWord x y z (cycSub w i d) = 1 := by
-      rw [List.nodup_iff_injective_getElem] at hnd
-      push_neg at hnd
+      rw [List.nodup_iff_injective_getElem, Function.Injective] at hnd
+      simp only [not_forall] at hnd
       rcases hnd with ⟨a, b, hab, hne⟩
       have hplen : (prefixProds x y z w).length = 16 := by simp [prefixProds, hlen]
       have ha : a.val < 16 := by omega
@@ -537,12 +511,13 @@ theorem hasPow2_of_word_len16 {G : Type*} [Group G] {x y z : G} (T : InvTriple x
       · have hcomp := evalWord_comp_cycSub w hprod (by omega) (by omega) hsub
         rw [hlen] at hcomp
         exact ⟨16 - (q - p), by omega, by omega, (p + (q - p)) % 16, Nat.mod_lt _ (by omega), hcomp⟩
-    let d := Nat.find hex
-    have hd_spec := Nat.find_spec hex
+    set d := Nat.find hex with hd_def
+    have hd_spec : 1 ≤ d ∧ d ≤ 8 ∧ ∃ i < 16, evalWord x y z (cycSub w i d) = 1 :=
+      Nat.find_spec hex
     rcases hd_spec with ⟨hd1, hd8, i, hi16, hsub⟩
     have hmin : ∀ d' : ℕ, 1 ≤ d' → d' < d → ∀ j < w.length, evalWord x y z (cycSub w j d') ≠ 1 := by
       intro d' hd'1 hd'lt j hj hcontra
-      exact Nat.find_min hex hd'lt ⟨hd'1, by omega, j, by omega, hcontra⟩
+      exact Nat.find_min hex (hd_def ▸ hd'lt) ⟨hd'1, by omega, j, by omega, hcontra⟩
     have hd_cases : d = 1 ∨ d = 2 ∨ d = 4 ∨ d = 8 ∨ (d = 3 ∨ d = 5 ∨ d = 6 ∨ d = 7) := by omega
     rcases hd_cases with hd_eq | hd_eq | hd_eq | hd_eq | hd_rem
     · exfalso; rw [hd_eq] at hsub; exact cycSub_len1_ne_one T w (by omega) i hsub
@@ -574,13 +549,13 @@ theorem hasPow2_of_sq_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple x 
       have h2 := congrArg (· * y) h1
       simpa [mul_assoc, T.hy] using h2
     exact T.hxy this
-  have hxyx_eq : x * y * x = y := by
+  have hxyx_eq : x * (y * x) = y := by
     have h2 : x * y * x * y = 1 := by simpa [pow_two, mul_assoc] using h
     have h3 := congrArg (· * y) h2
     simpa [mul_assoc, T.hy] using h3
   have hnd : (prefixProds x y z w).Nodup := by
     have hp : prefixProds x y z w = [1, x, x * y, y] := by
-      simp [prefixProds, w, List.ofFn_succ, evalWord, evalSym, mul_assoc, hxyx_eq]
+      simp [prefixProds, w, List.ofFn_succ, evalWord, evalSym, hxyx_eq]
     rw [hp]
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
                List.nodup_nil, and_true]
@@ -599,10 +574,10 @@ theorem hasPow2_of_pow4_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple 
     simpa [w, evalWord, evalSym, pow_succ, mul_assoc] using h
   rcases hasPow2_of_word_len8 T w rfl (by decide) hprod with hpow | ⟨i, hi8, hsub⟩
   · exact hpow
-  · have h3 : x * y * x = 1 ∨ y * x * y = 1 := by
+  · have h3 : x * (y * x) = 1 ∨ y * (x * y) = 1 := by
       have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
       rcases this with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
-        simp [w, cycSub, cycRot, evalWord, evalSym, mul_assoc] at hsub
+        simp [w, cycSub, cycRot, evalWord, evalSym] at hsub
       · left; exact hsub
       · right; exact hsub
       · left; exact hsub
@@ -615,12 +590,46 @@ theorem hasPow2_of_pow4_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple 
     rcases h3 with hxyx | hyxy
     · have : y = 1 := by
         have h1 := congrArg (fun g => x * g * x) hxyx
-        simpa [mul_assoc, T.hx] using h1
+        simpa [mul_assoc, T.hx, mul_self_mul T.hx] using h1
       exact T.hy1 this
     · have : x = 1 := by
         have h1 := congrArg (fun g => y * g * y) hyxy
-        simpa [mul_assoc, T.hy] using h1
+        simpa [mul_assoc, T.hy, mul_self_mul T.hy] using h1
       exact T.hx1 this
+
+private theorem sq_eq_one_of_pow_mul_x {G : Type*} [Group G] {x y : G}
+    (hx : x * x = 1) (hy : y * y = 1) (k : ℕ) (hk : (x * y) ^ k * x = 1) :
+    (x * y) ^ 2 = 1 := by
+  have hx_eq : x = (x * y) ^ k := by
+    have := congrArg (· * x) hk
+    simpa [mul_assoc, hx] using this.symm
+  have hpow_comm : (x * y) ^ k * (x * y) = (x * y) * (x * y) ^ k := by
+    rw [← pow_succ, ← pow_succ']
+  have hxr : x * (x * y) = (x * y) * x := by
+    calc x * (x * y) = (x * y) ^ k * (x * y) := by conv_lhs => rw [hx_eq]
+      _ = (x * y) * (x * y) ^ k := hpow_comm
+      _ = (x * y) * x := by conv_rhs => rw [hx_eq]
+  have hcomm : y * x = x * y := by
+    have h1 := congrArg (x * ·) hxr
+    simpa [mul_assoc, mul_self_mul hx] using h1.symm
+  rw [pow_two, mul_assoc, ← mul_assoc y x y, hcomm, mul_assoc, hy, mul_one, hx]
+
+private theorem sq_eq_one_of_yx_pow_mul_x {G : Type*} [Group G] {x y : G}
+    (hx : x * x = 1) (hy : y * y = 1) (k : ℕ) (hk : (y * x) ^ k * x = 1) :
+    (x * y) ^ 2 = 1 := by
+  have hx_eq : x = (y * x) ^ k := by
+    have := congrArg (· * x) hk
+    simpa [mul_assoc, hx] using this.symm
+  have hpow_comm : (y * x) ^ k * (y * x) = (y * x) * (y * x) ^ k := by
+    rw [← pow_succ, ← pow_succ']
+  have hxr : x * (y * x) = (y * x) * x := by
+    calc x * (y * x) = (y * x) ^ k * (y * x) := by conv_lhs => rw [hx_eq]
+      _ = (y * x) * (y * x) ^ k := hpow_comm
+      _ = (y * x) * x := by conv_rhs => rw [hx_eq]
+  have hcomm : x * y = y * x := by
+    have h1 := congrArg (· * x) hxr
+    simpa [mul_assoc, hx] using h1
+  rw [pow_two, mul_assoc, ← mul_assoc y x y, ← hcomm, mul_assoc, hy, mul_one, hx]
 
 /-- **Theorem 9 (Order-8 Product Closure)**: `(x * y) ^ 8 = 1` unconditionally yields `C_4`, `C_8`, or `C_16`. -/
 theorem hasPow2_of_pow8_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple x y z)
@@ -631,18 +640,7 @@ theorem hasPow2_of_pow8_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple 
     simpa [w, evalWord, evalSym, pow_succ, mul_assoc] using h
   rcases hasPow2_of_word_len16 T w rfl (by decide) hprod with hpow | ⟨i, hi16, d, hd, hsub⟩
   · exact hpow
-  · have hxy_comm_of_odd : ∀ k : ℕ, (x * y) ^ k * x = 1 → (x * y) ^ 2 = 1 := by
-      intro k hk
-      have hx_eq : x = (x * y) ^ k := by
-        have := congrArg (· * x) hk
-        simpa [mul_assoc, T.hx] using this.symm
-      have hxr : x * (x * y) = (x * y) * x := by
-        rw [hx_eq, ← pow_succ, ← pow_succ']
-      have hcomm : x * y = y * x := by
-        have h1 := congrArg (x * ·) hxr
-        simpa [mul_assoc, T.hx] using h1.symm
-      rw [pow_two, mul_assoc, ← mul_assoc y x y, ← hcomm, mul_assoc, T.hy, mul_one, T.hx]
-    have hcube_contra : (x * y) ^ 3 = 1 → False := by
+  · have hcube_contra : (x * y) ^ 3 = 1 → False := by
       intro h3
       have h6 : (x * y) ^ 6 = 1 := by
         calc (x * y) ^ 6 = ((x * y) ^ 3) ^ 2 := by rw [← pow_mul]
@@ -668,41 +666,38 @@ theorem hasPow2_of_pow8_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple 
     · rw [cycSub, hrot] at hsub
       rcases hd with rfl | rfl | rfl | rfl
       · exact hasPow2_of_sq_eq_one T
-          (hxy_comm_of_odd 1 (by simpa [w, evalWord, evalSym, pow_one, mul_assoc] using hsub))
+          (sq_eq_one_of_pow_mul_x T.hx T.hy 1 (by simpa [w, evalWord, evalSym, pow_one, mul_assoc] using hsub))
       · exact hasPow2_of_sq_eq_one T
-          (hxy_comm_of_odd 2 (by simpa [w, evalWord, evalSym, pow_two, mul_assoc] using hsub))
+          (sq_eq_one_of_pow_mul_x T.hx T.hy 2 (by simpa [w, evalWord, evalSym, pow_two, mul_assoc] using hsub))
       · exact absurd (by simpa [w, evalWord, evalSym, pow_succ, mul_assoc] using hsub) hcube_contra
       · exact hasPow2_of_sq_eq_one T
-          (hxy_comm_of_odd 3 (by simpa [w, evalWord, evalSym, pow_succ, mul_assoc] using hsub))
+          (sq_eq_one_of_pow_mul_x T.hx T.hy 3 (by simpa [w, evalWord, evalSym, pow_succ, mul_assoc] using hsub))
     · rw [cycSub, hrot] at hsub
       rcases hd with rfl | rfl | rfl | rfl
       · exfalso
         have : x = 1 := by
-          have h1 : y * x * y = 1 := by simpa [evalWord, evalSym, mul_assoc] using hsub
+          have h1 : y * (x * y) = 1 := by simpa [evalWord, evalSym] using hsub
           have h2 := congrArg (fun g => y * g * y) h1
-          simpa [mul_assoc, T.hy] using h2
+          simpa [mul_assoc, T.hy, mul_self_mul T.hy] using h2
         exact T.hx1 this
       · apply hasPow2_of_sq_eq_one T
-        have h1 : y * x * y * x * y = 1 := by simpa [evalWord, evalSym, mul_assoc] using hsub
-        have h2 : x * y * x = 1 := by
+        have h1 : y * (x * (y * (x * y))) = 1 := by simpa [evalWord, evalSym] using hsub
+        have h2 : (x * y) ^ 1 * x = 1 := by
           have := congrArg (fun g => y * g * y) h1
-          simpa [mul_assoc, T.hy] using this
-        exact hxy_comm_of_odd 1 (by simpa [pow_one, mul_assoc] using h2)
+          simpa [pow_one, mul_assoc, T.hy, mul_self_mul T.hy] using this
+        exact sq_eq_one_of_pow_mul_x T.hx T.hy 1 h2
       · exfalso
         have h3 : (y * x) ^ 3 = 1 := by simpa [evalWord, evalSym, pow_succ, mul_assoc] using hsub
         have h3' : (x * y) ^ 3 = 1 := by
           have hconj := congrArg (fun g => x * g * x) h3
-          have hpow : x * (y * x) ^ 3 * x = (x * y) ^ 3 := by
-            simp [pow_succ, mul_assoc, T.hx]
-          rw [hpow, mul_one, T.hx] at hconj
-          exact hconj
+          simpa [pow_succ, mul_assoc, T.hx, mul_self_mul T.hx] using hconj
         exact hcube_contra h3'
       · apply hasPow2_of_sq_eq_one T
-        have h1 : y * x * y * x * y * x * y = 1 := by simpa [evalWord, evalSym, mul_assoc] using hsub
-        have h2 : x * y * x * y * x = 1 := by
+        have h1 : y * (x * (y * (x * (y * (x * y))))) = 1 := by simpa [evalWord, evalSym] using hsub
+        have h2 : (x * y) ^ 2 * x = 1 := by
           have := congrArg (fun g => y * g * y) h1
-          simpa [mul_assoc, T.hy] using this
-        exact hxy_comm_of_odd 2 (by simpa [pow_two, mul_assoc] using h2)
+          simpa [pow_two, mul_assoc, T.hy, mul_self_mul T.hy] using this
+        exact sq_eq_one_of_pow_mul_x T.hx T.hy 2 h2
 
 /-! ## Section 4: Non-Metabelian Short-Relation Closures (Arbitrary Group `G`) -/
 
@@ -711,12 +706,12 @@ theorem hasPow2_of_xyz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple x
     (h : x * y * z = 1) :
     HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
   have hz_eq : z = y * x := by
-    have h1 := congrArg (fun g => y * x * g) h
-    simpa [mul_assoc, T.hx, T.hy] using h1.symm
+    have h1 := congrArg (fun g => y * (x * g)) h
+    simpa [mul_assoc, mul_self_mul T.hx, mul_self_mul T.hy] using h1
   apply hasPow2_of_sq_eq_one T
   have h1 : y * x * (y * x) = 1 := by rw [← hz_eq, T.hz]
   have h2 := congrArg (fun g => x * g * x) h1
-  simpa [pow_two, mul_assoc, T.hx] using h2
+  simpa [pow_two, mul_assoc, T.hx, mul_self_mul T.hx] using h2
 
 /-- **Theorem 11 (`x * y * x * z = 1`)**: Arbitrary group `G` → `C_4`. -/
 theorem hasPow2_of_xyxz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple x y z)
@@ -725,7 +720,7 @@ theorem hasPow2_of_xyxz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple 
   let w : List Sym3 := [.X, .Y, .X, .Z]
   have hprod : evalWord x y z w = 1 := by
     simpa [w, evalWord, evalSym, mul_assoc] using h
-  have hxyx_eq : x * y * x = z := by
+  have hxyx_eq : x * (y * x) = z := by
     have := congrArg (· * z) h
     simpa [mul_assoc, T.hz] using this
   have hxy_ne_1 : x * y ≠ 1 := by
@@ -734,14 +729,14 @@ theorem hasPow2_of_xyxz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple 
     exact T.hxy this
   have hnd : (prefixProds x y z w).Nodup := by
     have hp : prefixProds x y z w = [1, x, x * y, z] := by
-      simp [prefixProds, w, List.ofFn_succ, evalWord, evalSym, mul_assoc, hxyx_eq]
+      simp [prefixProds, w, List.ofFn_succ, evalWord, evalSym, hxyx_eq]
     rw [hp]
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
                List.nodup_nil, and_true]
     refine ⟨⟨T.hx1.symm, hxy_ne_1.symm, T.hz1.symm⟩, ⟨?_, T.hxz⟩, ?_⟩
     · intro h1; exact T.hy1 (mul_left_cancel (by simpa using h1.symm))
     · intro h1
-      rw [← hxyx_eq] at h1
+      rw [← hxyx_eq, ← mul_assoc] at h1
       exact T.hx1 (mul_left_cancel (by simpa using h1.symm))
   rcases simpleCycle_of_word T w (by decide) hprod hnd with ⟨C, hClen⟩
   exact ⟨C, 2, le_rfl, by simpa [w] using hClen⟩
@@ -759,8 +754,9 @@ theorem hasPow2_of_xyxyz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple
     simpa [mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy, mul_assoc] using hinv
   have hxz_sq : (x * z) ^ 2 = 1 := by
     have hcomm : x * z * x = z := by
-      rw [hzx]
-      simpa [mul_assoc, T.hx] using hz_eq.symm
+      calc x * z * x = x * (y * x * y * x) * x := by rw [hzx]
+        _ = x * y * x * y := by simp [mul_assoc, T.hx]
+        _ = z := hz_eq.symm
     calc (x * z) ^ 2 = (x * z * x) * z := by simp [pow_two, mul_assoc]
       _ = z * z := by rw [hcomm]
       _ = 1 := T.hz
@@ -780,8 +776,9 @@ theorem hasPow2_of_xyxyxyz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTrip
     simpa [mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy, mul_assoc] using hinv
   have hxz_sq : (x * z) ^ 2 = 1 := by
     have hcomm : x * z * x = z := by
-      rw [hzx]
-      simpa [mul_assoc, T.hx] using hz_eq.symm
+      calc x * z * x = x * (y * x * y * x * y * x) * x := by rw [hzx]
+        _ = x * y * x * y * x * y := by simp [mul_assoc, T.hx]
+        _ = z := hz_eq.symm
     calc (x * z) ^ 2 = (x * z * x) * z := by simp [pow_two, mul_assoc]
       _ = z * z := by rw [hcomm]
       _ = 1 := T.hz
@@ -793,16 +790,17 @@ theorem hasPow2_of_xyxzxyz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTrip
     (h : x * y * x * z * x * y * z = 1) :
     HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
   have heq : z * x * y * z = x * y * x := by
-    have h1 := congrArg (fun g => x * y * x * g) h
-    simpa [mul_assoc, T.hx, T.hy] using h1
+    have h1 := congrArg (fun g => x * (y * (x * g))) h
+    simpa [mul_assoc, mul_self_mul T.hx, mul_self_mul T.hy] using h1
   have hsq : (z * x * y * z) * (z * x * y * z) = (x * y * x) * (x * y * x) := by rw [heq]
-  have hrhs : (x * y * x) * (x * y * x) = 1 := by simp [mul_assoc, T.hx, T.hy]
+  have hrhs : (x * y * x) * (x * y * x) = 1 := by
+    simp [mul_assoc, T.hx, mul_self_mul T.hx, mul_self_mul T.hy]
   have hlhs : (z * x * y * z) * (z * x * y * z) = z * ((x * y) ^ 2) * z := by
-    simp [pow_two, mul_assoc, T.hz]
+    simp [pow_two, mul_assoc, mul_self_mul T.hz]
   rw [hlhs, hrhs] at hsq
   have hxy2 : (x * y) ^ 2 = 1 := by
     have := congrArg (fun g => z * g * z) hsq
-    simpa [mul_assoc, T.hz] using this
+    simpa [mul_assoc, T.hz, mul_self_mul T.hz] using this
   exact hasPow2_of_sq_eq_one T hxy2
 
 /-- **Theorem 15 (`x * y * x * y * z * x * z = 1`)**: Arbitrary group `G` → `C_4` or `C_8`. -/
@@ -811,11 +809,11 @@ theorem hasPow2_of_xyxyzxz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTrip
     HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
   have heq : (x * y) ^ 2 = z * x * z := by
     have h1 := congrArg (· * (z * x * z)) h
-    simpa [pow_two, mul_assoc, T.hx, T.hz] using h1
+    simpa [pow_two, mul_assoc, T.hx, T.hz, mul_self_mul T.hx, mul_self_mul T.hz] using h1
   have hpow4 : (x * y) ^ 4 = 1 := by
     calc (x * y) ^ 4 = (x * y) ^ 2 * (x * y) ^ 2 := by rw [← pow_add]
       _ = (z * x * z) * (z * x * z) := by rw [heq]
-      _ = 1 := by simp [mul_assoc, T.hx, T.hz]
+      _ = 1 := by simp [mul_assoc, T.hz, mul_self_mul T.hx, mul_self_mul T.hz]
   exact hasPow2_of_pow4_eq_one T hpow4
 
 /-- **Theorem 16 (Dihedral Length-6 Closure `x * y * x * y * x * z = 1`)**:
@@ -828,78 +826,72 @@ theorem hasPow2_of_xyxyxz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTripl
     simpa [mul_assoc, T.hz] using this.symm
   let w : List Sym3 := [.X, .Y, .Z, .Y, .X, .Z, .X, .Z]
   have hprod : evalWord x y z w = 1 := by
-    simp only [w, evalWord, evalSym, List.map_cons, List.map_nil, List.prod_cons, List.prod_nil,
-               mul_one, hz_eq, mul_assoc]
-    simp [mul_assoc, T.hx, T.hy]
+    simp [w, evalWord, evalSym, hz_eq, mul_assoc, T.hx, T.hy, mul_self_mul T.hx, mul_self_mul T.hy]
   rcases hasPow2_of_word_len8 T w rfl (by decide) hprod with hpow | ⟨i, hi8, hsub⟩
   · exact hpow
-  · have hsq_of_odd : ∀ k : ℕ, (x * y) ^ k * x = 1 → HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
-      intro k hk
-      apply hasPow2_of_sq_eq_one T
-      have hx_eq : x = (x * y) ^ k := by
-        have := congrArg (· * x) hk
-        simpa [mul_assoc, T.hx] using this.symm
-      have hxr : x * (x * y) = (x * y) * x := by
-        rw [hx_eq, ← pow_succ, ← pow_succ']
-      have hcomm : x * y = y * x := by
-        have h1 := congrArg (x * ·) hxr
-        simpa [mul_assoc, T.hx] using h1.symm
-      rw [pow_two, mul_assoc, ← mul_assoc y x y, ← hcomm, mul_assoc, T.hy, mul_one, T.hx]
-    have hsq_of_neg_odd : ∀ k : ℕ, (y * x) ^ k * x = 1 → HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
-      intro k hk
-      apply hasPow2_of_sq_eq_one T
-      have hx_eq : x = (y * x) ^ k := by
-        have := congrArg (· * x) hk
-        simpa [mul_assoc, T.hx] using this.symm
-      have hxr : x * (y * x) = (y * x) * x := by
-        rw [hx_eq, ← pow_succ, ← pow_succ']
-      have hcomm : x * y = y * x := by
-        have h1 := congrArg (· * x) hxr
-        simpa [mul_assoc, T.hx] using h1
-      rw [pow_two, mul_assoc, ← mul_assoc y x y, ← hcomm, mul_assoc, T.hy, mul_one, T.hx]
-    have hi_cases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
+  · have hi_cases : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
     rcases hi_cases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
       simp only [w, cycSub, cycRot, evalWord, evalSym, List.drop, List.take, List.append_nil,
                  List.nil_append, List.cons_append, List.map_cons, List.map_nil,
-                 List.prod_cons, List.prod_nil, mul_one, hz_eq, mul_assoc, T.hx, T.hy] at hsub
-    · exact hsq_of_odd 3 (by simpa [pow_succ, mul_assoc] using hsub)
+                 List.prod_cons, List.prod_nil, mul_one, hz_eq, mul_assoc,
+                 mul_self_mul T.hx, mul_self_mul T.hy] at hsub
+    · exact hasPow2_of_sq_eq_one T
+        (sq_eq_one_of_pow_mul_x T.hx T.hy 3 (by simpa [pow_succ, mul_assoc] using hsub))
     · have h1 := congrArg (fun g => y * g * y) hsub
-      exact hsq_of_odd 2 (by simpa [pow_two, mul_assoc, T.hy] using h1)
-    · exact hsq_of_neg_odd 3 (by simpa [pow_succ, mul_assoc, T.hx, T.hy] using hsub)
+      exact hasPow2_of_sq_eq_one T
+        (sq_eq_one_of_pow_mul_x T.hx T.hy 2
+          (by simpa [pow_two, mul_assoc, T.hy, mul_self_mul T.hy] using h1))
+    · exact hasPow2_of_sq_eq_one T
+        (sq_eq_one_of_pow_mul_x T.hx T.hy 3 (by simpa [pow_succ, mul_assoc] using hsub))
     · have h1 := congrArg (fun g => y * g * y) hsub
-      exact hsq_of_odd 1 (by simpa [pow_one, mul_assoc, T.hy] using h1)
-    · have h1 := congrArg (fun g => x * g * x) hsub
-      exact hsq_of_neg_odd 1 (by simpa [pow_one, mul_assoc, T.hx] using h1)
-    · exact hsq_of_odd 2 (by simpa [pow_two, mul_assoc, T.hx, T.hy] using hsub)
-    · have h1 := congrArg (fun g => x * g * x) hsub
-      exact hsq_of_neg_odd 1 (by simpa [pow_one, mul_assoc, T.hx] using h1)
-    · exact hsq_of_odd 2 (by simpa [pow_two, mul_assoc, T.hx, T.hy] using hsub)
+      exact hasPow2_of_sq_eq_one T
+        (sq_eq_one_of_pow_mul_x T.hx T.hy 1
+          (by simpa [pow_one, mul_assoc, T.hy, mul_self_mul T.hy] using h1))
+    · exact hasPow2_of_sq_eq_one T
+        (sq_eq_one_of_yx_pow_mul_x T.hx T.hy 2 (by simpa [pow_two, mul_assoc] using hsub))
+    · exact hasPow2_of_sq_eq_one T
+        (sq_eq_one_of_pow_mul_x T.hx T.hy 4 (by simpa [pow_succ, mul_assoc] using hsub))
+    · exact hasPow2_of_sq_eq_one T
+        (sq_eq_one_of_yx_pow_mul_x T.hx T.hy 2 (by simpa [pow_two, mul_assoc] using hsub))
+    · exact hasPow2_of_sq_eq_one T
+        (sq_eq_one_of_pow_mul_x T.hx T.hy 1 (by simpa [pow_one, mul_assoc] using hsub))
 
 /-! ## Section 5: Master Non-Metabelian Theorem B — Hexagonal / Commuting-Product Closure -/
 
 private theorem conj_zpow_inv {G : Type*} [Group G] {x r : G}
     (hx : x * x = 1) (hxr : x * r * x = r⁻¹) (m : ℤ) :
     x * r ^ m * x = r ^ (-m) := by
+  have hinv : x⁻¹ = x := inv_eq_self_of_mul_self hx
   have h1 : x * r ^ m * x = (x * r * x) ^ m := by
-    have hinv : x⁻¹ = x := inv_eq_self_of_mul_self hx
-    rw [← hinv, conj_zpow, hinv]
+    calc x * r ^ m * x = x * r ^ m * x⁻¹ := by rw [hinv]
+      _ = (x * r * x⁻¹) ^ m := (conj_zpow x r m).symm
+      _ = (x * r * x) ^ m := by rw [hinv]
   rw [h1, hxr, inv_zpow, zpow_neg]
+
+private theorem comm_xy_yz_of_hex {G : Type*} [Group G] {x y z : G} (T : InvTriple x y z)
+    (hhex : x * y * z * x * y * z = 1) :
+    (x * y) * (y * z) = (y * z) * (x * y) := by
+  have h1 : x * z = y * z * x * y := by
+    have h2 := congrArg (fun g => y * (z * (g * (x * y)))) hhex
+    have h3 : y * (z * (x * y * z * x * y * z * (x * y))) = y * (z * (x * y)) := by
+      rw [hhex, one_mul]
+    have h4 : y * (z * (x * y * z * x * y * z * (x * y))) = x * z := by
+      simp [mul_assoc, T.hx, T.hy, T.hz, mul_self_mul T.hx, mul_self_mul T.hy, mul_self_mul T.hz]
+    rw [h4] at h3
+    simpa [mul_assoc] using h3
+  calc (x * y) * (y * z) = x * z := by simp [mul_assoc, mul_self_mul T.hy]
+    _ = y * z * x * y := h1
+    _ = (y * z) * (x * y) := by simp [mul_assoc]
 
 /-- **Theorem 17 (Hexagonal Cube Closure)**: In ANY group `G`, if `(x * y * z) ^ 2 = 1`
 and `(x * y) ^ 3 = 1`, then `Cay3Inv G x y z` contains a `C_4` or `C_8` (via `x y x y z y x z`). -/
 theorem hasPow2_of_xyz_sq_and_xy_cube {G : Type*} [Group G] {x y z : G} (T : InvTriple x y z)
     (hhex : x * y * z * x * y * z = 1) (h3 : (x * y) ^ 3 = 1) :
     HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
-  have hcomm : (x * y) * (y * z) = (y * z) * (x * y) := by
-    have h1 : x * z = y * z * x * y := by
-      have h2 := congrArg (fun g => y * z * g * (x * y)) hhex
-      simpa [mul_assoc, T.hx, T.hy, T.hz] using h2.symm
-    calc (x * y) * (y * z) = x * z := by simp [mul_assoc, T.hy]
-      _ = y * z * x * y := h1
-      _ = (y * z) * (x * y) := by simp [mul_assoc]
+  have hcomm := comm_xy_yz_of_hex T hhex
   let w : List Sym3 := [.X, .Y, .X, .Y, .Z, .Y, .X, .Z]
   have hprod : evalWord x y z w = 1 := by
-    have hxz : x * z = (x * y) * (y * z) := by simp [mul_assoc, T.hy]
+    have hxz : x * z = (x * y) * (y * z) := by simp [mul_assoc, mul_self_mul T.hy]
     have hzy : z * y = (y * z)⁻¹ := by
       rw [mul_inv_rev, inv_eq_self_of_mul_self T.hy, inv_eq_self_of_mul_self T.hz]
     calc evalWord x y z w
@@ -917,17 +909,17 @@ theorem hasPow2_of_xyz_sq_and_xy_cube {G : Type*} [Group G] {x y z : G} (T : Inv
     · exfalso
       have : y = 1 := by
         have := congrArg (fun g => x * g * x) hsub
-        simpa [mul_assoc, T.hx] using this
+        simpa [mul_assoc, T.hx, mul_self_mul T.hx] using this
       exact T.hy1 this
     · exfalso
       have : x = 1 := by
         have := congrArg (fun g => y * g * y) hsub
-        simpa [mul_assoc, T.hy] using this
+        simpa [mul_assoc, T.hy, mul_self_mul T.hy] using this
       exact T.hx1 this
     · exact hasPow2_of_xyz_eq_one T (by simpa [mul_assoc] using hsub)
     · exact hasPow2_of_xyz_eq_one T (by
         have h1 := congrArg (fun g => y * g * y) hsub
-        have h2 : z * y * x = 1 := by simpa [mul_assoc, T.hy] using h1
+        have h2 : z * y * x = 1 := by simpa [mul_assoc, T.hy, mul_self_mul T.hy] using h1
         have h3' := congrArg Inv.inv h2
         simpa [mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy,
                inv_eq_self_of_mul_self T.hz, mul_assoc] using h3')
@@ -936,16 +928,21 @@ theorem hasPow2_of_xyz_sq_and_xy_cube {G : Type*} [Group G] {x y z : G} (T : Inv
         simpa [mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy,
                inv_eq_self_of_mul_self T.hz, mul_assoc] using h1)
     · exact hasPow2_of_xyz_eq_one T (by
-        have h1 := congrArg (fun g => x * g * x) hsub
-        simpa [mul_assoc, T.hx] using h1)
+        have h1 := congrArg (fun g => y * g * y) hsub
+        have h2 : x * z * y = 1 := by simpa [mul_assoc, T.hy, mul_self_mul T.hy] using h1
+        have h3' := congrArg (fun g => x * g * x) h2
+        have h4 : z * y * x = 1 := by simpa [mul_assoc, T.hx, mul_self_mul T.hx] using h3'
+        have h5 := congrArg Inv.inv h4
+        simpa [mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy,
+               inv_eq_self_of_mul_self T.hz, mul_assoc] using h5)
     · exfalso
       have : z = 1 := by
         have := congrArg (fun g => x * g * x) hsub
-        simpa [mul_assoc, T.hx] using this
+        simpa [mul_assoc, T.hx, mul_self_mul T.hx] using this
       exact T.hz1 this
     · exact hasPow2_of_xyz_eq_one T (by
         have h1 := congrArg (fun g => z * g * z) hsub
-        simpa [mul_assoc, T.hz] using h1)
+        simpa [mul_assoc, T.hz, mul_self_mul T.hz] using h1)
 
 /-- Step function for the universal Case B (hexagonal) group `(i, j, e) ∈ ℤ × ℤ × Bool`. -/
 def stepB (s : ℤ × ℤ × Bool) (c : Sym3) : ℤ × ℤ × Bool :=
@@ -962,7 +959,7 @@ def runB (w : List Sym3) : ℤ × ℤ × Bool :=
 
 /-- Evaluate a Case B state `(i, j, e)` in `G` as `(x*y)^i * (y*z)^j * y^e`. -/
 def evalB {G : Type*} [Group G] (x y z : G) (s : ℤ × ℤ × Bool) : G :=
-  (x * y) ^ s.1 * (y * z) ^ s.2.1 * (if s.2.2 then y else 1)
+  (x * y) ^ s.1 * (y * z) ^ s.2.1 * condMul s.2.2 y
 
 private theorem evalB_step {G : Type*} [Group G] {x y z : G} (T : InvTriple x y z)
     (hcomm : (x * y) * (y * z) = (y * z) * (x * y)) (s : ℤ × ℤ × Bool) (c : Sym3) :
@@ -970,7 +967,7 @@ private theorem evalB_step {G : Type*} [Group G] {x y z : G} (T : InvTriple x y 
   rcases s with ⟨i, j, e⟩
   let a := x * y
   let b := y * z
-  have hba : ∀ q : ℤ, b ^ q * a = a * b ^ q := fun q => (Commute.zpow_left hcomm.symm q)
+  have hba : ∀ q : ℤ, b ^ q * a = a * b ^ q := fun q => Commute.zpow_left hcomm.symm q
   have hba_inv : ∀ q : ℤ, b ^ q * a⁻¹ = a⁻¹ * b ^ q := fun q =>
     (Commute.zpow_left hcomm.symm q).inv_right
   have hx_eq : x = a * y := by simp [a, mul_assoc, T.hy]
@@ -978,16 +975,27 @@ private theorem evalB_step {G : Type*} [Group G] {x y z : G} (T : InvTriple x y 
     simp [b, mul_inv_rev, inv_eq_self_of_mul_self T.hy, inv_eq_self_of_mul_self T.hz, mul_assoc, T.hy]
   have hyx : y * x = a⁻¹ := by
     simp [a, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy]
-  cases c <;> cases e <;> simp only [stepB, evalB, evalSym, Bool.not_false, Bool.not_true,
-      ite_true, ite_false, mul_one]
-  · rw [hx_eq, ← mul_assoc (a ^ i * b ^ j), mul_assoc (a ^ i), hba j, ← mul_assoc,
-        ← zpow_add_one]
-  · rw [mul_assoc (a ^ i * b ^ j), hyx, ← mul_assoc, mul_assoc (a ^ i), hba_inv j, ← mul_assoc,
-        ← zpow_sub_one]
-  · rfl
-  · rw [mul_assoc, T.hy, mul_one]
-  · rw [hz_eq, ← mul_assoc (a ^ i * b ^ j), mul_assoc (a ^ i), ← zpow_sub_one]
-  · rw [mul_assoc (a ^ i * b ^ j), mul_assoc (a ^ i), ← zpow_add_one]
+  cases c <;> cases e <;> dsimp only [stepB, evalB, evalSym, condMul, Bool.not_false, Bool.not_true]
+  · -- X, false: a^(i+1) * b^j * y = (a^i * b^j * 1) * x
+    calc a ^ (i + 1) * b ^ j * y = (a ^ i * a) * b ^ j * y := by rw [zpow_add_one]
+      _ = a ^ i * (a * b ^ j) * y := by simp [mul_assoc]
+      _ = a ^ i * (b ^ j * a) * y := by rw [hba j]
+      _ = a ^ i * b ^ j * 1 * x := by rw [hx_eq]; simp [mul_assoc]
+  · -- X, true: a^(i-1) * b^j * 1 = (a^i * b^j * y) * x
+    calc a ^ (i - 1) * b ^ j * 1 = (a ^ i * a⁻¹) * b ^ j := by rw [mul_one, zpow_sub_one]
+      _ = a ^ i * (a⁻¹ * b ^ j) := by simp [mul_assoc]
+      _ = a ^ i * (b ^ j * a⁻¹) := by rw [hba_inv j]
+      _ = a ^ i * b ^ j * y * x := by rw [← hyx]; simp [mul_assoc]
+  · -- Y, false
+    rw [mul_one]
+  · -- Y, true
+    rw [mul_one, mul_assoc, T.hy, mul_one]
+  · -- Z, false: a^i * b^(j-1) * y = (a^i * b^j * 1) * z
+    calc a ^ i * b ^ (j - 1) * y = a ^ i * (b ^ j * b⁻¹) * y := by rw [zpow_sub_one]
+      _ = a ^ i * b ^ j * 1 * z := by rw [hz_eq]; simp [mul_assoc]
+  · -- Z, true: a^i * b^(j+1) * 1 = (a^i * b^j * y) * z
+    calc a ^ i * b ^ (j + 1) * 1 = a ^ i * (b ^ j * b) := by rw [mul_one, zpow_add_one]
+      _ = a ^ i * b ^ j * y * z := by simp [b, mul_assoc]
 
 private theorem evalWord_eq_evalB {G : Type*} [Group G] {x y z : G} (T : InvTriple x y z)
     (hcomm : (x * y) * (y * z) = (y * z) * (x * y)) (w : List Sym3) :
@@ -1000,7 +1008,7 @@ private theorem evalWord_eq_evalB {G : Type*} [Group G] {x y z : G} (T : InvTrip
     | cons c cs ih =>
       simp only [List.foldl_cons, evalWord_cons]
       rw [ih (stepB s c), evalB_step T hcomm s c, mul_assoc]
-  simpa [runB, evalB] using (hgen (0, 0, false) w).symm
+  simpa [runB, evalB, condMul] using (hgen (0, 0, false) w).symm
 
 /-- Finite predicate characterizing all Case B `(i, j, e)` states handled by our closure lemmas. -/
 def isGoodCaseB (s : ℤ × ℤ × Bool) : Bool :=
@@ -1023,30 +1031,9 @@ private theorem hasPow2_of_evalB_eq_one {G : Type*} [Group G] {x y z : G} (T : I
   let b := y * z
   have hya : y * a * y = a⁻¹ := by
     simp [a, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy, mul_assoc, T.hy]
-  have hodd : s.2.2 = true → HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
-    intro he
-    apply hasPow2_of_sq_eq_one T
-    simp only [evalB, he, ite_true] at h1
-    have hy_eq : y = a ^ s.1 * b ^ s.2.1 := by
-      have := congrArg (· * y) h1
-      simpa [a, b, mul_assoc, T.hy] using this.symm
-    have hy_comm_a : y * a = a * y := by
-      rw [hy_eq]
-      have hba : b ^ s.2.1 * a = a * b ^ s.2.1 := Commute.zpow_left hcomm.symm s.2.1
-      calc a ^ s.1 * b ^ s.2.1 * a = a ^ s.1 * (b ^ s.2.1 * a) := by rw [mul_assoc]
-        _ = a ^ s.1 * (a * b ^ s.2.1) := by rw [hba]
-        _ = (a ^ s.1 * a) * b ^ s.2.1 := by rw [← mul_assoc]
-        _ = (a * a ^ s.1) * b ^ s.2.1 := by rw [← zpow_add_one, ← zpow_one_add, add_comm]
-        _ = a * (a ^ s.1 * b ^ s.2.1) := by rw [mul_assoc]
-    have ha_inv : a = a⁻¹ := by
-      calc a = y * a * y := by rw [hy_comm_a, mul_assoc, T.hy, mul_one]
-        _ = a⁻¹ := hya
-    rw [pow_two]
-    calc a * a = a * a⁻¹ := by rw [← ha_inv]
-      _ = 1 := mul_inv_cancel a
   rcases s with ⟨i, j, e⟩
   cases e
-  · simp only [evalB, ite_false, mul_one] at h1
+  · simp only [evalB, condMul, mul_one] at h1
     have hinv_eq : a ^ (-i) * b ^ (-j) = 1 := by
       have := congrArg Inv.inv h1
       rw [mul_inv_rev, ← zpow_neg, ← zpow_neg, inv_one] at this
@@ -1054,7 +1041,7 @@ private theorem hasPow2_of_evalB_eq_one {G : Type*} [Group G] {x y z : G} (T : I
         Commute.zpow_zpow hcomm.symm (-j) (-i)
       rw [hba] at this
       exact this
-    have hab_eq_xz : a * b = x * z := by simp [a, b, mul_assoc, T.hy]
+    have hab_eq_xz : a * b = x * z := by simp [a, b, mul_assoc, mul_self_mul T.hy]
     simp only [isGoodCaseB, Bool.false_or, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hgood
     rcases hgood with (((((((h0 | h1') | h2) | h3) | h4) | h5) | h6) | h7)
     · rcases h0 with ⟨rfl, rfl | rfl | rfl | rfl⟩
@@ -1063,13 +1050,13 @@ private theorem hasPow2_of_evalB_eq_one {G : Type*} [Group G] {x y z : G} (T : I
             (by
               have hb2 : (y * z) ^ 2 = 1 := by simpa [a, b] using h1
               have := congrArg (fun g => z * g * z) hb2
-              simpa [pow_two, mul_assoc, T.hz] using this))
+              simpa [pow_two, mul_assoc, T.hz, mul_self_mul T.hz] using this))
       · exact hasPow2_swap_xz T.hx T.hy T.hz
           (hasPow2_of_sq_eq_one ⟨T.hz, T.hy, T.hx, T.hz1, T.hy1, T.hx1, T.hyz.symm, T.hxz.symm, T.hxy.symm⟩
             (by
               have hb2 : (y * z) ^ 2 = 1 := by simpa [a, b] using hinv_eq
               have := congrArg (fun g => z * g * z) hb2
-              simpa [pow_two, mul_assoc, T.hz] using this))
+              simpa [pow_two, mul_assoc, T.hz, mul_self_mul T.hz] using this))
       · exfalso
         have : y = z := by
           have h' : y * z = 1 := by simpa [a, b] using h1
@@ -1098,12 +1085,12 @@ private theorem hasPow2_of_evalB_eq_one {G : Type*} [Group G] {x y z : G} (T : I
     · rcases h2 with ⟨rfl, rfl | rfl | rfl | rfl⟩
       · exfalso
         have : x = z := by
-          have h' : x * z = 1 := by simpa [a, b, mul_assoc, T.hy] using h1
+          have h' : x * z = 1 := by simpa [a, b, mul_assoc, mul_self_mul T.hy] using h1
           have := congrArg (· * z) h'; simpa [mul_assoc, T.hz] using this
         exact T.hxz this
       · exfalso
         have : x = z := by
-          have h' : x * z = 1 := by simpa [a, b, mul_assoc, T.hy] using hinv_eq
+          have h' : x * z = 1 := by simpa [a, b, mul_assoc, mul_self_mul T.hy] using hinv_eq
           have := congrArg (· * z) h'; simpa [mul_assoc, T.hz] using this
         exact T.hxz this
       · exact hasPow2_swap_yz T.hx T.hy T.hz
@@ -1128,47 +1115,49 @@ private theorem hasPow2_of_evalB_eq_one {G : Type*} [Group G] {x y z : G} (T : I
             simpa [a, b, mul_inv_rev, inv_eq_self_of_mul_self T.hy, inv_eq_self_of_mul_self T.hz,
                    mul_assoc] using h1
           have := congrArg (fun g => y * g * y) h'
-          simpa [mul_assoc, T.hy] using this
+          simpa [mul_assoc, T.hy, mul_self_mul T.hy] using this
         · have h' : x * y * z * y = 1 := by
             simpa [a, b, mul_inv_rev, inv_eq_self_of_mul_self T.hy, inv_eq_self_of_mul_self T.hz,
                    mul_assoc] using hinv_eq
           have := congrArg (fun g => y * g * y) h'
-          simpa [mul_assoc, T.hy] using this
+          simpa [mul_assoc, T.hy, mul_self_mul T.hy] using this
       exact hasPow2_swap_xy T.hx T.hy T.hz
         (hasPow2_of_xyxz_eq_one ⟨T.hy, T.hx, T.hz, T.hy1, T.hx1, T.hz1, T.hxy.symm, T.hyz, T.hxz⟩ h_xyzy)
     · rcases h4 with (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) | (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩)
       · have h' : z * y * z * x = 1 := by
-          have h2 : x * z * y * z = 1 := by simpa [a, b, pow_two, mul_assoc, T.hy] using h1
+          have h2 : x * z * y * z = 1 := by
+            simpa [a, b, pow_two, mul_assoc, mul_self_mul T.hy] using h1
           have h3 := congrArg (fun g => x * g * x) h2
-          simpa [mul_assoc, T.hx] using h3
+          simpa [mul_assoc, T.hx, mul_self_mul T.hx] using h3
         exact hasPow2_swap_xz T.hx T.hy T.hz
           (hasPow2_of_xyxz_eq_one ⟨T.hz, T.hy, T.hx, T.hz1, T.hy1, T.hx1, T.hyz.symm, T.hxz.symm, T.hxy.symm⟩ h')
       · have h' : z * y * z * x = 1 := by
-          have h2 : x * z * y * z = 1 := by simpa [a, b, pow_two, mul_assoc, T.hy] using hinv_eq
+          have h2 : x * z * y * z = 1 := by
+            simpa [a, b, pow_two, mul_assoc, mul_self_mul T.hy] using hinv_eq
           have h3 := congrArg (fun g => x * g * x) h2
-          simpa [mul_assoc, T.hx] using h3
+          simpa [mul_assoc, T.hx, mul_self_mul T.hx] using h3
         exact hasPow2_swap_xz T.hx T.hy T.hz
           (hasPow2_of_xyxz_eq_one ⟨T.hz, T.hy, T.hx, T.hz1, T.hy1, T.hx1, T.hyz.symm, T.hxz.symm, T.hxy.symm⟩ h')
-      · exact hasPow2_of_xyxz_eq_one T (by simpa [a, b, pow_two, mul_assoc, T.hy] using h1)
-      · exact hasPow2_of_xyxz_eq_one T (by simpa [a, b, pow_two, mul_assoc, T.hy] using hinv_eq)
+      · exact hasPow2_of_xyxz_eq_one T (by simpa [a, b, pow_two, mul_assoc, mul_self_mul T.hy] using h1)
+      · exact hasPow2_of_xyxz_eq_one T (by simpa [a, b, pow_two, mul_assoc, mul_self_mul T.hy] using hinv_eq)
     · have hdih : y * x * y * x * y * z = 1 := by
         rcases h5 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
         · have h' : x * y * x * y * z * y = 1 := by
             simpa [a, b, pow_two, mul_inv_rev, inv_eq_self_of_mul_self T.hy,
                    inv_eq_self_of_mul_self T.hz, mul_assoc] using h1
           have := congrArg (fun g => y * g * y) h'
-          simpa [mul_assoc, T.hy] using this
+          simpa [mul_assoc, T.hy, mul_self_mul T.hy] using this
         · have h' : x * y * x * y * z * y = 1 := by
             simpa [a, b, pow_two, mul_inv_rev, inv_eq_self_of_mul_self T.hy,
                    inv_eq_self_of_mul_self T.hz, mul_assoc] using hinv_eq
           have := congrArg (fun g => y * g * y) h'
-          simpa [mul_assoc, T.hy] using this
+          simpa [mul_assoc, T.hy, mul_self_mul T.hy] using this
       exact hasPow2_swap_xy T.hx T.hy T.hz
         (hasPow2_of_xyxyxz_eq_one ⟨T.hy, T.hx, T.hz, T.hy1, T.hx1, T.hz1, T.hxy.symm, T.hyz, T.hxz⟩ hdih)
     · have hdih : x * y * x * y * x * z = 1 := by
         rcases h6 with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · simpa [a, b, pow_succ, mul_assoc, T.hy] using h1
-        · simpa [a, b, pow_succ, mul_assoc, T.hy] using hinv_eq
+        · simpa [a, b, pow_succ, mul_assoc, mul_self_mul T.hy] using h1
+        · simpa [a, b, pow_succ, mul_assoc, mul_self_mul T.hy] using hinv_eq
       exact hasPow2_of_xyxyxz_eq_one T hdih
     · have hdih : x * z * x * z * x * y = 1 := by
         have h32 : a ^ (3 : ℤ) * b ^ (2 : ℤ) = 1 := by
@@ -1188,7 +1177,26 @@ private theorem hasPow2_of_evalB_eq_one {G : Type*} [Group G] {x y z : G} (T : I
         simpa [hab_eq_xz, a, mul_assoc] using hstep
       exact hasPow2_swap_yz T.hx T.hy T.hz
         (hasPow2_of_xyxyxz_eq_one ⟨T.hx, T.hz, T.hy, T.hx1, T.hz1, T.hy1, T.hxz, T.hxy, T.hyz.symm⟩ hdih)
-  · exact hodd rfl
+  · -- e = true: a^i * b^j * y = 1 => G abelian => (x*y)^2 = 1 -> C_4!
+    apply hasPow2_of_sq_eq_one T
+    simp only [evalB, condMul] at h1
+    have hy_eq : y = a ^ i * b ^ j := by
+      have := congrArg (· * y) h1
+      simpa [a, b, mul_assoc, T.hy] using this.symm
+    have hy_comm_a : y * a = a * y := by
+      rw [hy_eq]
+      have hba : b ^ j * a = a * b ^ j := Commute.zpow_left hcomm.symm j
+      calc a ^ i * b ^ j * a = a ^ i * (b ^ j * a) := by rw [mul_assoc]
+        _ = a ^ i * (a * b ^ j) := by rw [hba]
+        _ = (a ^ i * a) * b ^ j := by rw [← mul_assoc]
+        _ = (a * a ^ i) * b ^ j := by rw [← zpow_add_one, ← zpow_one_add, add_comm]
+        _ = a * (a ^ i * b ^ j) := by rw [mul_assoc]
+    have ha_inv : a = a⁻¹ := by
+      calc a = y * a * y := by rw [hy_comm_a, mul_assoc, T.hy, mul_one]
+        _ = a⁻¹ := hya
+    rw [pow_two]
+    calc a * a = a * a⁻¹ := by rw [← ha_inv]
+      _ = 1 := mul_inv_cancel a
 
 /-- **Theorem 18 (Master Non-Metabelian Theorem B — Hexagonal Closure)**:
 For ANY group `G` (finite or infinite, solvable or non-solvable!) and distinct involutions `x, y, z`:
@@ -1196,18 +1204,12 @@ if `x * y * z * x * y * z = 1`, then `Cay3Inv G x y z` contains a simple `C_4`, 
 theorem hasPow2_of_xyz_sq_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple x y z)
     (hhex : x * y * z * x * y * z = 1) :
     HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
-  have hcomm : (x * y) * (y * z) = (y * z) * (x * y) := by
-    have h1 : x * z = y * z * x * y := by
-      have h2 := congrArg (fun g => y * z * g * (x * y)) hhex
-      simpa [mul_assoc, T.hx, T.hy, T.hz] using h2.symm
-    calc (x * y) * (y * z) = x * z := by simp [mul_assoc, T.hy]
-      _ = y * z * x * y := h1
-      _ = (y * z) * (x * y) := by simp [mul_assoc]
+  have hcomm := comm_xy_yz_of_hex T hhex
   let w : List Sym3 := [.X, .Y, .X, .Y, .X, .Y, .Z, .X, .Y, .X, .Z, .X, .Y, .Z, .Y, .Z]
   have hprod : evalWord x y z w = 1 := by
     rw [evalWord_eq_evalB T hcomm w]
     have hr : runB w = (0, 0, false) := by decide
-    simp [hr, evalB]
+    simp [hr, evalB, condMul]
   rcases hasPow2_of_word_len16 T w rfl (by decide) hprod with hpow | ⟨i, hi16, d, hd, hsub⟩
   · exact hpow
   · have hcheck : ∀ i : Fin 16, ∀ d ∈ ([3, 5, 6, 7] : List ℕ),
@@ -1225,11 +1227,11 @@ theorem hasPow2_of_comm_xy_yz {G : Type*} [Group G] {x y z : G} (T : InvTriple x
     HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
   apply hasPow2_of_xyz_sq_eq_one T
   have h1 : x * z = (y * z) * (x * y) := by
-    calc x * z = (x * y) * (y * z) := by simp [mul_assoc, T.hy]
+    calc x * z = (x * y) * (y * z) := by simp [mul_assoc, mul_self_mul T.hy]
       _ = (y * z) * (x * y) := hcomm
   have hxz_inv : z * x = (x * z)⁻¹ := by
     rw [mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hz]
-  calc x * y * z * x * y * z = (x * y) * (x * z)⁻¹ * (y * z) := by simp [hxz_inv, mul_assoc]
+  calc x * y * z * x * y * z = (x * y) * (x * z)⁻¹ * (y * z) := by simp [← hxz_inv, mul_assoc]
     _ = (x * y) * ((y * z) * (x * y))⁻¹ * (y * z) := by rw [h1]
     _ = (x * y) * ((x * y)⁻¹ * (y * z)⁻¹) * (y * z) := by rw [mul_inv_rev]
     _ = 1 := by simp [mul_assoc]
@@ -1250,7 +1252,7 @@ def runA (w : List Sym3) : ℤ × Bool × ℤ :=
 
 /-- Evaluate a Case A state `(m, e, k)` in `G` as `(x*y)^m * x^e * (x*z)^k`. -/
 def evalA {G : Type*} [Group G] (x y z : G) (s : ℤ × Bool × ℤ) : G :=
-  (x * y) ^ s.1 * (if s.2.1 then x else 1) * (x * z) ^ s.2.2
+  (x * y) ^ s.1 * condMul s.2.1 x * (x * z) ^ s.2.2
 
 private theorem evalA_step {G : Type*} [Group G] {x y z : G} (T : InvTriple x y z)
     (hyu : y * (x * z) = (x * z) * y) (s : ℤ × Bool × ℤ) (c : Sym3) :
@@ -1259,32 +1261,45 @@ private theorem evalA_step {G : Type*} [Group G] {x y z : G} (T : InvTriple x y 
   let r := x * y
   let u := x * z
   have hxu : x * u * x = u⁻¹ := by
-    simp [u, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hz, mul_assoc, T.hx]
-  have hxuk : x * u ^ k = u ^ (-k) * x := by
+    simp [u, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hz,
+          mul_assoc, mul_self_mul T.hx]
+  have hxuk : u ^ k * x = x * u ^ (-k) := by
     have h1 := conj_zpow_inv T.hx hxu k
-    have h2 := congrArg (· * x) h1
-    simpa [mul_assoc, T.hx] using h2
+    have h2 := congrArg (x * ·) h1
+    simpa [mul_assoc, mul_self_mul T.hx] using h2
   have hyuk : u ^ k * y = y * u ^ k := Commute.zpow_left hyu.symm k
-  have hz_eq : z = x * u := by simp [u, mul_assoc, T.hx]
+  have hz_eq : z = x * u := by simp [u, mul_assoc, mul_self_mul T.hx]
   have hy_eq : y = r⁻¹ * x := by
-    simp [r, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy, mul_assoc, T.hx]
-  cases c <;> cases e <;> simp only [stepA, evalA, evalSym, Bool.not_false, Bool.not_true,
-      ite_true, ite_false, mul_one]
-  · have h1 : u ^ k * x = x * u ^ (-k) := by
-      have := congrArg (x * ·) hxuk
-      simpa [mul_assoc, T.hx] using this.symm
-    rw [mul_assoc (r ^ m), h1, ← mul_assoc]
-  · rw [mul_assoc (r ^ m), mul_assoc x, mul_assoc (r ^ m), ← mul_assoc x (u ^ k) x,
-        conj_zpow_inv T.hx hxu k]
-  · rw [mul_assoc (r ^ m), hyuk, ← mul_assoc, hy_eq, ← mul_assoc, ← zpow_sub_one, mul_assoc]
-  · rw [mul_assoc (r ^ m * x), hyuk, ← mul_assoc, mul_assoc (r ^ m), ← zpow_add_one]
-  · have h1 : u ^ k * x = x * u ^ (-k) := by
-      have := congrArg (x * ·) hxuk
-      simpa [mul_assoc, T.hx] using this.symm
-    rw [hz_eq, ← mul_assoc (r ^ m * u ^ k), mul_assoc (r ^ m), h1, ← mul_assoc,
-        mul_assoc (r ^ m * x), ← zpow_add_one]
-  · rw [hz_eq, ← mul_assoc (r ^ m * x * u ^ k), mul_assoc (r ^ m), mul_assoc x,
-        ← mul_assoc x (u ^ k) x, conj_zpow_inv T.hx hxu k, mul_assoc (r ^ m), ← zpow_add_one]
+    simp [r, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy,
+          mul_assoc, T.hx]
+  cases c <;> cases e <;> dsimp only [stepA, evalA, evalSym, condMul, Bool.not_false, Bool.not_true]
+  · -- X, false: r^m * x * u^(-k) = r^m * 1 * u^k * x
+    calc r ^ m * x * u ^ (-k) = r ^ m * (x * u ^ (-k)) := by rw [mul_assoc]
+      _ = r ^ m * (u ^ k * x) := by rw [← hxuk]
+      _ = r ^ m * 1 * u ^ k * x := by simp [mul_assoc]
+  · -- X, true: r^m * 1 * u^(-k) = r^m * x * u^k * x
+    calc r ^ m * 1 * u ^ (-k) = r ^ m * (x * u ^ k * x) := by rw [mul_one, conj_zpow_inv T.hx hxu k]
+      _ = r ^ m * x * u ^ k * x := by simp [mul_assoc]
+  · -- Y, false: r^(m-1) * x * u^k = r^m * 1 * u^k * y
+    calc r ^ (m - 1) * x * u ^ k = (r ^ m * r⁻¹) * x * u ^ k := by rw [zpow_sub_one]
+      _ = r ^ m * (r⁻¹ * x) * u ^ k := by simp [mul_assoc]
+      _ = r ^ m * (y * u ^ k) := by rw [← hy_eq, mul_assoc]
+      _ = r ^ m * (u ^ k * y) := by rw [hyuk]
+      _ = r ^ m * 1 * u ^ k * y := by simp [mul_assoc]
+  · -- Y, true: r^(m+1) * 1 * u^k = r^m * x * u^k * y
+    calc r ^ (m + 1) * 1 * u ^ k = r ^ m * (x * y) * u ^ k := by rw [mul_one, zpow_add_one]
+      _ = r ^ m * x * (y * u ^ k) := by simp [mul_assoc]
+      _ = r ^ m * x * (u ^ k * y) := by rw [hyuk]
+      _ = r ^ m * x * u ^ k * y := by simp [mul_assoc]
+  · -- Z, false: r^m * x * u^(-k+1) = r^m * 1 * u^k * z
+    calc r ^ m * x * u ^ (-k + 1) = r ^ m * (x * u ^ (-k)) * u := by
+            rw [zpow_add_one]; simp [mul_assoc]
+      _ = r ^ m * (u ^ k * x) * u := by rw [← hxuk]
+      _ = r ^ m * 1 * u ^ k * z := by rw [hz_eq]; simp [mul_assoc]
+  · -- Z, true: r^m * 1 * u^(-k+1) = r^m * x * u^k * z
+    calc r ^ m * 1 * u ^ (-k + 1) = r ^ m * (x * u ^ k * x) * u := by
+            rw [mul_one, zpow_add_one, conj_zpow_inv T.hx hxu k]; simp [mul_assoc]
+      _ = r ^ m * x * u ^ k * z := by rw [hz_eq]; simp [mul_assoc]
 
 private theorem evalWord_eq_evalA {G : Type*} [Group G] {x y z : G} (T : InvTriple x y z)
     (hyu : y * (x * z) = (x * z) * y) (w : List Sym3) :
@@ -1297,7 +1312,7 @@ private theorem evalWord_eq_evalA {G : Type*} [Group G] {x y z : G} (T : InvTrip
     | cons c cs ih =>
       simp only [List.foldl_cons, evalWord_cons]
       rw [ih (stepA s c), evalA_step T hyu s c, mul_assoc]
-  simpa [runA, evalA] using (hgen (0, false, 0) w).symm
+  simpa [runA, evalA, condMul] using (hgen (0, false, 0) w).symm
 
 /-- Predicate characterizing all valid Case A subword states (`|m| ≤ 3, |k| ≤ 2`, non-trivial). -/
 def isGoodCaseA (s : ℤ × Bool × ℤ) : Bool :=
@@ -1317,17 +1332,20 @@ theorem hasPow2_of_evalA_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple
   let r := x * y
   let u := x * z
   have hxr : x * r * x = r⁻¹ := by
-    simp [r, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy, mul_assoc, T.hx]
+    simp [r, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy,
+          mul_assoc, mul_self_mul T.hx]
   have hyr : y * r * y = r⁻¹ := by
-    simp [r, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy, mul_assoc, T.hy]
+    simp [r, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hy,
+          mul_assoc, T.hy]
   have hxu : x * u * x = u⁻¹ := by
-    simp [u, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hz, mul_assoc, T.hx]
+    simp [u, mul_inv_rev, inv_eq_self_of_mul_self T.hx, inv_eq_self_of_mul_self T.hz,
+          mul_assoc, mul_self_mul T.hx]
   have hyuk : ∀ k : ℤ, y * u ^ k * y = u ^ k := fun k => by
     rw [Commute.zpow_right hyu k, mul_assoc, T.hy, mul_one]
   have hur : u * r = r * u⁻¹ := by
     have h1' : u * x = x * u⁻¹ := by
       have := congrArg (x * ·) hxu
-      simpa [mul_assoc, T.hx] using this.symm
+      simpa [mul_assoc, mul_self_mul T.hx] using this
     have h2' : u⁻¹ * y = y * u⁻¹ := Commute.inv_left hyu.symm
     calc u * r = (u * x) * y := by simp [r, mul_assoc]
       _ = x * (u⁻¹ * y) := by rw [h1', mul_assoc]
@@ -1384,17 +1402,17 @@ theorem hasPow2_of_evalA_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple
   rcases hgood with ⟨⟨⟨⟨hm_lo, hm_hi⟩, ⟨hk_lo, hk_hi⟩⟩, hne000⟩, hnem110⟩
   cases e
   · -- e = false: r^m * u^k = 1
-    simp only [evalA, ite_false, mul_one] at h1
+    simp only [evalA, condMul, mul_one] at h1
     have hygy : r ^ (-m) * u ^ k = 1 := by
       have h' := congrArg (fun g => y * g * y) h1
       have hmul : y * (r ^ m * u ^ k) * y = (y * r ^ m * y) * (y * u ^ k * y) := by
-        simp [mul_assoc, T.hy]
+        simp [mul_assoc, mul_self_mul T.hy]
       rw [hmul, conj_zpow_inv T.hy hyr m, hyuk k, mul_one, T.hy] at h'
       exact h'
     have hxgx : r ^ (-m) * u ^ (-k) = 1 := by
       have h' := congrArg (fun g => x * g * x) h1
       have hmul : x * (r ^ m * u ^ k) * x = (x * r ^ m * x) * (x * u ^ k * x) := by
-        simp [mul_assoc, T.hx]
+        simp [mul_assoc, mul_self_mul T.hx]
       rw [hmul, conj_zpow_inv T.hx hxr m, conj_zpow_inv T.hx hxu k, mul_one, T.hx] at h'
       exact h'
     have hr2m : r ^ (2 * m) = 1 := by
@@ -1422,7 +1440,7 @@ theorem hasPow2_of_evalA_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple
       intro hodd_m
       have hzgz : r ^ (-m) * u ^ (2 - k) = 1 := by
         have h' := congrArg (fun g => z * g * z) h1
-        have hz_eq : z = x * u := by simp [u, mul_assoc, T.hx]
+        have hz_eq : z = x * u := by simp [u, mul_assoc, mul_self_mul T.hx]
         have hstep : z * (r ^ m * u ^ k) * z = r ^ (-m) * u ^ (2 - k) := by
           rw [hz_eq]
           calc x * u * (r ^ m * u ^ k) * (x * u)
@@ -1431,10 +1449,7 @@ theorem hasPow2_of_evalA_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple
             _ = (x * r ^ m * x) * (x * u ^ (k - 1) * x) * u := by
                 have h1'' : u⁻¹ * u ^ k = u ^ (k - 1) := by
                   rw [← zpow_neg_one, ← zpow_add]; ring_nf
-                simp only [mul_assoc, T.hx, ← h1'']
-                rw [← mul_assoc (x * r ^ m) x, ← mul_assoc (x * r ^ m * x) x, mul_assoc (x * r ^ m),
-                    T.hx, mul_one]
-                simp [mul_assoc]
+                simp [mul_assoc, mul_self_mul T.hx, ← h1'']
             _ = r ^ (-m) * u ^ (-(k - 1)) * u := by
                 rw [conj_zpow_inv T.hx hxr m, conj_zpow_inv T.hx hxu (k - 1)]
             _ = r ^ (-m) * u ^ (2 - k) := by
@@ -1471,17 +1486,18 @@ theorem hasPow2_of_evalA_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple
     · exact hasPow2_of_pow4_eq_one T (by simpa using hr2m)
     · exact hodd_u2 (Or.inr (Or.inr (Or.inr hm)))
   · -- e = true: r^m * x * u^k = 1
-    simp only [evalA, ite_true] at h1
+    simp only [evalA, condMul] at h1
     have hyxy : y * x * y = r ^ (-2 : ℤ) * x := by
       have h2 : r ^ (2 : ℤ) * (y * x * y) = x := by
-        simp [r, zpow_two, mul_assoc, T.hx, T.hy]
+        simp [r, zpow_two, mul_assoc, T.hx, T.hy, mul_self_mul T.hx, mul_self_mul T.hy]
       have h3 := congrArg (r ^ (-2 : ℤ) * ·) h2
       simpa [← mul_assoc, ← zpow_add] using h3
     have hygy : r ^ (-m - 2) * x * u ^ k = 1 := by
       have h' := congrArg (fun g => y * g * y) h1
       have hstep : y * (r ^ m * x * u ^ k) * y = r ^ (-m - 2) * x * u ^ k := by
         calc y * (r ^ m * x * u ^ k) * y
-            = (y * r ^ m * y) * (y * x * y) * (y * u ^ k * y) := by simp [mul_assoc, T.hy]
+            = (y * r ^ m * y) * (y * x * y) * (y * u ^ k * y) := by
+                simp [mul_assoc, mul_self_mul T.hy]
           _ = r ^ (-m) * (r ^ (-2 : ℤ) * x) * u ^ k := by
               rw [conj_zpow_inv T.hy hyr m, hyxy, hyuk k]
           _ = r ^ (-m - 2) * x * u ^ k := by
@@ -1513,24 +1529,22 @@ theorem hasPow2_of_evalA_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple
         have h' := congrArg (fun g => x * g * x) h1
         have hstep : x * (r ^ m * x * u ^ k) * x = r ^ (-m) * x * u ^ (-k) := by
           calc x * (r ^ m * x * u ^ k) * x
-              = (x * r ^ m * x) * x * (x * u ^ k * x) := by simp [mul_assoc, T.hx]
+              = (x * r ^ m * x) * x * (x * u ^ k * x) := by
+                  simp [mul_assoc, mul_self_mul T.hx]
             _ = r ^ (-m) * x * u ^ (-k) := by
                 rw [conj_zpow_inv T.hx hxr m, conj_zpow_inv T.hx hxu k]
         rw [hstep, mul_one, T.hx] at h'
         exact h'
       have hzgz : r ^ (-m) * x * u ^ (2 - k) = 1 := by
         have h' := congrArg (fun g => z * g * z) h1
-        have hz_eq : z = x * u := by simp [u, mul_assoc, T.hx]
+        have hz_eq : z = x * u := by simp [u, mul_assoc, mul_self_mul T.hx]
         have hstep : z * (r ^ m * x * u ^ k) * z = r ^ (-m) * x * u ^ (2 - k) := by
           rw [hz_eq]
           calc x * u * (r ^ m * x * u ^ k) * (x * u)
               = x * (u * r ^ m) * x * u ^ k * x * u := by simp [mul_assoc]
             _ = x * (r ^ m * u) * x * u ^ k * x * u := by rw [hu_r_even m hm_ev]
             _ = (x * r ^ m * x) * (x * u * x) * u ^ k * x * u := by
-                simp only [mul_assoc, T.hx]
-                rw [← mul_assoc (x * r ^ m) x, ← mul_assoc (x * r ^ m * x) x, mul_assoc (x * r ^ m),
-                    T.hx, mul_one]
-                simp [mul_assoc]
+                simp [mul_assoc, mul_self_mul T.hx]
             _ = r ^ (-m) * u⁻¹ * u ^ k * x * u := by
                 rw [conj_zpow_inv T.hx hxr m, hxu]
             _ = r ^ (-m) * (u ^ (k - 1) * x) * u := by
@@ -1540,8 +1554,7 @@ theorem hasPow2_of_evalA_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple
             _ = r ^ (-m) * (x * u ^ (-(k - 1))) * u := by
                 have h1'' : u ^ (k - 1) * x = x * u ^ (-(k - 1)) := by
                   have := congrArg (x * ·) (conj_zpow_inv T.hx hxu (k - 1))
-                  have h2'' := congrArg (· * x) this
-                  simpa [mul_assoc, T.hx] using h2''
+                  simpa [mul_assoc, mul_self_mul T.hx] using this
                 rw [h1'']
             _ = r ^ (-m) * x * u ^ (2 - k) := by
                 rw [mul_assoc (r ^ (-m)), mul_assoc, ← zpow_add_one, ← mul_assoc]
@@ -1562,11 +1575,7 @@ theorem hasPow2_of_evalA_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTriple
               = r ^ (-m) * x * (u ^ (-k) * r ^ (-m)) * x * u ^ (2 - k) := by simp [mul_assoc]
             _ = r ^ (-m) * x * (r ^ (-m) * u ^ (-k)) * x * u ^ (2 - k) := by rw [hu_comm_rm]
             _ = r ^ (-m) * (x * r ^ (-m) * x) * (x * u ^ (-k) * x) * u ^ (2 - k) := by
-                simp only [mul_assoc, T.hx]
-                rw [← mul_assoc (r ^ (-m) * (x * r ^ (-m))) x,
-                    ← mul_assoc (r ^ (-m) * (x * r ^ (-m)) * x) x,
-                    mul_assoc (r ^ (-m) * (x * r ^ (-m))), T.hx, mul_one]
-                simp [mul_assoc]
+                simp [mul_assoc, mul_self_mul T.hx]
             _ = r ^ (-m) * r ^ m * u ^ k * u ^ (2 - k) := by
                 rw [conj_zpow_inv T.hx hxr (-m), conj_zpow_inv T.hx hxu (-k), neg_neg, neg_neg]
             _ = u ^ (2 : ℤ) := by
@@ -1612,15 +1621,16 @@ theorem hasPow2_of_xyxzyz_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTripl
     (h : x * y * x * z * y * z = 1) :
     HasPow2Cycle (Cay3Inv G x y z T.hx T.hy T.hz) := by
   have hyu : y * (x * z) = (x * z) * y := by
-    have h5 := congrArg (fun g => x * g * (z * y)) h
-    have h6 : y * x * z = x * z * y := by
-      simpa [mul_assoc, T.hx, T.hy, T.hz] using h5
-    simpa [mul_assoc] using h6
+    have h5 := congrArg (fun g => x * (g * (z * y))) h
+    have h6 : x * (x * y * x * z * y * z * (z * y)) = y * x * z := by
+      simp [mul_assoc, T.hy, T.hz, mul_self_mul T.hx, mul_self_mul T.hy, mul_self_mul T.hz]
+    rw [h6, mul_one] at h5
+    simpa [mul_assoc] using h5
   let w : List Sym3 := [.X, .Y, .X, .Y, .X, .Y, .X, .Z, .X, .Z, .Y, .Z, .Y, .X, .Y, .Z]
   have hprod : evalWord x y z w = 1 := by
     rw [evalWord_eq_evalA T hyu w]
     have hr : runA w = (0, false, 0) := by decide
-    simp [hr, evalA]
+    simp [hr, evalA, condMul]
   rcases hasPow2_of_word_len16 T w rfl (by decide) hprod with hpow | ⟨i, hi16, d, hd, hsub⟩
   · exact hpow
   · have hcheck : ∀ i : Fin 16, ∀ d ∈ ([3, 5, 6, 7] : List ℕ),
@@ -1639,7 +1649,7 @@ theorem hasPow2_of_comm_y_xz {G : Type*} [Group G] {x y z : G} (T : InvTriple x 
   apply hasPow2_of_xyxzyz_eq_one T
   calc x * y * x * z * y * z = x * (y * (x * z)) * y * z := by simp [mul_assoc]
     _ = x * ((x * z) * y) * y * z := by rw [hyu]
-    _ = 1 := by simp [mul_assoc, T.hx, T.hy, T.hz]
+    _ = 1 := by simp [mul_assoc, T.hz, mul_self_mul T.hx, mul_self_mul T.hy]
 
 /-! ## Section 7: Grand Master Theorem — Unconditional All-Metabelian 3-Involution Closure -/
 
@@ -1671,7 +1681,7 @@ theorem metabelian_W16_prod_eq_one {G : Type*} [Group G] {x y z : G} (T : InvTri
     rw [hc2]; simp [mul_inv_rev, hxinv, hyinv, hzinv, mul_assoc]
   have heq : comm (comm x y) (comm z (x * y)) = evalWord x y z W16_meta := by
     rw [comm, hc1, hc2, hc1_inv, hc2_inv]
-    simp [W16_meta, evalWord, evalSym, mul_assoc, T.hx, T.hy]
+    simp [W16_meta, evalWord, evalSym, mul_assoc, mul_self_mul T.hx, mul_self_mul T.hy]
   rw [← heq]
   exact h1
 
@@ -1743,7 +1753,7 @@ private theorem evalWord_cycStrip_eq_one {G : Type*} [Group G] {x y z : G} (T : 
             rw [evalWord_append] at hw
             simpa [evalWord, hlast] using hw
           have h2 := congrArg (fun g => evalSym x y z a * g * evalSym x y z a) h1
-          simpa [mul_assoc, evalSym_mul_self T a] using h2
+          simpa [mul_assoc, evalSym_mul_self T a, mul_self_mul (evalSym_mul_self T a)] using h2
         · have hbeq : (a == u.getLast (by simp [hu])) = false := beq_false_of_ne hlast
           simp only [hbeq, ite_false]
           exact hw
