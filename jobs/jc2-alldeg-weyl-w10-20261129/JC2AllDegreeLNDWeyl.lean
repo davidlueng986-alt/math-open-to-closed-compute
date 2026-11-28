@@ -1031,8 +1031,8 @@ theorem poly_ode_power_rigidity {a q : Polynomial K} (ha : a ≠ 0) (m : ℕ)
       congr 1
       exact_mod_cast Nat.sub_add_cancel hr1
     have hlc := congrArg Polynomial.leadingCoeff hode_r
-    rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_smul, Polynomial.leadingCoeff_mul,
-        hlc_a', hlc_r', smul_eq_mul] at hlc
+    rw [Polynomial.smul_eq_C_mul, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_mul,
+        Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C, hlc_a', hlc_r'] at hlc
     have hprod_ne : a.leadingCoeff * r.leadingCoeff ≠ 0 :=
       mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr ha) (Polynomial.leadingCoeff_ne_zero.mpr hr)
     have hcast : (r.natDegree : K) = ((m * a.natDegree : ℕ) : K) := by
@@ -1078,13 +1078,26 @@ theorem poly_ode_power_rigidity {a q : Polynomial K} (ha : a ≠ 0) (m : ℕ)
         have hdeg_q : q.natDegree = m * a.natDegree := hdeg_eq hq ha1 hm1 hode
         let c : K := q.leadingCoeff / a.leadingCoeff ^ m
         let r : Polynomial K := q - Polynomial.C c * a ^ m
+        have hderiv_pow : ∀ k : ℕ, a * Polynomial.derivative (a ^ k) =
+            Polynomial.C (k : K) * (Polynomial.derivative a * a ^ k) := by
+          intro k
+          induction k with
+          | zero => simp
+          | succ k ih =>
+            rw [pow_succ, Polynomial.derivative_mul, mul_add]
+            have h1 : a * (Polynomial.derivative (a ^ k) * a) =
+                (a * Polynomial.derivative (a ^ k)) * a := by ring
+            rw [h1, ih]
+            push_cast
+            rw [map_add, map_one]
+            ring
         have hode_am : a * Polynomial.derivative (Polynomial.C c * a ^ m) =
             (m : K) • (Polynomial.derivative a * (Polynomial.C c * a ^ m)) := by
-          rw [Polynomial.derivative_C_mul, Polynomial.derivative_pow]
-          have hpow : a * (Polynomial.C c * (Polynomial.C (m : K) * a ^ (m - 1) * Polynomial.derivative a)) =
-              Polynomial.C (m : K) * (Polynomial.derivative a * (Polynomial.C c * (a * a ^ (m - 1)))) := by
-            ring
-          rw [hpow, ← pow_succ', Nat.sub_add_cancel hm1, Polynomial.smul_eq_C_mul]
+          rw [Polynomial.derivative_C_mul, Polynomial.smul_eq_C_mul]
+          have h1 : a * (Polynomial.C c * Polynomial.derivative (a ^ m)) =
+              Polynomial.C c * (a * Polynomial.derivative (a ^ m)) := by ring
+          rw [h1, hderiv_pow m]
+          ring
         have hode_r : a * Polynomial.derivative r = (m : K) • (Polynomial.derivative a * r) := by
           change a * Polynomial.derivative (q - Polynomial.C c * a ^ m) = _
           rw [map_sub, mul_sub, hode, hode_am, mul_sub, smul_sub]
@@ -1119,7 +1132,7 @@ lemma coeff_derivY (Q : Polynomial (Polynomial K)) (k : ℕ) :
     · simp
     · intro b _ hbk; simp [hbk]
     · intro h; exact absurd hk h
-  · have hq0 : Q.coeff k = 0 := Polynomial.notMem_support_iff.mp hk
+  · have hq0 : Q.coeff k = 0 := by simpa [Polynomial.mem_support_iff] using hk
     rw [hq0, map_zero]
     apply Finset.sum_eq_zero
     intro b hb
@@ -1250,7 +1263,9 @@ theorem variable_linear_keller_rigidity {a b : Polynomial K} (ha : a ≠ 0)
     let r0 : Polynomial K := Q.coeff 0 - Polynomial.C (a.coeff 0)⁻¹ * Polynomial.X
     have hr0' : Polynomial.derivative r0 = 0 := by
       dsimp only [r0]
-      rw [map_sub, hq'_eq, Polynomial.derivative_C_mul_X, sub_self]
+      rw [map_sub, hq'_eq, Polynomial.derivative_mul, Polynomial.derivative_C,
+          Polynomial.derivative_X]
+      ring
     have hr0_deg0 : r0.natDegree = 0 := by
       by_contra hne
       have hr0_ne : r0 ≠ 0 := by intro hz; rw [hz, Polynomial.natDegree_zero] at hne; exact hne rfl
@@ -1300,14 +1315,25 @@ theorem variable_linear_keller_rigidity {a b : Polynomial K} (ha : a ≠ 0)
         dsimp only [Q1]
         rw [poissonY_sub_right, hkQ, poissonY_mul_right, poissonY_C_C_right,
             poissonY_pow_self P (m + 1), zero_mul, mul_zero, add_zero, sub_zero]
+      have hP_coeff : ∀ k : ℕ, P.coeff k = if k = 0 then b else if k = 1 then a else 0 := by
+        intro k
+        dsimp only [P]
+        rw [Polynomial.coeff_add, Polynomial.coeff_C, Polynomial.coeff_C_mul, Polynomial.coeff_X]
+        split_ifs <;> simp
       have hP_deg : P.natDegree = 1 := by
-        dsimp only [P]
-        rw [add_comm]
-        exact Polynomial.natDegree_C_mul_X_add_C ha b
+        apply le_antisymm
+        · apply Polynomial.natDegree_le_iff_coeff_eq_zero.mpr
+          intro k hk
+          rw [hP_coeff k]
+          have h0 : k ≠ 0 := by omega
+          have h1 : k ≠ 1 := by omega
+          simp [h0, h1]
+        · apply Polynomial.le_natDegree_of_ne_zero
+          rw [hP_coeff 1]
+          simpa using ha
       have hP_lc : P.leadingCoeff = a := by
-        dsimp only [P]
-        rw [add_comm]
-        exact Polynomial.leadingCoeff_C_mul_X_add_C ha b
+        rw [Polynomial.leadingCoeff, hP_deg, hP_coeff 1]
+        simp
       have hPm_deg : (P ^ (m + 1)).natDegree = m + 1 := by
         rw [Polynomial.natDegree_pow, hP_deg, mul_one]
       have hPm_lc : (P ^ (m + 1)).leadingCoeff = a ^ (m + 1) := by
@@ -1417,12 +1443,11 @@ theorem comm_aeval_right {A : Type*} [Ring A] [Algebra K A] {p q : A} (h : comm 
     rw [Polynomial.derivative_monomial]
     simp only [Polynomial.aeval_monomial]
     unfold comm
-    rw [Algebra.algebraMap_eq_smul_one, mul_smul_comm, smul_mul_assoc, ← smul_sub]
-    simp only [one_mul, mul_one]
+    rw [← Algebra.smul_def, mul_smul_comm, smul_mul_assoc, ← smul_sub]
     have hpow := comm_pow_right h n
     unfold comm at hpow
-    rw [hpow, ← smul_mul_assoc, Algebra.smul_def, map_mul, map_natCast, mul_assoc]
-    simp [Algebra.smul_def]
+    rw [hpow, Algebra.smul_def, map_mul, map_natCast]
+    noncomm_ring
 
 /-- **Theorem 4.3b (All-Degree Polynomial Commutator Rule — Left)**:
 In ANY associative `K`-algebra `A` with `[p, q] = 1`, for ANY polynomial `f ∈ K[T]` of ANY degree:
@@ -1440,12 +1465,11 @@ theorem comm_aeval_left {A : Type*} [Ring A] [Algebra K A] {p q : A} (h : comm p
     rw [Polynomial.derivative_monomial]
     simp only [Polynomial.aeval_monomial]
     unfold comm
-    rw [Algebra.algebraMap_eq_smul_one, smul_mul_assoc, mul_smul_comm, ← smul_sub]
-    simp only [one_mul, mul_one]
+    rw [← Algebra.smul_def, smul_mul_assoc, mul_smul_comm, ← smul_sub]
     have hpow := comm_pow_left h n
     unfold comm at hpow
-    rw [hpow, ← smul_mul_assoc, Algebra.smul_def, map_mul, map_natCast, mul_assoc]
-    simp [Algebra.smul_def]
+    rw [hpow, Algebra.smul_def, map_mul, map_natCast]
+    noncomm_ring
 
 /-- The adjoint inner derivation `ad_P(w) = P * w - w * P` on ANY associative `ℚ`-algebra `A`. -/
 def adDeriv {A : Type*} [Ring A] [Algebra ℚ A] (P : A) : AlgDeriv A where
@@ -1501,7 +1525,7 @@ theorem weyl_triangular_ccr_right {A : Type*} [Ring A] [Algebra K A] {p q : A}
         rw [map_add]; exact ih1.add_left ih2
       | monomial n c =>
         simp only [Polynomial.aeval_monomial]
-        exact (Commute.all (algebraMap K A c) q).mul_left (Commute.pow_left rfl n)
+        exact Commute.mul_left (Algebra.commutes c q) (Commute.pow_left rfl n)
     exact sub_eq_zero.mpr hcomm
   unfold comm at h hq ⊢
   rw [add_mul, mul_add]
@@ -1521,7 +1545,7 @@ theorem weyl_triangular_ccr_left {A : Type*} [Ring A] [Algebra K A] {p q : A}
         rw [map_add]; exact ih1.add_right ih2
       | monomial n c =>
         simp only [Polynomial.aeval_monomial]
-        exact (Commute.all p (algebraMap K A c)).mul_right (Commute.pow_right rfl n)
+        exact Commute.mul_right (Algebra.commutes c p).symm (Commute.pow_right rfl n)
     exact sub_eq_zero.mpr hcomm
   unfold comm at h hp ⊢
   rw [mul_add, add_mul]
