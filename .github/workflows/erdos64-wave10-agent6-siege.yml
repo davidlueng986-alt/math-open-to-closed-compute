@@ -1,0 +1,25 @@
+name: E64 Wave 10 Agent 6 Frontier Counterexample & Structural Siege (OpenMP C++20)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run OpenMP C++20 frontier siege (FULL mode)
+        run: |
+          mkdir -p out
+          g++ -O3 -std=c++20 -fopenmp jobs/erdos64-wave10-agent6-siege/wave10_agent6_frontier_siege.cpp -o out/siege
+          ./out/siege --full | tee out/siege_report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erdos64-wave10-agent6-siege
+          path: out/
+          retention-days: 90
