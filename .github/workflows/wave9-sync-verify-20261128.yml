@@ -9,8 +9,8 @@ on:
 jobs:
   lean-verify:
     runs-on: ubuntu-latest
-    fail-fast: false
     strategy:
+      fail-fast: false
       matrix:
         file:
           - Beyond135CaseIIIIIW9.lean
