@@ -60,12 +60,10 @@ lemma isCycle_of_length_ge_three_nodup {V : Type*} {G : SimpleGraph V} {u : V}
               simp only [Walk.length_cons, Walk.length_nil] at hq_len
               omega
             | @cons _ z _ huz r' =>
-              have hnodup_u : (u :: z :: r'.support.tail).Nodup := by
+              have hnodup_u : (u :: r'.support).Nodup := by
                 have := (List.nodup_cons.mp hnodup_q).2
-                rw [Walk.support_cons] at this; exact this
-              have hu_end : u ∈ (z :: r'.support.tail) := by
-                rw [← Walk.support_eq_cons]; exact r'.end_mem_support
-              exact (List.nodup_cons.mp hnodup_u).1 hu_end
+                simpa [Walk.support_cons] using this
+              exact (List.nodup_cons.mp hnodup_u).1 r'.end_mem_support
         · have hv_mem_r : v ∈ r.support := Walk.snd_mem_support_of_mem_edges r hmem_r
           have hnodup_q : (v :: r.support).Nodup := by
             simpa [Walk.support_cons] using hnodup
@@ -134,7 +132,7 @@ def wordWalk {G : Type*} [Group G] {S : Set G}
     (hS_symm : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : G) ∉ S) :
     ∀ (g : G) (ws : List G), (∀ s ∈ ws, s ∈ S) →
       (CayleyGraph G S hS_symm hS_one).Walk g (g * ws.prod)
-  | g, [], _ => Walk.copy Walk.nil rfl (by simp)
+  | g, [], _ => Walk.copy Walk.nil rfl (show g = g * ([] : List G).prod by simp)
   | g, s :: ts, hws =>
     Walk.copy
       (Walk.cons
@@ -142,7 +140,7 @@ def wordWalk {G : Type*} [Group G] {S : Set G}
           ⟨s, hws s (List.mem_cons_self), rfl⟩)
         (wordWalk hS_symm hS_one (g * s) ts (fun x hx => hws x (List.mem_cons_of_mem s hx))))
       rfl
-      (by simp [mul_assoc])
+      (show g * s * ts.prod = g * (s :: ts).prod by rw [List.prod_cons, mul_assoc])
 
 lemma wordWalk_length {G : Type*} [Group G] {S : Set G}
     (hS_symm : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : G) ∉ S)
@@ -243,7 +241,9 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
     (hgirth : GirthGe (CayleyGraph G S hS_symm hS_one) (ws.length / 2 + 1)) :
     ∃ c : (CayleyGraph G S hS_symm hS_one).Walk 1 1, c.IsCycle ∧ c.length = ws.length := by
   apply cycle_of_word hS_symm hS_one ws hws hlen hprod
+  -- Prove (prefixProds 1 ws).tail.Nodup by contradiction via shortest colliding subword
   by_contra hnot
+  -- Helper: prefix product at index k ≤ ws.length equals (ws.take k).prod
   have hpref_get : ∀ (g : G) (l : List G) (k : ℕ) (hk : k ≤ l.length),
       (prefixProds g l)[k]'(by rw [prefixProds_length]; omega) = g * (l.take k).prod := by
     intro g l
@@ -260,6 +260,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
         simp only [prefixProds, List.getElem_cons_succ, List.take_succ_cons, List.prod_cons]
         rw [ih (g * s) k' (by simpa using hk)]
         group
+  -- Helper: cyclic shift subword of length d starting at i has product 1 if two prefixes collide
   have hsub_prod : ∀ (a b : ℕ), a < b → b ≤ ws.length →
       (ws.take a).prod = (ws.take b).prod →
       ((ws.drop a).take (b - a)).prod = 1 := by
@@ -271,6 +272,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · rw [List.drop_take]
     rw [hsplit, List.prod_append] at heq
     exact left_eq_mul.mp heq
+  -- From ¬(prefixProds 1 ws).tail.Nodup, extract a colliding cyclic subword of length d ∈ [1, L/2]
   have hex_sub : ∃ (d : ℕ), 1 ≤ d ∧ d ≤ ws.length / 2 ∧
       ∃ (sub : List G), sub.length = d ∧ (∀ s ∈ sub, s ∈ S) ∧ sub.prod = 1 ∧
         (∀ (j : ℕ) (hj : j + 1 < sub.length), sub[j] * sub[j + 1] ≠ 1) := by
@@ -280,6 +282,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
     have hne : i ≠ j := fun h => hne (Fin.ext h)
     have hlen_tail : (prefixProds (1 : G) ws).tail.length = ws.length := by
       rw [List.length_tail, prefixProds_length]; omega
+    -- WLOG i < j
     have hneq_fin : ∀ (i j : ℕ) (hi : i < (prefixProds (1 : G) ws).tail.length) (hj : j < (prefixProds (1 : G) ws).tail.length),
         (prefixProds (1 : G) ws).tail[i]'hi = (prefixProds (1 : G) ws).tail[j]'hj → i ≠ j →
         ∃ (i' j' : ℕ) (hi' : i' < (prefixProds (1 : G) ws).tail.length) (hj' : j' < (prefixProds (1 : G) ws).tail.length),
@@ -302,13 +305,13 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · have := hsub_prod (i + 1) (j + 1) (by omega) (by omega) heq
         simpa [Nat.add_sub_add_right] using this
       · intro k hk
-        simp only [List.length_take, List.length_drop] at hk
         simp only [List.getElem_take, List.getElem_drop]
         have h1 := hred (i + 1 + k) (by omega)
         have hmod : (i + 1 + k + 1) % ws.length = i + 1 + (k + 1) := by
           rw [Nat.mod_eq_of_lt (by omega)]; omega
         simpa only [hmod] using h1
-    · let sub := ws.drop (j + 1) ++ ws.take (i + 1)
+    · -- Complement arc: ws.drop (j + 1) ++ ws.take (i + 1) has length ws.length - (j - i) ≤ ws.length / 2
+      let sub := ws.drop (j + 1) ++ ws.take (i + 1)
       have hsub_len : sub.length = ws.length - (j - i) := by
         simp [sub]; omega
       have hsub_p : sub.prod = 1 := by
@@ -326,7 +329,6 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
         · exact hws s (List.mem_of_mem_drop h)
         · exact hws s (List.mem_of_mem_take h)
       · intro k hk
-        rw [hsub_len] at hk
         have hdj : (ws.drop (j + 1)).length = ws.length - (j + 1) := by simp
         by_cases hk1 : k + 1 < (ws.drop (j + 1)).length
         · have hk0 : k < (ws.drop (j + 1)).length := by omega
@@ -336,7 +338,8 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
             rw [Nat.mod_eq_of_lt (by omega)]; omega
           simpa only [hmod] using h1
         · by_cases hk0 : k < (ws.drop (j + 1)).length
-          · have hk_eq : j + 1 + k = ws.length - 1 := by omega
+          · -- Boundary crossing: k = ws.length - (j + 1) - 1, so j + 1 + k = ws.length - 1
+            have hk_eq : j + 1 + k = ws.length - 1 := by omega
             have hk1_zero : k + 1 - (ws.drop (j + 1)).length = 0 := by omega
             simp only [sub, List.getElem_append_left hk0,
               List.getElem_append_right (Nat.le_of_not_lt hk1), List.getElem_drop,
@@ -345,13 +348,15 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
               rw [Nat.sub_add_cancel (by omega), Nat.mod_self]
             have h1 := hred (ws.length - 1) (by omega)
             simpa [hk_eq, hmod] using h1
-          · have hk1_ge : (ws.drop (j + 1)).length ≤ k + 1 := by omega
+          · -- Both in ws.take (i + 1)
+            have hk1_ge : (ws.drop (j + 1)).length ≤ k + 1 := by omega
             simp only [sub, List.getElem_append_right (Nat.le_of_not_lt hk0),
               List.getElem_append_right hk1_ge, List.getElem_take]
             have h1 := hred (k - (ws.drop (j + 1)).length) (by omega)
             have hmod : (k - (ws.drop (j + 1)).length + 1) % ws.length = k + 1 - (ws.drop (j + 1)).length := by
               rw [Nat.mod_eq_of_lt (by omega)]; omega
             simpa only [hmod] using h1
+  -- Take minimal d ≥ 1 admitting a non-backtracking word of length d with prod = 1
   classical
   let P : ℕ → Prop := fun d => 1 ≤ d ∧
     ∃ (sub : List G), sub.length = d ∧ (∀ s ∈ sub, s ∈ S) ∧ sub.prod = 1 ∧
@@ -365,6 +370,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
     rcases hex_sub with ⟨d, hd1, hdh, rest⟩
     exact le_trans (Nat.find_min' hexP ⟨hd1, rest⟩) hdh
   rcases hd₀_spec with ⟨hd₀_1, sub, hsub_len, hsub_S, hsub_prod, hsub_nb⟩
+  -- d₀ cannot be 1 (since 1 ∉ S) or 2 (since sub[0] * sub[1] ≠ 1)
   have hd₀_ge3 : 3 ≤ d₀ := by
     by_contra hlt
     have hcases : d₀ = 1 ∨ d₀ = 2 := by omega
@@ -385,10 +391,11 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
         | cons b tl2 =>
           cases tl2 with
           | nil =>
-            have hnb := hsub_nb 0 (by simp)
+            have hnb := hsub_nb 0 (by omega)
             simp at hnb hsub_prod
             exact hnb hsub_prod
           | cons _ _ => simp [h2] at hsub_len
+  -- By minimality of d₀, (prefixProds 1 sub).tail MUST be Nodup!
   have hsub_nodup : (prefixProds (1 : G) sub).tail.Nodup := by
     by_contra hnot2
     rw [List.nodup_iff_injective_getElem] at hnot2
@@ -424,7 +431,6 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · simp; omega
       · intro s hs; exact hsub_S s (List.mem_of_mem_drop (List.mem_of_mem_take hs))
       · intro k hk
-        simp only [List.length_take, List.length_drop] at hk
         simp only [List.getElem_take, List.getElem_drop]
         have hnb := hsub_nb (a + 1 + k) (by omega)
         simpa [Nat.add_assoc] using hnb

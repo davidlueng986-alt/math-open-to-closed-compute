@@ -61,13 +61,15 @@ lemma walkVol_append {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
 def liftGroupWalk {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (α : GroupVoltage V Γ) : ∀ {u v : V} (p : G.Walk u v) (g : Γ),
     (GroupVoltageLift G α).Walk (u, g) (v, g * walkVol α p)
-  | u, _, .nil, g => Walk.copy Walk.nil rfl (by simp [walkVol])
+  | u, _, .nil, g =>
+    Walk.copy Walk.nil rfl (show (u, g) = (u, g * walkVol α (Walk.nil : G.Walk u u)) by simp [walkVol])
   | u, _, .cons (v := v) h q, g =>
     Walk.copy
       (Walk.cons (show (GroupVoltageLift G α).Adj (u, g) (v, g * α.val u v) from ⟨h, rfl⟩)
         (liftGroupWalk α q (g * α.val u v)))
       rfl
-      (by simp [walkVol, mul_assoc])
+      (show (_, g * α.val u v * walkVol α q) = (_, g * walkVol α (Walk.cons h q)) by
+        simp only [walkVol, mul_assoc])
 
 lemma liftGroupWalk_length {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (α : GroupVoltage V Γ) {u v : V} (p : G.Walk u v) (g : Γ) :
@@ -600,7 +602,8 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
     · obtain ⟨w, hwc, hwl⟩ := group_cover_zero_voltage_cycle_lifts G α c2 hc2 hw2
       exact ⟨w, hwc, Or.inr (Or.inl hwl)⟩
     · by_cases hw12 : w1 = w2
-      · let s1 : (GroupVoltageLift G α).Walk (u, 1) (u, w1) :=
+      · -- c1 · c2⁻¹ has voltage w1 * w2⁻¹ = 1
+        let s1 : (GroupVoltageLift G α).Walk (u, 1) (u, w1) :=
           Walk.copy (liftGroupWalk α c1 1) rfl (by simp [w1])
         let s2 : (GroupVoltageLift G α).Walk (u, w1) (u, 1) :=
           Walk.copy (liftGroupWalk α c2 1).reverse (by simp [w2, hw12]) rfl
@@ -621,7 +624,8 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
         have e2 := cycle_rev_tail_at_u c2 hc2 1 h2 hxu
         exact hw1 (by simpa [w1] using e1.symm.trans e2)
       · by_cases hwprod : w1 * w2 = 1
-        · let s1 : (GroupVoltageLift G α).Walk (u, 1) (u, w1) :=
+        · -- c1 · c2 has voltage w1 * w2 = 1
+          let s1 : (GroupVoltageLift G α).Walk (u, 1) (u, w1) :=
             Walk.copy (liftGroupWalk α c1 1) rfl (by simp [w1])
           let s2 : (GroupVoltageLift G α).Walk (u, w1) (u, 1) :=
             Walk.copy (liftGroupWalk α c2 w1) rfl (by simp [w2, hwprod])
@@ -639,7 +643,8 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
           have e1 := cycle_tail_at_u c1 hc1 1 h1 hxu
           have e2 := cycle_tail_at_u c2 hc2 w1 h2 hxu
           exact hw1 (by simpa [w1, w2, hwprod] using e1.symm.trans e2)
-        · let s1 : (GroupVoltageLift G α).Walk (u, 1) (u, w1) :=
+        · -- Commutator c1 · c2 · c1⁻¹ · c2⁻¹ lifts to a simple cycle of length 2*(L1+L2)!
+          let s1 : (GroupVoltageLift G α).Walk (u, 1) (u, w1) :=
             Walk.copy (liftGroupWalk α c1 1) rfl (by simp [w1])
           let s2 : (GroupVoltageLift G α).Walk (u, w1) (u, w1 * w2) :=
             Walk.copy (liftGroupWalk α c2 w1) rfl (by simp [w2])
