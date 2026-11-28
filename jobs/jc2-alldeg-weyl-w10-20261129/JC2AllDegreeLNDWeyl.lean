@@ -69,7 +69,7 @@ lemma map_sub (D : AlgDeriv A) (a b : A) : D (a - b) = D a - D b := by
 
 lemma map_one (D : AlgDeriv A) : D 1 = 0 := by
   have h := D.map_mul 1 1
-  rw [mul_one, one_mul] at h
+  simp only [mul_one, one_mul] at h
   exact add_left_cancel (h.symm.trans (add_zero (D 1)).symm)
 
 lemma map_sum {ι : Type*} (D : AlgDeriv A) (s : Finset ι) (f : ι → A) :
@@ -837,7 +837,7 @@ theorem complex_harmonic_hessian_automorphism (I : K) (hI : I * I = -1) (g : Pol
     simp only [map_add, Derivation.leibniz, smul_eq_mul, pderiv_X0_0, pderiv_X0_1,
       pderiv_X1_0, pderiv_X1_1, MvPolynomial.pderiv_C]
     rw [hpderiv_gZ]
-    linear_combination (MvPolynomial.pderiv 0 gZ * MvPolynomial.pderiv 0 gZ) * hIC
+    linear_combination (MvPolynomial.pderiv 0 gZ) * hIC
   · dsimp only [G1]
     simp only [map_sub, polyEnd_X0, hpolyEnd_gZ]
     dsimp only [F1]
@@ -856,11 +856,11 @@ variable {K : Type*} [CommRing K] [Algebra ℚ K]
 lemma pderiv_qsmul (i : Fin 2) (q : ℚ) (g : Poly2 K) :
     MvPolynomial.pderiv i (q • g) = q • MvPolynomial.pderiv i g := by
   have h1 : q • g = MvPolynomial.C (algebraMap ℚ K q) * g := by
-    rw [Algebra.smul_def, ← IsScalarTower.algebraMap_apply ℚ K (Poly2 K)]
+    rw [Algebra.smul_def, IsScalarTower.algebraMap_apply ℚ K (Poly2 K)]
     rfl
   have h2 : q • MvPolynomial.pderiv i g =
       MvPolynomial.C (algebraMap ℚ K q) * MvPolynomial.pderiv i g := by
-    rw [Algebra.smul_def, ← IsScalarTower.algebraMap_apply ℚ K (Poly2 K)]
+    rw [Algebra.smul_def, IsScalarTower.algebraMap_apply ℚ K (Poly2 K)]
     rfl
   rw [h1, h2, Derivation.leibniz, smul_eq_mul, smul_eq_mul, MvPolynomial.pderiv_C, mul_zero, add_zero]
 
@@ -991,7 +991,9 @@ theorem poly_ode_power_rigidity {a q : Polynomial K} (ha : a ≠ 0) (m : ℕ)
     have ha'_ne : Polynomial.derivative a ≠ 0 := by
       intro hzero
       have hlc : (Polynomial.derivative a).coeff (a.natDegree - 1) ≠ 0 := by
-        rw [Polynomial.coeff_derivative, show a.natDegree - 1 + 1 = a.natDegree by omega]
+        rw [Polynomial.coeff_derivative, show a.natDegree - 1 + 1 = a.natDegree by omega,
+            show ((a.natDegree - 1 : ℕ) : K) + 1 = (a.natDegree : K) by
+              exact_mod_cast (show a.natDegree - 1 + 1 = a.natDegree by omega)]
         exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr ha)
           (Nat.cast_ne_zero.mpr ha_deg_ne)
       rw [hzero, Polynomial.coeff_zero] at hlc
@@ -1011,13 +1013,17 @@ theorem poly_ode_power_rigidity {a q : Polynomial K} (ha : a ≠ 0) (m : ℕ)
     have hdeg_a' : (Polynomial.derivative a).natDegree = a.natDegree - 1 := by
       apply le_antisymm (Polynomial.natDegree_derivative_le a)
       apply Polynomial.le_natDegree_of_ne_zero
-      rw [Polynomial.coeff_derivative, show a.natDegree - 1 + 1 = a.natDegree by omega]
+      rw [Polynomial.coeff_derivative, show a.natDegree - 1 + 1 = a.natDegree by omega,
+          show ((a.natDegree - 1 : ℕ) : K) + 1 = (a.natDegree : K) by
+            exact_mod_cast (show a.natDegree - 1 + 1 = a.natDegree by omega)]
       exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr ha)
         (Nat.cast_ne_zero.mpr ha_deg_ne)
     have hdeg_r' : (Polynomial.derivative r).natDegree = r.natDegree - 1 := by
       apply le_antisymm (Polynomial.natDegree_derivative_le r)
       apply Polynomial.le_natDegree_of_ne_zero
-      rw [Polynomial.coeff_derivative, show r.natDegree - 1 + 1 = r.natDegree by omega]
+      rw [Polynomial.coeff_derivative, show r.natDegree - 1 + 1 = r.natDegree by omega,
+          show ((r.natDegree - 1 : ℕ) : K) + 1 = (r.natDegree : K) by
+            exact_mod_cast (show r.natDegree - 1 + 1 = r.natDegree by omega)]
       exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hr)
         (Nat.cast_ne_zero.mpr hr_deg_ne)
     have hlc_a' : (Polynomial.derivative a).leadingCoeff = a.leadingCoeff * (a.natDegree : K) := by
@@ -1051,7 +1057,9 @@ theorem poly_ode_power_rigidity {a q : Polynomial K} (ha : a ≠ 0) (m : ℕ)
       have hdeg0 : q.natDegree = 0 := by
         by_contra hne
         have hlc : (Polynomial.derivative q).coeff (q.natDegree - 1) ≠ 0 := by
-          rw [Polynomial.coeff_derivative, show q.natDegree - 1 + 1 = q.natDegree by omega]
+          rw [Polynomial.coeff_derivative, show q.natDegree - 1 + 1 = q.natDegree by omega,
+              show ((q.natDegree - 1 : ℕ) : K) + 1 = (q.natDegree : K) by
+                exact_mod_cast (show q.natDegree - 1 + 1 = q.natDegree by omega)]
           exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hq) (Nat.cast_ne_zero.mpr hne)
         rw [hq', Polynomial.coeff_zero] at hlc
         exact hlc rfl
@@ -1064,15 +1072,20 @@ theorem poly_ode_power_rigidity {a q : Polynomial K} (ha : a ≠ 0) (m : ℕ)
         have hdeg0 : q.natDegree = 0 := by
           by_contra hne
           have hlc : (Polynomial.derivative q).coeff (q.natDegree - 1) ≠ 0 := by
-            rw [Polynomial.coeff_derivative, show q.natDegree - 1 + 1 = q.natDegree by omega]
+            rw [Polynomial.coeff_derivative, show q.natDegree - 1 + 1 = q.natDegree by omega,
+                show ((q.natDegree - 1 : ℕ) : K) + 1 = (q.natDegree : K) by
+                  exact_mod_cast (show q.natDegree - 1 + 1 = q.natDegree by omega)]
             exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hq) (Nat.cast_ne_zero.mpr hne)
           rw [hq', Polynomial.coeff_zero] at hlc
           exact hlc rfl
         have ha0_ne : a.coeff 0 ≠ 0 := by
           intro hz; rw [hz, map_zero] at haC; exact ha haC
-        refine ⟨q.coeff 0 / (a.coeff 0) ^ m, ?_⟩
-        rw [Polynomial.eq_C_of_natDegree_eq_zero hdeg0, haC, ← map_pow, ← map_mul,
-            div_mul_cancel₀ _ (pow_ne_zero m ha0_ne)]
+        set a0 := a.coeff 0
+        set q0 := q.coeff 0
+        refine ⟨q0 / a0 ^ m, ?_⟩
+        have hqC : q = Polynomial.C q0 := Polynomial.eq_C_of_natDegree_eq_zero hdeg0
+        have haC0 : a = Polynomial.C a0 := haC
+        rw [hqC, haC0, ← map_pow, ← map_mul, div_mul_cancel₀ _ (pow_ne_zero m ha0_ne)]
       · have ha1 : 1 ≤ a.natDegree := by omega
         have hm1 : 1 ≤ m := by omega
         have hdeg_q : q.natDegree = m * a.natDegree := hdeg_eq hq ha1 hm1 hode
@@ -1117,6 +1130,12 @@ theorem poly_ode_power_rigidity {a q : Polynomial K} (ha : a ≠ 0) (m : ℕ)
           exact Polynomial.leadingCoeff_ne_zero.mpr hr_ne hlc_r
         exact ⟨c, sub_eq_zero.mp hr_zero⟩
 
+end VariableLinearRigidity
+
+section DerivYBasic
+
+variable {K : Type*} [Field K]
+
 /-- The `y`-derivative on `K[y][x] = Polynomial (Polynomial K)`. -/
 noncomputable def derivY (Q : Polynomial (Polynomial K)) : Polynomial (Polynomial K) :=
   Q.sum fun n c => Polynomial.monomial n (Polynomial.derivative c)
@@ -1125,7 +1144,11 @@ lemma coeff_derivY (Q : Polynomial (Polynomial K)) (k : ℕ) :
     (derivY Q).coeff k = Polynomial.derivative (Q.coeff k) := by
   classical
   unfold derivY Polynomial.sum
-  rw [Polynomial.finset_sum_coeff]
+  have hsum : (∑ n ∈ Q.support, Polynomial.monomial n (Polynomial.derivative (Q.coeff n))).coeff k =
+      ∑ n ∈ Q.support, (Polynomial.monomial n (Polynomial.derivative (Q.coeff n))).coeff k := by
+    simpa using map_sum (Polynomial.lcoeff (Polynomial K) k)
+      (fun n => Polynomial.monomial n (Polynomial.derivative (Q.coeff n))) Q.support
+  rw [hsum]
   simp only [Polynomial.coeff_monomial]
   by_cases hk : k ∈ Q.support
   · rw [Finset.sum_eq_single k]
@@ -1141,15 +1164,15 @@ lemma coeff_derivY (Q : Polynomial (Polynomial K)) (k : ℕ) :
 
 lemma derivY_add (P Q : Polynomial (Polynomial K)) :
     derivY (P + Q) = derivY P + derivY Q := by
-  ext k; simp [coeff_derivY]
+  apply Polynomial.ext; intro k; simp [coeff_derivY]
 
 lemma derivY_sub (P Q : Polynomial (Polynomial K)) :
     derivY (P - Q) = derivY P - derivY Q := by
-  ext k; simp [coeff_derivY]
+  apply Polynomial.ext; intro k; simp [coeff_derivY]
 
 lemma derivY_mul (P Q : Polynomial (Polynomial K)) :
     derivY (P * Q) = derivY P * Q + P * derivY Q := by
-  ext k
+  apply Polynomial.ext; intro k
   rw [coeff_derivY, Polynomial.coeff_add, Polynomial.coeff_mul, Polynomial.coeff_mul,
       Polynomial.coeff_mul, map_sum, ← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
@@ -1158,12 +1181,12 @@ lemma derivY_mul (P Q : Polynomial (Polynomial K)) :
 
 lemma derivY_C (c : Polynomial K) :
     derivY (Polynomial.C c) = Polynomial.C (Polynomial.derivative c) := by
-  ext k
+  apply Polynomial.ext; intro k
   rw [coeff_derivY, Polynomial.coeff_C, Polynomial.coeff_C]
   split_ifs <;> simp
 
 lemma derivY_X : derivY (Polynomial.X : Polynomial (Polynomial K)) = 0 := by
-  ext k
+  apply Polynomial.ext; intro k
   rw [coeff_derivY, Polynomial.coeff_zero, Polynomial.coeff_X]
   split_ifs <;> simp
 
@@ -1206,6 +1229,12 @@ lemma poissonY_pow_self (P : Polynomial (Polynomial K)) (m : ℕ) :
     rw [pow_succ, poissonY_mul_right, ih, poissonY_self]
     ring
 
+end DerivYBasic
+
+section VariableLinearMain
+
+variable {K : Type*} [Field K] [CharZero K]
+
 /-- **Theorem 3.2 (All-Degree Variable-Linear Keller Rigidity)**:
 Let `P = a(y)·x + b(y) ∈ K[y][x]` with `a ≠ 0` and ARBITRARY degrees of `a(y), b(y)`.
 If `Q ∈ K[y][x]` (of ARBITRARY degree in both `x` and `y`) satisfies `{P, Q} = 1`, then:
@@ -1245,7 +1274,7 @@ theorem variable_linear_keller_rigidity {a b : Polynomial K} (ha : a ≠ 0)
     unfold poissonY at hkQ
     rw [hPx, derivY_C, Polynomial.derivative_C, mul_zero, sub_zero, ← map_mul] at hkQ
     have haq : a * Polynomial.derivative (Q.coeff 0) = 1 := by
-      have h0 := congrArg (fun p => Polynomial.coeff p 0) hkQ
+      have h0 := congrArg (fun p : Polynomial (Polynomial K) => p.coeff 0) hkQ
       simpa using h0
     have hdeg_sum : a.natDegree + (Polynomial.derivative (Q.coeff 0)).natDegree = 0 := by
       have hne1 : Polynomial.derivative (Q.coeff 0) ≠ 0 := by
@@ -1270,12 +1299,15 @@ theorem variable_linear_keller_rigidity {a b : Polynomial K} (ha : a ≠ 0)
       by_contra hne
       have hr0_ne : r0 ≠ 0 := by intro hz; rw [hz, Polynomial.natDegree_zero] at hne; exact hne rfl
       have hlc : (Polynomial.derivative r0).coeff (r0.natDegree - 1) ≠ 0 := by
-        rw [Polynomial.coeff_derivative, show r0.natDegree - 1 + 1 = r0.natDegree by omega]
+        rw [Polynomial.coeff_derivative, show r0.natDegree - 1 + 1 = r0.natDegree by omega,
+            show ((r0.natDegree - 1 : ℕ) : K) + 1 = (r0.natDegree : K) by
+              exact_mod_cast (show r0.natDegree - 1 + 1 = r0.natDegree by omega)]
         exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hr0_ne) (Nat.cast_ne_zero.mpr hne)
       rw [hr0', Polynomial.coeff_zero] at hlc
       exact hlc rfl
-    have hr0C : r0 = Polynomial.C (r0.coeff 0) := Polynomial.eq_C_of_natDegree_eq_zero hr0_deg0
-    refine ⟨a.coeff 0, Polynomial.C (r0.coeff 0), ha0_ne, haC, ?_⟩
+    set c0 := r0.coeff 0
+    have hr0C : r0 = Polynomial.C c0 := Polynomial.eq_C_of_natDegree_eq_zero hr0_deg0
+    refine ⟨a.coeff 0, Polynomial.C c0, ha0_ne, haC, ?_⟩
     rw [hQ0, Polynomial.eval₂_C]
     simp only [RingHom.coe_comp, Function.comp_apply, ← map_add]
     congr 1
@@ -1301,7 +1333,8 @@ theorem variable_linear_keller_rigidity {a b : Polynomial K} (ha : a ≠ 0)
         rw [hzero_hi, zero_mul, mul_zero, zero_add]
         rw [mul_assoc, Polynomial.coeff_C_mul, Polynomial.coeff_X_mul, Polynomial.coeff_derivative]
         rw [Polynomial.smul_eq_C_mul]
-        have hcast : ((m + 1 : ℕ) : Polynomial K) = Polynomial.C (((m + 1 : ℕ) : K)) := by
+        have hcast : Polynomial.C (((m + 1 : ℕ) : K)) = ((m : Polynomial K) + 1) := by
+          push_cast
           simp
         rw [hcast]
         ring
@@ -1345,7 +1378,9 @@ theorem variable_linear_keller_rigidity {a b : Polynomial K} (ha : a ≠ 0)
         rw [Polynomial.coeff_sub, Polynomial.coeff_C_mul]
         by_cases hkeq : k = m + 1
         · subst hkeq
-          rw [← hPm_deg, Polynomial.coeff_natDegree, hPm_lc, hc, sub_self]
+          have hPm_c : (P ^ (m + 1)).coeff (m + 1) = a ^ (m + 1) := by
+            rw [← hPm_lc, Polynomial.leadingCoeff, hPm_deg]
+          rw [hPm_c, hc, sub_self]
         · have hk_big : m + 1 < k := by omega
           rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega),
               Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), mul_zero, sub_self]
@@ -1358,26 +1393,27 @@ theorem variable_linear_keller_rigidity {a b : Polynomial K} (ha : a ≠ 0)
       simp only [RingHom.coe_comp, Function.comp_apply]
       ring
 
-end VariableLinearRigidity
+end VariableLinearMain
 
 /-! ## Section 4: 1st Weyl Algebra `A₁(K)` & All-Degree 1D Dixmier Conjecture Equivalences -/
 
 section WeylDixmier
 
-variable {K : Type*} [Field K] [CharZero K]
+variable {K : Type*} [Field K]
 
 /-- Concrete realization of the 1st Weyl algebra `A₁(K)` inside `Module.End K (Polynomial K)`. -/
 noncomputable def weylX : Module.End K (Polynomial K) :=
   { toFun := fun f => Polynomial.X * f
     map_add' := fun f g => mul_add _ _ _
-    map_smul' := fun c f => by simp [mul_smul_comm] }
+    map_smul' := fun c f => by simp }
 
 noncomputable def weylD : Module.End K (Polynomial K) :=
   Polynomial.derivative
 
 /-- **Theorem 4.1 (Canonical Commutation Relation in `A₁(K)`)**: `[∂, x] = 1`. -/
 theorem weyl_ccr : weylD (K := K) * weylX - weylX * weylD = 1 := by
-  ext f
+  apply LinearMap.ext
+  intro f
   change Polynomial.derivative (Polynomial.X * f) - Polynomial.X * Polynomial.derivative f = f
   rw [Polynomial.derivative_mul, Polynomial.derivative_X, one_mul]
   ring
