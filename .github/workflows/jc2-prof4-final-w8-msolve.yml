@@ -1,0 +1,25 @@
+name: JC2 Profile IV Final W8 msolve F4 (deg g = 4)
+
+on:
+  push:
+    branches:
+      - 'ci/jc2-prof4-final-w8-20261128'
+    paths:
+      - 'jobs/jc2-prof4-final-w8/run_msolve.py'
+      - '.github/workflows/jc2-prof4-final-w8-msolve.yml'
+  workflow_dispatch:
+
+jobs:
+  msolve-fp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y msolve || (sudo apt-get install -y build-essential autoconf automake libtool libgmp-dev libflint-dev git && git clone --depth 1 https://github.com/algebraic-solving/msolve.git /tmp/msolve && cd /tmp/msolve && ./autogen.sh && ./configure && make -j4 && sudo make install && sudo ldconfig)
+          msolve -h | head -n 5
+      - name: Build and solve deg g = 4 over GF(32003) with msolve F4
+        run: |
+          python3 jobs/jc2-prof4-final-w8/run_msolve.py
