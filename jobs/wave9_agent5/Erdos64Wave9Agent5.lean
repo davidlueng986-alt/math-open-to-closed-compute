@@ -1023,8 +1023,8 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
       hW_mem hW_prod hW_inj
   -- Case 5: General commutator lift W = (α ++ β) ++ (invWord α ++ invWord β) (length 2^(k+2))
   let L := 2 ^ k
-  have hα_L : α.length = L := hα_len
-  have hβ_L : β.length = L := hβ_len
+  have hα_pL : prefixProd α L = α.prod := by rw [← hα_len, prefixProd_length]
+  have hβ_pL : prefixProd β L = β.prod := by rw [← hβ_len, prefixProd_length]
   let W := (α ++ β) ++ (invWord α ++ invWord β)
   have hW_len : W.length = 2 ^ (k + 2) := by
     simp only [W, List.length_append, invWord_length, hα_len, hβ_len]
@@ -1119,22 +1119,22 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (0,2)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hα_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, hα_pL] at hij
         exact absurd hij.symm hab_ne_1
       · rw [hti0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk.symm (hα_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
+      · rw [htj0, Nat.sub_zero, hα_pL, haA] at hmk
         exact absurd hmk (hα_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · have hfin : (⟨ti, by omega⟩ : Fin α.length) = ⟨L - tj, by omega⟩ := hα_inj hmk
         have hteq : ti = L - tj := Fin.mk.inj hfin
         rw [← hteq] at hij; exact absurd (mul_eq_right.mp hij.symm) hb1
     -- (0,3)
     · by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hβ_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, hβ_pL] at hij
         exact absurd hij.symm hb1
       · rw [hti0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk.symm (hβ_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
+      · rw [htj0, Nat.sub_zero, hβ_pL, hbA] at hmk
         exact absurd hmk (hα_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · exact absurd hmk (hdisj' ti (L - tj) (by omega) (by omega) (Nat.pos_of_ne_zero hti0) (by omega))
     -- (1,0)
@@ -1154,21 +1154,21 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (1,2)
     · simp only [QuotientGroup.mk_mul, haA, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hα_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, hα_pL] at hij
         exact absurd hij.symm hab_ne_a
       · rw [hti0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk.symm (hα_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
+      · rw [htj0, Nat.sub_zero, hα_pL, haA] at hmk
         exact absurd hmk (hβ_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · exact absurd hmk.symm (hdisj' (L - tj) ti (by omega) (by omega) (by omega) (Nat.pos_of_ne_zero hti0))
     -- (1,3)
     · simp only [QuotientGroup.mk_mul, haA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hβ_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, hβ_pL] at hij
         exact absurd hij hab
       · rw [hti0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk.symm (hβ_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
+      · rw [htj0, Nat.sub_zero, hβ_pL, hbA] at hmk
         exact absurd hmk (hβ_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · have hfin : (⟨ti, by omega⟩ : Fin β.length) = ⟨L - tj, by omega⟩ := hβ_inj hmk
         have hteq : ti = L - tj := Fin.mk.inj hfin
@@ -1176,9 +1176,9 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (2,0)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hα_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, hα_pL] at hij
         exact absurd hij hab_ne_1
-      · rw [hti0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
+      · rw [hti0, Nat.sub_zero, hα_pL, haA] at hmk
         exact absurd hmk.symm (hα_ne1 tj (by omega) (Nat.pos_of_ne_zero htj0))
       · rw [htj0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk (hα_ne1 (L - ti) (by omega) (by omega))
@@ -1188,9 +1188,9 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (2,1)
     · simp only [QuotientGroup.mk_mul, haA, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hα_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, hα_pL] at hij
         exact absurd hij hab_ne_a
-      · rw [hti0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
+      · rw [hti0, Nat.sub_zero, hα_pL, haA] at hmk
         exact absurd hmk.symm (hβ_ne1 tj (by omega) (Nat.pos_of_ne_zero htj0))
       · rw [htj0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk (hα_ne1 (L - ti) (by omega) (by omega))
@@ -1199,11 +1199,11 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     · have heq_p := mul_left_cancel hij
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
       · exact Fin.ext (by omega)
-      · rw [hti0, Nat.sub_zero, ← hα_L, prefixProd_length] at heq_p
+      · rw [hti0, Nat.sub_zero, hα_pL] at heq_p
         have hmk' := congrArg (QuotientGroup.mk (s := A)) heq_p.symm
         rw [haA] at hmk'
         exact absurd hmk' (hα_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hα_L, prefixProd_length] at heq_p
+      · rw [htj0, Nat.sub_zero, hα_pL] at heq_p
         have hmk' := congrArg (QuotientGroup.mk (s := A)) heq_p
         rw [haA] at hmk'
         exact absurd hmk' (hα_ne1 (L - ti) (by omega) (by omega))
@@ -1214,18 +1214,18 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (2,3)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, ← hα_L, prefixProd_length, ← hβ_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, hα_pL, hβ_pL] at hij
         exact absurd hij hab_ne_b
-      · rw [hti0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
+      · rw [hti0, Nat.sub_zero, hα_pL, haA] at hmk
         exact absurd hmk.symm (hβ_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
+      · rw [htj0, Nat.sub_zero, hβ_pL, hbA] at hmk
         exact absurd hmk (hα_ne1 (L - ti) (by omega) (by omega))
       · exact absurd hmk (hdisj' (L - ti) (L - tj) (by omega) (by omega) (by omega) (by omega))
     -- (3,0)
     · by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hβ_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, hβ_pL] at hij
         exact absurd hij hb1
-      · rw [hti0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
+      · rw [hti0, Nat.sub_zero, hβ_pL, hbA] at hmk
         exact absurd hmk.symm (hα_ne1 tj (by omega) (Nat.pos_of_ne_zero htj0))
       · rw [htj0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk (hβ_ne1 (L - ti) (by omega) (by omega))
@@ -1233,9 +1233,9 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (3,1)
     · simp only [QuotientGroup.mk_mul, haA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hβ_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, hβ_pL] at hij
         exact absurd hij.symm hab
-      · rw [hti0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
+      · rw [hti0, Nat.sub_zero, hβ_pL, hbA] at hmk
         exact absurd hmk.symm (hβ_ne1 tj (by omega) (Nat.pos_of_ne_zero htj0))
       · rw [htj0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk (hβ_ne1 (L - ti) (by omega) (by omega))
@@ -1245,21 +1245,21 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (3,2)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, ← hα_L, prefixProd_length, ← hβ_L, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, hα_pL, hβ_pL] at hij
         exact absurd hij.symm hab_ne_b
-      · rw [hti0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
+      · rw [hti0, Nat.sub_zero, hβ_pL, hbA] at hmk
         exact absurd hmk.symm (hα_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
+      · rw [htj0, Nat.sub_zero, hα_pL, haA] at hmk
         exact absurd hmk (hβ_ne1 (L - ti) (by omega) (by omega))
       · exact absurd hmk.symm (hdisj' (L - tj) (L - ti) (by omega) (by omega) (by omega) (by omega))
     -- (3,3)
     · by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
       · exact Fin.ext (by omega)
-      · rw [hti0, Nat.sub_zero, ← hβ_L, prefixProd_length] at hij
+      · rw [hti0, Nat.sub_zero, hβ_pL] at hij
         have hmk' := congrArg (QuotientGroup.mk (s := A)) hij.symm
         rw [hbA] at hmk'
         exact absurd hmk' (hβ_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hβ_L, prefixProd_length] at hij
+      · rw [htj0, Nat.sub_zero, hβ_pL] at hij
         have hmk' := congrArg (QuotientGroup.mk (s := A)) hij
         rw [hbA] at hmk'
         exact absurd hmk' (hβ_ne1 (L - ti) (by omega) (by omega))
