@@ -1,0 +1,24 @@
+name: E64 Wave 9 Agent 1 Non-Solvable Expander & Non-Abelian Lift Siege
+
+on:
+  workflow_dispatch:
+
+jobs:
+  siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Compile and run OpenMP C++20 Frontier Siege
+        run: |
+          mkdir -p out
+          g++ -O3 -fopenmp -std=c++20 jobs/erdos64-wave9-agent1-siege/wave9_agent1_expander_siege.cpp -o wave9_agent1_expander_siege
+          ./wave9_agent1_expander_siege --full | tee out/wave9_agent1_siege_results.txt
+          sha256sum jobs/erdos64-wave9-agent1-siege/wave9_agent1_expander_siege.cpp out/wave9_agent1_siege_results.txt | tee out/checksums.txt
+      - name: Upload siege artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave9-agent1-siege
+          path: out/
+          retention-days: 90
