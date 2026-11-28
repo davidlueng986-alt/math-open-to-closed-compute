@@ -171,6 +171,8 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
       else prefixProd B.p (2 * L + 2 * d - k)
     have hinj : Function.Injective f := by
       intro i j hij
+      have hi_lt : i.val < 2 * (L + d) := i.isLt
+      have hj_lt : j.val < 2 * (L + d) := j.isLt
       have h_form : ∀ u : Fin (2 * (L + d)),
           (u.val < L ∧ f u = 1 * prefixProd B.w₁ u.val) ∨
           (u.val = L ∧ f u = a₁ * prefixProd B.w₁ 0) ∨
@@ -271,17 +273,16 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
           by_contra hne; exact B.hP_inj _ _ hne (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
         exact Fin.ext (by have := Fin.mk.inj heq; omega)
     refine cayley_cycle_of_fn (by omega) f hinj ?_
-    intro i
-    set k := i.val
+    rintro ⟨k, hk⟩
     by_cases h1 : k + 1 < L
     · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
       refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
-      simp only [f, hmod, h1, show k < L by omega, if_true]
+      simp only [f, hmod, h1, show k < L by omega, ite_true]
       exact prefixProd_succ_lt B.w₁ (by omega)
     · by_cases h1eq : k + 1 = L
       · have hmod : (k + 1) % (2 * (L + d)) = L := by rw [h1eq]; exact Nat.mod_eq_of_lt (by omega)
         refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
-        simp only [f, hmod, show k < L by omega, show ¬(L < L) by omega, if_true, if_false]
+        simp only [f, hmod, show k < L by omega, show ¬(L < L) by omega, ite_true, ite_false]
         by_cases hd0 : d = 0
         · simp [hd0, show L < 2 * L + 0 by omega, x, a₁, ← h1eq, prefixProd_succ_lt B.w₁ (by omega), prefixProd_zero]
         · simp [show L < L + d by omega, a₁, ← h1eq, prefixProd_succ_lt B.w₁ (by omega), prefixProd_zero]
@@ -289,14 +290,14 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
         · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
           refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
           simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-            show k < L + d by omega, h2, if_true, if_false]
+            show k < L + d by omega, h2, ite_true, ite_false]
           rw [show k + 1 - L = (k - L) + 1 by omega, prefixProd_succ_lt B.p (by omega), mul_assoc]
         · by_cases h2eq : k + 1 = L + d
           · have hmod : (k + 1) % (2 * (L + d)) = L + d := by rw [h2eq]; exact Nat.mod_eq_of_lt (by omega)
             refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
             simp only [f, hmod, show ¬(k < L) by omega, show ¬(L + d < L) by omega,
               show k < L + d by omega, show ¬(L + d < L + d) by omega,
-              show L + d < 2 * L + d by omega, if_true, if_false]
+              show L + d < 2 * L + d by omega, ite_true, ite_false]
             rw [mul_assoc, ← prefixProd_succ_lt B.p (by omega), show k - L + 1 = d by omega]
           · by_cases h3eq : k = L + d
             · have hmod : (k + 1) % (2 * (L + d)) = L + d + 1 := Nat.mod_eq_of_lt (by omega)
@@ -304,7 +305,7 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
               simp only [f, hmod, h3eq, show ¬(L + d < L) by omega, show ¬(L + d + 1 < L) by omega,
                 show ¬(L + d < L + d) by omega, show ¬(L + d + 1 < L + d) by omega,
                 show L + d < 2 * L + d by omega, show L + d + 1 < 2 * L + d by omega,
-                show ¬(L + d + 1 = L + d) by omega, if_true, if_false]
+                show ¬(L + d + 1 = L + d) by omega, ite_true, ite_false]
               rw [show 2 * L + d - (L + d + 1) = L - 1 by omega, hxa2]
               have hstep : a₂ = prefixProd B.w₂ (L - 1) * B.w₂ ⟨L - 1, by omega⟩ := by
                 have := prefixProd_succ_lt B.w₂ (n := L - 1) (by omega)
@@ -317,7 +318,7 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                 simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
                   show ¬(k < L + d) by omega, show ¬(k + 1 < L + d) by omega,
                   show k < 2 * L + d by omega, h3, show ¬(k = L + d) by omega,
-                  show ¬(k + 1 = L + d) by omega, if_true, if_false]
+                  show ¬(k + 1 = L + d) by omega, ite_true, ite_false]
                 rw [show 2 * L + d - k = m + 1 by omega, prefixProd_succ_lt B.w₂ (by omega)]; group
               · by_cases h3end : k + 1 = 2 * L + d
                 · have hmod : (k + 1) % (2 * (L + d)) = if d = 0 then 0 else 2 * L + d := by
@@ -326,17 +327,17 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                     · simp [hd0, h3end, Nat.mod_eq_of_lt (show 2 * L + d < 2 * (L + d) by omega)]
                   refine ⟨(B.w₂ ⟨0, by omega⟩)⁻¹, hS_symm _ (B.hw₂ _), ?_⟩
                   by_cases hd0 : d = 0
-                  · simp only [f, hmod, hd0, if_true, show 0 < L by omega,
+                  · simp only [f, hmod, hd0, ite_true, show 0 < L by omega,
                       show ¬(k < L) by omega, show ¬(k < L + 0) by omega,
                       show k < 2 * L + 0 by omega, show ¬(k = L + 0) by omega,
-                      if_false, prefixProd_zero]
+                      ite_false, prefixProd_zero]
                     rw [show 2 * L + 0 - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                         prefixProd_zero, x, hd0, prefixProd_zero]; group
-                  · simp only [f, hmod, hd0, if_false,
+                  · simp only [f, hmod, hd0, ite_false,
                       show ¬(k < L) by omega, show ¬(k < L + d) by omega,
                       show k < 2 * L + d by omega, show ¬(k = L + d) by omega,
                       show ¬(2 * L + d < L) by omega, show ¬(2 * L + d < L + d) by omega,
-                      show ¬(2 * L + d < 2 * L + d) by omega, if_true]
+                      show ¬(2 * L + d < 2 * L + d) by omega, ite_true]
                     rw [show 2 * L + 2 * d - (2 * L + d) = d by omega,
                         show 2 * L + d - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                         prefixProd_zero]; group
@@ -346,14 +347,14 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                   · have hmod : (k + 1) % (2 * (L + d)) = 0 := by rw [hlast, Nat.mod_self]
                     simp only [f, hmod, show 0 < L by omega,
                       show ¬(k < L) by omega, show ¬(k < L + d) by omega,
-                      show ¬(k < 2 * L + d) by omega, if_true, if_false, prefixProd_zero]
+                      show ¬(k < 2 * L + d) by omega, ite_true, ite_false, prefixProd_zero]
                     have hm0 : m = 0 := by omega
                     rw [show 2 * L + 2 * d - k = 1 by omega, hm0, prefixProd_succ_lt B.p (by omega),
                         prefixProd_zero]; group
                   · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
                     simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
                       show ¬(k < L + d) by omega, show ¬(k + 1 < L + d) by omega,
-                      show ¬(k < 2 * L + d) by omega, show ¬(k + 1 < 2 * L + d) by omega, if_false]
+                      show ¬(k < 2 * L + d) by omega, show ¬(k + 1 < 2 * L + d) by omega, ite_false]
                     rw [show 2 * L + 2 * d - k = m + 1 by omega, prefixProd_succ_lt B.p (by omega)]; group
   · have hxa2 : a₁ * x * a₂ = x := by
       calc a₁ * x * a₂ = a₁ * (x * a₂ * x⁻¹) * x := by group
@@ -367,6 +368,8 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
       else prefixProd B.p (2 * L + 2 * d - k)
     have hinj : Function.Injective f := by
       intro i j hij
+      have hi_lt : i.val < 2 * (L + d) := i.isLt
+      have hj_lt : j.val < 2 * (L + d) := j.isLt
       have h_form : ∀ u : Fin (2 * (L + d)),
           (u.val < L ∧ f u = 1 * prefixProd B.w₁ u.val) ∨
           (u.val = L ∧ f u = a₁ * prefixProd B.w₁ 0) ∨
@@ -453,17 +456,16 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
           by_contra hne; exact B.hP_inj _ _ hne (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
         exact Fin.ext (by have := Fin.mk.inj heq; omega)
     refine cayley_cycle_of_fn (by omega) f hinj ?_
-    intro i
-    set k := i.val
+    rintro ⟨k, hk⟩
     by_cases h1 : k + 1 < L
     · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
       refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
-      simp only [f, hmod, h1, show k < L by omega, if_true]
+      simp only [f, hmod, h1, show k < L by omega, ite_true]
       exact prefixProd_succ_lt B.w₁ (by omega)
     · by_cases h1eq : k + 1 = L
       · have hmod : (k + 1) % (2 * (L + d)) = L := by rw [h1eq]; exact Nat.mod_eq_of_lt (by omega)
         refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
-        simp only [f, hmod, show k < L by omega, show ¬(L < L) by omega, if_true, if_false]
+        simp only [f, hmod, show k < L by omega, show ¬(L < L) by omega, ite_true, ite_false]
         by_cases hd0 : d = 0
         · simp [hd0, show L < 2 * L + 0 by omega, x, a₁, ← h1eq, prefixProd_succ_lt B.w₁ (by omega), prefixProd_zero]
         · simp [show L < L + d by omega, a₁, ← h1eq, prefixProd_succ_lt B.w₁ (by omega), prefixProd_zero]
@@ -471,14 +473,14 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
         · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
           refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
           simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-            show k < L + d by omega, h2, if_true, if_false]
+            show k < L + d by omega, h2, ite_true, ite_false]
           rw [show k + 1 - L = (k - L) + 1 by omega, prefixProd_succ_lt B.p (by omega), mul_assoc]
         · by_cases h2eq : k + 1 = L + d
           · have hmod : (k + 1) % (2 * (L + d)) = L + d := by rw [h2eq]; exact Nat.mod_eq_of_lt (by omega)
             refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
             simp only [f, hmod, show ¬(k < L) by omega, show ¬(L + d < L) by omega,
               show k < L + d by omega, show ¬(L + d < L + d) by omega,
-              show L + d < 2 * L + d by omega, if_true, if_false]
+              show L + d < 2 * L + d by omega, ite_true, ite_false]
             rw [Nat.sub_self, prefixProd_zero, mul_one, mul_assoc, ← prefixProd_succ_lt B.p (by omega),
                 show k - L + 1 = d by omega]
           · by_cases h3 : k + 1 < 2 * L + d
@@ -486,7 +488,7 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
               refine ⟨B.w₂ ⟨k - (L + d), by omega⟩, B.hw₂ _, ?_⟩
               simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
                 show ¬(k < L + d) by omega, show ¬(k + 1 < L + d) by omega,
-                show k < 2 * L + d by omega, h3, if_true, if_false]
+                show k < 2 * L + d by omega, h3, ite_true, ite_false]
               rw [show k + 1 - (L + d) = (k - (L + d)) + 1 by omega,
                   prefixProd_succ_lt B.w₂ (by omega), mul_assoc, mul_assoc]
             · by_cases h3end : k + 1 = 2 * L + d
@@ -500,14 +502,14 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                   have := prefixProd_succ_lt B.w₂ (n := L - 1) (by omega)
                   simpa [show L - 1 + 1 = L by omega] using this.symm
                 by_cases hd0 : d = 0
-                · simp only [f, hmod, hd0, if_true, show 0 < L by omega,
+                · simp only [f, hmod, hd0, ite_true, show 0 < L by omega,
                     show ¬(k < L) by omega, show ¬(k < L + 0) by omega,
-                    show k < 2 * L + 0 by omega, if_false, prefixProd_zero]
+                    show k < 2 * L + 0 by omega, ite_false, prefixProd_zero]
                   rw [hk_sub, mul_assoc, mul_assoc, hstep, ← mul_assoc, hxa2, x, hd0, prefixProd_zero]
-                · simp only [f, hmod, hd0, if_false,
+                · simp only [f, hmod, hd0, ite_false,
                     show ¬(k < L) by omega, show ¬(k < L + d) by omega,
                     show k < 2 * L + d by omega, show ¬(2 * L + d < L) by omega,
-                    show ¬(2 * L + d < L + d) by omega, show ¬(2 * L + d < 2 * L + d) by omega, if_true]
+                    show ¬(2 * L + d < L + d) by omega, show ¬(2 * L + d < 2 * L + d) by omega, ite_true]
                   rw [show 2 * L + 2 * d - (2 * L + d) = d by omega, hk_sub,
                       mul_assoc, mul_assoc, hstep, ← mul_assoc, hxa2]
               · set m := 2 * L + 2 * d - (k + 1)
@@ -516,14 +518,14 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                 · have hmod : (k + 1) % (2 * (L + d)) = 0 := by rw [hlast, Nat.mod_self]
                   simp only [f, hmod, show 0 < L by omega,
                     show ¬(k < L) by omega, show ¬(k < L + d) by omega,
-                    show ¬(k < 2 * L + d) by omega, if_true, if_false, prefixProd_zero]
+                    show ¬(k < 2 * L + d) by omega, ite_true, ite_false, prefixProd_zero]
                   have hm0 : m = 0 := by omega
                   rw [show 2 * L + 2 * d - k = 1 by omega, hm0, prefixProd_succ_lt B.p (by omega),
                       prefixProd_zero]; group
                 · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
                   simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
                     show ¬(k < L + d) by omega, show ¬(k + 1 < L + d) by omega,
-                    show ¬(k < 2 * L + d) by omega, show ¬(k + 1 < 2 * L + d) by omega, if_false]
+                    show ¬(k < 2 * L + d) by omega, show ¬(k + 1 < 2 * L + d) by omega, ite_false]
                   rw [show 2 * L + 2 * d - k = m + 1 by omega, prefixProd_succ_lt B.p (by omega)]; group
 
 theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
@@ -557,9 +559,9 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     fin_cases c <;> simp [coeff, A.one_mem, ha₁A, habA, hb₂A]
   have hcoeff_inj : Function.Injective coeff := by
     intro c₁ c₂ hc
-    fin_cases c₁ <;> fin_cases c₂ <;> simp only [coeff, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val, Matrix.head_cons, Fin.mk.injEq] at hc ⊢
-    all_goals first | rfl | exact absurd hc ha₁_ne1 | exact absurd hc.symm ha₁_ne1
+    fin_cases c₁ <;> fin_cases c₂ <;> dsimp [coeff] at hc ⊢
+    all_goals first
+      | rfl | exact absurd hc ha₁_ne1 | exact absurd hc.symm ha₁_ne1
       | exact absurd hc hb₂_ne1 | exact absurd hc.symm hb₂_ne1
       | exact absurd hc hab_ne1 | exact absurd hc.symm hab_ne1
       | exact absurd hc hneq | exact absurd hc.symm hneq
@@ -615,8 +617,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     else if k = 3 * M then 3
     else 0
   have hf_decomp : ∀ u : Fin (4 * M), f u = coeff (cOf u) * repOf u := by
-    intro u
-    set k := u.val
+    rintro ⟨k, hk⟩
     by_cases h1 : k < L
     · simp [f, coeff, cOf, repOf, h1]
     · by_cases hLeq : k = L
@@ -678,7 +679,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     intro u; simp only [repOf, tagOf, tagRep]; split_ifs <;> rfl
   have htag_interior : ∀ u : Fin (4 * M), ∀ j : Fin (d + 1),
       tagOf u = Sum.inr (Sum.inl j) → j.val ≠ 0 ∧ j.val ≠ d := by
-    intro u j hj
+    rintro ⟨ku, hku⟩ j hj
     simp only [tagOf] at hj
     split_ifs at hj with h1 hLeq h2 h3 hML h4 h2M h5 h2ML h6 h3M h7 h3ML
     all_goals try exact absurd hj (by simp)
@@ -699,7 +700,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     · exact B.hP_C₂ i₁ j₂ (htag_interior v j₂ hv).2
     · exact hC₂_shift i₁ i₂ (fun h => hne (congrArg (fun z => Sum.inr (Sum.inr z)) h))
   have hct_inj : ∀ u v : Fin (4 * M), cOf u = cOf v → tagOf u = tagOf v → u = v := by
-    intro u v hc ht
+    rintro ⟨ku, hku⟩ ⟨kv, hkv⟩ hc ht
     simp only [cOf, tagOf] at hc ht
     split_ifs at hc ht <;> try exact absurd hc (by decide)
     all_goals try exact absurd ht (by simp)
@@ -717,17 +718,16 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     rw [htag] at huv
     exact hct_inj u v (hcoeff_inj (mul_right_cancel huv)) htag
   refine cayley_cycle_of_fn (by omega) f hinj ?_
-  intro i
-  set k := i.val
+  rintro ⟨k, hk⟩
   by_cases h1 : k + 1 < L
   · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
     refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
-    simp only [f, hmod, h1, show k < L by omega, if_true]
+    simp only [f, hmod, h1, show k < L by omega, ite_true]
     exact prefixProd_succ_lt B.w₁ (by omega)
   · by_cases h1e : k + 1 = L
     · have hmod : (k + 1) % (4 * M) = L := by rw [h1e]; exact Nat.mod_eq_of_lt (by omega)
       refine ⟨B.w₁ ⟨k, by omega⟩, B.hw₁ _, ?_⟩
-      simp only [f, hmod, show k < L by omega, show ¬(L < L) by omega, if_true, if_false]
+      simp only [f, hmod, show k < L by omega, show ¬(L < L) by omega, ite_true, ite_false]
       by_cases hd0 : d = 0
       · simp [M, hd0, show L < L + L by omega, x, a₁, ← h1e, prefixProd_succ_lt B.w₁ (by omega), prefixProd_zero]
       · simp [M, show L < L + d by omega, a₁, ← h1e, prefixProd_succ_lt B.w₁ (by omega), prefixProd_zero]
@@ -735,13 +735,13 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
       · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
         refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
         simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
-          show k < M by omega, h2, if_true, if_false]
+          show k < M by omega, h2, ite_true, ite_false]
         rw [show k + 1 - L = (k - L) + 1 by omega, prefixProd_succ_lt B.p (by omega), mul_assoc]
       · by_cases h2e : k + 1 = M
         · have hmod : (k + 1) % (4 * M) = M := by rw [h2e]; exact Nat.mod_eq_of_lt (by omega)
           refine ⟨B.p ⟨k - L, by omega⟩, B.hp _, ?_⟩
           simp only [f, hmod, show ¬(k < L) by omega, show ¬(M < L) by omega,
-            show k < M by omega, show ¬(M < M) by omega, show M < M + L by omega, if_true, if_false]
+            show k < M by omega, show ¬(M < M) by omega, show M < M + L by omega, ite_true, ite_false]
           rw [Nat.sub_self, prefixProd_zero, mul_one, mul_assoc, ← prefixProd_succ_lt B.p (by omega),
               show k - L + 1 = d by omega]
         · by_cases h3 : k + 1 < M + L
@@ -749,7 +749,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
             refine ⟨B.w₂ ⟨k - M, by omega⟩, B.hw₂ _, ?_⟩
             simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
               show ¬(k < M) by omega, show ¬(k + 1 < M) by omega,
-              show k < M + L by omega, h3, if_true, if_false]
+              show k < M + L by omega, h3, ite_true, ite_false]
             rw [show k + 1 - M = (k - M) + 1 by omega, prefixProd_succ_lt B.w₂ (by omega), mul_assoc, mul_assoc]
           · by_cases h3e : k + 1 = M + L
             · have hmod : (k + 1) % (4 * M) = M + L := by rw [h3e]; exact Nat.mod_eq_of_lt (by omega)
@@ -760,7 +760,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                 simpa [show L - 1 + 1 = L by omega] using this.symm
               simp only [f, hmod, show ¬(k < L) by omega, show ¬(M + L < L) by omega,
                 show ¬(k < M) by omega, show ¬(M + L < M) by omega,
-                show k < M + L by omega, show ¬(M + L < M + L) by omega, if_true, if_false]
+                show k < M + L by omega, show ¬(M + L < M + L) by omega, ite_true, ite_false]
               by_cases hd0 : d = 0
               · simp [M, hd0, show L + L < L + L + L by omega, hk_sub, mul_assoc, hstep, x, prefixProd_zero, b₂]
               · simp [M, show L + d + L < 2 * (L + d) by omega, show 2 * (L + d) - (L + d + L) = d by omega,
@@ -772,7 +772,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                 simp only [f, hmod, show ¬(k < L) by omega, show ¬(k + 1 < L) by omega,
                   show ¬(k < M) by omega, show ¬(k + 1 < M) by omega,
                   show ¬(k < M + L) by omega, show ¬(k + 1 < M + L) by omega,
-                  show k < 2 * M by omega, h4, if_true, if_false]
+                  show k < 2 * M by omega, h4, ite_true, ite_false]
                 rw [show 2 * M - k = m + 1 by omega, prefixProd_succ_lt B.p (by omega)]; group
               · by_cases h4e : k + 1 = 2 * M
                 · have hmod : (k + 1) % (4 * M) = 2 * M := by rw [h4e]; exact Nat.mod_eq_of_lt (by omega)
@@ -781,7 +781,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                     show ¬(k < M) by omega, show ¬(2 * M < M) by omega,
                     show ¬(k < M + L) by omega, show ¬(2 * M < M + L) by omega,
                     show k < 2 * M by omega, show ¬(2 * M < 2 * M) by omega,
-                    show 2 * M < 2 * M + L by omega, if_true, if_false]
+                    show 2 * M < 2 * M + L by omega, ite_true, ite_false]
                   rw [show 2 * M - k = 1 by omega, prefixProd_succ_lt B.p (by omega), prefixProd_zero]; group
                 · by_cases h50 : k = 2 * M
                   · have hmod : (k + 1) % (4 * M) = 2 * M + 1 := Nat.mod_eq_of_lt (by omega)
@@ -791,7 +791,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                       show ¬(2 * M < M + L) by omega, show ¬(2 * M + 1 < M + L) by omega,
                       show ¬(2 * M < 2 * M) by omega, show ¬(2 * M + 1 < 2 * M) by omega,
                       show 2 * M < 2 * M + L by omega, show 2 * M + 1 < 2 * M + L by omega,
-                      show ¬(2 * M + 1 = 2 * M) by omega, if_true, if_false, prefixProd_zero, mul_one]
+                      show ¬(2 * M + 1 = 2 * M) by omega, ite_true, ite_false, prefixProd_zero, mul_one]
                     have hstep : a₁ = prefixProd B.w₁ (L - 1) * B.w₁ ⟨L - 1, by omega⟩ := by
                       have := prefixProd_succ_lt B.w₁ (n := L - 1) (by omega)
                       simpa [show L - 1 + 1 = L by omega] using this
@@ -805,7 +805,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                         show ¬(k < M + L) by omega, show ¬(k + 1 < M + L) by omega,
                         show ¬(k < 2 * M) by omega, show ¬(k + 1 < 2 * M) by omega,
                         show k < 2 * M + L by omega, h5, show ¬(k = 2 * M) by omega,
-                        show ¬(k + 1 = 2 * M) by omega, if_true, if_false]
+                        show ¬(k + 1 = 2 * M) by omega, ite_true, ite_false]
                       rw [show 2 * M + L - k = m + 1 by omega, prefixProd_succ_lt B.w₁ (by omega)]; group
                     · by_cases h5e : k + 1 = 2 * M + L
                       · have hmod : (k + 1) % (4 * M) = 2 * M + L := by rw [h5e]; exact Nat.mod_eq_of_lt (by omega)
@@ -815,7 +815,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                           show ¬(k < M + L) by omega, show ¬(2 * M + L < M + L) by omega,
                           show ¬(k < 2 * M) by omega, show ¬(2 * M + L < 2 * M) by omega,
                           show k < 2 * M + L by omega, show ¬(2 * M + L < 2 * M + L) by omega,
-                          show ¬(k = 2 * M) by omega, if_true, if_false]
+                          show ¬(k = 2 * M) by omega, ite_true, ite_false]
                         by_cases hd0 : d = 0
                         · simp [M, hd0, show 2 * L + L < 3 * L + L by omega,
                                 show 2 * L + L - k = 1 by omega, prefixProd_succ_lt B.w₁ (by omega), x, prefixProd_zero]
@@ -829,7 +829,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                             show ¬(k < M + L) by omega, show ¬(k + 1 < M + L) by omega,
                             show ¬(k < 2 * M) by omega, show ¬(k + 1 < 2 * M) by omega,
                             show ¬(k < 2 * M + L) by omega, show ¬(k + 1 < 2 * M + L) by omega,
-                            show k < 3 * M by omega, h6, if_true, if_false]
+                            show k < 3 * M by omega, h6, ite_true, ite_false]
                           rw [show k + 1 - (2 * M + L) = (k - (2 * M + L)) + 1 by omega,
                               prefixProd_succ_lt B.p (by omega), mul_assoc]
                         · by_cases h6e : k + 1 = 3 * M
@@ -841,7 +841,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                               show ¬(k < 2 * M) by omega, show ¬(3 * M < 2 * M) by omega,
                               show ¬(k < 2 * M + L) by omega, show ¬(3 * M < 2 * M + L) by omega,
                               show k < 3 * M by omega, show ¬(3 * M < 3 * M) by omega,
-                              show 3 * M < 3 * M + L by omega, if_true, if_false]
+                              show 3 * M < 3 * M + L by omega, ite_true, ite_false]
                             rw [prefixProd_zero, mul_one, mul_assoc, ← prefixProd_succ_lt B.p (by omega),
                                 show k - (2 * M + L) + 1 = d by omega]
                           · by_cases h70 : k = 3 * M
@@ -854,7 +854,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                 show ¬(3 * M < 2 * M + L) by omega, show ¬(3 * M + 1 < 2 * M + L) by omega,
                                 show ¬(3 * M < 3 * M) by omega, show ¬(3 * M + 1 < 3 * M) by omega,
                                 show 3 * M < 3 * M + L by omega, show 3 * M + 1 < 3 * M + L by omega,
-                                show ¬(3 * M + 1 = 3 * M) by omega, if_true, if_false, prefixProd_zero, mul_one]
+                                show ¬(3 * M + 1 = 3 * M) by omega, ite_true, ite_false, prefixProd_zero, mul_one]
                               have hstep : a₂ = prefixProd B.w₂ (L - 1) * B.w₂ ⟨L - 1, by omega⟩ := by
                                 have := prefixProd_succ_lt B.w₂ (n := L - 1) (by omega)
                                 simpa [show L - 1 + 1 = L by omega] using this
@@ -870,7 +870,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                   show ¬(k < 2 * M + L) by omega, show ¬(k + 1 < 2 * M + L) by omega,
                                   show ¬(k < 3 * M) by omega, show ¬(k + 1 < 3 * M) by omega,
                                   show k < 3 * M + L by omega, h7, show ¬(k = 3 * M) by omega,
-                                  show ¬(k + 1 = 3 * M) by omega, if_true, if_false]
+                                  show ¬(k + 1 = 3 * M) by omega, ite_true, ite_false]
                                 rw [show 3 * M + L - k = m + 1 by omega, prefixProd_succ_lt B.w₂ (by omega)]; group
                               · by_cases h7e : k + 1 = 3 * M + L
                                 · have hmod : (k + 1) % (4 * M) = if d = 0 then 0 else 3 * M + L := by
@@ -879,15 +879,15 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                     · simp [M, hd0, h7e, Nat.mod_eq_of_lt (show 3 * (L + d) + L < 4 * (L + d) by omega)]
                                   refine ⟨(B.w₂ ⟨0, by omega⟩)⁻¹, hS_symm _ (B.hw₂ _), ?_⟩
                                   by_cases hd0 : d = 0
-                                  · simp only [f, hmod, hd0, if_true, show 0 < L by omega,
+                                  · simp only [f, hmod, hd0, ite_true, show 0 < L by omega,
                                       show ¬(k < L) by omega, show ¬(k < M) by omega,
                                       show ¬(k < M + L) by omega, show ¬(k < 2 * M) by omega,
                                       show ¬(k < 2 * M + L) by omega, show ¬(k < 3 * M) by omega,
                                       show k < 3 * M + L by omega, show ¬(k = 3 * M) by omega,
-                                      if_false, prefixProd_zero]
+                                      ite_false, prefixProd_zero]
                                     rw [show 3 * M + L - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                                         prefixProd_zero, x, hd0, prefixProd_zero]; group
-                                  · simp only [f, hmod, hd0, if_false,
+                                  · simp only [f, hmod, hd0, ite_false,
                                       show ¬(k < L) by omega, show ¬(3 * M + L < L) by omega,
                                       show ¬(k < M) by omega, show ¬(3 * M + L < M) by omega,
                                       show ¬(k < M + L) by omega, show ¬(3 * M + L < M + L) by omega,
@@ -895,7 +895,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                       show ¬(k < 2 * M + L) by omega, show ¬(3 * M + L < 2 * M + L) by omega,
                                       show ¬(k < 3 * M) by omega, show ¬(3 * M + L < 3 * M) by omega,
                                       show k < 3 * M + L by omega, show ¬(3 * M + L < 3 * M + L) by omega,
-                                      show ¬(k = 3 * M) by omega, if_true]
+                                      show ¬(k = 3 * M) by omega, ite_true]
                                     rw [show 4 * M - (3 * M + L) = d by omega,
                                         show 3 * M + L - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                                         prefixProd_zero]; group
@@ -907,7 +907,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                       show ¬(k < L) by omega, show ¬(k < M) by omega,
                                       show ¬(k < M + L) by omega, show ¬(k < 2 * M) by omega,
                                       show ¬(k < 2 * M + L) by omega, show ¬(k < 3 * M) by omega,
-                                      show ¬(k < 3 * M + L) by omega, if_true, if_false, prefixProd_zero]
+                                      show ¬(k < 3 * M + L) by omega, ite_true, ite_false, prefixProd_zero]
                                     have hm0 : m = 0 := by omega
                                     rw [show 4 * M - k = 1 by omega, hm0, prefixProd_succ_lt B.p (by omega),
                                         prefixProd_zero]; group
@@ -919,7 +919,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                       show ¬(k < 2 * M) by omega, show ¬(k + 1 < 2 * M) by omega,
                                       show ¬(k < 2 * M + L) by omega, show ¬(k + 1 < 2 * M + L) by omega,
                                       show ¬(k < 3 * M) by omega, show ¬(k + 1 < 3 * M) by omega,
-                                      show ¬(k < 3 * M + L) by omega, show ¬(k + 1 < 3 * M + L) by omega, if_false]
+                                      show ¬(k < 3 * M + L) by omega, show ¬(k + 1 < 3 * M + L) by omega, ite_false]
                                     rw [show 4 * M - k = m + 1 by omega, prefixProd_succ_lt B.p (by omega)]; group
 
 theorem semidirect_abelian_barbell_lift_master {G : Type*} [Group G]
@@ -1101,7 +1101,7 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
     ha₂ := hw₂_vals.2.2.2.2 ▸ hcomm_inv
     hC₁_inj := by
       intro i j hne
-      fin_cases i <;> fin_cases j <;> simp only [hw₁_vals, Fin.mk.injEq] at hne ⊢
+      fin_cases i <;> fin_cases j <;> simp only [hw₁_vals] at hne ⊢
       all_goals try exact absurd rfl hne
       all_goals first
         | (have h := hsep_00 0 1 (by omega) (by omega) (by omega); simpa using h)
@@ -1119,7 +1119,7 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
     hC₂_inj := by
       intro i j hne
       have h_w2_3_base : a⁻¹ * b * a = (a⁻¹ * b * a * b⁻¹) * b := by group
-      fin_cases i <;> fin_cases j <;> simp only [hw₂_vals, Fin.mk.injEq] at hne ⊢
+      fin_cases i <;> fin_cases j <;> simp only [hw₂_vals] at hne ⊢
       all_goals try exact absurd rfl hne
       all_goals first
         | (have h := hsep_00 0 (-1) (by omega) (by omega) (by omega); simpa using h)
@@ -1136,7 +1136,7 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
         | (rw [h_w2_3_base]; have h := hcoset_shift (a⁻¹ * b * a * b⁻¹) 1 (a ^ (0 : ℤ) * b) (a ^ (-1 : ℤ) * b) hcomm_inv A.one_mem (hsep_11 0 (-1) (by omega) (by omega) (by omega)); simpa using h)
     hP_inj := by
       intro i j hne
-      fin_cases i <;> fin_cases j <;> simp only [hp_vals, Fin.mk.injEq] at hne ⊢
+      fin_cases i <;> fin_cases j <;> simp only [hp_vals] at hne ⊢
       all_goals first | exact absurd rfl hne | exact hsep_00 _ _ (by omega) (by omega) (by omega)
     hC₁_C₂ := by
       intro i j

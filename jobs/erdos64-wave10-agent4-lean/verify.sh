@@ -69,15 +69,17 @@ ABS1="$(cd "$OUT_DIR" && pwd)/Wave10Agent4NormalAbelianCheck.lean"
 ABS2="$(cd "$OUT_DIR" && pwd)/Wave10Agent4BarbellCheck.lean"
 ABS_LOG="$(cd "$OUT_DIR" && pwd)/lean_axioms.log"
 
-RC=0
+RC1=0
+RC2=0
 echo "=== Verifying Wave10Agent4NormalAbelian.lean ==="
-(cd "$MATH_DIR" && lake env lean -DwarningAsError=true "$ABS1") | tee "$ABS_LOG" || RC=1
+(cd "$MATH_DIR" && lake env lean -DwarningAsError=true "$ABS1") | tee "$ABS_LOG" || RC1=$?
 
 echo "=== Verifying Wave10Agent4Barbell.lean ==="
-(cd "$MATH_DIR" && lake env lean -DwarningAsError=true "$ABS2") | tee -a "$ABS_LOG" || RC=1
+(cd "$MATH_DIR" && lake env lean -DwarningAsError=true "$ABS2") | tee -a "$ABS_LOG" || RC2=$?
 
-if [ "$RC" -ne 0 ]; then
-  exit "$RC"
+echo "=== SUMMARY: MODULE1_RC=$RC1 MODULE2_RC=$RC2 ==="
+if [ "$RC1" -ne 0 ] || [ "$RC2" -ne 0 ]; then
+  exit 1
 fi
 
 python3 "$JOB_DIR/audit.py" "$ABS_LOG" "$OUT_DIR/audit_report.json"
