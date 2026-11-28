@@ -11,7 +11,7 @@ namespace E64Wave10Agent5
 /-- A simple cycle of length `n ≥ 3` in a simple graph `G`. -/
 def HasSimpleCycle {V : Type*} (G : SimpleGraph V) (n : ℕ) : Prop :=
   3 ≤ n ∧ ∃ f : Fin n → V, Function.Injective f ∧
-    ∀ i : Fin n, G.Adj (f i) (f ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩)
+    ∀ i : Fin n, G.Adj (f i) (f ⟨(i.val + 1) % n, Nat.mod_lt _ (by have := i.isLt; omega)⟩)
 
 /-- A graph satisfies the Erdős–Gyárfás conclusion if it has a simple `2^k`-cycle for some `k ≥ 2`. -/
 def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
@@ -74,7 +74,7 @@ theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
     intro w
     have hni := hnoninj w
     rw [Function.Injective] at hni
-    push_neg at hni
+    push Not at hni
     rcases hni with ⟨p, q, hpq, hne⟩
     have hval_ne : p.val ≠ q.val := fun h => hne (Fin.ext h)
     by_cases hlt : p.val < q.val
@@ -120,7 +120,7 @@ theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
       by_contra hne
       have hval_ne : s.val ≠ t.val := fun h => hne (Fin.ext h)
       wlog hlt : s.val < t.val generalizing s t
-      · exact this t s hst.symm (Ne.symm hne) (by omega) (by omega)
+      · exact this hst.symm (Ne.symm hne) (by omega) (by omega)
       have hd_pos : 1 ≤ t.val - s.val := by omega
       have hd_lt : t.val - s.val < minA w := by omega
       have hd_half : t.val - s.val ≤ L / 2 := by omega
@@ -150,7 +150,7 @@ theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
             ⟨(i.val + minA w) % L, Nat.mod_lt _ (by omega)⟩ := Fin.ext hmod
         rw [hidx] at hadj
         have hf0 : f ⟨0, by omega⟩ = w.val i := by
-          dsimp only [f]; congr 1; exact Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt])
+          dsimp only [f]; congr 1; exact Fin.ext (by dsimp; rw [Nat.add_zero, Nat.mod_eq_of_lt i.isLt])
         rw [hf0, hwi]
         exact hadj
     by_contra hltg
@@ -210,20 +210,20 @@ theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
       reconstruct (splitMap w) k = w.val k := by
     intro w k
     dsimp only [reconstruct, splitMap]
-    let i := Classical.choose (hminA_spec w).2.2
-    let a := minA w
-    let d := (k.val + L - i.val) % L
-    have hk_eq : (i.val + d) % L = k.val := by
-      dsimp only [d]
+    have hk_eq : ((Classical.choose (hminA_spec w).2.2).val +
+        (k.val + L - (Classical.choose (hminA_spec w).2.2).val) % L) % L = k.val := by
       rw [Nat.add_mod_mod]
-      have h1 : i.val + (k.val + L - i.val) = k.val + L := by omega
+      have hi_lt := (Classical.choose (hminA_spec w).2.2).isLt
+      have h1 : (Classical.choose (hminA_spec w).2.2).val +
+          (k.val + L - (Classical.choose (hminA_spec w).2.2).val) = k.val + L := by omega
       rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
-    by_cases hda : d ≤ a
-    · simp only [hda, ↓reduceDIte]
-      congr 1; exact Fin.ext hk_eq
-    · simp only [hda, ↓reduceDIte]
-      have hsum : i.val + a + (d - a) = i.val + d := by omega
-      congr 1; exact Fin.ext (by rw [hsum, hk_eq])
+    split_ifs with hda
+    · congr 1; exact Fin.ext hk_eq
+    · have hsum : (Classical.choose (hminA_spec w).2.2).val + minA w +
+          ((k.val + L - (Classical.choose (hminA_spec w).2.2).val) % L - minA w) =
+          (Classical.choose (hminA_spec w).2.2).val +
+          (k.val + L - (Classical.choose (hminA_spec w).2.2).val) % L := by omega
+      congr 1; exact Fin.ext (by dsimp; rw [hsum, hk_eq])
   have hsplit_inj : Function.Injective splitMap := by
     intro u w huw
     apply Subtype.ext

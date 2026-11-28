@@ -7,14 +7,14 @@ git config --global --add safe.directory "$(pwd)" || true
 GIT_SHA="${GITHUB_SHA:-$(git rev-parse HEAD || echo unknown)}"
 
 LAKE_DIR=""
-for cand in /opt/lean-project /opt/mathlib-workspace /opt/mathlib /workspace/mathlib /root/mathlib; do
+for cand in /opt/mathlib4 /opt/lean-project /opt/mathlib-workspace /opt/mathlib /workspace/mathlib /root/mathlib; do
   if [ -f "$cand/lakefile.toml" ] || [ -f "$cand/lakefile.lean" ]; then
     LAKE_DIR="$cand"
     break
   fi
 done
 if [ -z "$LAKE_DIR" ]; then
-  LAKE_DIR="$(dirname "$(find /opt /workspace /root -maxdepth 3 \( -name lakefile.toml -o -name lakefile.lean \) 2>/dev/null | head -n 1)")"
+  LAKE_DIR="$(dirname "$(find /opt /workspace /root -maxdepth 2 \( -name lakefile.toml -o -name lakefile.lean \) 2>/dev/null | head -n 1)")"
 fi
 echo "Using LAKE_DIR=$LAKE_DIR"
 LEAN_VER="$(lean --version)"
@@ -23,6 +23,9 @@ echo "$LEAN_VER"
 MATHLIB_SHA="unknown"
 if [ -f "$LAKE_DIR/lake-manifest.json" ]; then
   MATHLIB_SHA="$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(next((p["rev"] for p in d.get("packages",[]) if p.get("name")=="mathlib"), "unknown"))' "$LAKE_DIR/lake-manifest.json")"
+elif [ -d "$LAKE_DIR/.git" ]; then
+  git config --global --add safe.directory "$LAKE_DIR" || true
+  MATHLIB_SHA="$(git -C "$LAKE_DIR" rev-parse HEAD 2>/dev/null || echo unknown)"
 fi
 echo "MATHLIB_SHA=$MATHLIB_SHA"
 
