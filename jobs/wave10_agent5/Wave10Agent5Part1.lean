@@ -133,18 +133,24 @@ theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
     have hf_adj : ∀ t : Fin (minA w), G.Adj (f t) (f ⟨(t.val + 1) % minA w, Nat.mod_lt _ (by omega)⟩) := by
       intro t
       by_cases hlast : t.val + 1 < minA w
-      · rw [Nat.mod_eq_of_lt hlast]
+      · have hmod_t : (⟨(t.val + 1) % minA w, Nat.mod_lt _ (by omega)⟩ : Fin (minA w)) = ⟨t.val + 1, hlast⟩ :=
+          Fin.ext (Nat.mod_eq_of_lt hlast)
+        rw [hmod_t]
         have hmod : ((i.val + t.val) % L + 1) % L = (i.val + (t.val + 1)) % L := by
           rw [Nat.mod_add_mod, Nat.add_assoc]
         simpa [f, hmod] using w.property.1 ⟨(i.val + t.val) % L, Nat.mod_lt _ (by omega)⟩
       · have hteq : t.val + 1 = minA w := by omega
-        rw [hteq, Nat.mod_self]
+        have hmod_t : (⟨(t.val + 1) % minA w, Nat.mod_lt _ (by omega)⟩ : Fin (minA w)) = ⟨0, by omega⟩ :=
+          Fin.ext (by simp [hteq])
+        rw [hmod_t]
         have hmod : ((i.val + t.val) % L + 1) % L = (i.val + minA w) % L := by
           rw [Nat.mod_add_mod, Nat.add_assoc, hteq]
         have hadj := w.property.1 ⟨(i.val + t.val) % L, Nat.mod_lt _ (by omega)⟩
-        simp only [hmod] at hadj
+        have hidx : (⟨((i.val + t.val) % L + 1) % L, Nat.mod_lt _ (by omega)⟩ : Fin L) =
+            ⟨(i.val + minA w) % L, Nat.mod_lt _ (by omega)⟩ := Fin.ext hmod
+        rw [hidx] at hadj
         have hf0 : f ⟨0, by omega⟩ = w.val i := by
-          simp [f, Nat.mod_eq_of_lt i.isLt]
+          dsimp only [f]; congr 1; exact Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt])
         rw [hf0, hwi]
         exact hadj
     by_contra hltg
@@ -189,45 +195,40 @@ theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
             rw [Nat.mod_add_mod, Nat.add_assoc]
           simpa [hmod] using w.property.2 ⟨(i.val + a + s.val) % L, Nat.mod_lt _ (by omega)⟩⟩
     ⟨i, ⟨a, ha_mem⟩, v, w1, w2⟩
+  let reconstruct (t : Target) (k : Fin L) : V :=
+    let i := t.1
+    let a := t.2.1.val
+    let d := (k.val + L - i.val) % L
+    if hda : d ≤ a then
+      t.2.2.2.1.val ⟨d, by omega⟩
+    else
+      t.2.2.2.2.val ⟨d - a, by
+        have hd_lt : d < L := Nat.mod_lt _ (by omega)
+        have ha_le : a ≤ L := by have := (Finset.mem_Icc.mp t.2.1.property).2; omega
+        omega⟩
+  have hreconstruct : ∀ (w : TaillessNBClosedWalk G L (by omega)) (k : Fin L),
+      reconstruct (splitMap w) k = w.val k := by
+    intro w k
+    dsimp only [reconstruct, splitMap]
+    let i := Classical.choose (hminA_spec w).2.2
+    let a := minA w
+    let d := (k.val + L - i.val) % L
+    have hk_eq : (i.val + d) % L = k.val := by
+      dsimp only [d]
+      rw [Nat.add_mod_mod]
+      have h1 : i.val + (k.val + L - i.val) = k.val + L := by omega
+      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
+    by_cases hda : d ≤ a
+    · simp only [hda, ↓reduceDIte]
+      congr 1; exact Fin.ext hk_eq
+    · simp only [hda, ↓reduceDIte]
+      have hsum : i.val + a + (d - a) = i.val + d := by omega
+      congr 1; exact Fin.ext (by rw [hsum, hk_eq])
   have hsplit_inj : Function.Injective splitMap := by
     intro u w huw
     apply Subtype.ext
     funext k
-    have hi_eq : (splitMap u).1 = (splitMap w).1 := congrArg Sigma.fst huw
-    let i := (splitMap u).1
-    let a := (splitMap u).2.1.val
-    have ha_le : a ≤ L := by have := (Finset.mem_Icc.mp (splitMap u).2.1.property).2; omega
-    have hrest : (splitMap u).2 = (splitMap w).2 := by cases huw; rfl
-    have ha_eq : (splitMap u).2.1 = (splitMap w).2.1 := congrArg Sigma.fst hrest
-    let d := (k.val + L - i.val) % L
-    have hd_lt : d < L := Nat.mod_lt _ (by omega)
-    have hk_eq : (i.val + d) % L = k.val := by
-      have : (i.val + (k.val + L - i.val) % L) % L = (i.val + (k.val + L - i.val)) % L := by
-        rw [Nat.add_mod_mod]
-      rw [this]
-      have h1 : i.val + (k.val + L - i.val) = k.val + L := by omega
-      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
-    by_cases hda : d ≤ a
-    · have h1 : (splitMap u).2.2.2.1.val ⟨d, by omega⟩ = u.val k := by
-        change u.val ⟨(i.val + d) % L, _⟩ = u.val k
-        congr 1; exact Fin.ext hk_eq
-      have h2 : (splitMap w).2.2.2.1.val ⟨d, by rw [← congrArg Subtype.val ha_eq]; omega⟩ = w.val k := by
-        change w.val ⟨((splitMap w).1.val + d) % L, _⟩ = w.val k
-        rw [← hi_eq]; congr 1; exact Fin.ext hk_eq
-      rw [← h1, ← h2]
-      cases huw; rfl
-    · have hda' : d - a ≤ L - a := by omega
-      have h1 : (splitMap u).2.2.2.2.val ⟨d - a, by omega⟩ = u.val k := by
-        change u.val ⟨(i.val + a + (d - a)) % L, _⟩ = u.val k
-        have hsum : i.val + a + (d - a) = i.val + d := by omega
-        congr 1; exact Fin.ext (by rw [hsum, hk_eq])
-      have h2 : (splitMap w).2.2.2.2.val ⟨d - a, by rw [← congrArg Subtype.val ha_eq]; omega⟩ = w.val k := by
-        change w.val ⟨((splitMap w).1.val + (splitMap w).2.1.val + (d - a)) % L, _⟩ = w.val k
-        rw [← hi_eq, ← congrArg Subtype.val ha_eq]
-        have hsum : i.val + a + (d - a) = i.val + d := by omega
-        congr 1; exact Fin.ext (by rw [hsum, hk_eq])
-      rw [← h1, ← h2]
-      cases huw; rfl
+    rw [← hreconstruct u k, ← hreconstruct w k, huw]
   have hcard : taillessCount G L (by omega) ≤ Fintype.card Target :=
     Fintype.card_le_of_injective splitMap hsplit_inj
   have htarget_card : Fintype.card Target =
