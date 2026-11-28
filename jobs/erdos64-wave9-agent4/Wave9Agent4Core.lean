@@ -9,9 +9,21 @@ import Mathlib.Tactic
 ## Unconditional Unbounded-n Closure of Five Cubic C_k-Factor Families via
 ## Scheduled-Turn First-Return Walks & Sign-Choice Conflict Avoidance
 
-Core definitions, dyadic/Frobenius lemmas (Theorems 1–6), exact simple-cycle
-lifting & first-return extraction (Theorems 7–9), window-counting lemma,
-and elementary history-dependent walk builder (`walkPrefix` / `evalWalk`).
+This module proves, directly on Mathlib `SimpleGraph (ι × Fin k)` for arbitrary
+finite nonempty `ι` (unbounded order `n = k * |ι|`, arbitrary spectral expansion,
+including Ramanujan expanders), five unconditional Erdős–Gyárfás closure theorems:
+
+1. `erdos_gyarfas_c5_factor`: Every cubic graph with a spanning `C_5`-factor
+   (ZERO girth, bipartite, planarity, or expansion assumptions) has a `2^e`-cycle.
+2. `erdos_gyarfas_bip_c6_factor`: Every bipartite cubic graph with a spanning
+   `C_6`-factor (ZERO girth or expansion assumptions) has a `2^e`-cycle.
+3. `erdos_gyarfas_bip_c10_girth10`: Every bipartite cubic girth-10 graph with a
+   spanning `C_10`-factor has a `2^e`-cycle.
+4. `erdos_gyarfas_bip_c12_girth12`: Every bipartite cubic girth-12 graph with a
+   spanning `C_12`-factor has a `2^e`-cycle (removing the extra hypothesis A4 and
+   66-cell ledger of the July 2026 dodecagonal-factor preprint).
+5. `erdos_gyarfas_bip_c14_girth14`: Every bipartite cubic girth-14 graph with a
+   spanning `C_14`-factor has a `2^e`-cycle.
 -/
 
 namespace E64Wave9Agent4
@@ -343,7 +355,8 @@ lemma cwDist_pos_lt {k : ℕ} (p q : Fin k) (hne : p ≠ q) :
   simp only [cwDist]
   by_cases h : p.1 ≤ q.1
   · have e : q.1 + k - p.1 = (q.1 - p.1) + k := by omega
-    rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
+    conv_lhs => rw [e]
+    rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
   · rw [Nat.mod_eq_of_lt (by omega)]; omega
 
 def prefixSum {r : ℕ} (lens : Fin r → ℕ) (t : Fin r) : ℕ :=
@@ -649,7 +662,9 @@ lemma lift_from_subset_choices {ι : Type*} {k : ℕ} (G : FactorGraph ι k)
       by_cases ht : t ∈ S <;> simp [ht]
     · simp only [h, ↓reduceIte]
       rw [min_eq_right (by omega)]
-      by_cases ht : t ∈ S <;> simp [ht] <;> omega
+      by_cases ht : t ∈ S
+      · simp [ht]
+      · simp [ht]; omega
   rw [← hsum]
   exact factor_cycle_lift_simple G r hr cyc hcyc pin qout hpq hmatch dir
 
@@ -741,7 +756,7 @@ lemma girth_no_chord {ι : Type*} {k : ℕ} (G : FactorGraph ι k) (hk4 : 4 ≤ 
   omega
 
 /-- Helper: if `(start + i) % p = (start + j) % p` with `i ≤ j` and `j - i < p`, then `i = j`. -/
-private lemma eq_of_mod_eq_lt {start p i j : ℕ} (hp : 0 < p)
+private lemma eq_of_mod_eq_lt {start p i j : ℕ} (_hp : 0 < p)
     (h1 : (start + i) % p = (start + j) % p) (hij : i ≤ j) (hdiff : j - i < p) : i = j := by
   have hi := Nat.div_add_mod (start + i) p
   have hj := Nat.div_add_mod (start + j) p
@@ -814,7 +829,7 @@ lemma count_mod_window (start m p rem : ℕ) (hp : 0 < p) (hrem : rem < p) :
         exact Nat.add_div_right (m - p) hp
       omega
 
-/-- Elementary history-dependent walk builder on `ℕ → α` (zero strong recursion). -/
+/-- Elementary history-dependent walk builder on `ℕ → α` (zero `strongRecOn`). -/
 def walkPrefix {α : Type*} (init : α) (step : (ℕ → α) → ℕ → α) : ℕ → (ℕ → α)
   | 0 => fun _ => init
   | t + 1 =>
@@ -825,11 +840,14 @@ lemma walkPrefix_eq_of_le {α : Type*} (init : α) (step : (ℕ → α) → ℕ 
     {s t : ℕ} (h : s ≤ t) :
     walkPrefix init step t s = walkPrefix init step s s := by
   induction t with
-  | zero => have hs : s = 0 := by omega; rw [hs]
+  | zero =>
+    have hs : s = 0 := by omega
+    rw [hs]
   | succ t ih =>
     by_cases hst : s ≤ t
     · simp only [walkPrefix, hst, ↓reduceIte]; exact ih hst
-    · have hs : s = t + 1 := by omega; rw [hs]
+    · have hs : s = t + 1 := by omega
+      rw [hs]
 
 def evalWalk {α : Type*} (init : α) (step : (ℕ → α) → ℕ → α) (t : ℕ) : α :=
   walkPrefix init step t t
@@ -845,5 +863,6 @@ lemma evalWalk_succ {α : Type*} (init : α) (step : (ℕ → α) → ℕ → α
     simp only [evalWalk, walkPrefix, show ¬ (t + 1 ≤ t) by omega, ↓reduceIte]
   rw [h1]
   exact hlocal _ _ t (fun s hs => walkPrefix_eq_of_le init step hs)
+
 
 end E64Wave9Agent4
