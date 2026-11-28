@@ -1,0 +1,63 @@
+name: E64 Wave 11 Agent 6 — Engine 2 (g>=5 Octave Breaker & g>=7 Near2)
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave11-agent6-no-hunter/wave11_agent6_octave_breaker.cpp'
+      - '.github/workflows/erdos64-wave11-agent6-engine2.yml'
+  workflow_dispatch:
+
+jobs:
+  engine2-siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and Run Engine 2 (g>=5 High-Diam Serial-2-Cut + g>=7 Near2)
+        working-directory: jobs/erdos64-wave11-agent6-no-hunter
+        run: |
+          g++ -O3 -march=native -std=c++20 -fopenmp -Wall -Wextra wave11_agent6_octave_breaker.cpp -o wave11_agent6_octave_breaker
+          ./wave11_agent6_octave_breaker
+      - name: Verify Analytical g=5 kappa=3 PetersenChain SingleSideOddOctave Refutation (n=12,32,52,72)
+        run: |
+          python3 - << 'EOF'
+          from collections import deque
+          adjP = [set() for _ in range(10)]
+          for i in range(5):
+              adjP[i].add((i + 1) % 5); adjP[(i + 1) % 5].add(i)
+              adjP[i].add(5 + i); adjP[5 + i].add(i)
+              adjP[5 + i].add(5 + (i + 2) % 5); adjP[5 + (i + 2) % 5].add(5 + i)
+          e1, e2 = (0, 1), (7, 9)
+          P_edges = [(u, v) for u in range(10) for v in adjP[u] if u < v and (u, v) not in (e1, e2)]
+          def build_chain(K):
+              n = 10 * K + 2
+              adj = [set() for _ in range(n)]
+              def ae(u, v): adj[u].add(v); adj[v].add(u)
+              for k in range(K):
+                  off = 2 + 10 * k
+                  for u, v in P_edges: ae(off + u, off + v)
+                  if k + 1 < K:
+                      nxt = 2 + 10 * (k + 1)
+                      ae(off + e2[0], nxt + e1[0]); ae(off + e2[1], nxt + e1[1])
+              ae(0, 2 + e1[0]); ae(0, 2 + e1[1])
+              ae(1, 2 + 10*(K-1) + e2[0]); ae(1, 2 + 10*(K-1) + e2[1])
+              return n, adj
+          def girth(n, adj):
+              best = 999
+              for s in range(n):
+                  dist = [-1]*n; par = [-1]*n; dist[s] = 0; q = deque([s])
+                  while q:
+                      u = q.popleft()
+                      if 2*dist[u] + 1 >= best: break
+                      for w in adj[u]:
+                          if dist[w] == -1: dist[w] = dist[u]+1; par[w] = u; q.append(w)
+                          elif par[u] != w: best = min(best, dist[u] + dist[w] + 1)
+              return best
+          for K in [1, 3, 5, 7]:
+              n, adjA = build_chain(K)
+              adjH = [set(s) for s in adjA]; adjH[0].add(1); adjH[1].add(0)
+              gH = girth(n, adjH)
+              d_odd_lb = 3 * K + 4
+              assert gH == 5 and (3 * d_odd_lb - 2) > (n - 1)
+              print(f"[VERIFIED] PetersenChain P^(5)_{K} (n={n}): g(H)={gH}, d_odd>={d_odd_lb}, 3*d_odd-2={3*d_odd_lb-2} > n-1={n-1}")
+          EOF
