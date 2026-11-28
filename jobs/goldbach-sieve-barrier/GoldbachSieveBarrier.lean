@@ -145,7 +145,6 @@ lemma squarefree_isZRough_vonMangoldt (Z h : ℕ) :
   by_cases hq : h.Prime ∧ Z < h
   · have hsq : Squarefree h := hq.1.squarefree
     have hR : isZRough Z h := (isZRough_prime hq.1).mpr hq.2
-    rw [ite_eq_left.mpr (fun _ => rfl)]
     simp only [hsq, hR, and_self, ↓reduceIte, hq, one_mul,
       ArithmeticFunction.vonMangoldt_apply_prime hq.1]
   · simp only [hq, ↓reduceIte]
@@ -187,28 +186,41 @@ lemma list_prod_gt_pow {Z : ℕ} :
         list_prod_gt_pow (q :: t) (List.cons_ne_nil q t)
           (fun x hx => hall x (List.mem_cons_of_mem p hx))
       simp only [List.length_cons, List.prod_cons, pow_succ']
-      exact Nat.mul_lt_mul_of_lt_of_lt hp htail
+      nlinarith
+
+lemma dvd_prod_of_mem {a : ℕ} : ∀ {l : List ℕ}, a ∈ l → a ∣ l.prod
+  | [], h => absurd h (List.not_mem_nil _)
+  | x :: t, h => by
+      simp only [List.prod_cons]
+      rcases List.mem_cons.mp h with rfl | ht
+      · exact dvd_mul_right a t.prod
+      · exact dvd_mul_of_dvd_right (dvd_prod_of_mem ht) x
+
+lemma mul_dvd_prod_of_not_nodup :
+    ∀ {l : List ℕ}, ¬ l.Nodup → ∃ a ∈ l, a * a ∣ l.prod
+  | [], h => absurd List.nodup_nil h
+  | x :: t, h => by
+      rw [List.nodup_cons] at h
+      by_cases hxt : x ∈ t
+      · refine ⟨x, List.mem_cons_self _ _, ?_⟩
+        rw [List.prod_cons]
+        exact mul_dvd_mul_left x (dvd_prod_of_mem hxt)
+      · have ht : ¬ t.Nodup := fun hnd => h ⟨hxt, hnd⟩
+        rcases mul_dvd_prod_of_not_nodup ht with ⟨a, ha, hdvd⟩
+        refine ⟨a, List.mem_cons_of_mem x ha, ?_⟩
+        rw [List.prod_cons]
+        exact dvd_mul_of_dvd_right hdvd x
 
 lemma nodup_primeFactorsList_of_squarefree {h : ℕ} (hsq : Squarefree h) :
     h.primeFactorsList.Nodup := by
-  rw [List.nodup_iff_count_le_one]
-  intro p
-  by_contra hgt
-  have h2 : 2 ≤ h.primeFactorsList.count p := by omega
-  have hmem : p ∈ h.primeFactorsList := List.count_pos_iff.mp (by omega)
-  have hp : p.Prime := Nat.prime_of_mem_primeFactorsList hmem
+  by_contra hnd
+  rcases mul_dvd_prod_of_not_nodup hnd with ⟨p, hp_mem, hpp⟩
+  have hp : p.Prime := Nat.prime_of_mem_primeFactorsList hp_mem
   have h0 : h ≠ 0 := by
     intro hz
     subst hz
-    simp at hmem
-  have hdvd : p ^ 2 ∣ h := by
-    have hsub : List.replicate 2 p <+~ h.primeFactorsList := by
-      rw [List.subperm_iff]
-      refine ⟨List.replicate 2 p, List.Perm.refl _, ?_⟩
-      exact List.replicate_sublist_iff.mpr h2
-    have hprod_dvd : (List.replicate 2 p).prod ∣ h.primeFactorsList.prod := hsub.prod_dvd_prod
-    simpa [List.prod_replicate, Nat.prod_primeFactorsList h0] using hprod_dvd
-  have hpp : p * p ∣ h := by simpa [sq] using hdvd
+    simp at hp_mem
+  rw [Nat.prod_primeFactorsList h0] at hpp
   exact hp.not_unit (hsq p hpp)
 
 lemma prime_iff_primeFactorsList_length_one {h : ℕ} (h2 : 2 ≤ h) :
@@ -429,9 +441,11 @@ theorem lambdaD_triple_prime_eq_neg {N Z h : ℕ}
           have h13 : p₁ ≠ p₃ := hnd.1.2
           have h23 : p₂ ≠ p₃ := hnd.2.1
           have hprod : p₁ * p₂ * p₃ = h := by
-            have := Nat.prod_primeFactorsList hR.1
-            rw [hl] at this
-            simpa [mul_assoc] using this
+            have hpr := Nat.prod_primeFactorsList hR.1
+            rw [hl] at hpr
+            simp only [List.prod_cons, List.prod_nil, mul_one] at hpr
+            rw [← mul_assoc] at hpr
+            exact hpr
           have hZp₁ : Z < p₁ := hR.2 p₁ (Nat.mem_primeFactors.mpr ⟨hp₁, hprod ▸ ⟨p₂ * p₃, by ring⟩, hR.1⟩)
           have hZp₂ : Z < p₂ := hR.2 p₂ (Nat.mem_primeFactors.mpr ⟨hp₂, hprod ▸ ⟨p₁ * p₃, by ring⟩, hR.1⟩)
           have hZp₃ : Z < p₃ := hR.2 p₃ (Nat.mem_primeFactors.mpr ⟨hp₃, hprod ▸ ⟨p₁ * p₂, by ring⟩, hR.1⟩)
@@ -544,7 +558,8 @@ theorem fourth_root_liouville_reduction {N Z : ℕ} (hNZ : N ≤ Z ^ 4) :
     · have hp : h.Prime := (prime_iff_primeFactorsList_length_one h2).mpr h1
       have hZh : Z < h := (isZRough_prime hp).mp hsr.2
       have hliouv : liouville h = -1 := liouville_prime hp
-      have hnot3 : ¬ (Squarefree h ∧ isZRough Z h ∧ h.primeFactorsList.length = 3) := by omega
+      have hnot3 : ¬ (Squarefree h ∧ isZRough Z h ∧ h.primeFactorsList.length = 3) :=
+        fun h' => by have := h'.2.2; omega
       simp only [hsr, and_self, ↓reduceIte, hnot3, hliouv, add_zero]
       by_cases hNh : (N - h).Prime
       · simp only [hp, hZh, hNh, not_true_eq_false, and_false, and_self, ↓reduceIte, add_zero,
@@ -560,7 +575,8 @@ theorem fourth_root_liouville_reduction {N Z : ℕ} (hNZ : N ≤ Z ^ 4) :
         unfold liouville
         rw [h2len]
         norm_num
-      have hnot3 : ¬ (Squarefree h ∧ isZRough Z h ∧ h.primeFactorsList.length = 3) := by omega
+      have hnot3 : ¬ (Squarefree h ∧ isZRough Z h ∧ h.primeFactorsList.length = 3) :=
+        fun h' => by have := h'.2.2; omega
       simp only [hsr, and_self, ↓reduceIte, hnp, false_and, hnot3, hliouv, add_zero]
       ring
     · have hnp : ¬ h.Prime := by
