@@ -46,7 +46,7 @@ AXIOM_LOG="$OUT_DIR/axioms_raw.txt"
 (cd "$LAKE_DIR" && lake env lean "$AUDIT_FILE") > "$AXIOM_LOG" 2>&1
 cat "$AXIOM_LOG"
 
-# 3. Validate axioms & emit lean_verification.json
+# 3. Validate axioms (handles multi-line pretty-printed lists) & emit lean_verification.json
 python3 - "$SRC" "$SRC_SHA256" "$AXIOM_LOG" "$OUT_DIR/lean_verification.json" << 'PYEOF'
 import json, re, sys
 
@@ -56,7 +56,6 @@ with open(src_path, "r") as f:
 with open(axiom_log_path, "r") as f:
     ax_text = f.read()
 
-# Ensure no forbidden tokens in code (outside comments)
 code_no_block = re.sub(r'/-.*?-/', '', src, flags=re.S)
 code_no_comments = re.sub(r'--.*', '', code_no_block)
 for bad in ['sorry', 'admit', 'native_decide']:
@@ -67,18 +66,15 @@ if re.search(r'^\s*axiom\b', code_no_comments, flags=re.M):
 
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 theorems = {}
-for line in ax_text.splitlines():
-    m = re.match(r"^'([^']+)' depends on axioms: \[([^\]]*)\]", line.strip())
-    if m:
-        thm = m.group(1)
-        axs = [a.strip() for a in m.group(2).split(",") if a.strip()]
-        bad_axs = [a for a in axs if a not in allowed]
-        if bad_axs:
-            raise SystemExit(f"FORBIDDEN AXIOMS in {thm}: {bad_axs}")
-        theorems[thm] = axs
-    m0 = re.match(r"^'([^']+)' does not depend on any axioms", line.strip())
-    if m0:
-        theorems[m0.group(1)] = []
+for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", ax_text, flags=re.S):
+    thm = m.group(1)
+    axs = [a.strip() for a in m.group(2).split(",") if a.strip()]
+    bad_axs = [a for a in axs if a not in allowed]
+    if bad_axs:
+        raise SystemExit(f"FORBIDDEN AXIOMS in {thm}: {bad_axs}")
+    theorems[thm] = axs
+for m0 in re.finditer(r"'([^']+)' does not depend on any axioms", ax_text):
+    theorems[m0.group(1)] = []
 
 if len(theorems) != 15:
     raise SystemExit(f"Expected 15 audited theorems, got {len(theorems)}: {list(theorems.keys())}")
