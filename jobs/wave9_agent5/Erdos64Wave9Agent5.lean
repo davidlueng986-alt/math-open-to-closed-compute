@@ -1023,8 +1023,8 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
       hW_mem hW_prod hW_inj
   -- Case 5: General commutator lift W = (α ++ β) ++ (invWord α ++ invWord β) (length 2^(k+2))
   let L := 2 ^ k
-  have hα_pL : prefixProd α L = α.prod := by rw [← hα_len, prefixProd_length]
-  have hβ_pL : prefixProd β L = β.prod := by rw [← hβ_len, prefixProd_length]
+  have hα_pL : prefixProd α L = α.prod := by dsimp only [L]; rw [← hα_len, prefixProd_length]
+  have hβ_pL : prefixProd β L = β.prod := by dsimp only [L]; rw [← hβ_len, prefixProd_length]
   let W := (α ++ β) ++ (invWord α ++ invWord β)
   have hW_len : W.length = 2 ^ (k + 2) := by
     simp only [W, List.length_append, invWord_length, hα_len, hβ_len]
