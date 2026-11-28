@@ -1,0 +1,32 @@
+name: E64 Wave 11 Agent 5 Inspect Prior Encodings
+
+on:
+  push:
+    paths:
+      - '.github/workflows/erdos64-wave11-agent5-inspect.yml'
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone math-open-to-closed and dump target SAT files
+        run: |
+          git clone --depth 1 https://github.com/davidlueng986-alt/math-open-to-closed.git /tmp/m
+          echo "=== sat_eg2_core_g5.py ==="
+          cat /tmp/m/research/ERDOS-64/core-attack-2026-11-29/sat_eg2_core_g5.py
+          echo "=== sat_eg2_core_g5_results.json ==="
+          cat /tmp/m/research/ERDOS-64/core-attack-2026-11-29/sat_eg2_core_g5_results.json
+          echo "=== sat_eg2_core_g7.py ==="
+          cat /tmp/m/research/ERDOS-64/core-attack-2026-11-29-push2/sat_eg2_core_g7.py
+          echo "=== sat_eg2_core_g7_results.json ==="
+          cat /tmp/m/research/ERDOS-64/core-attack-2026-11-29-push2/sat_eg2_core_g7_results.json
+          echo "=== sat_chain_block_no.py ==="
+          cat /tmp/m/research/ERDOS-64/core-attack-2026-11-29-push3/sat_chain_block_no.py
+          echo "=== sat_chain_block_results.json ==="
+          cat /tmp/m/research/ERDOS-64/core-attack-2026-11-29-push3/sat_chain_block_results.json
+          echo "=== containers/sat/Dockerfile ==="
+          cat containers/sat/Dockerfile
+          echo "=== jobs/erdos-64-sms-direct/setup.sh ==="
+          cat jobs/erdos-64-sms-direct/setup.sh
