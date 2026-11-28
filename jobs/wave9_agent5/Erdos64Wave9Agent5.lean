@@ -1023,6 +1023,8 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
       hW_mem hW_prod hW_inj
   -- Case 5: General commutator lift W = (α ++ β) ++ (invWord α ++ invWord β) (length 2^(k+2))
   let L := 2 ^ k
+  have hα_L : α.length = L := hα_len
+  have hβ_L : β.length = L := hβ_len
   let W := (α ++ β) ++ (invWord α ++ invWord β)
   have hW_len : W.length = 2 ^ (k + 2) := by
     simp only [W, List.length_append, invWord_length, hα_len, hβ_len]
@@ -1103,7 +1105,8 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     (rw [hbi_eq] at hi_eq; rw [hbj_eq] at hj_eq; rw [hvi, hvj] at hij hmk)
     -- (0,0)
     · have hfin : (⟨ti, by omega⟩ : Fin α.length) = ⟨tj, by omega⟩ := hα_inj hmk
-      exact Fin.ext (by have := congrArg Fin.val hfin; omega)
+      have hteq := Fin.mk.inj hfin
+      exact Fin.ext (by omega)
     -- (0,1)
     · simp only [QuotientGroup.mk_mul, haA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
@@ -1116,22 +1119,22 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (0,2)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hα_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hα_L, prefixProd_length] at hij
         exact absurd hij.symm hab_ne_1
       · rw [hti0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk.symm (hα_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hα_len, prefixProd_length, haA] at hmk
+      · rw [htj0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
         exact absurd hmk (hα_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · have hfin : (⟨ti, by omega⟩ : Fin α.length) = ⟨L - tj, by omega⟩ := hα_inj hmk
-        have hteq : ti = L - tj := congrArg Fin.val hfin
+        have hteq : ti = L - tj := Fin.mk.inj hfin
         rw [← hteq] at hij; exact absurd (mul_eq_right.mp hij.symm) hb1
     -- (0,3)
     · by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hβ_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hβ_L, prefixProd_length] at hij
         exact absurd hij.symm hb1
       · rw [hti0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk.symm (hβ_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hβ_len, prefixProd_length, hbA] at hmk
+      · rw [htj0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
         exact absurd hmk (hα_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · exact absurd hmk (hdisj' ti (L - tj) (by omega) (by omega) (Nat.pos_of_ne_zero hti0) (by omega))
     -- (1,0)
@@ -1146,47 +1149,48 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (1,1)
     · have hfin : (⟨ti, by omega⟩ : Fin β.length) = ⟨tj, by omega⟩ :=
         hβ_inj (congrArg (QuotientGroup.mk (s := A)) (mul_left_cancel hij))
-      exact Fin.ext (by have := congrArg Fin.val hfin; omega)
+      have hteq := Fin.mk.inj hfin
+      exact Fin.ext (by omega)
     -- (1,2)
     · simp only [QuotientGroup.mk_mul, haA, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hα_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hα_L, prefixProd_length] at hij
         exact absurd hij.symm hab_ne_a
       · rw [hti0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk.symm (hα_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hα_len, prefixProd_length, haA] at hmk
+      · rw [htj0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
         exact absurd hmk (hβ_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · exact absurd hmk.symm (hdisj' (L - tj) ti (by omega) (by omega) (by omega) (Nat.pos_of_ne_zero hti0))
     -- (1,3)
     · simp only [QuotientGroup.mk_mul, haA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hβ_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hβ_L, prefixProd_length] at hij
         exact absurd hij hab
       · rw [hti0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk.symm (hβ_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hβ_len, prefixProd_length, hbA] at hmk
+      · rw [htj0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
         exact absurd hmk (hβ_ne1 ti (by omega) (Nat.pos_of_ne_zero hti0))
       · have hfin : (⟨ti, by omega⟩ : Fin β.length) = ⟨L - tj, by omega⟩ := hβ_inj hmk
-        have hteq : ti = L - tj := congrArg Fin.val hfin
+        have hteq : ti = L - tj := Fin.mk.inj hfin
         rw [← hteq] at hij; exact absurd (mul_eq_right.mp hij) ha1
     -- (2,0)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hα_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hα_L, prefixProd_length] at hij
         exact absurd hij hab_ne_1
-      · rw [hti0, Nat.sub_zero, ← hα_len, prefixProd_length, haA] at hmk
+      · rw [hti0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
         exact absurd hmk.symm (hα_ne1 tj (by omega) (Nat.pos_of_ne_zero htj0))
       · rw [htj0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk (hα_ne1 (L - ti) (by omega) (by omega))
       · have hfin : (⟨L - ti, by omega⟩ : Fin α.length) = ⟨tj, by omega⟩ := hα_inj hmk
-        have hteq : L - ti = tj := congrArg Fin.val hfin
+        have hteq : L - ti = tj := Fin.mk.inj hfin
         rw [hteq] at hij; exact absurd (mul_eq_right.mp hij) hb1
     -- (2,1)
     · simp only [QuotientGroup.mk_mul, haA, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hα_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hα_L, prefixProd_length] at hij
         exact absurd hij hab_ne_a
-      · rw [hti0, Nat.sub_zero, ← hα_len, prefixProd_length, haA] at hmk
+      · rw [hti0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
         exact absurd hmk.symm (hβ_ne1 tj (by omega) (Nat.pos_of_ne_zero htj0))
       · rw [htj0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk (hα_ne1 (L - ti) (by omega) (by omega))
@@ -1195,32 +1199,33 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     · have heq_p := mul_left_cancel hij
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
       · exact Fin.ext (by omega)
-      · rw [hti0, Nat.sub_zero, ← hα_len, prefixProd_length] at heq_p
+      · rw [hti0, Nat.sub_zero, ← hα_L, prefixProd_length] at heq_p
         have hmk' := congrArg (QuotientGroup.mk (s := A)) heq_p.symm
         rw [haA] at hmk'
         exact absurd hmk' (hα_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hα_len, prefixProd_length] at heq_p
+      · rw [htj0, Nat.sub_zero, ← hα_L, prefixProd_length] at heq_p
         have hmk' := congrArg (QuotientGroup.mk (s := A)) heq_p
         rw [haA] at hmk'
         exact absurd hmk' (hα_ne1 (L - ti) (by omega) (by omega))
       · have hfin : (⟨L - ti, by omega⟩ : Fin α.length) = ⟨L - tj, by omega⟩ :=
           hα_inj (congrArg (QuotientGroup.mk (s := A)) heq_p)
-        exact Fin.ext (by have := congrArg Fin.val hfin; omega)
+        have hteq := Fin.mk.inj hfin
+        exact Fin.ext (by omega)
     -- (2,3)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, ← hα_len, prefixProd_length, ← hβ_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, ← hα_L, prefixProd_length, ← hβ_L, prefixProd_length] at hij
         exact absurd hij hab_ne_b
-      · rw [hti0, Nat.sub_zero, ← hα_len, prefixProd_length, haA] at hmk
+      · rw [hti0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
         exact absurd hmk.symm (hβ_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hβ_len, prefixProd_length, hbA] at hmk
+      · rw [htj0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
         exact absurd hmk (hα_ne1 (L - ti) (by omega) (by omega))
       · exact absurd hmk (hdisj' (L - ti) (L - tj) (by omega) (by omega) (by omega) (by omega))
     -- (3,0)
     · by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hβ_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, ← hβ_L, prefixProd_length] at hij
         exact absurd hij hb1
-      · rw [hti0, Nat.sub_zero, ← hβ_len, prefixProd_length, hbA] at hmk
+      · rw [hti0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
         exact absurd hmk.symm (hα_ne1 tj (by omega) (Nat.pos_of_ne_zero htj0))
       · rw [htj0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk (hβ_ne1 (L - ti) (by omega) (by omega))
@@ -1228,38 +1233,39 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
     -- (3,1)
     · simp only [QuotientGroup.mk_mul, haA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hβ_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, prefixProd_zero, mul_one, ← hβ_L, prefixProd_length] at hij
         exact absurd hij.symm hab
-      · rw [hti0, Nat.sub_zero, ← hβ_len, prefixProd_length, hbA] at hmk
+      · rw [hti0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
         exact absurd hmk.symm (hβ_ne1 tj (by omega) (Nat.pos_of_ne_zero htj0))
       · rw [htj0, prefixProd_zero, QuotientGroup.mk_one] at hmk
         exact absurd hmk (hβ_ne1 (L - ti) (by omega) (by omega))
       · have hfin : (⟨L - ti, by omega⟩ : Fin β.length) = ⟨tj, by omega⟩ := hβ_inj hmk
-        have hteq : L - ti = tj := congrArg Fin.val hfin
+        have hteq : L - ti = tj := Fin.mk.inj hfin
         rw [hteq] at hij; exact absurd (mul_eq_right.mp hij.symm) ha1
     -- (3,2)
     · simp only [QuotientGroup.mk_mul, hbA, one_mul] at hmk
       by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
-      · rw [hti0, htj0, Nat.sub_zero, ← hα_len, prefixProd_length, ← hβ_len, prefixProd_length] at hij
+      · rw [hti0, htj0, Nat.sub_zero, ← hα_L, prefixProd_length, ← hβ_L, prefixProd_length] at hij
         exact absurd hij.symm hab_ne_b
-      · rw [hti0, Nat.sub_zero, ← hβ_len, prefixProd_length, hbA] at hmk
+      · rw [hti0, Nat.sub_zero, ← hβ_L, prefixProd_length, hbA] at hmk
         exact absurd hmk.symm (hα_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hα_len, prefixProd_length, haA] at hmk
+      · rw [htj0, Nat.sub_zero, ← hα_L, prefixProd_length, haA] at hmk
         exact absurd hmk (hβ_ne1 (L - ti) (by omega) (by omega))
       · exact absurd hmk.symm (hdisj' (L - tj) (L - ti) (by omega) (by omega) (by omega) (by omega))
     -- (3,3)
     · by_cases hti0 : ti = 0 <;> by_cases htj0 : tj = 0
       · exact Fin.ext (by omega)
-      · rw [hti0, Nat.sub_zero, ← hβ_len, prefixProd_length] at hij
+      · rw [hti0, Nat.sub_zero, ← hβ_L, prefixProd_length] at hij
         have hmk' := congrArg (QuotientGroup.mk (s := A)) hij.symm
         rw [hbA] at hmk'
         exact absurd hmk' (hβ_ne1 (L - tj) (by omega) (by omega))
-      · rw [htj0, Nat.sub_zero, ← hβ_len, prefixProd_length] at hij
+      · rw [htj0, Nat.sub_zero, ← hβ_L, prefixProd_length] at hij
         have hmk' := congrArg (QuotientGroup.mk (s := A)) hij
         rw [hbA] at hmk'
         exact absurd hmk' (hβ_ne1 (L - ti) (by omega) (by omega))
       · have hfin : (⟨L - ti, by omega⟩ : Fin β.length) = ⟨L - tj, by omega⟩ := hβ_inj hmk
-        exact Fin.ext (by have := congrArg Fin.val hfin; omega)
+        have hteq := Fin.mk.inj hfin
+        exact Fin.ext (by omega)
   refine ⟨k + 2, by omega, ?_⟩
   rw [← hW_len]
   have hlen3 : 3 ≤ W.length := by rw [hW_len, pow_add]; omega
