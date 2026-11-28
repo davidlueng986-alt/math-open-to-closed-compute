@@ -129,8 +129,8 @@ theorem cubic_belyi_gcd_dvd_eight {a b : ℕ} (hcop : a.Coprime b) :
   have hb_left : (b ^ 2).Coprime (a + 3 * b) := hb_lin.pow_left 2
   have hgcd_eq : cubicGcd a b = Nat.gcd (a + 3 * b) (3 * a + b) := by
     unfold cubicGcd
-    rw [ha_right.gcd_mul_left_cancel]
-    rw [Nat.gcd_comm, hb_left.gcd_mul_left_cancel, Nat.gcd_comm]
+    rw [ha_right.gcd_mul_left_cancel (a + 3 * b)]
+    rw [Nat.gcd_comm, hb_left.gcd_mul_left_cancel (3 * a + b), Nat.gcd_comm]
   rw [hgcd_eq]
   set d := Nat.gcd (a + 3 * b) (3 * a + b)
   have hd1 : d ∣ a + 3 * b := Nat.gcd_dvd_left _ _
@@ -160,7 +160,10 @@ theorem cubic_belyi_gcd_odd {a b : ℕ} (hcop : a.Coprime b) (hodd : Odd (a + b)
     have h := hcop2.pow_right 3
     simpa using h
   have hgcop8 : (cubicGcd a b).Coprime 8 := hcop8.coprime_dvd_left hd_sum
-  exact Nat.eq_one_of_dvd_one (hgcop8.dvd_of_dvd_mul_left (by simpa using hd8))
+  have hd1 : cubicGcd a b ∣ 1 := by
+    rw [← hgcop8.gcd_eq_one]
+    exact Nat.dvd_gcd dvd_rfl hd8
+  exact Nat.eq_one_of_dvd_one hd1
 
 /-- Sharp quadratic bound on the new cubic Belyi factors: `(a + 3b)(3a + b) ≤ 4(a + b)²`. -/
 theorem cubic_belyi_new_factor_bound (a b : ℕ) :
@@ -624,11 +627,11 @@ theorem arithmetic_wronskian_defect_iff (D : ℕ → ℕ)
   have hc : 0 < c := Nat.add_pos_left ha b
   have hcop_ac : a.Coprime c := by
     dsimp [c]
-    exact (Nat.coprime_add_self_left).mpr hcop
+    exact Nat.coprime_self_add_right.mpr hcop
   have hcop_bc : b.Coprime c := by
     dsimp [c]
     rw [add_comm]
-    exact (Nat.coprime_add_self_left).mpr hcop.symm
+    exact Nat.coprime_self_add_right.mpr hcop.symm
   have hcop_abc : (a * b).Coprime c := hcop_ac.mul_left hcop_bc
   have hex_a_dvd : a / radical a ∣ a := Nat.div_dvd_of_dvd (radical_dvd_self a)
   have hex_b_dvd : b / radical b ∣ b := Nat.div_dvd_of_dvd (radical_dvd_self b)
