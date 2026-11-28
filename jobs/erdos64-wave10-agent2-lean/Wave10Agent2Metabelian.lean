@@ -16,7 +16,7 @@ set_option linter.unusedSimpArgs false
 
 /-- A simple cycle of length `L ≥ 3` in a simple graph `G`. -/
 def HasSimpleCycle {V : Type*} (G : SimpleGraph V) (L : ℕ) : Prop :=
-  3 ≤ L ∧ ∃ f : Fin L → V, Function.Injective f ∧
+  ∃ _hL : 3 ≤ L, ∃ f : Fin L → V, Function.Injective f ∧
     ∀ i : Fin L, G.Adj (f i) (f ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩)
 
 /-- Erdős–Gyárfás property: existence of a simple cycle of length `2^k` for some `k ≥ 2`. -/
@@ -158,14 +158,14 @@ theorem inv3_cayley_c4_of_word4 {G : Type*} [Group G] {a b c : G}
     · have : s2 = 1 := by simpa only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel] using congrArg ((s0 * s1)⁻¹ * ·) hij
       exact False.elim (h2_ne this)
   · intro i
-    fin_cases i <;> simp [f, cayley3Inv]
-    · exact hs0
+    fin_cases i <;> dsimp [f, cayley3Inv]
+    · simpa only [inv_one, one_mul] using hs0
     · have : s0⁻¹ * (s0 * s1) = s1 := by group
       rw [this]; exact hs1
     · have : (s0 * s1)⁻¹ * (s0 * s1 * s2) = s2 := by group
       rw [this]; exact hs2
-    · have : (s0 * s1 * s2)⁻¹ = s3 := by
-        rw [eq_inv_of_mul_eq_one_left hprod, inv_inv]
+    · have : (s0 * s1 * s2)⁻¹ * 1 = s3 := by
+        rw [eq_inv_of_mul_eq_one_left hprod, inv_inv, mul_one]
       rw [this]; exact hs3
 
 theorem inv3_c4_of_abab {G : Type*} [Group G] {a b c : G}
@@ -237,8 +237,8 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
   · right
     refine ⟨by omega, f, hinj, ?_⟩
     intro i
-    fin_cases i <;> simp [f, cayley3Inv]
-    · exact hw_mem 0
+    fin_cases i <;> dsimp [f, cayley3Inv]
+    · simpa only [inv_one, one_mul] using hw_mem 0
     · have : (w 0)⁻¹ * (w 0 * w 1) = w 1 := by group
       rw [this]; exact hw_mem 1
     · have : (w 0 * w 1)⁻¹ * (w 0 * w 1 * w 2) = w 2 := by group
@@ -251,8 +251,8 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
       rw [this]; exact hw_mem 5
     · have : (w 0 * w 1 * w 2 * w 3 * w 4 * w 5)⁻¹ * (w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6) = w 6 := by group
       rw [this]; exact hw_mem 6
-    · have : (w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6)⁻¹ = w 7 := by
-        rw [eq_inv_of_mul_eq_one_left hprod, inv_inv]
+    · have : (w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6)⁻¹ * 1 = w 7 := by
+        rw [eq_inv_of_mul_eq_one_left hprod, inv_inv, mul_one]
       rw [this]; exact hw_mem 7
   · left
     have hne : ∀ s, (s = a ∨ s = b ∨ s = c) → s ≠ 1 := by
@@ -304,12 +304,13 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
       rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne_ij) with h | h
       · exact ⟨i, j, h, hij⟩
       · exact ⟨j, i, h, hij.symm⟩
-    have hsub1 : ∀ {u v : G}, u = u * v → v = 1 := fun h => by
+    have hsub1 : ∀ {u v : G}, u = u * v → v = 1 := fun {u _} h => by
       simpa only [inv_mul_cancel, inv_mul_cancel_left] using (congrArg (u⁻¹ * ·) h).symm
-    have hcomp : ∀ {u v : G}, u * v = 1 → v * u = 1 := fun h => by
+    have hcomp : ∀ {u v : G}, u * v = 1 → v * u = 1 := fun {u _} h => by
       simpa only [mul_assoc, inv_mul_cancel_left, mul_one, inv_mul_cancel] using
         congrArg (fun t => u⁻¹ * t * u) h
-    fin_cases p <;> fin_cases q <;> simp [f] at heq hpq
+    fin_cases p <;> fin_cases q <;> dsimp [f] at heq hpq
+    all_goals try omega
     · exact False.elim (hlen1 0 heq.symm)
     · exact False.elim (hlen2 0 heq.symm)
     · exact hlen3 (hw_mem 0) (hw_mem 1) (hw_mem 2) (hw_nb 0) (hw_nb 1) heq.symm
@@ -327,12 +328,11 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
     · have h7 : w 7 = 1 := by rw [← heq, one_mul] at hprod; exact hprod
       exact False.elim (hlen1 7 h7)
     · exact False.elim (hlen1 1 (hsub1 heq))
-    · exact False.elim (hlen2 1 (hsub1 (by simpa only [mul_assoc] using heq)))
-    · have h123 : w 1 * w 2 * w 3 = 1 := by
-        simpa only [mul_assoc] using hsub1 (by simpa only [mul_assoc] using heq)
+    · have h12 : w 1 * w 2 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 = w 0 * (w 1 * w 2) by group] at heq; exact heq)
+      exact False.elim (hlen2 1 h12)
+    · have h123 : w 1 * w 2 * w 3 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 = w 0 * (w 1 * w 2 * w 3) by group] at heq; exact heq)
       exact hlen3 (hw_mem 1) (hw_mem 2) (hw_mem 3) (hw_nb 1) (hw_nb 2) h123
-    · have h1234 : w 1 * w 2 * w 3 * w 4 = 1 := by
-        simpa only [mul_assoc] using hsub1 (by simpa only [mul_assoc] using heq)
+    · have h1234 : w 1 * w 2 * w 3 * w 4 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 * w 4 = w 0 * (w 1 * w 2 * w 3 * w 4) by group] at heq; exact heq)
       exact hlen4 (hw_mem 1) (hw_mem 2) (hw_mem 3) (hw_mem 4) (hw_nb 1) (hw_nb 2) (hw_nb 3) h1234
     · have h670 : w 6 * w 7 * w 0 = 1 := by
         have h1 : w 0 * (w 6 * w 7) = 1 := by rw [heq]; simpa only [mul_assoc] using hprod
@@ -343,32 +343,31 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
         exact hcomp h1
       exact False.elim (hlen2 7 h70)
     · exact False.elim (hlen1 2 (hsub1 heq))
-    · exact False.elim (hlen2 2 (hsub1 (by simpa only [mul_assoc] using heq)))
-    · have h234 : w 2 * w 3 * w 4 = 1 := by
-        simpa only [mul_assoc] using hsub1 (by simpa only [mul_assoc] using heq)
+    · have h23 : w 2 * w 3 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 = (w 0 * w 1) * (w 2 * w 3) by group] at heq; exact heq)
+      exact False.elim (hlen2 2 h23)
+    · have h234 : w 2 * w 3 * w 4 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 * w 4 = (w 0 * w 1) * (w 2 * w 3 * w 4) by group] at heq; exact heq)
       exact hlen3 (hw_mem 2) (hw_mem 3) (hw_mem 4) (hw_nb 2) (hw_nb 3) h234
-    · have h2345 : w 2 * w 3 * w 4 * w 5 = 1 := by
-        simpa only [mul_assoc] using hsub1 (by simpa only [mul_assoc] using heq)
+    · have h2345 : w 2 * w 3 * w 4 * w 5 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 * w 4 * w 5 = (w 0 * w 1) * (w 2 * w 3 * w 4 * w 5) by group] at heq; exact heq)
       exact hlen4 (hw_mem 2) (hw_mem 3) (hw_mem 4) (hw_mem 5) (hw_nb 2) (hw_nb 3) (hw_nb 4) h2345
     · have h701 : w 7 * w 0 * w 1 = 1 := by
         have h1 : (w 0 * w 1) * w 7 = 1 := by rw [heq]; exact hprod
         simpa only [mul_assoc] using hcomp h1
       exact hlen3 (hw_mem 7) (hw_mem 0) (hw_mem 1) (hw_nb 7) (hw_nb 0) h701
     · exact False.elim (hlen1 3 (hsub1 heq))
-    · exact False.elim (hlen2 3 (hsub1 (by simpa only [mul_assoc] using heq)))
-    · have h345 : w 3 * w 4 * w 5 = 1 := by
-        simpa only [mul_assoc] using hsub1 (by simpa only [mul_assoc] using heq)
+    · have h34 : w 3 * w 4 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 * w 4 = (w 0 * w 1 * w 2) * (w 3 * w 4) by group] at heq; exact heq)
+      exact False.elim (hlen2 3 h34)
+    · have h345 : w 3 * w 4 * w 5 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 * w 4 * w 5 = (w 0 * w 1 * w 2) * (w 3 * w 4 * w 5) by group] at heq; exact heq)
       exact hlen3 (hw_mem 3) (hw_mem 4) (hw_mem 5) (hw_nb 3) (hw_nb 4) h345
-    · have h3456 : w 3 * w 4 * w 5 * w 6 = 1 := by
-        simpa only [mul_assoc] using hsub1 (by simpa only [mul_assoc] using heq)
+    · have h3456 : w 3 * w 4 * w 5 * w 6 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6 = (w 0 * w 1 * w 2) * (w 3 * w 4 * w 5 * w 6) by group] at heq; exact heq)
       exact hlen4 (hw_mem 3) (hw_mem 4) (hw_mem 5) (hw_mem 6) (hw_nb 3) (hw_nb 4) (hw_nb 5) h3456
     · exact False.elim (hlen1 4 (hsub1 heq))
-    · exact False.elim (hlen2 4 (hsub1 (by simpa only [mul_assoc] using heq)))
-    · have h456 : w 4 * w 5 * w 6 = 1 := by
-        simpa only [mul_assoc] using hsub1 (by simpa only [mul_assoc] using heq)
+    · have h45 : w 4 * w 5 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 * w 4 * w 5 = (w 0 * w 1 * w 2 * w 3) * (w 4 * w 5) by group] at heq; exact heq)
+      exact False.elim (hlen2 4 h45)
+    · have h456 : w 4 * w 5 * w 6 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6 = (w 0 * w 1 * w 2 * w 3) * (w 4 * w 5 * w 6) by group] at heq; exact heq)
       exact hlen3 (hw_mem 4) (hw_mem 5) (hw_mem 6) (hw_nb 4) (hw_nb 5) h456
     · exact False.elim (hlen1 5 (hsub1 heq))
-    · exact False.elim (hlen2 5 (hsub1 (by simpa only [mul_assoc] using heq)))
+    · have h56 : w 5 * w 6 = 1 := hsub1 (by rw [show w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6 = (w 0 * w 1 * w 2 * w 3 * w 4) * (w 5 * w 6) by group] at heq; exact heq)
+      exact False.elim (hlen2 5 h56)
     · exact False.elim (hlen1 6 (hsub1 heq))
 
 theorem inv3_cayley_c4_or_c8_of_order4 {G : Type*} [Group G] {a b c : G}
@@ -535,17 +534,25 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
   have ha_i : a⁻¹ = a := inv_eq_of_mul_eq_one_right ha2
   have hb_i : b⁻¹ = b := inv_eq_of_mul_eq_one_right hb2
   have hc_i : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
-  have hcab : c * a * b = b * a * c := by
-    have h2 : c * a * b * c * b * a = 1 := by
-      simpa only [mul_assoc, ha2, hb2, sq_mul ha2, sq_mul hb2, one_mul, mul_one] using
-        congrArg (fun x => b * a * x * b * a) h
-    simpa only [mul_assoc, ha2, hb2, hc2, sq_mul ha2, sq_mul hb2, sq_mul hc2, one_mul, mul_one] using
-      congrArg (· * (b * a * c)) h2
+  have habc_rev : a * b * c = c * b * a := by
+    have h1 : (a * b * c) = (a * b * c)⁻¹ := eq_inv_of_mul_eq_one_left (by simpa only [mul_assoc] using h)
+    simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc] using h1
+  have hcb_comm : Commute (a * b) (c * b) := by
+    show (a * b) * (c * b) = (c * b) * (a * b)
+    calc (a * b) * (c * b) = (a * b * c) * b := by group
+      _ = (c * b * a) * b := by rw [habc_rev]
+      _ = (c * b) * (a * b) := by group
   have hxy : Commute (a * b) (a * c) := by
-    show (a * b) * (a * c) = (a * c) * (a * b)
-    calc (a * b) * (a * c) = a * (b * a * c) := by group
-      _ = a * (c * a * b) := by rw [← hcab]
-      _ = (a * c) * (a * b) := by group
+    have hac_eq : a * c = (a * b) * (c * b)⁻¹ := by
+      simp only [mul_inv_rev, hb_i, hc_i, mul_assoc, sq_mul hb2]
+    rw [hac_eq]
+    exact (Commute.refl _).mul_right hcb_comm.inv_right
+  have hcab : c * a * b = b * a * c := by
+    have h1 : a * (c * a * b) = a * (b * a * c) := by
+      calc a * (c * a * b) = (a * c) * (a * b) := by group
+        _ = (a * b) * (a * c) := hxy.eq.symm
+        _ = a * (b * a * c) := by group
+    exact mul_left_cancel h1
   have hba_eq : b * a = (a * b)⁻¹ := by simp only [mul_inv_rev, ha_i, hb_i]
   have hca_eq : c * a = (a * c)⁻¹ := by simp only [mul_inv_rev, ha_i, hc_i]
   have hbc_eq : b * c = (a * b)⁻¹ * (a * c) := by
@@ -555,7 +562,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
   have hpair_comm : ∀ s t : G, (s = a ∨ s = b ∨ s = c) → (t = a ∨ t = b ∨ t = c) →
       Commute (s * t) (a * b) := by
     intro s t hs ht
-    rcases hs with hs | hs | hs <;> rcases ht with ht | ht | ht <;> rw [hs, ht]
+    rcases hs with rfl | rfl | rfl <;> rcases ht with rfl | rfl | rfl
     · rw [ha2]; exact Commute.one_left _
     · exact Commute.refl _
     · exact hxy.symm
@@ -585,7 +592,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
       rcases d16_let_mem a b c ⟨(s.val + 2 * k) % 16, Nat.mod_lt _ (by omega)⟩ with hlet | hlet | hlet
       · rw [hlet] at hcomm_let
         have h1 : a * (a * b) = a * b * a := hcomm_let.eq
-        simpa only [mul_assoc, ha2, sq_mul ha2, one_mul] using congrArg (· * b) h1
+        simpa only [mul_assoc, ha2, hb2, sq_mul ha2, one_mul] using (congrArg (· * b) h1).symm
       · rw [hlet] at hcomm_let
         have h1 : b * (a * b) = a * b * b := hcomm_let.eq
         simpa only [mul_assoc, ha2, hb2, sq_mul ha2, sq_mul hb2, one_mul, mul_one] using congrArg (a * ·) h1
@@ -596,6 +603,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
           _ = 1 := by simp only [mul_assoc, ha2, hb2, sq_mul ha2, sq_mul hb2, one_mul]
     exact inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 habab
   let x := a * b; let y := a * c
+  have hxy' : Commute x y := hxy
   have hxy_inv : x * y⁻¹ = y⁻¹ * x := hxy.inv_right.eq
   have hxinv_y : x⁻¹ * y = y * x⁻¹ := hxy.inv_left.eq
   have h_abab : x * x = 1 → HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 := fun hx2 =>
@@ -623,7 +631,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
     · intro i; fin_cases i <;> simp [vec8]
     · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hab.symm | exact hac | exact hbc.symm | exact hbc | exact hac.symm
-    · simpa [vec8, x, y, ← hbc_eq, mul_assoc] using h1
+    · dsimp [vec8]; simpa only [x, y, ← hbc_eq, mul_assoc] using h1
   have h_w8_21 : x * (y⁻¹ * x) * y * y = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
@@ -631,7 +639,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
     · intro i; fin_cases i <;> simp [vec8]
     · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hbc | exact hbc.symm | exact hab.symm | exact hac | exact hac.symm
-    · simpa [vec8, x, y, ← hcb_eq, mul_assoc] using h1
+    · dsimp [vec8]; simpa only [x, y, ← hcb_eq, mul_assoc] using h1
   have h_w8_3m2 : x * x * y⁻¹ * (y⁻¹ * x) = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
@@ -639,7 +647,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
     · intro i; fin_cases i <;> simp [vec8]
     · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hab.symm | exact hbc | exact hac.symm | exact hac | exact hbc.symm
-    · simpa [vec8, x, y, ← hca_eq, ← hcb_eq, mul_assoc] using h1
+    · dsimp [vec8]; simpa only [x, y, ← hca_eq, ← hcb_eq, mul_assoc] using h1
   have h_w8_3m1 : x * (y⁻¹ * x) * (y⁻¹ * x) * y = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
@@ -647,7 +655,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
     · intro i; fin_cases i <;> simp [vec8]
     · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hbc | exact hbc.symm | exact hab.symm | exact hac | exact hac.symm
-    · simpa [vec8, x, y, ← hcb_eq, mul_assoc] using h1
+    · dsimp [vec8]; simpa only [x, y, ← hcb_eq, mul_assoc] using h1
   have h_w8_30 : x * x * (y⁻¹ * x) * y = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
@@ -655,7 +663,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
     · intro i; fin_cases i <;> simp [vec8]
     · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hab.symm | exact hbc | exact hbc.symm | exact hac | exact hac.symm
-    · simpa [vec8, x, y, ← hcb_eq, mul_assoc] using h1
+    · dsimp [vec8]; simpa only [x, y, ← hcb_eq, mul_assoc] using h1
   have hD : d16_sub a b c ⟨0, by omega⟩ 16 = 1 := by
     have h0 : d16_sub a b c ⟨0, by omega⟩ 16 =
         (a * b) * (a * b) * (a * b) * (c * a) * (c * a) * (b * a) * (b * c) * (b * c) := by
@@ -663,7 +671,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
     rw [h0, hca_eq, hba_eq, hbc_eq]
     show x * x * x * y⁻¹ * y⁻¹ * x⁻¹ * (x⁻¹ * y) * (x⁻¹ * y) = 1
     have hc32 : (y⁻¹ * y⁻¹) * (x⁻¹ * x⁻¹ * x⁻¹) = (x⁻¹ * x⁻¹ * x⁻¹) * (y⁻¹ * y⁻¹) := by
-      have hc := ((hxy.pow_left 3).inv_left.pow_right 2).inv_right.eq.symm
+      have hc := ((hxy'.pow_left 3).inv_left.pow_right 2).inv_right.eq.symm
       simpa only [pow_succ, pow_zero, one_mul, mul_inv_rev, mul_assoc] using hc
     calc x * x * x * y⁻¹ * y⁻¹ * x⁻¹ * (x⁻¹ * y) * (x⁻¹ * y)
         = (x * x * x) * (y⁻¹ * y⁻¹) * (x⁻¹ * x⁻¹) * (y * x⁻¹) * y := by group
@@ -774,7 +782,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
         simpa only [zpow_two, zpow_neg, inv_one] using congrArg (·⁻¹) hde
       rw [mul_inv_rev, inv_inv, mul_inv_rev] at h1
       have hc22 : (x⁻¹ * x⁻¹) * (y * y) = (y * y) * (x⁻¹ * x⁻¹) := by
-        simpa only [pow_two, mul_inv_rev] using ((hxy.pow_left 2).inv_left.pow_right 2).eq
+        simpa only [pow_two, mul_inv_rev] using ((hxy'.pow_left 2).inv_left.pow_right 2).eq
       calc (x⁻¹ * y) * (x⁻¹ * y) = x⁻¹ * (y * x⁻¹) * y := by group
         _ = x⁻¹ * (x⁻¹ * y) * y := by rw [← hxinv_y]
         _ = (x⁻¹ * x⁻¹) * (y * y) := by group
@@ -1527,7 +1535,7 @@ theorem metabelian_1inv_w14_eq_one {G : Type*} [Group G] (hmeta : IsMetabelian G
   have hb_inv : b⁻¹ = b := inv_eq_of_mul_eq_one_right hb2
   have hbase : b * (a * b * a⁻¹ * b⁻¹) * b = (a * b * a⁻¹ * b⁻¹)⁻¹ := by
     rw [hb_inv]; exact metabelian_1inv_base_invert hb2
-  have hconj := metabelian_1inv_conj_invert hmeta hb2 hbase
+  have hconj := metabelian_1inv_conj_invert (a := a) hmeta hb2 hbase
   have hinv := metabelian_1inv_involution_law hb2 hconj
   simpa only [hb_inv, mul_assoc] using hinv
 
@@ -1546,10 +1554,9 @@ theorem metabelian_1inv_w32_eq_one {G : Type*} [Group G] (hmeta : IsMetabelian G
     rw [mul_inv_rev, mul_inv_rev, inv_inv, hb_inv]
     group
   rw [h1, h2] at hcomm
-  have h3 := congrArg (· * ((b * a ^ 5 * b * a⁻¹ ^ 5)⁻¹ * (a * b * a ^ 2 * b * a⁻¹ ^ 3)⁻¹)) hcomm
   have h4 : (b * a ^ 5 * b * a⁻¹ ^ 5) * (a * b * a ^ 2 * b * a⁻¹ ^ 3) *
       (b * a ^ 5 * b * a⁻¹ ^ 5)⁻¹ * (a * b * a ^ 2 * b * a⁻¹ ^ 3)⁻¹ = 1 := by
-    simpa only [mul_assoc, mul_inv_cancel, mul_one, mul_inv_cancel_left] using h3
+    rw [hcomm]; group
   have hinv1 : (b * a ^ 5 * b * a⁻¹ ^ 5)⁻¹ = a ^ 5 * b * a⁻¹ ^ 5 * b := by
     simp only [mul_inv_rev, inv_pow, inv_inv, hb_inv, mul_assoc]
   have hinv2 : (a * b * a ^ 2 * b * a⁻¹ ^ 3)⁻¹ = a ^ 3 * b * a⁻¹ ^ 2 * b * a⁻¹ := by
