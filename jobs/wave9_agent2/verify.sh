@@ -2,7 +2,7 @@
 set -euo pipefail
 
 REPO_ROOT="$(pwd)"
-SRC="$REPO_ROOT/jobs/wave9_agent2/Erdos64Wave9Agent2.lean"
+JOB_DIR="$REPO_ROOT/jobs/wave9_agent2"
 OUT_DIR="$REPO_ROOT/out"
 mkdir -p "$OUT_DIR"
 
@@ -18,19 +18,26 @@ else
 fi
 echo "Detected LAKE_DIR=$LAKE_DIR"
 
+MODULES=(Wave9A2Core Wave9A2BiCayley Wave9A2Klein Wave9A2MetabelianA Erdos64Wave9Agent2)
+
 # Static hygiene check (stripping Lean comments first): forbid sorry, admit, native_decide
-python3 - "$SRC" << 'PYCHK'
-import re, sys
-s = open(sys.argv[1], "r", encoding="utf-8").read()
-s = re.sub(r'/-.*?-/', '', s, flags=re.S)
-s = re.sub(r'--[^\n]*', '', s)
-bad = re.findall(r'\b(sorry|admit|native_decide)\b', s)
-if bad:
-    raise SystemExit(f"ERROR: Forbidden tokens found in code: {bad}")
-print("Static hygiene check: PASS (zero sorry/admit/native_decide in code)")
+python3 - "$JOB_DIR" "${MODULES[@]}" << 'PYCHK'
+import os, re, sys
+job_dir, mods = sys.argv[1], sys.argv[2:]
+for m in mods:
+    p = os.path.join(job_dir, f"{m}.lean")
+    s = open(p, "r", encoding="utf-8").read()
+    s = re.sub(r'/-.*?-/', '', s, flags=re.S)
+    s = re.sub(r'--[^\n]*', '', s)
+    bad = re.findall(r'\b(sorry|admit|native_decide)\b', s)
+    if bad:
+        raise SystemExit(f"ERROR: Forbidden tokens in {p}: {bad}")
+print("Static hygiene check: PASS (zero sorry/admit/native_decide across all 5 modules)")
 PYCHK
 
-cp "$SRC" "$LAKE_DIR/Erdos64Wave9Agent2.lean"
+for m in "${MODULES[@]}"; do
+  cp "$JOB_DIR/${m}.lean" "$LAKE_DIR/${m}.lean"
+done
 
 cat > "$LAKE_DIR/AuditWave9Agent2.lean" << 'EOF'
 import Erdos64Wave9Agent2
@@ -54,15 +61,21 @@ EOF
 
 (
   cd "$LAKE_DIR"
-  lake env lean -DwarningAsError=true -o "$LAKE_DIR/Erdos64Wave9Agent2.olean" "$LAKE_DIR/Erdos64Wave9Agent2.lean"
-  LEAN_PATH="$LAKE_DIR:$(lake env printenv LEAN_PATH)" lake env lean "$LAKE_DIR/AuditWave9Agent2.lean" | tee "$OUT_DIR/axioms.txt"
+  export LEAN_PATH="$LAKE_DIR:$(lake env printenv LEAN_PATH)"
+  for m in "${MODULES[@]}"; do
+    echo "=== Compiling ${m}.lean ==="
+    lake env lean -DwarningAsError=true -o "$LAKE_DIR/${m}.olean" "$LAKE_DIR/${m}.lean"
+  done
+  echo "=== Running axiom audit ==="
+  lake env lean "$LAKE_DIR/AuditWave9Agent2.lean" | tee "$OUT_DIR/axioms.txt"
 )
 
-python3 - "$SRC" "$OUT_DIR/axioms.txt" "$OUT_DIR/verification.json" << 'PYEOF'
-import hashlib, json, re, sys
+python3 - "$JOB_DIR" "$OUT_DIR/axioms.txt" "$OUT_DIR/verification.json" "${MODULES[@]}" << 'PYEOF'
+import hashlib, json, os, re, sys
 
-src_path, ax_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
-sha256 = hashlib.sha256(open(src_path, "rb").read()).hexdigest()
+job_dir, ax_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
+mods = sys.argv[4:]
+shas = {f"{m}.lean": hashlib.sha256(open(os.path.join(job_dir, f"{m}.lean"), "rb").read()).hexdigest() for m in mods}
 text = open(ax_path, "r", encoding="utf-8").read()
 
 allowed = {"propext", "Classical.choice", "Quot.sound"}
@@ -83,7 +96,7 @@ report = {
     "module": "Erdos64Wave9Agent2",
     "theorem_count": len(axioms),
     "axioms": axioms,
-    "source_sha256": {"Erdos64Wave9Agent2.lean": sha256},
+    "source_sha256": shas,
 }
 with open(out_path, "w", encoding="utf-8") as f:
     json.dump(report, f, indent=2)
