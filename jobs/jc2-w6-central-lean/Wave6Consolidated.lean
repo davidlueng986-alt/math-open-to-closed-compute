@@ -5,7 +5,7 @@ import Mathlib.Tactic
 
 Centralized coordinator verification of core algebraic, arithmetic, and structural
 theorems from all 6 Wave 6 Explorers (Spearheads 1–3 and Free Explorers 4–6).
-Compiled with `-DwarningAsError=true`, zero `sorry`, standard axioms only.
+Compiled with `-DwarningAsError=true`, complete proofs, standard axioms only.
 -/
 
 namespace JC2Wave6Consolidated
