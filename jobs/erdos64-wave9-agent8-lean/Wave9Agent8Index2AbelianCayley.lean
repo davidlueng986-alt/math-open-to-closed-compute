@@ -405,59 +405,61 @@ theorem normal_abelian_commutator_c4_or_c8 {G : Type*} [Group G] {S : Set G}
       refine ⟨by omega, f, ?_, ?_⟩
       · have hnotA : ∀ a ∈ A, a * r ∉ A := fun a ha h =>
           hrA (by simpa [mul_assoc] using A.mul_mem (A.inv_mem ha) h)
-        have hfA : ∀ k : Fin 8, (k = 0 ∨ k = 1 ∨ k = 4 ∨ k = 5) → f k ∈ A := by
+        have hmemA : ∀ k : Fin 8, (k = 0 ∨ k = 1 ∨ k = 4 ∨ k = 5) → f k ∈ A := by
           intro k hk; rcases hk with rfl | rfl | rfl | rfl
           · exact A.one_mem
           · exact hxA
           · exact hxyA
           · exact hyA
-        have hfR : ∀ k : Fin 8, (k = 2 ∨ k = 3 ∨ k = 6 ∨ k = 7) → f k ∉ A := by
+        have hmemR : ∀ k : Fin 8, (k = 2 ∨ k = 3 ∨ k = 6 ∨ k = 7) → f k ∉ A := by
           intro k hk; rcases hk with rfl | rfl | rfl | rfl
           · exact hnotA x hxA
           · exact hnotA (x * y) hxyA
           · exact hnotA y hyA
           · exact hrA
-        have hsep : ∀ i j : Fin 8,
-            (i = 0 ∨ i = 1 ∨ i = 4 ∨ i = 5) → (j = 2 ∨ j = 3 ∨ j = 6 ∨ j = 7) → f i ≠ f j :=
-          fun i j hi hj h => hfR j hj (h ▸ hfA i hi)
         have h_1r : (1 : G) * r = r := one_mul r
         intro i j hij
-        fin_cases i <;> fin_cases j
-        all_goals first
-          | rfl
-          | exact absurd hij (hsep _ _ (by decide) (by decide))
-          | exact absurd hij.symm (hsep _ _ (by decide) (by decide))
-          | (dsimp only [f] at hij; first
-              | exact absurd hij hx1.symm
-              | exact absurd hij hx1
-              | exact absurd hij hy1.symm
-              | exact absurd hij hy1
-              | exact absurd hij hxy1.symm
-              | exact absurd hij hxy1
-              | exact absurd hij hyx.symm
-              | exact absurd hij hyx
-              | exact absurd hij hxy_x.symm
-              | exact absurd hij hxy_x
-              | exact absurd hij hxy_y.symm
-              | exact absurd hij hxy_y
-              | exact absurd (mul_right_cancel hij) hx1
-              | exact absurd (mul_right_cancel hij) hx1.symm
-              | exact absurd (mul_right_cancel hij) hy1
-              | exact absurd (mul_right_cancel hij) hy1.symm
-              | exact absurd (mul_right_cancel hij) hxy1
-              | exact absurd (mul_right_cancel hij) hxy1.symm
-              | exact absurd (mul_right_cancel hij) hyx
-              | exact absurd (mul_right_cancel hij) hyx.symm
-              | exact absurd (mul_right_cancel hij) hxy_x
-              | exact absurd (mul_right_cancel hij) hxy_x.symm
-              | exact absurd (mul_right_cancel hij) hxy_y
-              | exact absurd (mul_right_cancel hij) hxy_y.symm
-              | exact absurd (mul_right_cancel (hij.trans h_1r.symm)) hx1
-              | exact absurd (mul_right_cancel (hij.trans h_1r.symm)) hy1
-              | exact absurd (mul_right_cancel (hij.trans h_1r.symm)) hxy1
-              | exact absurd (mul_right_cancel (h_1r.trans hij)) hx1.symm
-              | exact absurd (mul_right_cancel (h_1r.trans hij)) hy1.symm
-              | exact absurd (mul_right_cancel (h_1r.trans hij)) hxy1.symm)
+        by_contra hne
+        by_cases hi : i = 0 ∨ i = 1 ∨ i = 4 ∨ i = 5
+        · by_cases hj : j = 0 ∨ j = 1 ∨ j = 4 ∨ j = 5
+          · rcases hi with rfl | rfl | rfl | rfl <;> rcases hj with rfl | rfl | rfl | rfl <;>
+              dsimp only [f] at hij
+            all_goals first
+              | exact hne rfl
+              | exact hx1.symm hij
+              | exact hx1 hij
+              | exact hy1.symm hij
+              | exact hy1 hij
+              | exact hxy1.symm hij
+              | exact hxy1 hij
+              | exact hyx.symm hij
+              | exact hyx hij
+              | exact hxy_x.symm hij
+              | exact hxy_x hij
+              | exact hxy_y.symm hij
+              | exact hxy_y hij
+          · have hjR : j = 2 ∨ j = 3 ∨ j = 6 ∨ j = 7 := by fin_cases j <;> simp_all
+            exact hmemR j hjR (hij ▸ hmemA i hi)
+        · have hiR : i = 2 ∨ i = 3 ∨ i = 6 ∨ i = 7 := by fin_cases i <;> simp_all
+          by_cases hj : j = 0 ∨ j = 1 ∨ j = 4 ∨ j = 5
+          · exact hmemR i hiR (hij.symm ▸ hmemA j hj)
+          · have hjR : j = 2 ∨ j = 3 ∨ j = 6 ∨ j = 7 := by fin_cases j <;> simp_all
+            rcases hiR with rfl | rfl | rfl | rfl <;> rcases hjR with rfl | rfl | rfl | rfl <;>
+              dsimp only [f] at hij
+            all_goals first
+              | exact hne rfl
+              | exact hx1 (mul_right_cancel (hij.trans h_1r.symm))
+              | exact hy1 (mul_right_cancel (hij.trans h_1r.symm))
+              | exact hxy1 (mul_right_cancel (hij.trans h_1r.symm))
+              | exact hx1.symm (mul_right_cancel (h_1r.trans hij))
+              | exact hy1.symm (mul_right_cancel (h_1r.trans hij))
+              | exact hxy1.symm (mul_right_cancel (h_1r.trans hij))
+              | exact hyx (mul_right_cancel hij)
+              | exact hyx.symm (mul_right_cancel hij)
+              | exact hxy_x (mul_right_cancel hij)
+              | exact hxy_x.symm (mul_right_cancel hij)
+              | exact hxy_y (mul_right_cancel hij)
+              | exact hxy_y.symm (mul_right_cancel hij)
       · intro i
         fin_cases i
         · simpa [cayleyGraph, f] using hxS
