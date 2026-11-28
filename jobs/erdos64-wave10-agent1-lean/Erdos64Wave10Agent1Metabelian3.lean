@@ -182,7 +182,8 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
         rw [h1, hcomm_c]
         calc a * ((a * c * a) * c) * (c * a * c)
             = (a * a) * c * a * (c * c) * a * c := by group
-          _ = c * (a * a) * c := by rw [ha, hc, one_mul, mul_one]; group
+          _ = c * a * a * c := by rw [ha, hc, one_mul, mul_one]
+          _ = c * (a * a) * c := by rw [mul_assoc c a a]
           _ = 1 := by rw [ha, mul_one]; exact hc
       exact involution_order4_c4_or_c8 SG haS hcS ha hc hac h4
   · have hdisj_K : ∀ u v : G, u ∈ K → v ∈ K → u ≠ v * a := fun u v hu hv hEq => by
@@ -349,7 +350,7 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
             have hRHS : x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2) = 1 := by
               calc x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2)
                   = (x ^ (-i2) * x ^ i2) * (y ^ j2 * y ^ (-j2)) := by group
-                _ = 1 := by simp [← zpow_add]
+                _ = 1 := by simp
             rw [hLHS, hRHS] at h1; exact h1
           have hfK_ne : ∀ p q : ℤ × ℤ, p ≠ q →
               (-3 ≤ p.1 - q.1 ∧ p.1 - q.1 ≤ 3) → (-2 ≤ p.2 - q.2 ∧ p.2 - q.2 ≤ 2) →
