@@ -51,15 +51,15 @@ def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
 def CayleyGraph (G : Type*) [Group G] (S : Set G)
     (h1 : (1 : G) ∉ S) (hsym : ∀ s ∈ S, s⁻¹ ∈ S) : SimpleGraph G where
   Adj x y := ∃ s ∈ S, y = x * s
-  symm x y := by
-    rintro ⟨s, hs, rfl⟩
-    exact ⟨s⁻¹, hsym s hs, by simp⟩
-  loopless x := by
-    rintro ⟨s, hs, h⟩
+  symm := ⟨fun _ _ h => by
+    rcases h with ⟨s, hs, rfl⟩
+    exact ⟨s⁻¹, hsym s hs, by simp⟩⟩
+  loopless := ⟨fun x h => by
+    rcases h with ⟨s, hs, heq⟩
     have hs1 : s = 1 := by
-      have := congrArg (x⁻¹ * ·) h
+      have := congrArg (x⁻¹ * ·) heq
       simpa using this.symm
-    exact h1 (hs1 ▸ hs)
+    exact h1 (hs1 ▸ hs)⟩
 
 /-! ### Helper Lemmas on `orderOf` and Powers -/
 
@@ -239,14 +239,13 @@ theorem cayley_pow2_cycle_of_two_involutions_pow2 {G : Type*} [Group G] {S : Set
     HasPow2Cycle (CayleyGraph G S h1 hsym) := by
   have ha1 : a ≠ 1 := fun h => h1 (h ▸ ha)
   have hb1 : b ≠ 1 := fun h => h1 (h ▸ hb)
-  let L := 2 ^ (r + 1)
-  have hL_eq : L = 2 * 2 ^ r := by simp [L, pow_succ, mul_comm]
-  have hL3 : 3 ≤ L := by
-    have : 4 ≤ L := by
+  have hL_eq : 2 ^ (r + 1) = 2 * 2 ^ r := by simp [pow_succ, mul_comm]
+  have hL3 : 3 ≤ 2 ^ (r + 1) := by
+    have : 4 ≤ 2 ^ (r + 1) := by
       calc 4 = 2 ^ 2 := by norm_num
         _ ≤ 2 ^ (r + 1) := Nat.pow_le_pow_right (by omega) (by omega)
     omega
-  let v : Fin L → G := fun i =>
+  let v : Fin (2 ^ (r + 1)) → G := fun i =>
     if i.val % 2 = 0 then (a * b) ^ (i.val / 2) else (a * b) ^ (i.val / 2) * a
   refine ⟨r + 1, by omega, ⟨{
     hL := hL3
@@ -306,20 +305,23 @@ theorem cayley_pow2_cycle_of_two_involutions_pow2 {G : Type*} [Group G] {S : Set
       intro i
       by_cases hi : i.val % 2 = 0
       · refine ⟨a, ha, ?_⟩
-        have hlt : i.val + 1 < L := by omega
-        have hmod : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt hlt
+        have hlt : i.val + 1 < 2 ^ (r + 1) := by omega
+        have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
         have hodd : (i.val + 1) % 2 ≠ 0 := by omega
         have hdiv : (i.val + 1) / 2 = i.val / 2 := by omega
-        simp [v, hi, hmod, hodd, hdiv]
+        dsimp only [v]
+        rw [if_pos hi, hmod, if_neg hodd, hdiv]
       · refine ⟨b, hb, ?_⟩
-        by_cases hlt : i.val + 1 < L
-        · have hmod : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt hlt
+        by_cases hlt : i.val + 1 < 2 ^ (r + 1)
+        · have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
           have heven : (i.val + 1) % 2 = 0 := by omega
           have hdiv : (i.val + 1) / 2 = i.val / 2 + 1 := by omega
-          simp [v, hi, hmod, heven, hdiv, pow_succ, mul_assoc]
-        · have heq : i.val + 1 = L := by omega
+          dsimp only [v]
+          rw [if_neg hi, hmod, if_pos heven, hdiv, pow_succ, mul_assoc]
+        · have heq : i.val + 1 = 2 ^ (r + 1) := by omega
           have hdiv : i.val / 2 + 1 = 2 ^ r := by omega
-          simp only [v, hi, ↓reduceIte, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
+          dsimp only [v]
+          rw [if_neg hi, heq, Nat.mod_self, if_pos (by decide), Nat.zero_div, pow_zero]
           rw [mul_assoc, ← pow_succ, hdiv, ← hord, pow_orderOf_eq_one]
   }⟩⟩
 
@@ -369,7 +371,7 @@ theorem two_group_cayley_erdos_gyarfas {G : Type*} [Group G] {S : Set G}
 
 /-- Projected generating set `S̄` in `G ⧸ P`. -/
 def quotGenSet {G : Type*} [Group G] (P : Subgroup G) [P.Normal] (S : Set G) : Set (G ⧸ P) :=
-  { q | ∃ s ∈ S, s ∉ P ∧ (s : G ⧸ P) = q }
+  { q | ∃ s ∈ S, s ∉ P ∧ QuotientGroup.mk s = q }
 
 lemma quotGenSet_not_mem_one {G : Type*} [Group G] (P : Subgroup G) [P.Normal] (S : Set G) :
     (1 : G ⧸ P) ∉ quotGenSet P S := by
@@ -392,14 +394,14 @@ theorem normal_two_subgroup_lift {G : Type*} [Group G] (P : Subgroup G) [P.Norma
   rcases hquot with ⟨k, hk, ⟨c⟩⟩
   have h2k_pos : 0 < 2 ^ k := by positivity
   have hstep_exists : ∀ i : Fin (2 ^ k), ∃ s ∈ S,
-      c.verts ⟨(i.val + 1) % 2 ^ k, Nat.mod_lt _ h2k_pos⟩ = c.verts i * (s : G ⧸ P) := by
+      c.verts ⟨(i.val + 1) % 2 ^ k, Nat.mod_lt _ h2k_pos⟩ = c.verts i * QuotientGroup.mk s := by
     intro i
     rcases c.adj i with ⟨q, ⟨s, hs, _, rfl⟩, hmul⟩
     exact ⟨s, hs, hmul⟩
   choose step hstep_mem hstep_eq using hstep_exists
   let pref : ℕ → G := Nat.rec 1 (fun n acc => acc * step ⟨n % 2 ^ k, Nat.mod_lt _ h2k_pos⟩)
   have hpref_succ : ∀ n, pref (n + 1) = pref n * step ⟨n % 2 ^ k, Nat.mod_lt _ h2k_pos⟩ := fun _ => rfl
-  have hpref_quot : ∀ n, c.verts 0 * (pref n : G ⧸ P) = c.verts ⟨n % 2 ^ k, Nat.mod_lt _ h2k_pos⟩ := by
+  have hpref_quot : ∀ n, c.verts 0 * QuotientGroup.mk (pref n) = c.verts ⟨n % 2 ^ k, Nat.mod_lt _ h2k_pos⟩ := by
     intro n
     induction n with
     | zero => simp [pref]
@@ -414,7 +416,7 @@ theorem normal_two_subgroup_lift {G : Type*} [Group G] (P : Subgroup G) [P.Norma
     rw [← QuotientGroup.eq_one_iff]
     have hq := hpref_quot (2 ^ k)
     simp only [Nat.mod_self] at hq
-    have hq' : c.verts 0 * (w : G ⧸ P) = c.verts 0 * 1 := by simpa [w] using hq
+    have hq' : c.verts 0 * QuotientGroup.mk w = c.verts 0 * 1 := by simpa [w] using hq
     exact mul_left_cancel hq'
   have hpref_period : ∀ t j, pref (t * 2 ^ k + j) = w ^ t * pref j := by
     intro t j
@@ -443,10 +445,9 @@ theorem normal_two_subgroup_lift {G : Type*} [Group G] (P : Subgroup G) [P.Norma
         rw [Nat.add_mod, Nat.mul_mod_left, zero_add, Nat.mod_mod]
       simp [hmod]
   rcases orderOf_eq_two_pow_of_isPGroup hP hwP with ⟨r, hr⟩
-  let L := 2 ^ (k + r)
-  have hL_eq : L = 2 ^ r * 2 ^ k := by rw [← pow_add, add_comm]
-  have hL3 : 3 ≤ L := by
-    have : 4 ≤ L := by
+  have hL_eq : 2 ^ (k + r) = 2 ^ r * 2 ^ k := by rw [pow_add, mul_comm]
+  have hL3 : 3 ≤ 2 ^ (k + r) := by
+    have : 4 ≤ 2 ^ (k + r) := by
       calc 4 = 2 ^ 2 := by norm_num
         _ ≤ 2 ^ (k + r) := Nat.pow_le_pow_right (by omega) (by omega)
     omega
@@ -478,12 +479,12 @@ theorem normal_two_subgroup_lift {G : Type*} [Group G] (P : Subgroup G) [P.Norma
     adj := by
       intro i
       refine ⟨step ⟨i.val % 2 ^ k, Nat.mod_lt _ h2k_pos⟩, hstep_mem _, ?_⟩
-      by_cases hlt : i.val + 1 < L
+      by_cases hlt : i.val + 1 < 2 ^ (k + r)
       · simp [Nat.mod_eq_of_lt hlt, hpref_succ]
-      · have heq : i.val + 1 = L := by omega
+      · have heq : i.val + 1 = 2 ^ (k + r) := by omega
         simp only [heq, Nat.mod_self]
         rw [← hpref_succ, heq]
-        have hL0 : L = 2 ^ r * 2 ^ k + 0 := by omega
+        have hL0 : 2 ^ (k + r) = 2 ^ r * 2 ^ k + 0 := by omega
         rw [hL0, hpref_period, ← hr, pow_orderOf_eq_one, one_mul]
   }⟩⟩
 
@@ -504,14 +505,13 @@ theorem normal_two_subgroup_collision {G : Type*} [Group G] (P : Subgroup G)
     have hr0 : r = 0 := by omega
     rw [hr0, pow_zero] at hr
     exact hu1 (orderOf_eq_one_iff.mp hr)
-  let L := 2 ^ (r + 1)
-  have hL_eq : L = 2 * 2 ^ r := by simp [L, pow_succ, mul_comm]
-  have hL3 : 3 ≤ L := by
-    have : 4 ≤ L := by
+  have hL_eq : 2 ^ (r + 1) = 2 * 2 ^ r := by simp [pow_succ, mul_comm]
+  have hL3 : 3 ≤ 2 ^ (r + 1) := by
+    have : 4 ≤ 2 ^ (r + 1) := by
       calc 4 = 2 ^ 2 := by norm_num
         _ ≤ 2 ^ (r + 1) := Nat.pow_le_pow_right (by omega) (by omega)
     omega
-  let v : Fin L → G := fun i =>
+  let v : Fin (2 ^ (r + 1)) → G := fun i =>
     if i.val % 2 = 0 then u ^ (i.val / 2) else u ^ (i.val / 2) * s₁
   refine ⟨r + 1, by omega, ⟨{
     hL := hL3
@@ -548,20 +548,23 @@ theorem normal_two_subgroup_collision {G : Type*} [Group G] (P : Subgroup G)
       intro i
       by_cases hi : i.val % 2 = 0
       · refine ⟨s₁, hs₁, ?_⟩
-        have hlt : i.val + 1 < L := by omega
-        have hmod : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt hlt
+        have hlt : i.val + 1 < 2 ^ (r + 1) := by omega
+        have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
         have hodd : (i.val + 1) % 2 ≠ 0 := by omega
         have hdiv : (i.val + 1) / 2 = i.val / 2 := by omega
-        simp [v, hi, hmod, hodd, hdiv]
+        dsimp only [v]
+        rw [if_pos hi, hmod, if_neg hodd, hdiv]
       · refine ⟨s₂⁻¹, hsym s₂ hs₂, ?_⟩
-        by_cases hlt : i.val + 1 < L
-        · have hmod : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt hlt
+        by_cases hlt : i.val + 1 < 2 ^ (r + 1)
+        · have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
           have heven : (i.val + 1) % 2 = 0 := by omega
           have hdiv : (i.val + 1) / 2 = i.val / 2 + 1 := by omega
-          simp [v, hi, hmod, heven, hdiv, pow_succ, mul_assoc, u]
-        · have heq : i.val + 1 = L := by omega
+          dsimp only [v]
+          rw [if_neg hi, hmod, if_pos heven, hdiv, pow_succ, mul_assoc]
+        · have heq : i.val + 1 = 2 ^ (r + 1) := by omega
           have hdiv : i.val / 2 + 1 = 2 ^ r := by omega
-          simp only [v, hi, ↓reduceIte, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
+          dsimp only [v]
+          rw [if_neg hi, heq, Nat.mod_self, if_pos (by decide), Nat.zero_div, pow_zero]
           rw [mul_assoc, show s₁ * s₂⁻¹ = u from rfl, ← pow_succ, hdiv, ← hr, pow_orderOf_eq_one]
   }⟩⟩
 
@@ -609,7 +612,7 @@ theorem normal_two_subgroup_intersection {G : Type*} [Group G] (P : Subgroup G) 
             _ = b := by rw [hab1, one_mul]
         exact cayley_pow2_cycle_of_two_involutions_pow2 ha hb ha2 hb2 hr1 hr
     · let c := a * b * a⁻¹
-      have hcP : c ∈ P := Subgroup.Normal.conj_mem ‹P.Normal› b hbP a
+      have hcP : c ∈ P := ‹P.Normal›.conj_mem b hbP a
       have hc1 : c ≠ 1 := by
         intro h
         apply hb1
@@ -631,16 +634,15 @@ theorem normal_two_subgroup_intersection {G : Type*} [Group G] (P : Subgroup G) 
           rw [hd0, pow_zero] at heq
           exact hc1 heq.symm
         · exact not_involution_eq_pow_product hc1 hb1 hc2 hb2 (by omega) hr hd heq
-      let L := 2 ^ (r + 2)
-      have hL_eq : L = 4 * 2 ^ r := by
+      have hL_eq : 2 ^ (r + 2) = 4 * 2 ^ r := by
         calc 2 ^ (r + 2) = 2 ^ r * 2 ^ 2 := pow_add 2 r 2
           _ = 4 * 2 ^ r := by ring
-      have hL3 : 3 ≤ L := by
-        have : 4 ≤ L := by
+      have hL3 : 3 ≤ 2 ^ (r + 2) := by
+        have : 4 ≤ 2 ^ (r + 2) := by
           calc 4 = 2 ^ 2 := by norm_num
             _ ≤ 2 ^ (r + 2) := Nat.pow_le_pow_right (by omega) (by omega)
         omega
-      let v : Fin L → G := fun i =>
+      let v : Fin (2 ^ (r + 2)) → G := fun i =>
         match i.val % 4 with
         | 0 => w ^ (i.val / 4)
         | 1 => w ^ (i.val / 4) * a
@@ -726,32 +728,39 @@ theorem normal_two_subgroup_intersection {G : Type*} [Group G] (P : Subgroup G) 
           have h4i : i.val % 4 < 4 := Nat.mod_lt _ (by omega)
           interval_cases hi : i.val % 4
           · refine ⟨a, ha, ?_⟩
-            have hlt : i.val + 1 < L := by omega
-            have hmod : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt hlt
+            have hlt : i.val + 1 < 2 ^ (r + 2) := by omega
+            have hmod : (i.val + 1) % 2 ^ (r + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
             have h4 : (i.val + 1) % 4 = 1 := by omega
             have hd : (i.val + 1) / 4 = i.val / 4 := by omega
-            simp [v, hi, hmod, h4, hd]
+            dsimp only [v]
+            rw [hi, hmod, h4, hd]
           · refine ⟨b, hb, ?_⟩
-            have hlt : i.val + 1 < L := by omega
-            have hmod : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt hlt
+            have hlt : i.val + 1 < 2 ^ (r + 2) := by omega
+            have hmod : (i.val + 1) % 2 ^ (r + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
             have h4 : (i.val + 1) % 4 = 2 := by omega
             have hd : (i.val + 1) / 4 = i.val / 4 := by omega
-            simp [v, hi, hmod, h4, hd]
+            dsimp only [v]
+            rw [hi, hmod, h4, hd]
           · refine ⟨a⁻¹, hsym a ha, ?_⟩
-            have hlt : i.val + 1 < L := by omega
-            have hmod : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt hlt
+            have hlt : i.val + 1 < 2 ^ (r + 2) := by omega
+            have hmod : (i.val + 1) % 2 ^ (r + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
             have h4 : (i.val + 1) % 4 = 3 := by omega
             have hd : (i.val + 1) / 4 = i.val / 4 := by omega
-            simp [v, hi, hmod, h4, hd, c, mul_assoc]
+            dsimp only [v]
+            rw [hi, hmod, h4, hd]
+            simp [c, mul_assoc]
           · refine ⟨b, hb, ?_⟩
-            by_cases hlt : i.val + 1 < L
-            · have hmod : (i.val + 1) % L = i.val + 1 := Nat.mod_eq_of_lt hlt
+            by_cases hlt : i.val + 1 < 2 ^ (r + 2)
+            · have hmod : (i.val + 1) % 2 ^ (r + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
               have h4 : (i.val + 1) % 4 = 0 := by omega
               have hd : (i.val + 1) / 4 = i.val / 4 + 1 := by omega
-              simp [v, hi, hmod, h4, hd, pow_succ, mul_assoc, w]
-            · have heq : i.val + 1 = L := by omega
+              dsimp only [v]
+              rw [hi, hmod, h4, hd, pow_succ, mul_assoc]
+            · have heq : i.val + 1 = 2 ^ (r + 2) := by omega
               have hd : i.val / 4 + 1 = 2 ^ r := by omega
-              simp only [v, hi, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
+              dsimp only [v]
+              rw [hi, heq, Nat.mod_self]
+              simp only [Nat.zero_mod, Nat.zero_div, pow_zero]
               rw [mul_assoc, show c * b = w from rfl, ← pow_succ, hd, ← hr, pow_orderOf_eq_one]
       }⟩⟩
 
@@ -773,7 +782,7 @@ theorem normal_two_subgroup_master_reduction {G : Type*} [Group G] (P : Subgroup
     intro hb hbP
     rcases hS2 with ⟨x, hx, y, hy, hxy⟩
     by_cases hxb : x = b
-    · exact hno (normal_two_subgroup_intersection P hP hy hb (by rwa [← hxb]) hbP)
+    · exact hno (normal_two_subgroup_intersection P hP hy hb (by rw [← hxb]; exact hxy.symm) hbP)
     · exact hno (normal_two_subgroup_intersection P hP hx hb hxb hbP)
   have hinj : Set.InjOn (QuotientGroup.mk' P) S := by
     intro s₁ hs₁ s₂ hs₂ heq
@@ -784,8 +793,8 @@ theorem normal_two_subgroup_master_reduction {G : Type*} [Group G] (P : Subgroup
       rw [hdisj] at this
       exact this
     have hcol : s₁ * s₂⁻¹ ∈ P := by
-      have hq : (s₁ : G ⧸ P) = (s₂ : G ⧸ P) := heq
-      have hq1 : ((s₁ * s₂⁻¹ : G) : G ⧸ P) = 1 := by
+      have hq : QuotientGroup.mk (s := P) s₁ = QuotientGroup.mk (s := P) s₂ := heq
+      have hq1 : QuotientGroup.mk (s := P) (s₁ * s₂⁻¹) = 1 := by
         rw [QuotientGroup.mk_mul, QuotientGroup.mk_inv, hq, mul_inv_cancel]
       exact (QuotientGroup.eq_one_iff _).mp hq1
     exact hno (normal_two_subgroup_collision P hP hs₁ hs₂ hne hs₁P hcol)
@@ -862,7 +871,7 @@ theorem k4_has_c4 {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     HasPow2Cycle G := by
   obtain ⟨v₁⟩ := ‹Nonempty V›
   obtain ⟨v₂, hv₂⟩ := Finset.card_pos.mp (by have := hδ v₁; omega : 0 < (G.neighborFinset v₁).card)
-  have hne : v₁ ≠ v₂ := (mem_neighborFinset.mp hv₂).ne
+  have hne : v₁ ≠ v₂ := ((G.mem_neighborFinset v₁ v₂).mp hv₂).ne
   have hsub1 : G.neighborFinset v₁ ⊆ Finset.univ := Finset.subset_univ _
   have hsub2 : G.neighborFinset v₂ ⊆ Finset.univ := Finset.subset_univ _
   have huniv : (Finset.univ : Finset V).card ≤ 4 := by simpa using hV
@@ -874,7 +883,7 @@ theorem k4_has_c4 {V : Type*} [Fintype V] [DecidableEq V] [Nonempty V]
     have h2 := hδ v₂
     omega
   obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < (G.neighborFinset v₁ ∩ G.neighborFinset v₂).card)
-  rw [Finset.mem_inter, mem_neighborFinset, mem_neighborFinset] at hx hy
+  rw [Finset.mem_inter, G.mem_neighborFinset, G.mem_neighborFinset] at hx hy
   exact ⟨2, le_rfl, has_c4_of_two_common_neighbors hne hxy hx.1 hy.1 hx.2 hy.2⟩
 
 /-- Theorem 11 (Two-leaf / private-vertex bag-4 forcing):
@@ -891,7 +900,7 @@ theorem c4_of_two_private_deg3_in_bag4 {V : Type*} [Fintype V] [DecidableEq V]
     have hcard := Finset.card_union_add_card_inter (G.neighborFinset v₁) (G.neighborFinset v₂)
     omega
   obtain ⟨x, hx, y, hy, hxy⟩ := Finset.one_lt_card.mp (by omega : 1 < (G.neighborFinset v₁ ∩ G.neighborFinset v₂).card)
-  rw [Finset.mem_inter, mem_neighborFinset, mem_neighborFinset] at hx hy
+  rw [Finset.mem_inter, G.mem_neighborFinset, G.mem_neighborFinset] at hx hy
   exact has_c4_of_two_common_neighbors hv hxy hx.1 hy.1 hx.2 hy.2
 
 /-- Theorem 12 (Single-leaf forget step in width-3 tree decompositions):
@@ -904,16 +913,16 @@ theorem c3_of_forgotten_neighbor_in_bag4 {V : Type*} [Fintype V] [DecidableEq V]
     (hw_adj : G.Adj v₁ w) (hdegw : 3 ≤ (G.neighborFinset w).card)
     (hsubw : G.neighborFinset w ⊆ insert v₁ Bp) :
     Nonempty (SimpleCycle G 3) := by
-  have hwBp : w ∈ Bp := hsub1 (mem_neighborFinset.mpr hw_adj)
+  have hwBp : w ∈ Bp := hsub1 ((G.mem_neighborFinset v₁ w).mpr hw_adj)
   have hBpw : (Bp.erase w).card ≤ 3 := by
     have := Finset.card_erase_of_mem hwBp
     omega
   have h1 : 2 ≤ ((G.neighborFinset v₁).erase w).card := by
-    have hmem : w ∈ G.neighborFinset v₁ := mem_neighborFinset.mpr hw_adj
+    have hmem : w ∈ G.neighborFinset v₁ := (G.mem_neighborFinset v₁ w).mpr hw_adj
     have := Finset.card_erase_of_mem hmem
     omega
   have h2 : 2 ≤ ((G.neighborFinset w).erase v₁).card := by
-    have hmem : v₁ ∈ G.neighborFinset w := mem_neighborFinset.mpr hw_adj.symm
+    have hmem : v₁ ∈ G.neighborFinset w := (G.mem_neighborFinset w v₁).mpr hw_adj.symm
     have := Finset.card_erase_of_mem hmem
     omega
   have hs1 : (G.neighborFinset v₁).erase w ⊆ Bp.erase w :=
@@ -923,7 +932,7 @@ theorem c3_of_forgotten_neighbor_in_bag4 {V : Type*} [Fintype V] [DecidableEq V]
     rw [Finset.mem_erase] at hu ⊢
     refine ⟨?_, ?_⟩
     · intro huw
-      exact (G.loopless w) (huw ▸ mem_neighborFinset.mp hu.2)
+      exact G.loopless.irrefl w (huw ▸ (G.mem_neighborFinset w u).mp hu.2)
     · have hmem := hsubw hu.2
       rw [Finset.mem_insert] at hmem
       exact hmem.resolve_left hu.1
@@ -934,7 +943,7 @@ theorem c3_of_forgotten_neighbor_in_bag4 {V : Type*} [Fintype V] [DecidableEq V]
       ((G.neighborFinset v₁).erase w) ((G.neighborFinset w).erase v₁)
     omega
   obtain ⟨u, hu⟩ := Finset.card_pos.mp (by omega : 0 < (((G.neighborFinset v₁).erase w) ∩ ((G.neighborFinset w).erase v₁)).card)
-  rw [Finset.mem_inter, Finset.mem_erase, Finset.mem_erase, mem_neighborFinset, mem_neighborFinset] at hu
+  rw [Finset.mem_inter, Finset.mem_erase, Finset.mem_erase, G.mem_neighborFinset, G.mem_neighborFinset] at hu
   exact has_c3_of_triangle hw_adj hu.2.2 hu.1.2.symm
 
 /-- Theorem 13 (Width-3 Penultimate Bag Dichotomy):
@@ -954,12 +963,12 @@ theorem treewidth3_penultimate_dichotomy {V : Type*} [Fintype V] [DecidableEq V]
     intro u hu
     apply hsub_inter
     rw [Finset.mem_erase]
-    exact ⟨(mem_neighborFinset.mp hu).ne.symm, hNv₁ hu⟩
+    exact ⟨((G.mem_neighborFinset v₁ u).mp hu).ne.symm, hNv₁ hu⟩
   have hBt_eq : Bt = insert v₁ (G.neighborFinset v₁) := by
     have hsub : insert v₁ (G.neighborFinset v₁) ⊆ Bt := Finset.insert_subset hv₁_in hNv₁
     have hnot : v₁ ∉ G.neighborFinset v₁ := by simp
     have hcard : (insert v₁ (G.neighborFinset v₁)).card = (G.neighborFinset v₁).card + 1 :=
-      Finset.card_insert_of_not_mem hnot
+      Finset.card_insert_of_notMem hnot
     have hle : Bt.card ≤ (insert v₁ (G.neighborFinset v₁)).card := by
       have := hδ v₁; omega
     exact (Finset.eq_of_subset_of_card_le hsub hle).symm
@@ -972,8 +981,8 @@ theorem treewidth3_penultimate_dichotomy {V : Type*} [Fintype V] [DecidableEq V]
         rw [Finset.mem_union] at hmem
         rcases hmem with huBt | huBp
         · rw [hBt_eq, Finset.mem_insert] at huBt
-          rcases huBt with rfl | huN
-          · exact Finset.mem_insert_self v₁ Bp
+          rcases huBt with hu1 | huN
+          · rw [hu1]; exact Finset.mem_insert_self v₁ Bp
           · exact Finset.mem_insert_of_mem (hNv₁_Bp huN)
         · exact Finset.mem_insert_of_mem huBp
       exact Or.inl (c3_of_forgotten_neighbor_in_bag4 hBp (hδ v₁) hNv₁_Bp hw_adj (hδ w) hNw')
@@ -984,8 +993,8 @@ theorem treewidth3_penultimate_dichotomy {V : Type*} [Fintype V] [DecidableEq V]
         rw [Finset.mem_union] at hmem
         rcases hmem with huBt | huBp
         · rw [hBt_eq, Finset.mem_insert] at huBt
-          rcases huBt with rfl | huN
-          · exact absurd (mem_neighborFinset.mp hu).symm hw_adj
+          rcases huBt with hu1 | huN
+          · exact absurd (hu1 ▸ ((G.mem_neighborFinset w u).mp hu).symm) hw_adj
           · exact hNv₁_Bp huN
         · exact huBp
       exact Or.inr (c4_of_two_private_deg3_in_bag4 hBp hw_ne.symm (hδ v₁) (hδ w) hNv₁_Bp hNw_Bp)
