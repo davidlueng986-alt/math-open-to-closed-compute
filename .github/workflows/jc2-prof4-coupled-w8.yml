@@ -1,0 +1,47 @@
+name: JC2 Strict Profile IV Coupled W8 (Lean 4.36.0 + SymPy)
+on:
+  push:
+    branches:
+      - ci/jc2-prof4-coupled-w8-20261128
+      - main
+    paths:
+      - 'jobs/jc2-prof4-coupled-w8/**'
+      - '.github/workflows/jc2-prof4-coupled-w8.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 declarations and transitive axioms
+        run: bash jobs/jc2-prof4-coupled-w8/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jc2-prof4-coupled-w8-lean
+          path: out/
+          retention-days: 90
+  sympy-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install SymPy
+        run: pip install --no-cache-dir sympy
+      - name: Run exact SymPy verification
+        run: python3 jobs/jc2-prof4-coupled-w8/verify_profile4_coupled.py
