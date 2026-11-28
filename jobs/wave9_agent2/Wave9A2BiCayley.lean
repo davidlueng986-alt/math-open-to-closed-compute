@@ -102,10 +102,10 @@ lemma bicayley_of_coords {N : Type*} [AddCommGroup N] {a b : N}
       rcases hstep_b ⟨i.val / 2, by omega⟩ with h0 | hm | hp
       · exact hmemT _ h0
       · have heq : evalAB a b d = evalAB a b (d.1 - rel.1, d.2 - rel.2) := by
-          rw [evalAB_sub, hrel, sub_zero]
+          rw [← evalAB_sub a b d rel, hrel, sub_zero]
         rw [heq]; exact hmemT _ hm
       · have heq : evalAB a b d = evalAB a b (d.1 + rel.1, d.2 + rel.2) := by
-          rw [evalAB_add, hrel, add_zero]
+          rw [← evalAB_add a b d rel, hrel, add_zero]
         rw [heq]; exact hmemT _ hp
 
 def symList (L : List (ℤ × ℤ)) : List (ℤ × ℤ) :=
@@ -343,8 +343,7 @@ theorem index2_abelian_cayley_c4_c8_c16
       have hmul : (Additive.toMul x).1⁻¹ * ((Additive.toMul y).1 * s₀) =
                   (Additive.toMul (y - x)).1 * s₀ := by
         have : (Additive.toMul (y - x)).1 = (Additive.toMul y).1 * (Additive.toMul x).1⁻¹ := by simp [sub_eq_add_neg]
-        rw [this, hNab (Additive.toMul x).1⁻¹ (N.inv_mem (Additive.toMul x).2) (Additive.toMul y).1 (Additive.toMul y).2,
-            mul_assoc]
+        rw [this, ← mul_assoc, hNab (Additive.toMul x).1⁻¹ (N.inv_mem (Additive.toMul x).2) (Additive.toMul y).1 (Additive.toMul y).2]
       rw [hmul]
       rcases hmem with h | h | h
       · rw [h]; simpa using hs0
