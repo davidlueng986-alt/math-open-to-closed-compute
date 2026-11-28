@@ -1,0 +1,43 @@
+name: JC2 Wave 4 Exp3 Root-Split Certified msolve F4 (d=7 all-delta, d=8 delta=0)
+
+on:
+  push:
+    branches:
+      - jc2-w4-exp3-h4-msolve
+    paths:
+      - 'jobs/jc2-w4-exp3-h4/run_h4_split_msolve.py'
+      - '.github/workflows/jc2-w4-exp3-split-msolve.yml'
+  workflow_dispatch:
+
+jobs:
+  d7-tilted-and-orig-all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+      - name: Certify d=7 (all delta) via root-split + exact elimination at p=32003 and p=31963
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp3-h4/run_h4_split_msolve.py --d 7 --mode tilted_delta1 --p 32003 --top 2 --bot 2 --timeout 300
+          python3 jobs/jc2-w4-exp3-h4/run_h4_split_msolve.py --d 7 --mode orig_all --p 32003 --top 2 --bot 1 --timeout 350
+          python3 jobs/jc2-w4-exp3-h4/run_h4_split_msolve.py --d 7 --mode tilted_delta1 --p 31963 --top 2 --bot 2 --timeout 300
+          python3 jobs/jc2-w4-exp3-h4/run_h4_split_msolve.py --d 7 --mode orig_all --p 31963 --top 2 --bot 1 --timeout 350
+
+  d8-delta0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+      - name: Certify d=8 (delta=0) via root-split + exact elimination at p=31991 and p=31973
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp3-h4/run_h4_split_msolve.py --d 8 --mode orig_delta0 --p 31991 --top 2 --bot 2 --timeout 500
+          python3 jobs/jc2-w4-exp3-h4/run_h4_split_msolve.py --d 8 --mode orig_delta0 --p 31973 --top 2 --bot 2 --timeout 500
