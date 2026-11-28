@@ -315,7 +315,8 @@ theorem cayley_pow2_cycle_of_two_involutions_pow2 {G : Type*} [Group G] {S : Set
         · have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
           have heven : (i.val + 1) % 2 = 0 := by omega
           have hdiv : (i.val + 1) / 2 = i.val / 2 + 1 := by omega
-          simp only [v, hi, ↓reduceIte, hmod, heven, hdiv, pow_succ, mul_assoc]
+          simp only [v, hi, ↓reduceIte, hmod, heven, hdiv]
+          rw [pow_succ, mul_assoc]
         · have heq : i.val + 1 = 2 ^ (r + 1) := by omega
           have hdiv : i.val / 2 + 1 = 2 ^ r := by omega
           simp only [v, hi, ↓reduceIte, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
@@ -555,7 +556,8 @@ theorem normal_two_subgroup_collision {G : Type*} [Group G] (P : Subgroup G)
         · have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
           have heven : (i.val + 1) % 2 = 0 := by omega
           have hdiv : (i.val + 1) / 2 = i.val / 2 + 1 := by omega
-          simp only [v, hi, ↓reduceIte, hmod, heven, hdiv, pow_succ, mul_assoc, u]
+          simp only [v, hi, ↓reduceIte, hmod, heven, hdiv]
+          rw [pow_succ, mul_assoc]
         · have heq : i.val + 1 = 2 ^ (r + 1) := by omega
           have hdiv : i.val / 2 + 1 = 2 ^ r := by omega
           simp only [v, hi, ↓reduceIte, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
