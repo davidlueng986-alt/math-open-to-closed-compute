@@ -33,6 +33,8 @@ theorem mod3_boundary_graded_decomp (W y0 hy2 c0 g0 g1 g2 a0 a1 a2 A3 : ZMod 3) 
     = (W ^ 3 * (g2 - hy2 + c0 * a1) - A3 * a0)
       + W * (2 * y0 * g1 - (g0 * g1 - W ^ 3 * g2 ^ 2) + c0 * W ^ 3 * a2 - A3 * a1)
       + W ^ 2 * (-2 * y0 * g2 - (g1 * (g1 + 1) - g0 * g2) + c0 * a0 - A3 * a2) := by
+  have h2 : (2 : ZMod 3) = -1 := by decide
+  rw [h2]
   ring
 
 /-- Theorem 3 (Exact `ZMod 3` Graded Decomposition at Strict Tilting Slope `(2d-1)*λ_* > 1/2`):
@@ -110,6 +112,9 @@ theorem three_adic_valuation_bound_all_d_mod3_1 (d k : ℕ) (hd : 4 ≤ d)
         < ((d : ℚ) - (k : ℚ)) * lam := mul_lt_mul_of_pos_left hlam hdk_pos
     have hrew : ((d : ℚ) - (k : ℚ)) * (1 / (2 * (2 * (d : ℚ) - 1)))
         = ((d : ℚ) - (k : ℚ)) / (2 * (2 * (d : ℚ) - 1)) := by ring
+    have hneg_div : -((d : ℚ) - (k : ℚ)) / (2 * (2 * (d : ℚ) - 1))
+        = -(((d : ℚ) - (k : ℚ)) / (2 * (2 * (d : ℚ) - 1))) := by ring
+    rw [hneg_div]
     linarith
   have h2 : -((d : ℚ) - (k : ℚ)) / (2 * (2 * (d : ℚ) - 1))
       ≤ -(3 : ℚ) / (2 * (2 * (d : ℚ) - 1)) := by
