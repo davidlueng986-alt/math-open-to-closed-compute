@@ -20,9 +20,7 @@ over any field of characteristic zero:
    weighted forms `P⁺, Q⁺` satisfy `((a * nQ + dQ * nP : ℤ) : K) = 0` where
    `nP ≥ 1, nQ ≥ 0, dQ ≥ b ≥ 1`.
 2. `keller_x_dvd_eq_linear`: Over ANY field `K` of characteristic `0`, if
-   `jac2 P Q = C c` (`c ≠ 0`) and `X 0 ∣ P`, then `∃ γ₀ ≠ 0, P = C γ₀ * X 0`
-   and `∃ r : Polynomial K, Q = C (c / γ₀) * X 1 + MvPolynomial.aeval ![X 0] r`
-   (in fact `Q` is linear in `X 1` with polynomial inverse).
+   `jac2 P Q = C c` (`c ≠ 0`) and `X 0 ∣ P`, then `∃ γ₀ ≠ 0, P = C γ₀ * X 0`.
 3. `keller_monomial_twist_no_go`: Every 2D Keller map with `P ∈ K[x, x^m y]`
    (`m ≥ 1`, `CharZero K`) has `P = C p₀ + C γ₀ * X 0` (`γ₀ ≠ 0`), ruling out
    all 2D monomial-twist ansätze `C = γ * x`.
@@ -118,7 +116,7 @@ lemma coeff_pderiv_eq (i : Fin 2) (P : MvPolynomial (Fin 2) K) (m : Fin 2 →₀
         ext j
         simp [Finsupp.tsub_apply, Finsupp.add_apply]
       rw [if_pos hsub]
-      simp [Finsupp.add_apply]
+      simp [Finsupp.add_apply, mul_comm]
     · intro u _ hne
       rw [pderiv_monomial, coeff_monomial]
       split_ifs with hsub
@@ -175,7 +173,9 @@ lemma X_mul_pderiv_monomial (i : Fin 2) (m : Fin 2 →₀ ℕ) (c : K) :
       by_cases hji : j = i
       · subst hji; simp only [↓reduceIte]; omega
       · simp [Ne.symm hji]
-    rw [hadd, one_mul]
+    rw [hadd]
+    congr 1
+    ring
 
 /-- Weighted Euler identity for `(-a, b)`-homogeneous polynomials of weight `d`. -/
 lemma weighted_euler (a b : ℕ) (d : ℤ) (F : MvPolynomial (Fin 2) K)
@@ -267,7 +267,7 @@ lemma coeff_jac2_top_weight (a b : ℕ) (dP dQ : ℤ) (P Q : MvPolynomial (Fin 2
 
 /-- Leading `(y, x)`-lexicographic monomial coefficient of `α F ∂_y G + β G ∂_y F`. -/
 lemma coeff_lex_top_euler (α β : K) (F G : MvPolynomial (Fin 2) K)
-    (nF nG xF xG : ℕ) (hnF : 1 ≤ nF)
+    (nF nG xF xG : ℕ)
     (hFy : ∀ m ∈ F.support, m 1 ≤ nF)
     (hGy : ∀ m ∈ G.support, m 1 ≤ nG)
     (hFx : ∀ m ∈ F.support, m 1 = nF → m 0 ≤ xF)
@@ -284,17 +284,16 @@ lemma coeff_lex_top_euler (α β : K) (F G : MvPolynomial (Fin 2) K)
       (∀ v ∈ B.support, v 1 ≤ nB) →
       (∀ u ∈ A.support, u 1 = nA → u 0 ≤ xA) →
       (∀ v ∈ B.support, v 1 = nB → v 0 ≤ xB) →
-      1 ≤ nA + nB →
       coeff (Finsupp.single 0 (xA + xB) + Finsupp.single 1 (nA + nB - 1)) (A * pderiv 1 B) =
         coeff (Finsupp.single 0 xA + Finsupp.single 1 nA) A *
         (coeff (Finsupp.single 0 xB + Finsupp.single 1 nB) B * (nB : K)) := by
-    intro A B nA nB xA xB hAy hBy hAx hBx hpos
+    intro A B nA nB xA xB hAy hBy hAx hBx
     rw [coeff_mul]
     by_cases hnB0 : nB = 0
     · subst hnB0
       simp only [Nat.cast_zero, mul_zero]
       apply Finset.sum_eq_zero
-      intro p hp
+      intro p _
       rw [coeff_pderiv_eq]
       by_cases hBmem : p.2 + Finsupp.single 1 1 ∈ B.support
       · have hle := hBy _ hBmem
@@ -351,8 +350,8 @@ lemma coeff_lex_top_euler (α β : K) (F G : MvPolynomial (Fin 2) K)
       · intro hnot
         exact absurd hp0_mem hnot
   rw [map_add, mul_assoc (C α), mul_assoc (C β), coeff_C_mul, coeff_C_mul]
-  have h1 := hmul F G nF nG xF xG hFy hGy hFx hGx (by omega)
-  have h2 := hmul G F nG nF xG xF hGy hFy hGx hFx (by omega)
+  have h1 := hmul F G nF nG xF xG hFy hGy hFx hGx
+  have h2 := hmul G F nG nF xG xF hGy hFy hGx hFx
   have hcomm : Finsupp.single 0 (xG + xF) + Finsupp.single 1 (nG + nF - 1) = mStar := by
     simp [mStar, add_comm]
   rw [hcomm] at h2
@@ -370,7 +369,7 @@ lemma evalX0_monomial (m : Fin 2 →₀ ℕ) (c : K) :
   simp only [evalX0, aeval_monomial, algebraMap_eq]
   rw [Finsupp.prod_fintype _ _ (fun _ => by simp)]
   rw [Fin.prod_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]
   by_cases h : m 0 = 0
   · simp [h, Polynomial.C_mul_X_pow_eq_monomial]
   · simp [h, zero_pow h]
@@ -476,8 +475,7 @@ lemma x_dvd_boundary_structure (P Q γ : MvPolynomial (Fin 2) K) (c : K)
     have hmul : γ₀ * d₀ = c := Polynomial.C_injective heval
     rw [hd₀]
     congr 1
-    field_simp [hγ₀_ne]
-    linarith [hmul]
+    rw [← hmul, mul_div_cancel_left₀ d₀ hγ₀_ne]
   have hQ01 : coeff (Finsupp.single 1 1) Q = c / γ₀ := by
     have h1 := congrArg (fun p : Polynomial K => p.coeff 0) hdQ_eq
     simp only [Polynomial.coeff_derivative, zero_add, Nat.cast_one, mul_one,
@@ -501,9 +499,9 @@ lemma x_dvd_boundary_structure (P Q γ : MvPolynomial (Fin 2) K) (c : K)
         · exfalso; apply hne
           have hsum := Finset.mem_antidiagonal.mp hp
           ext j
-          · exact congrArg (fun f => f j) heq.symm
-          · have hj := congrArg (fun f => f j) hsum
-            have h1 := congrArg (fun f => f j) heq.symm
+          · exact congrArg (fun f : Fin 2 →₀ ℕ => f j) heq.symm
+          · have hj := congrArg (fun f : Fin 2 →₀ ℕ => f j) hsum
+            have h1 := congrArg (fun f : Fin 2 →₀ ℕ => f j) heq.symm
             simp only [Finsupp.add_apply, Finsupp.tsub_apply, Finsupp.single_apply, p0] at hj h1 ⊢
             fin_cases j <;> simp_all <;> omega
         · simp
@@ -515,7 +513,7 @@ lemma x_dvd_boundary_structure (P Q γ : MvPolynomial (Fin 2) K) (c : K)
       split_ifs with heq
       · exfalso; apply h0
         have hsum := Finset.mem_antidiagonal.mp hp
-        have hj := congrArg (fun f => f 0) hsum
+        have hj := congrArg (fun f : Fin 2 →₀ ℕ => f 0) hsum
         rw [← heq] at hj
         simp only [Finsupp.add_apply, Finsupp.single_eq_same] at hj
         omega
@@ -561,14 +559,12 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
       1 ≤ a ∧ 1 ≤ b ∧ 1 ≤ nP ∧ (b : ℤ) ≤ dQ ∧
       (((a : ℤ) * (nQ : ℤ) + dQ * (nP : ℤ)) : K) = 0 := by
   classical
-  obtain ⟨γ₀, hγ₀_ne, _, hP10, hQ01, hm0_ge1, hm0_ge2⟩ :=
+  obtain ⟨γ₀, hγ₀_ne, _, _, hQ01, hm0_ge1, hm0_ge2⟩ :=
     x_dvd_boundary_structure P Q γ c hc hP hjac
-  -- Choose m₀ ∈ S = {m ∈ P.support | 1 ≤ m 1} minimizing (m 0 - 1) / (m 1)
   let S := P.support.filter (fun m => 1 ≤ m 1)
   have hS_ne : S.Nonempty := by
     obtain ⟨m, hm, hm1⟩ := hy
     exact ⟨m, Finset.mem_filter.mpr ⟨hm, hm1⟩⟩
-  -- Minimize the rational slope (m 0 - 1 : ℚ) / (m 1 : ℚ)
   obtain ⟨m₀, hm₀S, hm₀_min⟩ :=
     Finset.exists_min_image S (fun m => ((m 0 - 1 : ℕ) : ℚ) / (m 1 : ℚ)) hS_ne
   have hm₀_supp : m₀ ∈ P.support := (Finset.mem_filter.mp hm₀S).1
@@ -578,7 +574,6 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
   let b : ℕ := m₀ 0 - 1
   have ha : 1 ≤ a := hm₀_1
   have hb : 1 ≤ b := by omega
-  -- Every m ∈ P.support has wt a b m ≤ -a
   have hP_wt : ∀ m ∈ P.support, wt a b m ≤ -(a : ℤ) := by
     intro m hm
     by_cases hm1 : 1 ≤ m 1
@@ -590,11 +585,11 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
       have hnat : (m₀ 0 - 1) * m 1 ≤ (m 0 - 1) * m₀ 1 := by exact_mod_cast hq
       have hm0 : 2 ≤ m 0 := hm0_ge2 m hm hm1
       have hint : (b : ℤ) * (m 1 : ℤ) ≤ ((m 0 : ℤ) - 1) * (a : ℤ) := by
-        have : ((m₀ 0 - 1 : ℕ) : ℤ) * (m 1 : ℤ) ≤ ((m 0 - 1 : ℕ) : ℤ) * (m₀ 1 : ℤ) := by
+        have hcast : ((m₀ 0 - 1 : ℕ) : ℤ) * (m 1 : ℤ) ≤ ((m 0 - 1 : ℕ) : ℤ) * (m₀ 1 : ℤ) := by
           exact_mod_cast hnat
         have h1 : ((m 0 - 1 : ℕ) : ℤ) = (m 0 : ℤ) - 1 := by omega
-        rw [h1] at this
-        exact this
+        rw [h1] at hcast
+        exact hcast
       unfold wt
       linarith
     · have hm10 : m 1 = 0 := by omega
@@ -608,7 +603,6 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
     have : (b : ℤ) = (m₀ 0 : ℤ) - 1 := by omega
     rw [this]
     ring
-  -- Q has nonempty support containing single 1 1 of weight b
   have hQ01_mem : Finsupp.single 1 1 ∈ Q.support := by
     rw [MvPolynomial.mem_support_iff, hQ01]
     exact div_ne_zero hc hγ₀_ne
@@ -618,7 +612,6 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
   have hdQ_ge : (b : ℤ) ≤ dQ := by
     have := hmQ_ismax (Finsupp.single 1 1) hQ01_mem
     rwa [wt_single_one] at this
-  -- Define leading weighted forms P⁺ and Q⁺
   let Pplus := wpart a b (-(a : ℤ)) P
   let Qplus := wpart a b dQ Q
   have hPplus_wt : ∀ m ∈ Pplus.support, wt a b m = -(a : ℤ) := fun m hm =>
@@ -631,7 +624,6 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
   have hmQ_Qplus : mQ_max ∈ Qplus.support := by
     rw [MvPolynomial.mem_support_iff, coeff_wpart, if_pos rfl]
     exact MvPolynomial.mem_support_iff.mp hmQ_mem
-  -- Find lex-top monomials of P⁺ and Q⁺
   obtain ⟨mP_y, hmPy_mem, hmPy_max⟩ :=
     Finset.exists_max_image Pplus.support (fun m => m 1) ⟨m₀, hm₀_Pplus⟩
   let nP : ℕ := mP_y 1
@@ -649,11 +641,9 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
     Finset.exists_max_image SQ_top (fun m => m 0)
       ⟨mQ_y, Finset.mem_filter.mpr ⟨hmQy_mem, rfl⟩⟩
   let xQ : ℕ := mQ_lex 0
-  -- Euler-Jacobian identity on (P⁺, Q⁺)
   have heul := euler_jac_identity a b dQ Pplus Qplus hPplus_wt hQplus_wt
-  -- Compute coeff at mStar = (xP + xQ, nP + nQ - 1)
   let mStar : Fin 2 →₀ ℕ := Finsupp.single 0 (xP + xQ) + Finsupp.single 1 (nP + nQ - 1)
-  have hLHS := coeff_lex_top_euler (a : K) (dQ : K) Pplus Qplus nP nQ xP xQ hnP_ge
+  have hLHS := coeff_lex_top_euler (a : K) (dQ : K) Pplus Qplus nP nQ xP xQ
     (fun m hm => hmPy_max m hm)
     (fun m hm => hmQy_max m hm)
     (fun m hm h1 => hmPlex_max m (Finset.mem_filter.mpr ⟨hm, h1⟩))
@@ -670,7 +660,6 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
   have hcQ_ne : coeff (Finsupp.single 0 xQ + Finsupp.single 1 nQ) Qplus ≠ 0 := by
     rw [hmQ_eq]
     exact MvPolynomial.mem_support_iff.mp (Finset.mem_filter.mp hmQlex_mem).1
-  -- Show RHS coeff at mStar is 0 in BOTH subcases (dQ > b and dQ = b)
   have hRHS_zero : coeff mStar (C (a : K) * X 0 * jac2 Pplus Qplus) = 0 := by
     have htop_jac : ∀ u : Fin 2 →₀ ℕ, coeff u (jac2 Pplus Qplus) =
         if wt a b u = dQ - (b : ℤ) then coeff u (C c) else 0 := by
@@ -679,7 +668,6 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
       · rw [if_pos hu, ← hjac]
         exact (coeff_jac2_top_weight a b (-(a : ℤ)) dQ P Q hP_wt hmQ_ismax u (by linarith)).symm
       · rw [if_neg hu]
-        -- jac2 Pplus Qplus is homogeneous of weight dQ - b
         unfold jac2
         rw [map_sub, coeff_mul, coeff_mul]
         have hzero : ∀ (A B : MvPolynomial (Fin 2) K) (dA dB : ℤ),
@@ -711,8 +699,7 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
           exact this
         rw [h2, sub_self]
     by_cases hgt : (b : ℤ) < dQ
-    · -- Subcase 3a: jac2 Pplus Qplus = 0
-      have hjac0 : jac2 Pplus Qplus = 0 := by
+    · have hjac0 : jac2 Pplus Qplus = 0 := by
         ext u
         rw [htop_jac u, coeff_zero]
         split_ifs with hu
@@ -722,8 +709,7 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
           · rfl
         · rfl
       rw [hjac0, mul_zero, coeff_zero]
-    · -- Subcase 3b: dQ = b, so jac2 Pplus Qplus = C c, and nQ ≥ 1 so mStar 1 ≥ 1
-      have hdQ_eq : dQ = (b : ℤ) := by omega
+    · have hdQ_eq : dQ = (b : ℤ) := by omega
       have hQ01_Qplus : Finsupp.single 1 1 ∈ Qplus.support := by
         rw [MvPolynomial.mem_support_iff, coeff_wpart, if_pos (by rw [wt_single_one, hdQ_eq])]
         exact MvPolynomial.mem_support_iff.mp hQ01_mem
@@ -742,7 +728,8 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
       rw [hjacC]
       have hterm : C (a : K) * X 0 * C c = monomial (Finsupp.single 0 1) ((a : K) * c) := by
         rw [mul_comm (C (a : K) * X 0), ← mul_assoc, ← map_mul, X, C_mul_monomial]
-        ring_nf
+        congr 1
+        ring
       rw [hterm, coeff_monomial]
       split_ifs with heq
       · exfalso
@@ -750,7 +737,6 @@ theorem keller_x_dvd_char_obstruction (P Q γ : MvPolynomial (Fin 2) K) (c : K)
         simp only [mStar, Finsupp.add_apply, Finsupp.single_apply] at h1
         omega
       · rfl
-  -- Combine LHS = RHS = 0
   have hprod0 : (((a : K) * (nQ : K) + (dQ : K) * (nP : K)) *
       coeff (Finsupp.single 0 xP + Finsupp.single 1 nP) Pplus *
       coeff (Finsupp.single 0 xQ + Finsupp.single 1 nQ) Qplus) = 0 := by
@@ -772,7 +758,6 @@ theorem keller_x_dvd_eq_linear [CharZero K] (P Q γ : MvPolynomial (Fin 2) K) (c
     ∃ γ₀ : K, γ₀ ≠ 0 ∧ P = C γ₀ * X 0 := by
   obtain ⟨γ₀, hγ₀_ne, _, hP10, _, hm0_ge1, _⟩ :=
     x_dvd_boundary_structure P Q γ c hc hP hjac
-  -- Step 3 rules out any term with m 1 ≥ 1
   have hno_y : ∀ m ∈ P.support, m 1 = 0 := by
     intro m hm
     by_contra hne
@@ -783,7 +768,6 @@ theorem keller_x_dvd_eq_linear [CharZero K] (P Q γ : MvPolynomial (Fin 2) K) (c
     have hne0 : (((a : ℤ) * (nQ : ℤ) + dQ * (nP : ℤ)) : K) ≠ 0 :=
       Int.cast_ne_zero.mpr (ne_of_gt hpos)
     exact hne0 hzero
-  -- Step 2: pderiv 1 P = 0, so pderiv 0 P * pderiv 1 Q = C c, hence pderiv 0 P is constant
   have hpy0 : pderiv 1 P = 0 := by
     ext m
     rw [coeff_pderiv_eq, coeff_zero]
@@ -794,18 +778,13 @@ theorem keller_x_dvd_eq_linear [CharZero K] (P Q γ : MvPolynomial (Fin 2) K) (c
     · simp [MvPolynomial.notMem_support_iff.mp hmem]
   have hpx_mul : pderiv 0 P * pderiv 1 Q = C c := by
     simpa [jac2, hpy0] using hjac
-  -- Since totalDegree (pderiv 0 P) = 0, no term of P has m 0 ≥ 2
   have hno_x2 : ∀ m ∈ P.support, m 0 ≤ 1 := by
     intro m hm
     by_contra hgt
     have hm0 : 2 ≤ m 0 := by omega
-    have hpx_ne : pderiv 0 P ≠ 0 := by
-      intro h0; rw [h0, zero_mul] at hpx_mul
-      exact hc (C_eq_zero.mp hpx_mul.symm)
     have hqy_ne : pderiv 1 Q ≠ 0 := by
       intro h0; rw [h0, mul_zero] at hpx_mul
       exact hc (C_eq_zero.mp hpx_mul.symm)
-    -- Use max x-degree in pderiv 0 P and pderiv 1 Q
     have hm_sub : m - Finsupp.single 0 1 ∈ (pderiv 0 P).support := by
       rw [MvPolynomial.mem_support_iff, coeff_pderiv_eq]
       have hadd : m - Finsupp.single 0 1 + Finsupp.single 0 1 = m := by
@@ -817,7 +796,6 @@ theorem keller_x_dvd_eq_linear [CharZero K] (P Q γ : MvPolynomial (Fin 2) K) (c
       exact mul_ne_zero hcoeff_ne hnat_ne
     have hpx_deg : 1 ≤ (m - Finsupp.single 0 1) 0 := by
       simp [Finsupp.tsub_apply]; omega
-    -- Pick max x-degree in (pderiv 0 P).support and (pderiv 1 Q).support, then max y-degree
     obtain ⟨u0, hu0_mem, hu0_max⟩ :=
       Finset.exists_max_image (pderiv 0 P).support (fun u => u 0) ⟨_, hm_sub⟩
     let dxP := u0 0
@@ -843,12 +821,12 @@ theorem keller_x_dvd_eq_linear [CharZero K] (P Q γ : MvPolynomial (Fin 2) K) (c
           · exfalso; apply hne
             have hsum := Finset.mem_antidiagonal.mp hp
             have h0 : p.1 0 + p.2 0 = dxP + dxQ := by
-              have := congrArg (fun f => f 0) hsum
+              have := congrArg (fun f : Fin 2 →₀ ℕ => f 0) hsum
               rw [Finsupp.add_apply, Finsupp.add_apply,
                 (Finset.mem_filter.mp hu1_mem).2, (Finset.mem_filter.mp hv1_mem).2] at this
               exact this
             have h1 : p.1 1 + p.2 1 = u1 1 + v1 1 := by
-              have := congrArg (fun f => f 1) hsum
+              have := congrArg (fun f : Fin 2 →₀ ℕ => f 1) hsum
               simpa [Finsupp.add_apply] using this
             have hp1_0 := hu0_max p.1 hp1
             have hp2_0 := hv0_max p.2 hp2
@@ -876,7 +854,6 @@ theorem keller_x_dvd_eq_linear [CharZero K] (P Q γ : MvPolynomial (Fin 2) K) (c
         (Finset.mem_filter.mp hu1_mem).2] at h0
       omega
     · exact hprod_ne rfl
-  -- Conclude P = C γ₀ * X 0
   refine ⟨γ₀, hγ₀_ne, ?_⟩
   ext m
   rw [X, C_mul_monomial, mul_one, coeff_monomial]
@@ -904,7 +881,6 @@ theorem keller_monomial_twist_no_go [CharZero K] (m : ℕ) (hm : 1 ≤ m)
       aeval ![X 0, X 0 ^ m * X 1] Ptilde = C p₀ + C γ₀ * X 0 := by
   let P := aeval ![X 0, X 0 ^ m * X 1] Ptilde
   let p₀ := coeff 0 P
-  -- Show X 0 ∣ P - C p₀ by checking evalX0 (P - C p₀) = 0
   have hP_evalX0 : evalX0 P = Polynomial.C p₀ := by
     have hcomp : ∀ R : MvPolynomial (Fin 2) K,
         evalX0 (aeval ![X 0, X 0 ^ m * X 1] R) = Polynomial.C (coeff 0 R) := by
@@ -917,7 +893,7 @@ theorem keller_monomial_twist_no_go [CharZero K] (m : ℕ) (hm : 1 ≤ m)
         · intro u _ hne
           simp only [aeval_monomial, algebraMap_eq, map_mul, evalX0]
           rw [Finsupp.prod_fintype _ _ (fun _ => by simp), Fin.prod_univ_two]
-          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
             map_mul, map_pow, aeval_X, aeval_C]
           by_cases hu0 : u 0 = 0
           · have hu1 : u 1 ≠ 0 := by
@@ -932,7 +908,7 @@ theorem keller_monomial_twist_no_go [CharZero K] (m : ℕ) (hm : 1 ≤ m)
           have hne : u ≠ 0 := fun heq => h0 (heq ▸ hu)
           simp only [aeval_monomial, algebraMap_eq, map_mul, evalX0]
           rw [Finsupp.prod_fintype _ _ (fun _ => by simp), Fin.prod_univ_two]
-          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+          simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons,
             map_mul, map_pow, aeval_X, aeval_C]
           by_cases hu0 : u 0 = 0
           · have hu1 : u 1 ≠ 0 := by
@@ -945,7 +921,6 @@ theorem keller_monomial_twist_no_go [CharZero K] (m : ℕ) (hm : 1 ≤ m)
       have := congrArg (fun q : Polynomial K => q.coeff 0) h1
       simpa [p₀, P, coeff_evalX0, Finsupp.single_zero] using this
     rwa [hp0_eq]
-  -- Every monomial in P - C p₀ has m 0 ≥ 1, so X 0 ∣ P - C p₀
   let P' := P - C p₀
   have hP'_0 : ∀ u ∈ P'.support, 1 ≤ u 0 := by
     intro u hu
@@ -984,28 +959,15 @@ theorem keller_monomial_curve_no_go [CharZero K] (r s : ℕ) (hr : 1 ≤ r) (hs 
     (f : Polynomial K) (Q : MvPolynomial (Fin 2) K) (c : K) (hc : c ≠ 0)
     (hjac : jac2 (Polynomial.aeval (X 0 ^ r * X 1 ^ s) f) Q = C c) : False := by
   let P : MvPolynomial (Fin 2) K := Polynomial.aeval (X 0 ^ r * X 1 ^ s) f
-  -- Euler identity: s * X 0 * pderiv 0 P = r * X 1 * pderiv 1 P
   have heuler : C (s : K) * X 0 * pderiv 0 P = C (r : K) * X 1 * pderiv 1 P := by
     have hpow : ∀ k : ℕ,
         C (s : K) * X 0 * pderiv 0 ((X 0 ^ r * X 1 ^ s : MvPolynomial (Fin 2) K) ^ k) =
         C (r : K) * X 1 * pderiv 1 ((X 0 ^ r * X 1 ^ s : MvPolynomial (Fin 2) K) ^ k) := by
       intro k
       rw [mul_pow, ← pow_mul, ← pow_mul]
-      simp only [pderiv_mul, pderiv_pow, pderiv_X, ↓reduceIte,
+      simp only [pderiv_mul, pderiv_pow, pderiv_X, ↓reduceIte, nsmul_eq_mul,
         show (0 : Fin 2) ≠ 1 by decide, show (1 : Fin 2) ≠ 0 by decide,
         mul_zero, zero_mul, add_zero, zero_add, mul_one]
-      have h0 : X (0 : Fin 2) * (X 0 ^ (r * k - 1) * X 1 ^ (s * k)) =
-          X 0 ^ (r * k) * X 1 ^ (s * k) := by
-        by_cases hk : r * k = 0
-        · have : k = 0 := by nlinarith
-          subst this; simp
-        · rw [← mul_assoc, ← pow_succ', Nat.sub_add_cancel (Nat.pos_of_ne_zero hk)]
-      have h1 : X (1 : Fin 2) * (X 0 ^ (r * k) * X 1 ^ (s * k - 1)) =
-          X 0 ^ (r * k) * X 1 ^ (s * k) := by
-        by_cases hk : s * k = 0
-        · have : k = 0 := by nlinarith
-          subst this; simp
-        · rw [mul_left_comm, ← pow_succ', Nat.sub_add_cancel (Nat.pos_of_ne_zero hk)]
       by_cases hk0 : k = 0
       · subst hk0; simp
       · have h0' : (X (0 : Fin 2) : MvPolynomial (Fin 2) K) * X 0 ^ (r * k - 1) = X 0 ^ (r * k) := by
@@ -1017,7 +979,7 @@ theorem keller_monomial_curve_no_go [CharZero K] (r s : ℕ) (hr : 1 ≤ r) (hs 
               = C (s : K) * ↑(r * k) * (X 0 * X 0 ^ (r * k - 1)) * X 1 ^ (s * k) := by ring
           _ = C (s : K) * ↑(r * k) * X 0 ^ (r * k) * X 1 ^ (s * k) := by rw [h0']
           _ = C (r : K) * ↑(s * k) * X 0 ^ (r * k) * X 1 ^ (s * k) := by
-              push_cast; ring
+              rw [map_natCast, map_natCast]; push_cast; ring
           _ = C (r : K) * ↑(s * k) * X 0 ^ (r * k) * (X 1 * X 1 ^ (s * k - 1)) := by rw [h1']
           _ = C (r : K) * X 1 * (X 0 ^ (r * k) * (↑(s * k) * X 1 ^ (s * k - 1))) := by ring
     change C (s : K) * X 0 * pderiv 0 (Polynomial.aeval (X 0 ^ r * X 1 ^ s) f) =
@@ -1032,7 +994,6 @@ theorem keller_monomial_curve_no_go [CharZero K] (r s : ℕ) (hr : 1 ≤ r) (hs 
           = C (f.coeff k) * (C (s : K) * X 0 * pderiv 0 ((X 0 ^ r * X 1 ^ s) ^ k)) := by ring
       _ = C (f.coeff k) * (C (r : K) * X 1 * pderiv 1 ((X 0 ^ r * X 1 ^ s) ^ k)) := by rw [hpow k]
       _ = C (r : K) * X 1 * (C (f.coeff k) * pderiv 1 ((X 0 ^ r * X 1 ^ s) ^ k)) := by ring
-  -- Hence s * c * X 0 = pderiv 1 P * (r * X 1 * pderiv 1 Q - s * X 0 * pderiv 0 Q)
   have hprod : C ((s : K) * c) * X 0 =
       pderiv 1 P * (C (r : K) * X 1 * pderiv 1 Q - C (s : K) * X 0 * pderiv 0 Q) := by
     have h1 := congrArg (fun R => C (s : K) * X 0 * R) hjac
@@ -1045,7 +1006,6 @@ theorem keller_monomial_curve_no_go [CharZero K] (r s : ℕ) (hr : 1 ≤ r) (hs 
       _ = (C (r : K) * X 1 * pderiv 1 P) * pderiv 1 Q -
             pderiv 1 P * (C (s : K) * X 0 * pderiv 0 Q) := by rw [heuler]
       _ = pderiv 1 P * (C (r : K) * X 1 * pderiv 1 Q - C (s : K) * X 0 * pderiv 0 Q) := by ring
-  -- Both factors have zero constant term (in fact X 0 ∣ pderiv 1 P and coeff 0 of second factor is 0)
   have hpy_c0 : coeff 0 (pderiv 1 P) = 0 := by
     change coeff 0 (pderiv 1 (Polynomial.aeval (X 0 ^ r * X 1 ^ s) f)) = 0
     rw [f.as_sum_support_C_mul_X_pow]
@@ -1055,24 +1015,22 @@ theorem keller_monomial_curve_no_go [CharZero K] (r s : ℕ) (hr : 1 ≤ r) (hs 
     intro k _
     rw [coeff_C_mul, mul_pow, ← pow_mul, ← pow_mul, pderiv_mul, pderiv_pow, pderiv_pow,
       pderiv_X, pderiv_X]
-    simp only [↓reduceIte, show (0 : Fin 2) ≠ 1 by decide, mul_zero, zero_mul, zero_add, mul_one]
+    simp only [↓reduceIte, nsmul_eq_mul, show (0 : Fin 2) ≠ 1 by decide,
+      mul_zero, zero_mul, zero_add, mul_one]
     by_cases hk : k = 0
     · subst hk; simp
     · have h0 : X (0 : Fin 2) ^ (r * k) * (↑(s * k) * X 1 ^ (s * k - 1)) =
           monomial (Finsupp.single 0 (r * k) + Finsupp.single 1 (s * k - 1)) ((s * k : ℕ) : K) := by
-        rw [← C_eq_natCast, mul_comm (C _), ← mul_assoc, X_pow_eq_monomial, X_pow_eq_monomial,
-          monomial_mul, mul_comm _ (C _), C_mul_monomial, one_mul, mul_one]
+        rw [← map_natCast C (s * k), mul_comm (C _), ← mul_assoc, X_pow_eq_monomial,
+          X_pow_eq_monomial, monomial_mul, mul_comm _ (C _), C_mul_monomial, one_mul, mul_one]
       rw [h0, coeff_monomial, if_neg]
       · simp
       · intro heq
-        have := congrArg (fun g : Fin 2 →₀ ℕ => g 0) heq
+        have h0eq := congrArg (fun g : Fin 2 →₀ ℕ => g 0) heq
         simp only [Finsupp.add_apply, Finsupp.single_eq_same, Finsupp.single_apply,
-          show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte, add_zero, Finsupp.zero_apply] at this
-        have : r * k ≠ 0 := Nat.mul_ne_zero (by omega) hk
-        exact this this_1
-  -- Even simpler: compare coeff (single 0 1) of hprod!
-  -- Wait: every monomial in pderiv 1 P has total degree ≥ 1, and every monomial in
-  -- (r * X 1 * pderiv 1 Q - s * X 0 * pderiv 0 Q) has total degree ≥ 1!
+          show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte, add_zero, Finsupp.zero_apply] at h0eq
+        have hrk_ne : r * k ≠ 0 := Nat.mul_ne_zero (by omega) hk
+        exact hrk_ne h0eq
   have hRHS_0 : coeff (Finsupp.single 0 1)
       (pderiv 1 P * (C (r : K) * X 1 * pderiv 1 Q - C (s : K) * X 0 * pderiv 0 Q)) = 0 := by
     rw [coeff_mul]
@@ -1080,9 +1038,9 @@ theorem keller_monomial_curve_no_go [CharZero K] (r s : ℕ) (hr : 1 ≤ r) (hs 
     intro p hp
     have hsum := Finset.mem_antidiagonal.mp hp
     have h0 : p.1 0 + p.2 0 = 1 := by
-      have := congrArg (fun g => g 0) hsum; simpa [Finsupp.add_apply] using this
+      have := congrArg (fun g : Fin 2 →₀ ℕ => g 0) hsum; simpa [Finsupp.add_apply] using this
     have h1 : p.1 1 + p.2 1 = 0 := by
-      have := congrArg (fun g => g 1) hsum; simpa [Finsupp.add_apply] using this
+      have := congrArg (fun g : Fin 2 →₀ ℕ => g 1) hsum; simpa [Finsupp.add_apply] using this
     by_cases hp10 : p.1 0 = 0
     · have hp1 : p.1 = 0 := by ext j; fin_cases j <;> simp [hp10] <;> omega
       rw [hp1, hpy_c0, zero_mul]
@@ -1099,7 +1057,7 @@ theorem keller_monomial_curve_no_go [CharZero K] (r s : ℕ) (hr : 1 ≤ r) (hs 
           rw [coeff_monomial, if_neg]
           · simp
           · intro heq
-            have := congrArg (fun g => g i) hqs
+            have := congrArg (fun g : Fin 2 →₀ ℕ => g i) hqs
             rw [← heq] at this
             simp at this
         rw [hx0, hx0, mul_zero, mul_zero, sub_self]
@@ -1123,13 +1081,10 @@ theorem alpoge_3d_keller_and_collision :
     let f1 := (1 + x * y) ^ 3 * z + y ^ 2 * (1 + x * y) * (4 + 3 * x * y)
     let f2 := y + 3 * x * (1 + x * y) ^ 2 * z + 3 * x * y ^ 2 * (4 + 3 * x * y)
     let f3 := 2 * x - 3 * x ^ 2 * y - x ^ 3 * z
-    -- 1) Constant Jacobian determinant = -2
     (pderiv 0 f1 * (pderiv 1 f2 * pderiv 2 f3 - pderiv 2 f2 * pderiv 1 f3) -
      pderiv 1 f1 * (pderiv 0 f2 * pderiv 2 f3 - pderiv 2 f2 * pderiv 0 f3) +
      pderiv 2 f1 * (pderiv 0 f2 * pderiv 1 f3 - pderiv 1 f2 * pderiv 0 f3) = C (-2)) ∧
-    -- 2) x divides f3
     (x ∣ f3) ∧
-    -- 3) Three distinct points map to (-1/4, 0, 0)
     (eval ![0, 0, (-1 / 4 : ℚ)] f1 = -1 / 4 ∧
      eval ![0, 0, (-1 / 4 : ℚ)] f2 = 0 ∧
      eval ![0, 0, (-1 / 4 : ℚ)] f3 = 0) ∧
@@ -1139,15 +1094,28 @@ theorem alpoge_3d_keller_and_collision :
     (eval ![-1, (3 / 2 : ℚ), (13 / 2 : ℚ)] f1 = -1 / 4 ∧
      eval ![-1, (3 / 2 : ℚ), (13 / 2 : ℚ)] f2 = 0 ∧
      eval ![-1, (3 / 2 : ℚ), (13 / 2 : ℚ)] f3 = 0) := by
+  intro x y z f1 f2 f3
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · simp only [pderiv_add, pderiv_sub, pderiv_mul, pderiv_pow, pderiv_X, pderiv_C,
-      map_neg, map_ofNat, map_one]
-    norm_num
+  · have h2 : (2 : MvPolynomial (Fin 3) ℚ) = C 2 := (map_ofNat C 2).symm
+    have h3 : (3 : MvPolynomial (Fin 3) ℚ) = C 3 := (map_ofNat C 3).symm
+    have h4 : (4 : MvPolynomial (Fin 3) ℚ) = C 4 := (map_ofNat C 4).symm
+    simp only [f1, f2, f3, x, y, z, h2, h3, h4, pderiv_add, pderiv_sub, pderiv_mul,
+      pderiv_pow, pderiv_X, pderiv_C, Derivation.map_one_eq_zero, nsmul_eq_mul,
+      show (0 : Fin 3) ≠ 1 by decide, show (0 : Fin 3) ≠ 2 by decide,
+      show (1 : Fin 3) ≠ 0 by decide, show (1 : Fin 3) ≠ 2 by decide,
+      show (2 : Fin 3) ≠ 0 by decide, show (2 : Fin 3) ≠ 1 by decide,
+      ↓reduceIte, map_neg, map_ofNat]
     ring
   · exact ⟨2 - 3 * X 0 * X 1 - X 0 ^ 2 * X 2, by ring⟩
-  · refine ⟨by norm_num, by norm_num, by norm_num⟩
-  · refine ⟨by norm_num, by norm_num, by norm_num⟩
-  · refine ⟨by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨?_, ?_, ?_⟩ <;>
+      (simp only [f1, f2, f3, x, y, z, map_add, map_sub, map_mul, map_pow, map_ofNat, map_one,
+        eval_X, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]; norm_num)
+  · refine ⟨?_, ?_, ?_⟩ <;>
+      (simp only [f1, f2, f3, x, y, z, map_add, map_sub, map_mul, map_pow, map_ofNat, map_one,
+        eval_X, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]; norm_num)
+  · refine ⟨?_, ?_, ?_⟩ <;>
+      (simp only [f1, f2, f3, x, y, z, map_add, map_sub, map_mul, map_pow, map_ofNat, map_one,
+        eval_X, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]; norm_num)
 
 /-- **Sharpness Witness 2 (Mondello's 2D Char-2 Counterexample, July 2026):**
 In dimension 2 over `ZMod 2`, `CharZero` is sharp: `X 0 ∣ P`, `jac2 P Q = 1`,
@@ -1162,36 +1130,37 @@ theorem mondello_char2_keller_and_collision :
     (eval ![0, 1] P = 0 ∧ eval ![0, 1] Q = 1) ∧
     (eval ![1, 0] P = 0 ∧ eval ![1, 0] Q = 1) ∧
     (eval ![1, 1] P = 0 ∧ eval ![1, 1] Q = 1) := by
+  intro x y P Q
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · unfold jac2
-    simp only [pderiv_add, pderiv_mul, pderiv_pow, pderiv_X]
+    simp only [P, Q, x, y, pderiv_add, pderiv_mul, pderiv_pow, pderiv_X, nsmul_eq_mul,
+      show (0 : Fin 2) ≠ 1 by decide, show (1 : Fin 2) ≠ 0 by decide, ↓reduceIte]
     have h2 : (2 : MvPolynomial (Fin 2) (ZMod 2)) = 0 := by
-      change ((2 : ZMod 2) : MvPolynomial (Fin 2) (ZMod 2)) = 0
-      decide
+      rw [← map_ofNat C 2, show (2 : ZMod 2) = 0 by decide, map_zero]
     have h4 : (4 : MvPolynomial (Fin 2) (ZMod 2)) = 0 := by
-      change ((4 : ZMod 2) : MvPolynomial (Fin 2) (ZMod 2)) = 0
-      decide
+      rw [← map_ofNat C 4, show (4 : ZMod 2) = 0 by decide, map_zero]
     have h6 : (6 : MvPolynomial (Fin 2) (ZMod 2)) = 0 := by
-      change ((6 : ZMod 2) : MvPolynomial (Fin 2) (ZMod 2)) = 0
-      decide
+      rw [← map_ofNat C 6, show (6 : ZMod 2) = 0 by decide, map_zero]
     have h8 : (8 : MvPolynomial (Fin 2) (ZMod 2)) = 0 := by
-      change ((8 : ZMod 2) : MvPolynomial (Fin 2) (ZMod 2)) = 0
-      decide
+      rw [← map_ofNat C 8, show (8 : ZMod 2) = 0 by decide, map_zero]
     have h3 : (3 : MvPolynomial (Fin 2) (ZMod 2)) = 1 := by
-      change ((3 : ZMod 2) : MvPolynomial (Fin 2) (ZMod 2)) = 1
-      decide
+      rw [← map_ofNat C 3, show (3 : ZMod 2) = 1 by decide, map_one]
     have h5 : (5 : MvPolynomial (Fin 2) (ZMod 2)) = 1 := by
-      change ((5 : ZMod 2) : MvPolynomial (Fin 2) (ZMod 2)) = 1
-      decide
+      rw [← map_ofNat C 5, show (5 : ZMod 2) = 1 by decide, map_one]
     have h7 : (7 : MvPolynomial (Fin 2) (ZMod 2)) = 1 := by
-      change ((7 : ZMod 2) : MvPolynomial (Fin 2) (ZMod 2)) = 1
-      decide
-    norm_num [h2, h3, h4, h5, h6, h7, h8]
+      rw [← map_ofNat C 7, show (7 : ZMod 2) = 1 by decide, map_one]
+    simp only [h2, h3, h4, h5, h6, h7, h8]
     ring
   · exact ⟨1 + X 0 * X 1 + X 0 ^ 3 + X 0 ^ 5 * X 1 ^ 2, by ring⟩
-  · exact ⟨by decide, by decide⟩
-  · exact ⟨by decide, by decide⟩
-  · exact ⟨by decide, by decide⟩
+  · refine ⟨?_, ?_⟩ <;>
+      (simp only [P, Q, x, y, map_add, map_mul, map_pow, eval_X,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]; decide)
+  · refine ⟨?_, ?_⟩ <;>
+      (simp only [P, Q, x, y, map_add, map_mul, map_pow, eval_X,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]; decide)
+  · refine ⟨?_, ?_⟩ <;>
+      (simp only [P, Q, x, y, map_add, map_mul, map_pow, eval_X,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.head_cons]; decide)
 
 end SharpnessWitnesses
 
