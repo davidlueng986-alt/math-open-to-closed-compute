@@ -78,7 +78,7 @@ theorem edge_minimal_host_reduction [Fintype W] [DecidableEq W]
   obtain ⟨L, hLsub, hLcard⟩ := Finset.exists_subset_card_eq hLbig
   let G' : SimpleGraph W :=
     { Adj := fun x y => G.Adj x y ∧ (x ∈ L ∨ y ∈ L)
-      symm := fun _ _ ⟨hxy, hmem⟩ => ⟨hxy.symm, hmem.symm⟩
+      symm := ⟨fun _ _ ⟨hxy, hmem⟩ => ⟨hxy.symm, hmem.symm⟩⟩
       loopless := ⟨fun x ⟨hxx, _⟩ => G.loopless.irrefl x hxx⟩ }
   refine ⟨L, G', inferInstance, hLsub, fun _ _ h => h.1, ?_, ?_, ?_⟩
   · refine ⟨hLcard, fun v hv => ?_⟩
@@ -190,7 +190,7 @@ private lemma choose_absorption (n j : ℕ) :
   | zero =>
     cases j with
     | zero => simp
-    | succ j' => simp
+    | succ j' => simp [Nat.choose_eq_zero_of_lt (by omega : 1 < j' + 1 + 1)]
   | succ n ih =>
     cases j with
     | zero => simp
@@ -441,7 +441,7 @@ theorem core_in_L_leaf_completion [Fintype V] [DecidableEq V] [Fintype W] [Decid
       have hfp_in_used : f ⟨p, hpU⟩ ∈ used :=
         Finset.mem_image.mpr ⟨⟨p, hpU⟩, Finset.mem_attach U _, rfl⟩
       have hfp_not_nbr : f ⟨p, hpU⟩ ∉ G.neighborFinset (f ⟨p, hpU⟩) := by
-        simp [G.mem_neighborFinset]
+        intro h; exact G.loopless.irrefl _ ((G.mem_neighborFinset _ _).mp h)
       have hfree_pos : 0 < (G.neighborFinset (f ⟨p, hpU⟩) \ used).card := by
         have hsub_inter : (G.neighborFinset (f ⟨p, hpU⟩) ∩ used) ⊆ used.erase (f ⟨p, hpU⟩) := by
           intro y hy
@@ -537,6 +537,7 @@ theorem loebl_high_delta_star_core [Fintype V] [DecidableEq V] [Fintype W] [Deci
   let nbrL : Finset W := (G.neighborFinset v0) ∩ L
   have hrest_card : (core.erase c).card ≤ nbrL.card := by
     rw [Finset.card_erase_of_mem hstar.1]
+    dsimp only [nbrL]
     omega
   obtain ⟨g, hg_inj, hg_mem⟩ := exists_inj_into_finset (core.erase c) nbrL hrest_card
   let f0 : {x // x ∈ core} → W := fun x =>
