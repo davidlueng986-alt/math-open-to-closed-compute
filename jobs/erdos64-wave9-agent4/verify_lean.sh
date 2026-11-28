@@ -15,18 +15,18 @@ rm -rf "$WORK_DIR"
 mkdir -p "$WORK_DIR"
 cp "$SRC_DIR"/Wave9Agent4Core.lean "$SRC_DIR"/Wave9Agent4C5.lean "$SRC_DIR"/Wave9Agent4C6.lean "$SRC_DIR"/Wave9Agent4Main.lean "$WORK_DIR/"
 
-cd /opt/mathlib4
-MATHLIB_LEAN_PATH="$(lake env printenv LEAN_PATH)"
+MATHLIB_LEAN_PATH="$(cd /opt/mathlib4 && lake env printenv LEAN_PATH)"
 export LEAN_PATH="$WORK_DIR:$MATHLIB_LEAN_PATH"
+cd "$WORK_DIR"
 
 echo "=== Compiling Wave9Agent4Core.lean (-DwarningAsError=true) ==="
-lean -DwarningAsError=true -o "$WORK_DIR/Wave9Agent4Core.olean" "$WORK_DIR/Wave9Agent4Core.lean"
+lean --root="$WORK_DIR" -DwarningAsError=true -o "$WORK_DIR/Wave9Agent4Core.olean" "$WORK_DIR/Wave9Agent4Core.lean"
 echo "=== Compiling Wave9Agent4C5.lean (-DwarningAsError=true) ==="
-lean -DwarningAsError=true -o "$WORK_DIR/Wave9Agent4C5.olean" "$WORK_DIR/Wave9Agent4C5.lean"
+lean --root="$WORK_DIR" -DwarningAsError=true -o "$WORK_DIR/Wave9Agent4C5.olean" "$WORK_DIR/Wave9Agent4C5.lean"
 echo "=== Compiling Wave9Agent4C6.lean (-DwarningAsError=true) ==="
-lean -DwarningAsError=true -o "$WORK_DIR/Wave9Agent4C6.olean" "$WORK_DIR/Wave9Agent4C6.lean"
+lean --root="$WORK_DIR" -DwarningAsError=true -o "$WORK_DIR/Wave9Agent4C6.olean" "$WORK_DIR/Wave9Agent4C6.lean"
 echo "=== Compiling Wave9Agent4Main.lean (-DwarningAsError=true) ==="
-lean -DwarningAsError=true -o "$WORK_DIR/Wave9Agent4Main.olean" "$WORK_DIR/Wave9Agent4Main.lean"
+lean --root="$WORK_DIR" -DwarningAsError=true -o "$WORK_DIR/Wave9Agent4Main.olean" "$WORK_DIR/Wave9Agent4Main.lean"
 
 cat > "$WORK_DIR/AuditAxioms.lean" << 'EOF'
 import Wave9Agent4Main
@@ -56,7 +56,7 @@ import Wave9Agent4Main
 EOF
 
 echo "=== Transitive Axiom Audit (22 theorems) ==="
-lean "$WORK_DIR/AuditAxioms.lean" | tee "$OUT_DIR/lean_axioms.txt"
+lean --root="$WORK_DIR" "$WORK_DIR/AuditAxioms.lean" | tee "$OUT_DIR/lean_axioms.txt"
 
 if grep -E "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler|native_decide" "$OUT_DIR/lean_axioms.txt"; then
   echo "FAIL: Forbidden axiom detected!"
