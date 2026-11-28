@@ -1,0 +1,35 @@
+name: ABC Explorer 2 — Lean 4.36.0 & Exact Verification
+
+on:
+  push:
+    branches:
+      - ci/abc-explorer2-diophantine-20261129
+    paths:
+      - '.github/workflows/abc-explorer2-diophantine.yml'
+      - 'jobs/abc-explorer2-diophantine/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 Suite and Exact Python Certificates
+        run: bash jobs/abc-explorer2-diophantine/verify.sh
+      - name: Upload verification artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: abc-explorer2-diophantine-evidence
+          path: out/
+          retention-days: 30
