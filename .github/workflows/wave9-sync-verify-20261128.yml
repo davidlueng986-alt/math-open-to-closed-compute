@@ -1,0 +1,35 @@
+name: Wave 9 Sync Lean 4.36.0 Verification (JC2 + JSP-000233)
+
+on:
+  push:
+    branches:
+      - ci/wave9-sync-20261128
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    fail-fast: false
+    strategy:
+      matrix:
+        file:
+          - Beyond135CaseIIIIIW9.lean
+          - GlobalPolynomialWeylObstructions.lean
+          - Erdos272NonStarred.lean
+          - Erdos272Tau.lean
+          - Erdos272Linalg.lean
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strict Lean 4.36.0 check (-DwarningAsError=true, zero sorry)
+        run: |
+          set -euo pipefail
+          LEAN_FILE="$GITHUB_WORKSPACE/jobs/wave9-sync-20261128/${{ matrix.file }}"
+          if grep -qE '\bsorry\b|\badmit\b' "$LEAN_FILE"; then
+            echo "ERROR: sorry/admit found in ${{ matrix.file }}"
+            exit 1
+          fi
+          cd /opt/mathlib4
+          lake env lean -DwarningAsError=true "$LEAN_FILE"
+          echo "=== GREEN: ${{ matrix.file }} ==="
