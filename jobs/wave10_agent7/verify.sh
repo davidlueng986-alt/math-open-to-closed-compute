@@ -21,8 +21,9 @@ fi
 cp "${LEAN_FILE}" "${LAKE_DIR}/Erdos64Wave10Agent7.lean"
 pushd "${LAKE_DIR}" > /dev/null
 lake env lean -DwarningAsError=true -o Erdos64Wave10Agent7.olean Erdos64Wave10Agent7.lean
+echo "CLEAN COMPILE PASS: Erdos64Wave10Agent7.lean (-DwarningAsError=true)"
 
-# 3. Axiom audit across all 24 theorems
+# 3. Axiom audit across all 24 theorems (using compiled .olean via LEAN_PATH)
 THEOREMS=(
   "E64Wave10Agent7.hasPow2_swap_xy"
   "E64Wave10Agent7.hasPow2_swap_yz"
@@ -57,7 +58,12 @@ for thm in "${THEOREMS[@]}"; do
   echo "#print axioms ${thm}" >> AuditWave10Agent7.lean
 done
 
-lake env lean AuditWave10Agent7.lean > "${OUT_DIR}/axioms_raw.txt" 2>&1
+BASE_LEAN_PATH="$(lake env printenv LEAN_PATH)"
+if ! LEAN_PATH="${LAKE_DIR}:${BASE_LEAN_PATH}" lean AuditWave10Agent7.lean > "${OUT_DIR}/axioms_raw.txt" 2>&1 ; then
+  echo "ERROR: Axiom audit failed:"
+  cat "${OUT_DIR}/axioms_raw.txt"
+  exit 1
+fi
 cat "${OUT_DIR}/axioms_raw.txt"
 popd > /dev/null
 
