@@ -31,28 +31,26 @@ noncomputable def lucasPoly (q : ℝ) : ℕ → Polynomial ℝ
 theorem lucasPoly_add_eq_nbPoly_sub_sum (q : ℝ) : ∀ m : ℕ, 1 ≤ m →
     lucasPoly q (2 * m) + C (q - 1) =
       nbPoly q (2 * m) - C (q - 1) * ∑ j ∈ Finset.Icc 1 (m - 1), nbPoly q (2 * j) := by
-  have hdiff : ∀ k : ℕ, lucasPoly q (k + 2) - lucasPoly q k =
+  have hdiff : ∀ k : ℕ, 1 ≤ k → lucasPoly q (k + 2) - lucasPoly q k =
       nbPoly q (k + 2) - C q * nbPoly q k := by
-    intro k
+    intro k hk
     induction k using Nat.strong_induction_on with
     | ind k ih =>
       match k with
-      | 0 =>
-        simp only [lucasPoly, nbPoly, map_add, map_one, map_ofNat]
-        ring
+      | 0 => omega
       | 1 =>
         simp only [lucasPoly, nbPoly, map_add, map_one, map_ofNat]
         ring
-      | k + 2 =>
-        have h1 := ih (k + 1) (by omega)
-        have h0 := ih k (by omega)
-        have hl3 : lucasPoly q (k + 4) = X * lucasPoly q (k + 3) - C q * lucasPoly q (k + 2) := rfl
-        have hl2 : lucasPoly q (k + 2) = X * lucasPoly q (k + 1) - C q * lucasPoly q k := rfl
-        have hp3 : nbPoly q (k + 4) = X * nbPoly q (k + 3) - C q * nbPoly q (k + 2) := rfl
-        have hp2 : nbPoly q (k + 2) = X * nbPoly q (k + 1) - C q * nbPoly q k := by
-          cases k with
-          | zero => simp [nbPoly, map_add, map_one]; ring
-          | succ k' => rfl
+      | 2 =>
+        simp only [lucasPoly, nbPoly, map_add, map_one, map_ofNat]
+        ring
+      | k + 3 =>
+        have h1 := ih (k + 2) (by omega) (by omega)
+        have h0 := ih (k + 1) (by omega) (by omega)
+        have hl3 : lucasPoly q (k + 5) = X * lucasPoly q (k + 4) - C q * lucasPoly q (k + 3) := rfl
+        have hl2 : lucasPoly q (k + 3) = X * lucasPoly q (k + 2) - C q * lucasPoly q (k + 1) := rfl
+        have hp3 : nbPoly q (k + 5) = X * nbPoly q (k + 4) - C q * nbPoly q (k + 3) := rfl
+        have hp2 : nbPoly q (k + 3) = X * nbPoly q (k + 2) - C q * nbPoly q (k + 1) := rfl
         linear_combination X * h1 - C q * h0 + hl3 - hl2 - hp3 + C q * hp2
   intro m hm
   induction m with
@@ -66,7 +64,7 @@ theorem lucasPoly_add_eq_nbPoly_sub_sum (q : ℝ) : ∀ m : ℕ, 1 ≤ m →
       ring
     · have hm1 : 1 ≤ m := by omega
       have hih := ih hm1
-      have hstep := hdiff (2 * m)
+      have hstep := hdiff (2 * m) (by omega)
       have hIcc : Finset.Icc 1 m = insert m (Finset.Icc 1 (m - 1)) := by
         ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
       have hnotmem : m ∉ Finset.Icc 1 (m - 1) := by simp; omega
@@ -92,6 +90,7 @@ def adjMatrix : Matrix V V ℝ :=
 noncomputable def nbMatrix (k : ℕ) : Matrix V V ℝ :=
   Matrix.of fun u v => (nbCount G k u v : ℝ)
 
+omit [Fintype V] [DecidableEq V] in
 lemma adjMatrix_isHermitian : (adjMatrix G).IsHermitian := by
   ext u v
   simp only [conjTranspose_apply, adjMatrix, of_apply, star_trivial]
@@ -192,15 +191,22 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
   let S := (x : {x : V // G.Adj u x}) × NBWalk G k x.val v
   have hS_card : Fintype.card S = ∑ x ∈ Finset.univ.filter (G.Adj u), nbCount G k x v := by
     simp only [S, Fintype.card_sigma, nbCount]
-    exact Finset.sum_subtype (Finset.univ.filter (G.Adj u)) (by simp)
-      (fun x => Fintype.card (NBWalk G k x v))
+    rw [← Finset.sum_attach (Finset.univ.filter (G.Adj u))]
+    exact Fintype.sum_equiv
+      { toFun := fun x => ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, x.2⟩⟩
+        invFun := fun x => ⟨x.1, (Finset.mem_filter.mp x.2).2⟩
+        left_inv := fun _ => rfl
+        right_inv := fun _ => rfl } _ _ (fun _ => rfl)
   rw [← hS_card]
   let isBad (p : S) : Prop := p.2.val ⟨1, by omega⟩ = u
   have hpart : Fintype.card S =
       Fintype.card {p : S // ¬ isBad p} + Fintype.card {p : S // isBad p} := by
-    simp only [Fintype.card_subtype]
-    have := Finset.filter_card_add_filter_neg_card_eq_card (s := Finset.univ) isBad
-    rw [Finset.card_univ] at this; omega
+    let ePart : S ≃ {p : S // ¬ isBad p} ⊕ {p : S // isBad p} :=
+      { toFun := fun p => if h : isBad p then Sum.inr ⟨p, h⟩ else Sum.inl ⟨p, h⟩
+        invFun := Sum.elim Subtype.val Subtype.val
+        left_inv := fun p => by by_cases h : isBad p <;> simp [h]
+        right_inv := fun s => by rcases s with ⟨p, h⟩ | ⟨p, h⟩ <;> simp [h] }
+    rw [Fintype.card_congr ePart, Fintype.card_sum]
   rw [hpart]
   congr 1
   · let eGood : {p : S // ¬ isBad p} ≃ NBWalk G (k + 1) u v :=
@@ -217,14 +223,20 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
               · simp only [Fin.val_castSucc, Fin.val_succ, hi0, ↓reduceDIte,
                   show ¬ (i.val + 1 = 0) by omega]
                 have hstep := w.property.2.2.1 ⟨i.val - 1, by omega⟩
-                convert hstep using 2; exact Fin.ext (by simp; omega)
+                have hcs : (⟨i.val - 1, by omega⟩ : Fin (k + 1)) = (⟨i.val - 1, by omega⟩ : Fin k).castSucc := rfl
+                have hsc : (⟨i.val + 1 - 1, by omega⟩ : Fin (k + 1)) = (⟨i.val - 1, by omega⟩ : Fin k).succ :=
+                  Fin.ext (by dsimp; omega)
+                rw [hcs, hsc]; exact hstep
             · intro i
               by_cases hi0 : i.val = 0
               · simp only [hi0, ↓reduceDIte, show ¬ (0 + 2 = 0) by omega]
                 exact Ne.symm hnb
               · simp only [hi0, ↓reduceDIte, show ¬ (i.val + 2 = 0) by omega]
                 have hstep := w.property.2.2.2 ⟨i.val - 1, by omega⟩
-                convert hstep using 2 <;> exact Fin.ext (by omega)⟩
+                have h1 : (⟨i.val - 1, by omega⟩ : Fin (k + 1)) = ⟨(⟨i.val - 1, by omega⟩ : Fin (k - 1)).val, by omega⟩ := rfl
+                have h2 : (⟨i.val + 2 - 1, by omega⟩ : Fin (k + 1)) = ⟨(⟨i.val - 1, by omega⟩ : Fin (k - 1)).val + 2, by omega⟩ :=
+                  Fin.ext (by dsimp; omega)
+                rw [h1, h2]; exact hstep⟩
         invFun := fun w =>
           ⟨⟨⟨w.val ⟨1, by omega⟩, by
               have h := w.property.2.2.1 ⟨0, by omega⟩
@@ -252,7 +264,7 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
           · simp only [hi0, ↓reduceDIte]
             have : i = 0 := Fin.ext hi0; rw [this, w.property.1]
           · simp only [hi0, ↓reduceDIte]
-            exact congrArg w.val (Fin.ext (by omega)) }
+            exact congrArg w.val (Fin.ext (by dsimp; omega)) }
     exact Fintype.card_congr eGood
   · let B := (w' : NBWalk G (k - 1) u v) × {x : V // G.Adj u x ∧ x ≠ w'.val ⟨1, by omega⟩}
     let eBad : {p : S // isBad p} ≃ B :=
@@ -272,7 +284,8 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
             ⟨fun i => if hi : i.val = 0 then x else w'.val ⟨i.val - 1, by omega⟩, by
               refine ⟨by simp, ?_, ?_, ?_⟩
               · simp only [Fin.val_last, show ¬ (k = 0) by omega, ↓reduceDIte]
-                convert w'.property.2.1 using 1; exact congrArg w'.val (Fin.ext (by simp; omega))
+                have hlast : (⟨k - 1, by omega⟩ : Fin (k - 1 + 1)) = Fin.last (k - 1) := rfl
+                rw [hlast]; exact w'.property.2.1
               · intro i
                 by_cases hi0 : i.val = 0
                 · simp only [Fin.val_castSucc, Fin.val_succ, hi0, ↓reduceDIte, Nat.add_sub_cancel]
@@ -281,14 +294,20 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
                 · simp only [Fin.val_castSucc, Fin.val_succ, hi0, ↓reduceDIte,
                     show ¬ (i.val + 1 = 0) by omega]
                   have h := w'.property.2.2.1 ⟨i.val - 1, by omega⟩
-                  convert h using 2; exact Fin.ext (by simp; omega)
+                  have hcs : (⟨i.val - 1, by omega⟩ : Fin (k - 1 + 1)) = (⟨i.val - 1, by omega⟩ : Fin (k - 1)).castSucc := rfl
+                  have hsc : (⟨i.val + 1 - 1, by omega⟩ : Fin (k - 1 + 1)) = (⟨i.val - 1, by omega⟩ : Fin (k - 1)).succ :=
+                    Fin.ext (by dsimp; omega)
+                  rw [hcs, hsc]; exact h
               · intro i
                 by_cases hi0 : i.val = 0
                 · simp only [hi0, ↓reduceDIte, show ¬ (0 + 2 = 0) by omega]
                   exact hne
                 · simp only [hi0, ↓reduceDIte, show ¬ (i.val + 2 = 0) by omega]
                   have h := w'.property.2.2.2 ⟨i.val - 1, by omega⟩
-                  convert h using 2 <;> exact Fin.ext (by omega)⟩⟩,
+                  have h1 : (⟨i.val - 1, by omega⟩ : Fin (k - 1 + 1)) = ⟨(⟨i.val - 1, by omega⟩ : Fin (k - 1 - 1)).val, by omega⟩ := rfl
+                  have h2 : (⟨i.val + 2 - 1, by omega⟩ : Fin (k - 1 + 1)) = ⟨(⟨i.val - 1, by omega⟩ : Fin (k - 1 - 1)).val + 2, by omega⟩ :=
+                    Fin.ext (by dsimp; omega)
+                  rw [h1, h2]; exact h⟩⟩,
             by simp [isBad, w'.property.1]⟩
         left_inv := fun ⟨⟨⟨x, hux⟩, w⟩, hbad⟩ => by
           apply Subtype.ext; apply Sigma.ext rfl
@@ -346,14 +365,22 @@ theorem nbMatrix_eq_aeval_nbPoly {d : ℕ} (hd : 1 ≤ d)
       have hrec := nbCount_succ_succ G hd hreg (k + 2) hk2
       have ih2 := ih (k + 2) (by omega)
       have ih1 := ih (k + 1) (by omega)
+      have hC : Polynomial.aeval (adjMatrix G) (C ((d : ℝ) - 1)) =
+          ((d : ℝ) - 1) • (1 : Matrix V V ℝ) := by
+        rw [aeval_C, Algebra.algebraMap_eq_smul_one]
+      have haeval_step : Polynomial.aeval (adjMatrix G) (nbPoly ((d : ℝ) - 1) (k + 3)) =
+          adjMatrix G * nbMatrix G (k + 2) - ((d : ℝ) - 1) • nbMatrix G (k + 1) := by
+        change Polynomial.aeval (adjMatrix G) (X * nbPoly ((d : ℝ) - 1) (k + 2) -
+            C ((d : ℝ) - 1) * nbPoly ((d : ℝ) - 1) (k + 1)) = _
+        rw [map_sub, map_mul, map_mul, aeval_X, hC, ← ih2, ← ih1, Matrix.smul_mul, Matrix.one_mul]
+      rw [haeval_step]
       ext u v
-      simp only [nbPoly, map_sub, map_mul, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one,
-        Matrix.sub_apply, Matrix.smul_mul, Matrix.one_mul, Matrix.smul_apply, smul_eq_mul]
-      rw [← ih2, ← ih1]
+      simp only [Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
       have hmul_lhs : (adjMatrix G * nbMatrix G (k + 2)) u v =
           ((∑ x ∈ Finset.univ.filter (G.Adj u), nbCount G (k + 2) x v : ℕ) : ℝ) := by
         simp only [Matrix.mul_apply, adjMatrix, nbMatrix, of_apply, ite_mul, one_mul, zero_mul,
           Nat.cast_sum, Finset.sum_filter]
+        apply Finset.sum_congr rfl; intro x _; split_ifs <;> simp
       have hcast : ((d - 1 : ℕ) : ℝ) = (d : ℝ) - 1 := by
         rw [Nat.cast_sub hd, Nat.cast_one]
       have hrec_real : ((∑ x ∈ Finset.univ.filter (G.Adj u), nbCount G (k + 2) x v : ℕ) : ℝ) =
@@ -379,9 +406,12 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
   let isTailed (p : Closed L) : Prop := p.2.val ⟨1, by omega⟩ = p.2.val ⟨L - 1, by omega⟩
   have hpartL : Fintype.card (Closed L) =
       Fintype.card {p : Closed L // ¬ isTailed p} + Fintype.card {p : Closed L // isTailed p} := by
-    simp only [Fintype.card_subtype]
-    have := Finset.filter_card_add_filter_neg_card_eq_card (s := Finset.univ) isTailed
-    rw [Finset.card_univ] at this; omega
+    let ePart : Closed L ≃ {p : Closed L // ¬ isTailed p} ⊕ {p : Closed L // isTailed p} :=
+      { toFun := fun p => if h : isTailed p then Sum.inr ⟨p, h⟩ else Sum.inl ⟨p, h⟩
+        invFun := Sum.elim Subtype.val Subtype.val
+        left_inv := fun p => by by_cases h : isTailed p <;> simp [h]
+        right_inv := fun s => by rcases s with ⟨p, h⟩ | ⟨p, h⟩ <;> simp [h] }
+    rw [Fintype.card_congr ePart, Fintype.card_sum]
   have htailless_equiv : ∀ (M : ℕ) (hM : 3 ≤ M),
       Fintype.card {p : Closed M // p.2.val ⟨1, by omega⟩ ≠ p.2.val ⟨M - 1, by omega⟩} =
         taillessCount G M hM := by
@@ -404,8 +434,10 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                 have h := w.property.2.2.1 i
                 have hlast' : w.val i.succ = w.val ⟨0, by omega⟩ := by
                   have h1 : i.succ = Fin.last M := Fin.ext (by simp only [Fin.val_succ, Fin.val_last, heq])
-                  rw [h1, w.property.2.1, w.property.1]
-                simpa [hlast'] using h
+                  have h0 : (⟨0, by omega⟩ : Fin (M + 1)) = 0 := rfl
+                  rw [h1, h0, w.property.2.1, w.property.1]
+                rw [hlast'] at h
+                exact h
             · intro i
               dsimp only
               by_cases h2 : i.val + 2 < M
@@ -419,10 +451,13 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                   have hidx : (⟨(i.val + 2) % M, Nat.lt_succ_of_lt (Nat.mod_lt _ (by omega))⟩ : Fin (M + 1)) = ⟨0, by omega⟩ := Fin.ext hmod
                   rw [hidx]
                   have h := w.property.2.2.2 ⟨M - 2, by omega⟩
-                  have hi_eq : i.val = M - 2 := by omega
-                  have hlast' : w.val ⟨M, by omega⟩ = w.val ⟨0, by omega⟩ :=
-                    w.property.2.1.trans w.property.1.symm
-                  simpa [hi_eq, hlast'] using h
+                  have h1' : (⟨i.val, by omega⟩ : Fin (M + 1)) = ⟨(⟨M - 2, by omega⟩ : Fin (M - 1)).val, by omega⟩ :=
+                    Fin.ext (by dsimp; omega)
+                  have h2' : (⟨(⟨M - 2, by omega⟩ : Fin (M - 1)).val + 2, by omega⟩ : Fin (M + 1)) = Fin.last M :=
+                    Fin.ext (by dsimp; omega)
+                  have h0' : (⟨0, by omega⟩ : Fin (M + 1)) = 0 := rfl
+                  rw [h2', w.property.2.1, ← w.property.1] at h
+                  rw [h1', h0']; exact h
                 · have hi_eq : i.val = M - 1 := by omega
                   have hmod : (i.val + 2) % M = 1 := by
                     have : i.val + 2 = M + 1 := by omega
@@ -514,7 +549,8 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                   have : (⟨L - 2 + 2, by omega⟩ : Fin (L + 1)) = Fin.last L := Fin.ext (by simp only [Fin.val_last]; omega)
                   rw [this, w.property.2.1]
                 rw [hlast] at h
-                exact Ne.symm (by convert h using 1; exact congrArg w.val (Fin.ext (by omega)))⟩⟩
+                have hidx : (⟨(⟨L - 3, by omega⟩ : Fin (L - 2 + 1)).val + 1, by omega⟩ : Fin (L + 1)) = ⟨(⟨L - 2, by omega⟩ : Fin (L - 1)).val, by omega⟩ := Fin.ext (by dsimp; omega)
+                rw [hidx]; exact Ne.symm h⟩⟩
         invFun := fun ⟨⟨u, w'⟩, ⟨v, huv, hne1, hne2⟩⟩ =>
           ⟨⟨v, ⟨fun i => if hi0 : i.val = 0 then v else if hiL : i.val = L then v
                   else w'.val ⟨i.val - 1, by omega⟩, by
@@ -534,17 +570,24 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                   · simp only [Fin.val_castSucc, Fin.val_succ, hi0, hiL, ↓reduceDIte,
                       show ¬ (i.val = L) by omega, show ¬ (i.val + 1 = 0) by omega]
                     have h := w'.property.2.2.1 ⟨i.val - 1, by omega⟩
-                    convert h using 2; exact Fin.ext (by simp; omega)
+                    have hcs : (⟨i.val - 1, by omega⟩ : Fin (L - 2 + 1)) = (⟨i.val - 1, by omega⟩ : Fin (L - 2)).castSucc := rfl
+                    have hsc : (⟨i.val + 1 - 1, by omega⟩ : Fin (L - 2 + 1)) = (⟨i.val - 1, by omega⟩ : Fin (L - 2)).succ :=
+                      Fin.ext (by dsimp; omega)
+                    rw [hcs, hsc]; exact h
               · intro i
                 by_cases hi0 : i.val = 0
                 · simp only [hi0, ↓reduceDIte, show ¬ (0 + 2 = 0) by omega, show ¬ (0 + 2 = L) by omega]
                   exact hne1
                 · by_cases hiL : i.val + 2 = L
                   · simp only [hi0, hiL, ↓reduceDIte, show ¬ (i.val = L) by omega, show ¬ (L = 0) by omega]
-                    exact Ne.symm (by convert hne2 using 1; exact congrArg w'.val (Fin.ext (by omega)))
+                    have hidx : (⟨i.val - 1, by omega⟩ : Fin (L - 2 + 1)) = ⟨L - 3, by omega⟩ := Fin.ext (by dsimp; omega)
+                    rw [hidx]; exact Ne.symm hne2
                   · simp only [hi0, hiL, ↓reduceDIte, show ¬ (i.val = L) by omega, show ¬ (i.val + 2 = 0) by omega]
                     have h := w'.property.2.2.2 ⟨i.val - 1, by omega⟩
-                    convert h using 2 <;> exact Fin.ext (by omega)⟩⟩,
+                    have h1 : (⟨i.val - 1, by omega⟩ : Fin (L - 2 + 1)) = ⟨(⟨i.val - 1, by omega⟩ : Fin (L - 2 - 1)).val, by omega⟩ := rfl
+                    have h2 : (⟨i.val + 2 - 1, by omega⟩ : Fin (L - 2 + 1)) = ⟨(⟨i.val - 1, by omega⟩ : Fin (L - 2 - 1)).val + 2, by omega⟩ :=
+                      Fin.ext (by dsimp; omega)
+                    rw [h1, h2]; exact h⟩⟩,
             by
               simp only [isTailed, show ¬ ((1 : ℕ) = 0) by omega, show ¬ ((1 : ℕ) = L) by omega,
                 show ¬ (L - 1 = 0) by omega, show ¬ (L - 1 = L) by omega, ↓reduceDIte]
@@ -584,6 +627,7 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
       Fintype.card (TailedFiber p') + (if p'.2.val ⟨1, by omega⟩ ≠ p'.2.val ⟨L - 3, by omega⟩ then 1 else 0) =
         d - 1 := by
     intro ⟨u, w'⟩
+    dsimp only [TailedFiber]
     rw [Fintype.card_subtype]
     have ha1 : G.Adj u (w'.val ⟨1, by omega⟩) := by
       have h := w'.property.2.2.1 ⟨0, by omega⟩; simpa [w'.property.1] using h
@@ -602,7 +646,9 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
       · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha1⟩
       · exact Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha2⟩⟩
     · push Not at hne
-      simp only [hne, not_true_eq_false, ↓reduceIte, add_zero]
+      have hne_ite : (if w'.val ⟨1, by omega⟩ ≠ w'.val ⟨L - 3, by omega⟩ then 1 else 0) = 0 := by
+        simp [hne]
+      rw [hne_ite, add_zero]
       have hset : Finset.univ.filter (fun v => G.Adj u v ∧ v ≠ w'.val ⟨1, by omega⟩ ∧ v ≠ w'.val ⟨L - 3, by omega⟩) =
           (Finset.univ.filter (G.Adj u)).erase (w'.val ⟨1, by omega⟩) := by
         ext v; simp [hne, and_comm]
@@ -622,6 +668,8 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
             (if p'.2.val ⟨1, by omega⟩ ≠ p'.2.val ⟨L - 3, by omega⟩ then 1 else 0) =
             Fintype.card {p' : Closed (L - 2) // p'.2.val ⟨1, by omega⟩ ≠ p'.2.val ⟨(L - 2) - 1, by omega⟩} := by
           rw [Fintype.card_subtype, Finset.sum_boole]
+          have hsub : L - 3 = L - 2 - 1 := by omega
+          simp only [hsub, Nat.cast_id]
         rw [hsum_card]
         exact htailless_equiv (L - 2) h3
       · simp only [h3, ↓reduceDIte]
@@ -684,10 +732,21 @@ theorem d_regular_tailless_trace_eq_lucas_poly {d : ℕ} (hd : 3 ≤ d)
   have hpoly := lucasPoly_add_eq_nbPoly_sub_sum ((d : ℝ) - 1) m (by omega)
   have hq : ((d : ℝ) - 1) - 1 = (d : ℝ) - 2 := by ring
   rw [hq] at hpoly
-  have haeval := congrArg (fun P => (Polynomial.aeval (adjMatrix G) P).trace) hpoly
-  simp only [map_add, map_sub, map_mul, map_sum, aeval_C, Algebra.algebraMap_eq_smul_one,
-    Matrix.smul_mul, Matrix.one_mul, Matrix.trace_add, Matrix.trace_sub, Matrix.trace_smul,
-    Matrix.trace_one, Matrix.trace_sum, smul_eq_mul] at haeval
+  have hC : Polynomial.aeval (adjMatrix G) (C ((d : ℝ) - 2)) =
+      ((d : ℝ) - 2) • (1 : Matrix V V ℝ) := by
+    rw [aeval_C, Algebra.algebraMap_eq_smul_one]
+  have haeval_mat :
+      Polynomial.aeval (adjMatrix G) (lucasPoly ((d : ℝ) - 1) (2 * m)) +
+        ((d : ℝ) - 2) • (1 : Matrix V V ℝ) =
+      Polynomial.aeval (adjMatrix G) (nbPoly ((d : ℝ) - 1) (2 * m)) -
+        ((d : ℝ) - 2) • ∑ j ∈ Finset.Icc 1 (m - 1),
+          Polynomial.aeval (adjMatrix G) (nbPoly ((d : ℝ) - 1) (2 * j)) := by
+    have h := congrArg (Polynomial.aeval (adjMatrix G)) hpoly
+    rw [map_add, map_sub, map_mul, map_sum, hC, Matrix.smul_mul, Matrix.one_mul] at h
+    exact h
+  have haeval := congrArg Matrix.trace haeval_mat
+  simp only [Matrix.trace_add, Matrix.trace_sub, Matrix.trace_smul, Matrix.trace_one,
+    Matrix.trace_sum, smul_eq_mul] at haeval
   have hnb : ∀ k, (nbMatrix G k).trace = (Polynomial.aeval (adjMatrix G) (nbPoly ((d : ℝ) - 1) k)).trace := by
     intro k; rw [nbMatrix_eq_aeval_nbPoly G (by omega) hreg k]
   simp only [hnb]
