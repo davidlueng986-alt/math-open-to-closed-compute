@@ -1111,7 +1111,7 @@ private theorem hasPow2_of_evalB_eq_one {G : Type*} [Group G] {x y z : G} (T : I
                 calc (a * b) ^ 2 = (a * b) * (a * b) := pow_two _
                   _ = a * ((b * a) * b) := by rw [mul_assoc, ← mul_assoc b a b]
                   _ = a * ((a * b) * b) := by rw [← hcomm_ab]
-                  _ = (a * a) * (b * b) := by rw [mul_assoc, ← mul_assoc a a]
+                  _ = (a * a) * (b * b) := by simp [mul_assoc]
                   _ = a ^ (2 : ℤ) * b ^ (2 : ℤ) := by
                       rw [show (2 : ℤ) = 1 + 1 by rfl, zpow_add, zpow_add, zpow_one, zpow_one]
                   _ = 1 := h1
@@ -1124,7 +1124,7 @@ private theorem hasPow2_of_evalB_eq_one {G : Type*} [Group G] {x y z : G} (T : I
                 calc (a * b) ^ 2 = (a * b) * (a * b) := pow_two _
                   _ = a * ((b * a) * b) := by rw [mul_assoc, ← mul_assoc b a b]
                   _ = a * ((a * b) * b) := by rw [← hcomm_ab]
-                  _ = (a * a) * (b * b) := by rw [mul_assoc, ← mul_assoc a a]
+                  _ = (a * a) * (b * b) := by simp [mul_assoc]
                   _ = a ^ (2 : ℤ) * b ^ (2 : ℤ) := by
                       rw [show (2 : ℤ) = 1 + 1 by rfl, zpow_add, zpow_add, zpow_one, zpow_one]
                   _ = 1 := by simpa using hinv_eq
