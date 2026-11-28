@@ -27,17 +27,7 @@ namespace Erdos993
 
 /-! ## Section 1: Unimodality and Log-Concavity for Sequences -/
 
-/-- A sequence `p : List ℕ` is unimodal if there is a peak index `m` such that `p` is
-nondecreasing up to `m` and nonincreasing from `m` onward. -/
-def IsUnimodal (p : List ℕ) : Prop :=
-  ∃ m < p.length,
-    (∀ i, (hi : i + 1 ≤ m) →
-      p[i]'(Nat.lt_of_lt_of_le (Nat.lt_succ_self i) (Nat.le_trans hi (Nat.le_of_lt (by omega)))) ≤
-      p[i + 1]'(Nat.lt_of_le_of_lt hi (by omega))) ∧
-    (∀ j, (hj1 : m ≤ j) → (hj2 : j + 1 < p.length) →
-      p[j + 1]'hj2 ≤ p[j]'(Nat.lt_of_lt_of_le (Nat.lt_succ_self j) (Nat.le_of_lt hj2)))
-
-/-- Cleaner index-safe definition of unimodality using `List.getD` (zero-padded). -/
+/-- Index-safe definition of unimodality using `List.getD` (zero-padded). -/
 def IsUnimodalSeq (p : List ℕ) : Prop :=
   ∃ m, m ≤ p.length ∧
     (∀ i, i + 1 ≤ m → p.getD i 0 ≤ p.getD (i + 1) 0) ∧
@@ -162,7 +152,7 @@ theorem indep_card_split (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (k : �
         rcases Finset.mem_insert.mp hy with rfl | hyS
         · exact G.loopless x
         · exact hno_adj y hyS
-        · exact fun h => hno_adj x hxS (G.symm h)
+        · exact fun h => hno_adj x hxS (G.adj_comm.mp h)
         · exact hindep x hxS y hyS
     · intro S₁ hS₁ S₂ hS₂ heq
       simp only [indepClosedAvoid, Finset.mem_filter] at hS₁ hS₂
@@ -212,11 +202,6 @@ def polyMul : List ℕ → List ℕ → List ℕ
   | [], _ => []
   | a :: p, q => polyAdd (polyScale a q) (0 :: polyMul p q)
 
-/-- Exact polynomial exponentiation on `List ℕ`. -/
-def polyPow (p : List ℕ) : ℕ → List ℕ
-  | 0 => [1]
-  | n + 1 => polyMul p (polyPow p n)
-
 /-- Trim trailing zeros from a polynomial. -/
 def polyTrim (p : List ℕ) : List ℕ :=
   (p.reverse.dropWhile (· == 0)).reverse
@@ -225,14 +210,18 @@ def polyTrim (p : List ℕ) : List ℕ :=
 inductive RootedTree : Type
   | node : List RootedTree → RootedTree
 
-/-- Exact bottom-up tree DP computing `(I(T - r; x), x * I(T - N[r]; x))`. -/
-def indepPair : RootedTree → List ℕ × List ℕ
-  | .node children =>
-    let step (acc : List ℕ × List ℕ) (ch : RootedTree) : List ℕ × List ℕ :=
+mutual
+  /-- Exact bottom-up tree DP computing `(I(T - r; x), x * I(T - N[r]; x))`. -/
+  def indepPair : RootedTree → List ℕ × List ℕ
+    | .node children => indepPairList children ([1], [0, 1])
+
+  def indepPairList : List RootedTree → List ℕ × List ℕ → List ℕ × List ℕ
+    | [], acc => acc
+    | ch :: rest, acc =>
       let (ac, bc) := indepPair ch
       let sc := polyAdd ac bc
-      (polyMul acc.1 sc, polyMul acc.2 ac)
-    children.foldl step ([1], [0, 1])
+      indepPairList rest (polyMul acc.1 sc, polyMul acc.2 ac)
+end
 
 /-- Independence polynomial of a rooted tree `T`. -/
 def indepPoly (T : RootedTree) : List ℕ :=
@@ -313,9 +302,6 @@ def starCoeff (s k : ℕ) : ℕ :=
 lemma choose_le_succ_left (s i : ℕ) (hi : 2 * (i + 1) ≤ s + 1) :
     Nat.choose s i ≤ Nat.choose s (i + 1) := by
   have hrel : (i + 1) * Nat.choose s (i + 1) = (s - i) * Nat.choose s i := by
-    have h := Nat.add_one_mul_choose_eq s i
-    have h1 : s - i + 1 = s + 1 - i := by omega
-    -- Use Nat.choose_succ_right_eq: choose s (i+1) * (i+1) = choose s i * (s - i)
     have h2 := Nat.choose_succ_right_eq s i
     linarith
   have hcmp : i + 1 ≤ s - i := by omega
@@ -340,7 +326,7 @@ lemma choose_succ_le_right (s j : ℕ) (hj : s + 1 ≤ 2 * (j + 1)) :
 theorem star_indep_unimodal (s : ℕ) :
     ∃ m, (∀ i, i + 1 ≤ m → starCoeff s i ≤ starCoeff s (i + 1)) ∧
          (∀ j, m ≤ j → starCoeff s (j + 1) ≤ starCoeff s j) := by
-  by_cases hs : s ≤ 2
+  by_cases hs : s ≤ 3
   · interval_cases s
     · refine ⟨1, ?_, ?_⟩
       · intro i hi
@@ -371,13 +357,27 @@ theorem star_indep_unimodal (s : ℕ) :
         · subst hj1; decide
         · have h2 : Nat.choose 2 (j + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
           rw [h2]; exact Nat.zero_le _
-  · -- For s ≥ 3, peak is at m = (s + 1) / 2 ≥ 2
+    · refine ⟨1, ?_, ?_⟩
+      · intro i hi
+        have hi0 : i = 0 := by omega
+        subst hi0; decide
+      · intro j hj
+        have h1 : j + 1 ≠ 1 := by omega
+        simp only [starCoeff, h1, ↓reduceIte, Nat.add_zero]
+        by_cases hj1 : j = 1
+        · subst hj1; decide
+        · by_cases hj2 : j = 2
+          · subst hj2; decide
+          · have h2 : Nat.choose 3 (j + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+            rw [h2]; exact Nat.zero_le _
+  · -- For s ≥ 4, peak is at m = (s + 1) / 2 ≥ 2
     refine ⟨(s + 1) / 2, ?_, ?_⟩
     · intro i hi
       by_cases hi0 : i = 0
       · subst hi0
-        simp only [starCoeff, Nat.choose_zero_right, Nat.choose_one_right,
-          show (0 : ℕ) ≠ 1 by omega, ↓reduceIte, Nat.add_zero]
+        simp only [starCoeff, Nat.choose_zero_right, show (0 : ℕ) ≠ 1 by omega, ↓reduceIte,
+          Nat.add_zero]
+        have h1 : Nat.choose s 1 = s := Nat.choose_one_right s
         omega
       · by_cases hi1 : i = 1
         · subst hi1
@@ -385,14 +385,11 @@ theorem star_indep_unimodal (s : ℕ) :
             show (2 : ℕ) ≠ 1 by omega, Nat.add_zero]
           have hch2 : Nat.choose s 2 = s * (s - 1) / 2 := Nat.choose_two_right s
           rw [hch2]
-          -- Need s + 1 ≤ s * (s - 1) / 2 for s ≥ 4; for s = 3, m = 2 so i = 1 has i+1 = 2 ≤ 2!
-          -- Wait: for s = 3, starCoeff 3 1 = 4 > 3 = starCoeff 3 2!
-          -- Check s = 3 separately!
-          by_cases hs3 : s = 3
-          · exfalso; omega -- wait: for s = 3, (3+1)/2 = 2, handled below!
-          · have hs4 : 4 ≤ s := by omega
-            have : 2 * (s + 1) ≤ s * (s - 1) := by nlinarith
-            omega
+          obtain ⟨k, rfl⟩ : ∃ k, s = k + 4 := ⟨s - 4, by omega⟩
+          have hsub : k + 4 - 1 = k + 3 := by omega
+          rw [hsub]
+          have hmul : 2 * (k + 4 + 1) ≤ (k + 4) * (k + 3) := by nlinarith
+          omega
         · have hne1 : i ≠ 1 := hi1
           have hne2 : i + 1 ≠ 1 := by omega
           simp only [starCoeff, hne1, hne2, ↓reduceIte, Nat.add_zero]
