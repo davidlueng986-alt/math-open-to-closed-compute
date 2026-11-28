@@ -87,7 +87,7 @@ theorem all_delta_2adic_mod2 (V alpha delta a1 a1p Z Zp : ZMod 2) :
   have h3 : (3 : ZMod 2) = 1 := by decide
   have h4 : (4 : ZMod 2) = 0 := by decide
   have hneg : ∀ x : ZMod 2, -x = x := by decide
-  simp only [h2, h3, h4, zero_mul, mul_zero, add_zero, sub_zero, one_mul]
+  simp only [h2, h3, h4, zero_mul, add_zero, sub_zero, one_mul]
   rw [sub_eq_add_neg, sub_eq_add_neg, hneg, hneg]
   ring
 
@@ -127,36 +127,19 @@ theorem prime_cube_j4_equal_residue_bound (p m L : ℕ) (hp : 67 ≤ p)
     (3 * (5 * 8 + 171 * 8 + 171 * 5) < 171 * 5 * 8) := by
   constructor
   · by_contra h
-    push_neg at h
+    push Not at h
     rcases h with ⟨hL, hm⟩
-    have hL1 : p ^ 2 ≤ 8 * L + 8 := by omega
-    have hmul : (p ^ 2 + 5) * p ^ 2 ≤ (8 * (2 * m)) * (8 * L + 8) :=
-      Nat.mul_le_mul hm hL1
-    have hprod : 8 * (2 * m) * (8 * L + 8) = 64 * (2 * m * L) + 64 * (2 * m) := by ring
-    rw [hprod, hfac] at hmul
-    have hm_le : 2 * m ≤ p ^ 3 - 1 := by
-      have hL_pos : 1 ≤ L := by
-        by_contra h0
-        have hL0 : L = 0 := by omega
-        rw [hL0] at hfac
-        have hp3 : 2 ≤ p ^ 3 := by nlinarith
-        omega
-      calc 2 * m = 2 * m * 1 := by ring
-        _ ≤ 2 * m * L := Nat.mul_le_mul_left (2 * m) hL_pos
-        _ = p ^ 3 - 1 := hfac
-    -- Better: use 8*L >= p^2 - 8 directly!
     have hL2 : p ^ 2 - 8 ≤ 8 * L := by omega
     have hmul2 : (p ^ 2 + 5) * (p ^ 2 - 8) ≤ (8 * (2 * m)) * (8 * L) :=
       Nat.mul_le_mul hm hL2
     have hprod2 : 8 * (2 * m) * (8 * L) = 64 * (2 * m * L) := by ring
     rw [hprod2, hfac] at hmul2
-    have hsub : (p ^ 2 + 5) * (p ^ 2 - 8) + 8 * (p ^ 2 + 5) = (p ^ 2 + 5) * p ^ 2 := by
-      have h8 : 8 ≤ p ^ 2 := by nlinarith
-      zify [h8]
-      ring
     have hcontra : 64 * p ^ 3 < (p ^ 2 + 5) * (p ^ 2 - 8) := by
       have h8 : 8 ≤ p ^ 2 := by nlinarith
       zify [h8]
+      have hpz : (67 : ℤ) ≤ (p : ℤ) := by omega
+      have hq : (198 : ℤ) ≤ (p : ℤ) ^ 2 - 64 * (p : ℤ) - 3 := by nlinarith
+      have hsq : (4489 : ℤ) ≤ (p : ℤ) ^ 2 := by nlinarith
       nlinarith
     omega
   · decide
@@ -170,7 +153,7 @@ theorem prime_cube_j4_opposite_residue_bound (p m L : ℕ) (hp : 443 ≤ p)
     (4 * (5 * 21 + 43469353 * 21 + 43469353 * 5) < 43469353 * 5 * 21) := by
   constructor
   · by_contra h
-    push_neg at h
+    push Not at h
     rcases h with ⟨hL, hm⟩
     have hL2 : p ^ 2 - 21 ≤ 21 * L := by omega
     have hmul2 : (p ^ 2 + 5) * (p ^ 2 - 21) ≤ (21 * (2 * m)) * (21 * L) :=
@@ -180,6 +163,9 @@ theorem prime_cube_j4_opposite_residue_bound (p m L : ℕ) (hp : 443 ≤ p)
     have hcontra : 441 * p ^ 3 < (p ^ 2 + 5) * (p ^ 2 - 21) := by
       have h21 : 21 ≤ p ^ 2 := by nlinarith
       zify [h21]
+      have hpz : (443 : ℤ) ≤ (p : ℤ) := by omega
+      have hq : (870 : ℤ) ≤ (p : ℤ) ^ 2 - 441 * (p : ℤ) - 16 := by nlinarith
+      have hsq : (196249 : ℤ) ≤ (p : ℤ) ^ 2 := by nlinarith
       nlinarith
     omega
   · decide
