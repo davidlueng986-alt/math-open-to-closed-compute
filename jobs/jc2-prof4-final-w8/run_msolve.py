@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-Check the positive-dimensional component on n3 = r2 (with and without eps != 0),
-and test r3 = 0 (all 9 vars) with z_eps * eps - 1 = 0 AND with z_d3 * (n3 - r2) - 1 = 0!
+Test msolve F4 over GF(32003) WITH the exact nonzero terminal residue condition
+  terminal_res := [w^10] (P_gr(w) * P_p(w)^{1/18}) != 0
+which kills the Z/3Z-symmetric pullback family p(u) = P(u^3), q(u) = Q(u^3)!
 """
 import subprocess, time, pathlib
 
@@ -65,7 +66,7 @@ class PolyMod:
 
 def inv(a, p): return pow(a % p, p - 2, p)
 
-def run_ms(p, vnames, eqs, label, timeout_s=120, extra_args=None):
+def run_ms(p, vnames, eqs, label, timeout_s=120):
     eqs = [e for e in eqs if e]
     inp = pathlib.Path(f"/tmp/{label}.ms")
     out = pathlib.Path(f"/tmp/{label}.out")
@@ -74,24 +75,22 @@ def run_ms(p, vnames, eqs, label, timeout_s=120, extra_args=None):
         lines.append(e.to_str(vnames) + ("," if i < len(eqs) - 1 else ""))
     inp.write_text("\n".join(lines) + "\n")
     print(f"[{label}] {len(vnames)} vars, {len(eqs)} eqs, max_deg={max(e.max_deg() for e in eqs)}, file={inp.stat().st_size} bytes", flush=True)
-    cmd = ["msolve", "-f", str(inp), "-o", str(out), "-t", "4", "-v", "1"] + (extra_args or [])
     t0 = time.monotonic()
     try:
-        res = subprocess.run(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout_s)
+        res = subprocess.run(["msolve", "-f", str(inp), "-o", str(out), "-t", "4", "-v", "1"],
+                             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout_s)
         print(f"[{label}] DONE in {time.monotonic()-t0:.2f}s (rc={res.returncode})", flush=True)
         if out.exists():
-            txt = out.read_text()
-            print(f"[{label}] OUTPUT: {txt[:1500]}", flush=True)
+            print(f"[{label}] OUTPUT: {out.read_text()[:1000]}", flush=True)
         else:
-            print(res.stdout[-1500:], flush=True)
+            print(res.stdout[-1000:], flush=True)
     except subprocess.TimeoutExpired:
         print(f"[{label}] TIMEOUT after {timeout_s}s", flush=True)
 
-def test_wron_r3_0(p, fix_dict, label, sat_eps=False, sat_d3=False, all_eqs=False, extra_args=None, timeout_s=120):
+def test_r3_0(p, fix_dict, label, sat_res=True, timeout_s=120):
     all_v = ['r2', 'r1', 'r0', 'n3', 'n2', 'n1', 'g1', 'A4', 'p0']
     vnames = [v for v in all_v if v not in fix_dict]
-    if sat_eps: vnames.append('z_eps')
-    if sat_d3: vnames.append('z_d3')
+    if sat_res: vnames.append('z_res')
     nv = len(vnames)
     ZERO = PolyMod(p, nv); ONE = PolyMod.const(p, nv, 1)
     V = {name: PolyMod.var(p, nv, i) for i, name in enumerate(vnames)}
@@ -197,6 +196,32 @@ def test_wron_r3_0(p, fix_dict, label, sat_eps=False, sat_d3=False, all_eqs=Fals
         p_c[18 - m] = mul_at(gt_c, A, 17 - m).scale(18 * inv(18 - m, p))
         A2_c[26 - m] = mul_at(A, A, 26 - m)
 
+    # Compute terminal residue: [w^10] (P_gr(w) * P_p(w)^{1/18})
+    gr_c = [mul_at(gt_c, r_c, d) for d in range(9)]
+    P_gr = [gr_c[8 - j] for j in range(9)] + [ZERO, ZERO]
+    Q = [ZERO] + [p_c[18 - j] for j in range(1, 11)]
+    def smul(s1, s2, dm):
+        res = [ZERO] * (dm + 1)
+        for i in range(dm + 1):
+            if not s1[i]: continue
+            for j in range(dm + 1 - i):
+                if not s2[j]: continue
+                res[i + j] = res[i + j] + s1[i] * s2[j]
+        return res
+    alpha = inv(18, p)
+    spow = [ZERO] * 11; spow[0] = ONE
+    qpow = [ZERO] * 11; qpow[0] = ONE
+    binom = 1
+    for j in range(1, 11):
+        binom = (binom * (alpha - (j - 1)) * inv(j, p)) % p
+        qpow = smul(qpow, Q, 10)
+        for k in range(11):
+            if qpow[k]: spow[k] = spow[k] + qpow[k].scale(binom)
+    term_res = ZERO
+    for i in range(9):
+        if P_gr[i] and spow[10 - i]:
+            term_res = term_res + P_gr[i] * spow[10 - i]
+
     eqs = [elim9]
     for m in range(14, 18):
         p_c[18 - m] = mul_at(gt_c, A, 17 - m).scale(18 * inv(18 - m, p))
@@ -210,25 +235,15 @@ def test_wron_r3_0(p, fix_dict, label, sat_eps=False, sat_d3=False, all_eqs=Fals
     for m in range(19, 23):
         A2_c[26 - m] = mul_at(A, A, 26 - m)
         C[22 - m] = ZERO; C[22 - m] = eq2(44 - m).scale((-inv(2, p)) % p)
-    for d in range(3, -1, -1):
-        A2_c[d] = mul_at(A, A, d)
 
-    for d in range(11, -1 if all_eqs else 5, -1): eqs.append(eq3(d))
-    for d in range(21, 8 if all_eqs else 17, -1): eqs.append(eq2(d))
-    if sat_eps:
-        eps_expr = eq2(8)
-        eqs.append(V['z_eps'] * eps_expr - ONE)
-    if sat_d3:
-        eqs.append(V['z_d3'] * (n3 - r2) - ONE)
-    run_ms(p, vnames, eqs, label, timeout_s=timeout_s, extra_args=extra_args)
+    for d in range(11, 5, -1): eqs.append(eq3(d))
+    for d in range(21, 17, -1): eqs.append(eq2(d))
+    if sat_res:
+        eqs.append(V['z_res'] * term_res - ONE)
+    run_ms(p, vnames, eqs, label, timeout_s=timeout_s)
 
 if __name__ == '__main__':
     p = 32003
-    # 1. Print GB of wron_r3_r2_n3_0 to see what the positive-dim component IS!
-    test_wron_r3_0(p, {'r2': 0, 'n3': 0}, "gb_r2_n3_0", all_eqs=True, extra_args=["-g", "2"], timeout_s=60)
-    # 2. Same with sat_eps=True!
-    test_wron_r3_0(p, {'r2': 0, 'n3': 0}, "sat_eps_r2_n3_0", sat_eps=True, all_eqs=True, timeout_s=60)
-    # 3. n3 = r2 with sat_eps=True!
-    test_wron_r3_0(p, {'n3': 'r2'}, "sat_eps_n3_eq_r2", sat_eps=True, all_eqs=False, timeout_s=120)
-    # 4. ALL r3 = 0 with n3 != r2 (sat_d3=True)!
-    test_wron_r3_0(p, {}, "r3_0_n3_ne_r2", sat_d3=True, all_eqs=False, timeout_s=180)
+    test_r3_0(p, {'r2': 0, 'n3': 0}, "sat_res_r2_n3_0", sat_res=True, timeout_s=60)
+    test_r3_0(p, {'n3': 'r2'}, "sat_res_n3_eq_r2", sat_res=True, timeout_s=120)
+    test_r3_0(p, {'r2': 1}, "sat_res_r2_1", sat_res=True, timeout_s=120)

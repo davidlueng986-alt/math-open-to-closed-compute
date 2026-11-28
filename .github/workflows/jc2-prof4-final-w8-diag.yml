@@ -1,12 +1,6 @@
 name: JC2 Profile IV Final W8 Diagnostic (deg g = 4)
 
 on:
-  push:
-    branches:
-      - 'ci/jc2-prof4-final-w8-20261128'
-    paths:
-      - 'jobs/jc2-prof4-final-w8/**'
-      - '.github/workflows/jc2-prof4-final-w8-diag.yml'
   workflow_dispatch:
 
 permissions:
