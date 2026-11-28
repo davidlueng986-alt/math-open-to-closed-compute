@@ -18,10 +18,12 @@ Strictly zero fake closure: every theorem is genuinely all-degree, proved with z
 
 namespace JC2AllDeg
 
-variable {R : Type*} [CommRing R]
-
 /-- The 2-variable polynomial ring `R[x, y]`. -/
 abbrev Poly2 (R : Type*) [CommRing R] := MvPolynomial (Fin 2) R
+
+section GeneralRing
+
+variable {R : Type*} [CommRing R]
 
 /-- First coordinate variable `x = X 0`. -/
 noncomputable def X₀ : Poly2 R := MvPolynomial.X 0
@@ -72,27 +74,27 @@ lemma hamDeriv_apply (P f : Poly2 R) : hamDeriv P f = jac2 P f := rfl
 
 @[simp]
 lemma dx_X₀ : dx (X₀ : Poly2 R) = 1 := by
-  simp [dx, X₀, MvPolynomial.pderiv_X]
+  exact MvPolynomial.pderiv_X_self 0
 
 @[simp]
 lemma dx_X₁ : dx (X₁ : Poly2 R) = 0 := by
-  simp [dx, X₁, MvPolynomial.pderiv_X]
+  exact MvPolynomial.pderiv_X_of_ne (by decide)
 
 @[simp]
 lemma dy_X₀ : dy (X₀ : Poly2 R) = 0 := by
-  simp [dy, X₀, MvPolynomial.pderiv_X]
+  exact MvPolynomial.pderiv_X_of_ne (by decide)
 
 @[simp]
 lemma dy_X₁ : dy (X₁ : Poly2 R) = 1 := by
-  simp [dy, X₁, MvPolynomial.pderiv_X]
+  exact MvPolynomial.pderiv_X_self 1
 
 @[simp]
 lemma dx_C (r : R) : dx (MvPolynomial.C r : Poly2 R) = 0 := by
-  simp [dx, MvPolynomial.pderiv_C]
+  exact MvPolynomial.pderiv_C 0 r
 
 @[simp]
 lemma dy_C (r : R) : dy (MvPolynomial.C r : Poly2 R) = 0 := by
-  simp [dy, MvPolynomial.pderiv_C]
+  exact MvPolynomial.pderiv_C 1 r
 
 @[simp]
 lemma eval2Map_X₀ (P Q : Poly2 R) : eval2Map P Q X₀ = P := by
@@ -256,6 +258,26 @@ theorem keller_dy_reconstruct {P Q : Poly2 R} (hK : IsKellerPair P Q) (h : Poly2
   rw [hK, mul_one] at hmul
   exact hmul
 
+/-- Self-contained helper: `totalDegree f = 0 → f = C (constantCoeff f)`. -/
+lemma eq_C_of_totalDegree_eq_zero {f : Poly2 R} (hf : f.totalDegree = 0) :
+    f = MvPolynomial.C (MvPolynomial.constantCoeff f) := by
+  ext m
+  by_cases hm : m = 0
+  · subst hm
+    simp [MvPolynomial.coeff_zero]
+  · rw [MvPolynomial.coeff_C, if_neg (Ne.symm hm)]
+    by_contra hne
+    have hmem : m ∈ f.support := MvPolynomial.mem_support_iff.mpr hne
+    have hle := MvPolynomial.totalDegree_le_iff.mp (le_of_eq hf) m hmem
+    apply hm
+    ext i
+    have hzero : m.sum (fun _ e => e) = 0 := Nat.eq_zero_of_le_zero hle
+    have hle_i : m i ≤ m.sum (fun _ e => e) := by
+      by_cases hi : i ∈ m.support
+      · exact Finset.single_le_sum (f := fun j => m j) (fun _ _ => Nat.zero_le _) hi
+      · rw [Finsupp.notMem_support_iff.mp hi]; exact Nat.zero_le _
+    omega
+
 /-- Helper: in any `ℚ`-algebra, if `dx f = 0` and `dy f = 0`, then `f` is constant. -/
 theorem eq_C_of_dx_dy_zero [Algebra ℚ R] {f : Poly2 R} (hx : dx f = 0) (hy : dy f = 0) :
     f = MvPolynomial.C (MvPolynomial.constantCoeff f) := by
@@ -285,6 +307,9 @@ theorem eq_C_of_dx_dy_zero [Algebra ℚ R] {f : Poly2 R} (hx : dx f = 0) (hy : d
       rw [map_zero] at hcoeff
       change MvPolynomial.coeff m' (MvPolynomial.pderiv 0 f) = 0 at hcoeff
       rw [MvPolynomial.coeff_pderiv, hm', h0'] at hcoeff
+      have hcoeff' : MvPolynomial.coeff m f * ((k + 1 : ℕ) : R) = 0 := by
+        push_cast
+        linear_combination hcoeff
       have hq : ((k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
       have hinv : algebraMap ℚ R (((k + 1 : ℕ) : ℚ)⁻¹) * ((k + 1 : ℕ) : R) = 1 := by
         rw [← map_natCast (algebraMap ℚ R), ← map_mul, inv_mul_cancel₀ hq, map_one]
@@ -293,9 +318,7 @@ theorem eq_C_of_dx_dy_zero [Algebra ℚ R] {f : Poly2 R} (hx : dx f = 0) (hy : d
               rw [hinv, mul_one]
         _ = algebraMap ℚ R (((k + 1 : ℕ) : ℚ)⁻¹) * (MvPolynomial.coeff m f * ((k + 1 : ℕ) : R)) := by
               ring
-        _ = 0 := by
-              have hcast : ((k : R) + 1) = ((k + 1 : ℕ) : R) := by push_cast; rfl
-              rw [← hcast, hcoeff, mul_zero]
+        _ = 0 := by rw [hcoeff', mul_zero]
     · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero h1
       set m' : Fin 2 →₀ ℕ := m - Finsupp.single 1 1
       have hm' : m' + Finsupp.single 1 1 = m := by
@@ -308,6 +331,9 @@ theorem eq_C_of_dx_dy_zero [Algebra ℚ R] {f : Poly2 R} (hx : dx f = 0) (hy : d
       rw [map_zero] at hcoeff
       change MvPolynomial.coeff m' (MvPolynomial.pderiv 1 f) = 0 at hcoeff
       rw [MvPolynomial.coeff_pderiv, hm', h1'] at hcoeff
+      have hcoeff' : MvPolynomial.coeff m f * ((k + 1 : ℕ) : R) = 0 := by
+        push_cast
+        linear_combination hcoeff
       have hq : ((k + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero k)
       have hinv : algebraMap ℚ R (((k + 1 : ℕ) : ℚ)⁻¹) * ((k + 1 : ℕ) : R) = 1 := by
         rw [← map_natCast (algebraMap ℚ R), ← map_mul, inv_mul_cancel₀ hq, map_one]
@@ -316,9 +342,7 @@ theorem eq_C_of_dx_dy_zero [Algebra ℚ R] {f : Poly2 R} (hx : dx f = 0) (hy : d
               rw [hinv, mul_one]
         _ = algebraMap ℚ R (((k + 1 : ℕ) : ℚ)⁻¹) * (MvPolynomial.coeff m f * ((k + 1 : ℕ) : R)) := by
               ring
-        _ = 0 := by
-              have hcast : ((k : R) + 1) = ((k + 1 : ℕ) : R) := by push_cast; rfl
-              rw [← hcast, hcoeff, mul_zero]
+        _ = 0 := by rw [hcoeff', mul_zero]
 
 /-- **All-Degree Joint Kernel Theorem**:
 Over any `ℚ`-algebra `R`, for any Keller pair `(P, Q)`, `ker(D_P) ∩ ker(D_Q) = R`. -/
@@ -339,7 +363,10 @@ lemma totalDegree_pderiv_le_of_le (i : Fin 2) {f : Poly2 R} {d : ℕ}
   have hne : MvPolynomial.coeff m (MvPolynomial.pderiv i f) ≠ 0 :=
     MvPolynomial.mem_support_iff.mp hm
   rw [MvPolynomial.coeff_pderiv] at hne
-  have hcoeff_ne : MvPolynomial.coeff (m + Finsupp.single i 1) f ≠ 0 := left_ne_zero_of_mul hne
+  have hcoeff_ne : MvPolynomial.coeff (m + Finsupp.single i 1) f ≠ 0 := by
+    intro h0
+    rw [h0] at hne
+    simp at hne
   have hmem : m + Finsupp.single i 1 ∈ f.support := MvPolynomial.mem_support_iff.mpr hcoeff_ne
   have hsum := hf (m + Finsupp.single i 1) hmem
   have hadd : (m + Finsupp.single i 1).sum (fun _ e => e) = m.sum (fun _ e => e) + 1 := by
@@ -358,7 +385,7 @@ theorem keller_eval2Map_injective [Algebra ℚ R] {P Q : Poly2 R} (hK : IsKeller
     | zero =>
       intro f hf h0
       have hC : f = MvPolynomial.C (MvPolynomial.constantCoeff f) :=
-        MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (Nat.eq_zero_of_le_zero hf)
+        eq_C_of_totalDegree_eq_zero (Nat.eq_zero_of_le_zero hf)
       rw [hC, eval2Map_C] at h0
       have hr : MvPolynomial.constantCoeff f = 0 := MvPolynomial.C_inj.mp (by simpa using h0)
       rw [hC, hr, map_zero]
@@ -398,6 +425,36 @@ def IsLocallyNilpotentAt {A : Type*} [CommRing A] [Algebra R A]
     (D : Derivation R A A) (f : A) : Prop :=
   ∃ n : ℕ, D^[n] f = 0
 
+/-- Helper: Any derivation on a `ℚ`-algebra vanishes on `algebraMap ℚ A q`. -/
+lemma derivation_algebraMap_rat {A : Type*} [CommRing A] [Algebra ℚ A] [Algebra R A]
+    (D : Derivation R A A) (q : ℚ) : D (algebraMap ℚ A q) = 0 := by
+  have hq_nat : ∀ n : ℕ, D (n : A) = 0 := fun n => by
+    induction n with
+    | zero => simp
+    | succ n ih => simp [Nat.cast_succ, map_add, ih]
+  have hq_int : ∀ z : ℤ, D (z : A) = 0 := fun z => by
+    cases z with
+    | ofNat n => simpa using hq_nat n
+    | negSucc n => simp [Int.cast_negSucc, map_neg, map_add, hq_nat]
+  have hqden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
+  have hden : (q.den : A) * D (algebraMap ℚ A q) = 0 := by
+    have h1 : (q.den : A) * algebraMap ℚ A q = (q.num : A) := by
+      rw [← map_natCast (algebraMap ℚ A), ← map_mul]
+      have hqeq : (q.den : ℚ) * q = (q.num : ℚ) := by
+        conv_lhs => rw [← Rat.num_div_den q]
+        field_simp [hqden]
+      rw [hqeq, map_intCast]
+    have h2 := congrArg D h1
+    rw [Derivation.leibniz, hq_nat, hq_int, smul_eq_mul, smul_eq_mul, mul_zero, zero_add] at h2
+    exact h2
+  have hinv : algebraMap ℚ A ((q.den : ℚ)⁻¹) * (q.den : A) = 1 := by
+    rw [← map_natCast (algebraMap ℚ A), ← map_mul, inv_mul_cancel₀ hqden, map_one]
+  calc D (algebraMap ℚ A q)
+      = (algebraMap ℚ A ((q.den : ℚ)⁻¹) * (q.den : A)) * D (algebraMap ℚ A q) := by
+          rw [hinv, one_mul]
+    _ = algebraMap ℚ A ((q.den : ℚ)⁻¹) * ((q.den : A) * D (algebraMap ℚ A q)) := by ring
+    _ = 0 := by rw [hden, mul_zero]
+
 /-- Exponential kernel projection for a derivation `D` with slice `s` (`D s = 1`):
 `π_s(N, f) = ∑_{k=0}^{N} ((-1)^k / k!) * s^k * D^k(f)`. -/
 noncomputable def expProj {A : Type*} [CommRing A] [Algebra ℚ A] [Algebra R A]
@@ -409,33 +466,6 @@ noncomputable def expProj {A : Type*} [CommRing A] [Algebra ℚ A] [Algebra R A]
 theorem deriv_expProj_eq_zero {A : Type*} [CommRing A] [Algebra ℚ A] [Algebra R A]
     (D : Derivation R A A) {s f : A} (hs : D s = 1) {N : ℕ} (hN : D^[N + 1] f = 0) :
     D (expProj D s N f) = 0 := by
-  have hD_alg : ∀ q : ℚ, D (algebraMap ℚ A q) = 0 := by
-    intro q
-    have hq_nat : ∀ n : ℕ, D (n : A) = 0 := fun n => by
-      induction n with
-      | zero => simp
-      | succ n ih => simp [Nat.cast_succ, map_add, ih]
-    have hq_int : ∀ z : ℤ, D (z : A) = 0 := fun z => by
-      cases z with
-      | ofNat n => simpa using hq_nat n
-      | negSucc n => simp [Int.cast_negSucc, map_neg, map_add, hq_nat]
-    have hden : (q.den : A) * D (algebraMap ℚ A q) = 0 := by
-      have h1 : (q.den : A) * algebraMap ℚ A q = (q.num : A) := by
-        rw [← map_natCast (algebraMap ℚ A), ← map_mul]
-        have : (q.den : ℚ) * q = (q.num : ℚ) := by
-          rw [mul_comm, Rat.mul_den_eq_num]
-        rw [this, map_intCast]
-      have h2 := congrArg D h1
-      rw [Derivation.leibniz, hq_nat, hq_int, smul_eq_mul, smul_eq_mul, mul_zero, zero_add] at h2
-      exact h2
-    have hqden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
-    have hinv : algebraMap ℚ A ((q.den : ℚ)⁻¹) * (q.den : A) = 1 := by
-      rw [← map_natCast (algebraMap ℚ A), ← map_mul, inv_mul_cancel₀ hqden, map_one]
-    calc D (algebraMap ℚ A q)
-        = (algebraMap ℚ A ((q.den : ℚ)⁻¹) * (q.den : A)) * D (algebraMap ℚ A q) := by
-            rw [hinv, one_mul]
-      _ = algebraMap ℚ A ((q.den : ℚ)⁻¹) * ((q.den : A) * D (algebraMap ℚ A q)) := by ring
-      _ = 0 := by rw [hden, mul_zero]
   have hterm : ∀ k : ℕ,
       D (algebraMap ℚ A ((-1 : ℚ) ^ k / (Nat.factorial k : ℚ)) * s ^ k * D^[k] f) =
         (match k with
@@ -444,7 +474,7 @@ theorem deriv_expProj_eq_zero {A : Type*} [CommRing A] [Algebra ℚ A] [Algebra 
             -(algebraMap ℚ A ((-1 : ℚ) ^ k' / (Nat.factorial k' : ℚ)) * s ^ k' * D^[k' + 1] f)) +
         algebraMap ℚ A ((-1 : ℚ) ^ k / (Nat.factorial k : ℚ)) * s ^ k * D^[k + 1] f := by
     intro k
-    rw [Derivation.leibniz, Derivation.leibniz, hD_alg, Derivation.leibniz_pow, hs]
+    rw [Derivation.leibniz, Derivation.leibniz, derivation_algebraMap_rat, Derivation.leibniz_pow, hs]
     simp only [smul_eq_mul, mul_one, mul_zero, zero_add, Function.iterate_succ_apply']
     cases k with
     | zero => simp
@@ -525,34 +555,9 @@ theorem mem_adjoin_ker_of_locally_nilpotent {A : Type*} [CommRing A] [Algebra �
       | zero => rfl
       | succ m ihm => rw [Function.iterate_succ_apply', ihm, map_zero]
     have hdkS : D^[k + 1] f ∈ S := ih (D^[k + 1] f) hdk
-    have hqS : ∀ q : ℚ, algebraMap ℚ A q ∈ S := by
-      intro q
-      apply hker
-      have hq_nat : ∀ m : ℕ, D (m : A) = 0 := fun m => by
-        induction m with
-        | zero => simp
-        | succ m ihm => simp [Nat.cast_succ, map_add, ihm]
-      have hq_int : ∀ z : ℤ, D (z : A) = 0 := fun z => by
-        cases z with
-        | ofNat m => simpa using hq_nat m
-        | negSucc m => simp [Int.cast_negSucc, map_neg, map_add, hq_nat]
-      have hden : (q.den : A) * D (algebraMap ℚ A q) = 0 := by
-        have h1 : (q.den : A) * algebraMap ℚ A q = (q.num : A) := by
-          rw [← map_natCast (algebraMap ℚ A), ← map_mul]
-          have : (q.den : ℚ) * q = (q.num : ℚ) := by rw [mul_comm, Rat.mul_den_eq_num]
-          rw [this, map_intCast]
-        have h2 := congrArg D h1
-        rw [Derivation.leibniz, hq_nat, hq_int, smul_eq_mul, smul_eq_mul, mul_zero, zero_add] at h2
-        exact h2
-      have hqden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
-      have hinv : algebraMap ℚ A ((q.den : ℚ)⁻¹) * (q.den : A) = 1 := by
-        rw [← map_natCast (algebraMap ℚ A), ← map_mul, inv_mul_cancel₀ hqden, map_one]
-      calc D (algebraMap ℚ A q)
-          = (algebraMap ℚ A ((q.den : ℚ)⁻¹) * (q.den : A)) * D (algebraMap ℚ A q) := by
-              rw [hinv, one_mul]
-        _ = algebraMap ℚ A ((q.den : ℚ)⁻¹) * ((q.den : A) * D (algebraMap ℚ A q)) := by ring
-        _ = 0 := by rw [hden, mul_zero]
-    exact S.mul_mem (S.mul_mem (hqS _) (S.pow_mem hsS _)) hdkS
+    have hqS : algebraMap ℚ A ((-1 : ℚ) ^ (k + 1) / (Nat.factorial (k + 1) : ℚ)) ∈ S :=
+      hker _ (derivation_algebraMap_rat D _)
+    exact S.mul_mem (S.mul_mem hqS (S.pow_mem hsS _)) hdkS
 
 /-- **Iterated Leibniz Formula (All Degrees, Any Commutative Ring)**:
 For any derivation `D` on `A` and any `n : ℕ`, `D^n(f * g) = ∑_{k=0}^n C(n, k) D^k(f) D^{n-k}(g)`. -/
@@ -737,6 +742,15 @@ theorem keller_invertible_iff_locally_nilpotent [Algebra ℚ R] {P Q : Poly2 R}
           simp [jac2]
         rw [hjac] at hc
         exact hc
+    have hiter_neg : ∀ n : ℕ, ∀ h : Poly2 R,
+        ((-1 : R) • dx)^[n] h = (-1 : R) ^ n • dx^[n] h := by
+      intro n
+      induction n with
+      | zero => intro h; simp
+      | succ n ih =>
+        intro h
+        rw [Function.iterate_succ_apply', Function.iterate_succ_apply', ih,
+            Derivation.smul_apply, map_smul, smul_smul, pow_succ']
     have hdy_ln : ∀ h : Poly2 R, ∃ n : ℕ, dy^[n] h = 0 := by
       intro h
       refine ⟨h.totalDegree + 1, ?_⟩
@@ -745,32 +759,27 @@ theorem keller_invertible_iff_locally_nilpotent [Algebra ℚ R] {P Q : Poly2 R}
         induction d with
         | zero =>
           intro g hg
-          have hC := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (Nat.eq_zero_of_le_zero hg)
+          have hC := eq_C_of_totalDegree_eq_zero (Nat.eq_zero_of_le_zero hg)
           rw [Function.iterate_one, hC, dy_C]
         | succ d ih =>
           intro g hg
           rw [Function.iterate_succ_apply]
           exact ih (dy g) (totalDegree_pderiv_le_of_le 1 hg)
       exact hdrop h.totalDegree h le_rfl
-    have hdx_ln : ∀ h : Poly2 R, ∃ n : ℕ, ((-1 : R) • dx)^[n] h = 0 := by
+    have hdx_ln : ∀ h : Poly2 R, ∃ n : ℕ, dx^[n] h = 0 := by
       intro h
       refine ⟨h.totalDegree + 1, ?_⟩
-      have hdrop : ∀ d : ℕ, ∀ g : Poly2 R, g.totalDegree ≤ d → ((-1 : R) • dx)^[d + 1] g = 0 := by
+      have hdrop : ∀ d : ℕ, ∀ g : Poly2 R, g.totalDegree ≤ d → dx^[d + 1] g = 0 := by
         intro d
         induction d with
         | zero =>
           intro g hg
-          have hC := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp (Nat.eq_zero_of_le_zero hg)
-          rw [Function.iterate_one, hC]
-          simp
+          have hC := eq_C_of_totalDegree_eq_zero (Nat.eq_zero_of_le_zero hg)
+          rw [Function.iterate_one, hC, dx_C]
         | succ d ih =>
           intro g hg
           rw [Function.iterate_succ_apply]
-          have hle : (((-1 : R) • dx) g).totalDegree ≤ d := by
-            have h1 : ((-1 : R) • dx) g = -(dx g) := by simp
-            rw [h1, MvPolynomial.totalDegree_neg]
-            exact totalDegree_pderiv_le_of_le 0 hg
-          exact ih _ hle
+          exact ih (dx g) (totalDegree_pderiv_le_of_le 0 hg)
       exact hdrop h.totalDegree h le_rfl
     refine ⟨?_, ?_, ?_, ?_⟩
     · obtain ⟨n, hn⟩ := hdy_ln U
@@ -778,9 +787,9 @@ theorem keller_invertible_iff_locally_nilpotent [Algebra ℚ R] {P Q : Poly2 R}
     · obtain ⟨n, hn⟩ := hdy_ln V
       exact ⟨n, by rw [← hVPQ, hconjP, hn, map_zero]⟩
     · obtain ⟨n, hn⟩ := hdx_ln U
-      exact ⟨n, by rw [← hUPQ, hconjQ, hn, map_zero]⟩
+      exact ⟨n, by rw [← hUPQ, hconjQ, hiter_neg, hn, smul_zero, map_zero]⟩
     · obtain ⟨n, hn⟩ := hdx_ln V
-      exact ⟨n, by rw [← hVPQ, hconjQ, hn, map_zero]⟩
+      exact ⟨n, by rw [← hVPQ, hconjQ, hiter_neg, hn, smul_zero, map_zero]⟩
   · rintro ⟨hPx, hPy, hQx, hQy⟩
     have hQ_all : ∀ f : Poly2 R, IsLocallyNilpotentAt (hamDeriv Q) f := by
       intro f
@@ -838,18 +847,13 @@ theorem keller_invertible_iff_locally_nilpotent [Algebra ℚ R] {P Q : Poly2 R}
               rw [Function.iterate_succ_apply']
               simp only [Derivation.smul_apply, map_smul, neg_smul, one_smul]
               rw [keller_deriv_comm hK, ihk, map_zero, neg_zero]
-          have hDP_alg : ∀ q : ℚ, hamDeriv P (algebraMap ℚ (Poly2 R) q) = 0 := by
-            intro q
-            have h1 : algebraMap ℚ (Poly2 R) q = MvPolynomial.C (algebraMap ℚ R q) := rfl
-            rw [h1]
-            simp [hamDeriv, jac2]
           have heP : hamDeriv P e = 0 := by
             unfold e expProj
             rw [map_sum]
             apply Finset.sum_eq_zero
             intro k _
-            rw [Derivation.leibniz, Derivation.leibniz, hDP_alg, Derivation.leibniz_pow,
-                hamDeriv_apply, jac2_self, hiterP k]
+            rw [Derivation.leibniz, Derivation.leibniz, derivation_algebraMap_rat,
+                Derivation.leibniz_pow, hamDeriv_apply, jac2_self, hiterP k]
             simp
           have heC := keller_ker_inter_eq_const hK heP heQ'
           have heS : e ∈ S := by
@@ -989,7 +993,7 @@ theorem planar_wave_keller_and_inverse (a b : R) (φ : Polynomial R) :
       have hcomp : eval2Map (X₀ + dy H) (X₁ - dx H)
           (Polynomial.aeval (MvPolynomial.C a * X₀ + MvPolynomial.C b * X₁) φ.derivative) =
           Polynomial.aeval (MvPolynomial.C a * X₀ + MvPolynomial.C b * X₁) φ.derivative := by
-        rw [Polynomial.aeval_algHom_apply]
+        rw [← Polynomial.aeval_algHom_apply]
         simp only [map_add, map_mul, eval2Map_C, eval2Map_X₀, eval2Map_X₁, hinv]
       rw [hcomp]
     simp [map_sub, hdy_inv]
@@ -1002,7 +1006,7 @@ theorem planar_wave_keller_and_inverse (a b : R) (φ : Polynomial R) :
       have hcomp : eval2Map (X₀ + dy H) (X₁ - dx H)
           (Polynomial.aeval (MvPolynomial.C a * X₀ + MvPolynomial.C b * X₁) φ.derivative) =
           Polynomial.aeval (MvPolynomial.C a * X₀ + MvPolynomial.C b * X₁) φ.derivative := by
-        rw [Polynomial.aeval_algHom_apply]
+        rw [← Polynomial.aeval_algHom_apply]
         simp only [map_add, map_mul, eval2Map_C, eval2Map_X₀, eval2Map_X₁, hinv]
       rw [hcomp]
     simp [map_add, hdx_inv]
@@ -1015,7 +1019,7 @@ theorem planar_wave_keller_and_inverse (a b : R) (φ : Polynomial R) :
       have hcomp : eval2Map (X₀ - dy H) (X₁ + dx H)
           (Polynomial.aeval (MvPolynomial.C a * X₀ + MvPolynomial.C b * X₁) φ.derivative) =
           Polynomial.aeval (MvPolynomial.C a * X₀ + MvPolynomial.C b * X₁) φ.derivative := by
-        rw [Polynomial.aeval_algHom_apply]
+        rw [← Polynomial.aeval_algHom_apply]
         simp only [map_add, map_mul, eval2Map_C, eval2Map_X₀, eval2Map_X₁, hinv]
       rw [hcomp]
     simp [map_add, hdy_inv]
@@ -1028,7 +1032,7 @@ theorem planar_wave_keller_and_inverse (a b : R) (φ : Polynomial R) :
       have hcomp : eval2Map (X₀ - dy H) (X₁ + dx H)
           (Polynomial.aeval (MvPolynomial.C a * X₀ + MvPolynomial.C b * X₁) φ.derivative) =
           Polynomial.aeval (MvPolynomial.C a * X₀ + MvPolynomial.C b * X₁) φ.derivative := by
-        rw [Polynomial.aeval_algHom_apply]
+        rw [← Polynomial.aeval_algHom_apply]
         simp only [map_add, map_mul, eval2Map_C, eval2Map_X₀, eval2Map_X₁, hinv]
       rw [hcomp]
     simp [map_sub, hdx_inv]
@@ -1087,39 +1091,13 @@ Over any `ℚ`-algebra `A`, if `D s = 1` and `D^(N+1)(f) = 0`, then `D(sliceInte
 theorem deriv_sliceIntegral_eq {A : Type*} [CommRing A] [Algebra ℚ A] [Algebra R A]
     (D : Derivation R A A) {s f : A} (hs : D s = 1) {N : ℕ} (hN : D^[N + 1] f = 0) :
     D (sliceIntegral D s N f) = f := by
-  have hD_alg : ∀ q : ℚ, D (algebraMap ℚ A q) = 0 := by
-    intro q
-    have hq_nat : ∀ n : ℕ, D (n : A) = 0 := fun n => by
-      induction n with
-      | zero => simp
-      | succ n ih => simp [Nat.cast_succ, map_add, ih]
-    have hq_int : ∀ z : ℤ, D (z : A) = 0 := fun z => by
-      cases z with
-      | ofNat n => simpa using hq_nat n
-      | negSucc n => simp [Int.cast_negSucc, map_neg, map_add, hq_nat]
-    have hden : (q.den : A) * D (algebraMap ℚ A q) = 0 := by
-      have h1 : (q.den : A) * algebraMap ℚ A q = (q.num : A) := by
-        rw [← map_natCast (algebraMap ℚ A), ← map_mul]
-        have : (q.den : ℚ) * q = (q.num : ℚ) := by rw [mul_comm, Rat.mul_den_eq_num]
-        rw [this, map_intCast]
-      have h2 := congrArg D h1
-      rw [Derivation.leibniz, hq_nat, hq_int, smul_eq_mul, smul_eq_mul, mul_zero, zero_add] at h2
-      exact h2
-    have hqden : (q.den : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr q.den_nz
-    have hinv : algebraMap ℚ A ((q.den : ℚ)⁻¹) * (q.den : A) = 1 := by
-      rw [← map_natCast (algebraMap ℚ A), ← map_mul, inv_mul_cancel₀ hqden, map_one]
-    calc D (algebraMap ℚ A q)
-        = (algebraMap ℚ A ((q.den : ℚ)⁻¹) * (q.den : A)) * D (algebraMap ℚ A q) := by
-            rw [hinv, one_mul]
-      _ = algebraMap ℚ A ((q.den : ℚ)⁻¹) * ((q.den : A) * D (algebraMap ℚ A q)) := by ring
-      _ = 0 := by rw [hden, mul_zero]
   have hterm : ∀ k : ℕ,
       D (algebraMap ℚ A ((-1 : ℚ) ^ k / (Nat.factorial (k + 1) : ℚ)) * s ^ (k + 1) * D^[k] f) =
         algebraMap ℚ A ((-1 : ℚ) ^ k / (Nat.factorial k : ℚ)) * s ^ k * D^[k] f -
         algebraMap ℚ A ((-1 : ℚ) ^ (k + 1) / (Nat.factorial (k + 1) : ℚ)) * s ^ (k + 1) *
           D^[k + 1] f := by
     intro k
-    rw [Derivation.leibniz, Derivation.leibniz, hD_alg, Derivation.leibniz_pow, hs]
+    rw [Derivation.leibniz, Derivation.leibniz, derivation_algebraMap_rat, Derivation.leibniz_pow, hs]
     simp only [smul_eq_mul, mul_one, mul_zero, zero_add, Function.iterate_succ_apply']
     have hfact : ((-1 : ℚ) ^ k / (Nat.factorial (k + 1) : ℚ)) * (k + 1 : ℚ) =
         (-1 : ℚ) ^ k / (Nat.factorial k : ℚ) := by
@@ -1388,6 +1366,10 @@ theorem keller_invertible_p_curvature_zero (p : ℕ) [Fact p.Prime] [CharP R p]
   · rw [← hcomp, hconjP, dy_iter_prime_zero p, map_zero]
   · rw [← hcomp, hconjQ, hiter_neg, dx_iter_prime_zero p, smul_zero, map_zero]
 
+end GeneralRing
+
+section ArithmeticModP
+
 /-- Reduction modulo `p`: `ℤ[x, y] → (ℤ/pℤ)[x, y]`. -/
 noncomputable def redModP (p : ℕ) : Poly2 ℤ →+* Poly2 (ZMod p) :=
   MvPolynomial.map (Int.castRingHom (ZMod p))
@@ -1511,6 +1493,8 @@ theorem charp_frobenius_keller_noninjective (p : ℕ) [Fact p.Prime] :
     rw [h0, h1] at hsame
     have h01 : (0 : ZMod p) = 1 := by simpa [ev0, ev1, X₀] using hsame
     exact zero_ne_one h01
+
+end ArithmeticModP
 
 end JC2AllDeg
 
