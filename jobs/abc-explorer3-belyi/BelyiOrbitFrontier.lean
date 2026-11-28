@@ -266,6 +266,29 @@ lemma padic_lift_cancel {p : ℕ} (hp : p.Prime) {u : ℤ} {L e : ℕ}
 
 end QuadInt
 
+lemma prime_pow_dvd_of_dvd_mul_left {p a b : ℤ} (hp : Prime p) (ha : ¬ p ∣ a) :
+    ∀ e : ℕ, p ^ e ∣ a * b → p ^ e ∣ b := by
+  intro e
+  induction e generalizing b with
+  | zero => intro _; exact one_dvd b
+  | succ k ih =>
+    intro h
+    have hp_ab : p ∣ a * b := dvd_trans (dvd_pow_self p (Nat.succ_ne_zero k)) h
+    have hp_b : p ∣ b := (hp.dvd_or_dvd hp_ab).resolve_left ha
+    rcases hp_b with ⟨r, hr⟩
+    rw [hr] at h ⊢
+    have h' : p ^ k ∣ a * r := by
+      rcases h with ⟨q, hq⟩
+      refine ⟨q, ?_⟩
+      have hne : p ≠ 0 := hp.ne_zero
+      have hmul : p * (a * r) = p * (p ^ k * q) := by
+        calc p * (a * r) = a * (p * r) := by ring
+          _ = p ^ (k + 1) * q := hq
+          _ = p * (p ^ k * q) := by rw [pow_succ]; ring
+      exact mul_left_cancel₀ hne hmul
+    rcases ih h' with ⟨q, hq⟩
+    exact ⟨q, by rw [hq, pow_succ]; ring⟩
+
 /-- Fixed squaring orbit `(d_j, c_j)` generated from seed `(a₀, b₀)` with `c₀ = a₀ + b₀`, `d₀ = a₀ - b₀`. -/
 def sqOrbit (a₀ b₀ : ℤ) : ℕ → ℤ × ℤ
   | 0 => (a₀ - b₀, a₀ + b₀)
@@ -442,14 +465,13 @@ theorem squaring_wieferich_lift_iff (a₀ b₀ : ℤ) {p : ℕ} (hp : p.Prime) (
       exact this
     have him_e' : (p : ℤ) ^ e ∣ (2 * β.im) * β.re := by
       simpa [mul_assoc, mul_left_comm, mul_comm] using him_e
-    have hcop : IsCoprime ((p : ℤ) ^ e) (2 * β.im) := by
-      have hp_cop_2 : IsCoprime (p : ℤ) 2 :=
-        (hp_int.coprime_iff_not_dvd).mpr hp_not_2
-      have hp_cop_im : IsCoprime (p : ℤ) β.im :=
-        (hp_int.coprime_iff_not_dvd).mpr hβ_im_ndvd
-      exact (hp_cop_2.mul_right hp_cop_im).pow_left
+    have h2im_ndvd : ¬ ((p : ℤ) ∣ 2 * β.im) := by
+      intro h
+      rcases hp_int.dvd_or_dvd h with h2 | him
+      · exact hp_not_2 h2
+      · exact hβ_im_ndvd him
     rw [← hβ_re]
-    exact hcop.dvd_of_dvd_mul_left him_e'
+    exact prime_pow_dvd_of_dvd_mul_left hp_int h2im_ndvd e him_e'
 
 /-! ## Section 2: Exact `j = 8000` CM Elliptic Twist Identity & 2-Descent Non-Divisibility -/
 
@@ -501,14 +523,15 @@ lemma int_eq_rat_sq_imp_int_sq {n : ℤ} {q : ℚ} (h : (n : ℚ) = q ^ 2) :
     field_simp [hden_ne] at h ⊢
     linarith
   have hint : n * (q.den : ℤ) ^ 2 = q.num ^ 2 := by exact_mod_cast hmul
-  have hdvd : (q.den : ℤ) ∣ q.num ^ 2 := ⟨n * q.den, by linarith⟩
-  have hcop : IsCoprime (q.den : ℤ) q.num := by
-    have := q.reduced.symm
-    exact (Nat.isCoprime_iff_coprime.mpr this).of_natAbs_right
-  have hdvd1 : (q.den : ℤ) ∣ 1 := by
-    have hcop2 : IsCoprime (q.den : ℤ) (q.num ^ 2) := hcop.pow_right
-    exact hcop2.dvd_of_dvd_mul_right (by simpa using hdvd : (q.den : ℤ) ∣ 1 * q.num ^ 2)
-  have hden1 : q.den = 1 := Nat.dvd_one.mp (Int.natCast_dvd_natCast.mp hdvd1)
+  have hnat : n.natAbs * q.den ^ 2 = q.num.natAbs ^ 2 := by
+    have := congrArg Int.natAbs hint
+    simpa [Int.natAbs_mul, Int.natAbs_pow] using this
+  have hdvd : q.den ∣ q.num.natAbs ^ 2 := ⟨n.natAbs * q.den, by linarith⟩
+  have hcop : Nat.Coprime q.den (q.num.natAbs ^ 2) := q.reduced.symm.pow_right 2
+  have hden1 : q.den = 1 := by
+    have h1 : q.den = Nat.gcd q.den (q.num.natAbs ^ 2) := (Nat.gcd_eq_left hdvd).symm
+    rw [hcop.gcd_eq_one] at h1
+    exact h1
   refine ⟨q.num, ?_⟩
   rw [hden1] at hint
   simpa using hint
