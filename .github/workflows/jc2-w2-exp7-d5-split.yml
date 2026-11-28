@@ -1,0 +1,176 @@
+name: JC2 Wave 2 Exp7 Fast Split Exact Q-Proofs (d=4, d=5, d=6)
+
+on:
+  push:
+    branches:
+      - jc2-w2-exp7-height4
+    paths:
+      - '.github/workflows/jc2-w2-exp7-d5-split.yml'
+  workflow_dispatch:
+
+jobs:
+  d4-and-d5-delta0-exact-q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Exact Q-proof for d=4 (all delta) and d=5 (delta=0)
+        run: |
+          set -euo pipefail
+          cd jobs/jc2-w2-exp7-height4
+          python3 height4_singular_gen.py --verify-identity --d 4 --mode field_wp --out d4_all_wp.sing
+          python3 height4_singular_gen.py --d 4 --mode poly_dp --out d4_all_dp.sing
+          python3 height4_singular_gen.py --d 5 --delta0 --mode field_wp --out d5_d0_wp.sing
+          python3 height4_singular_gen.py --d 5 --delta0 --mode poly_dp --out d5_d0_dp.sing
+          echo "=== d=4 all-delta Q(sqrt(3)) wp ==="
+          Singular -q d4_all_wp.sing
+          echo "=== d=4 all-delta Q[w] dp ==="
+          Singular -q d4_all_dp.sing
+          echo "=== d=5 delta=0 Q(sqrt(15)) wp ==="
+          Singular -q d5_d0_wp.sing
+          echo "=== d=5 delta=0 Q[w] dp ==="
+          Singular -q d5_d0_dp.sing
+
+  d5-all-delta-exact-q-fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Fast Exact Q-proof for d=5 (all delta) via modStd + un-eliminated ODE
+        run: |
+          set -euo pipefail
+          cd jobs/jc2-w2-exp7-height4
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          # Build the LOW-DEGREE (deg <= 4) un-eliminated ODE for d=5 (all delta)!
+          # Normalize WLOG: c5 = 1, mu2 = 1, mu3 = -delta, mu1 = m0*delta, mu0 = m0.
+          # Polynomiality forces x0 = -delta^2/4, x1 = 1, x2 = 3*m0.
+          # Keep (x3, x4, x5, x6, x7, x8, x9, x10, m0, c4, c3, c2, delta) -> EVERY equation has deg <= 4!
+          V, delta, m0 = sp.symbols('V delta m0')
+          c2, c3, c4 = sp.symbols('c2 c3 c4')
+          x3, x4, x5, x6, x7, x8, x9, x10 = sp.symbols('x3 x4 x5 x6 x7 x8 x9 x10')
+          a1 = -delta + c2*V**2 + c3*V**3 + c4*V**4 + V**5
+          X = -delta**2/4 + V + 3*m0*V**2 + x3*V**3 + x4*V**4 + x5*V**5 + x6*V**6 + x7*V**7 + x8*V**8 + x9*V**9 + x10*V**10
+          ode = sp.Poly(
+              16*X*(2*V*sp.diff(X, V) - 3*X + sp.Rational(3,2)*a1**2 + sp.Rational(3,2)*delta*a1 + V)
+              - 3*(a1**4 + 2*delta*a1**3 + 4*V*a1**2 - 8*m0*delta*V**2*a1 + 16*m0*V**3),
+              V
+          )
+          eqs = []
+          for k in range(ode.degree() + 1):
+              e = sp.expand(ode.nth(k))
+              if e != 0:
+                  num, _ = sp.fraction(sp.together(e))
+                  eqs.append((k, sp.expand(num)))
+          print(f"d=5 un-eliminated ODE: {len(eqs)} nonzero eqs (deg <= 4)")
+
+          # Write Singular file for mod-32003 first, then exact Q via groebner/std/slimgb/modStd!
+          vars_str = "x3, x4, x5, x6, x7, x8, x9, x10, m0, c4, c3, c2, delta"
+          eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for _, e in eqs)
+
+          with open("d5_unelim_modp.sing", "w") as f:
+              f.write(f"""option(prot);
+          int t0 = timer;
+          ring R = 32003, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("UNELIM_MODP d=5 elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+
+          with open("d5_unelim_exact_q.sing", "w") as f:
+              f.write(f"""LIB "modstd.lib";
+          option(prot);
+          int t0 = timer;
+          ring R = 0, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = modStd(I);
+          printf("UNELIM_MODSTD_Q d=5 elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          if (size(G) == 1 && G[1] == 1) {{
+            print("MODSTD_UNIT_IDEAL: verifying deterministic exact Q lift...");
+            int t1 = timer;
+            ideal G2 = slimgb(I);
+            printf("UNELIM_SLIMGB_Q d=5 elapsed=%ss size=%s G2[1]=%s", timer - t1, size(G2), G2[1]);
+          }}
+          quit;
+          """)
+          PYEOF
+          echo "=== d=5 all-delta un-eliminated mod 32003 ==="
+          Singular -q d5_unelim_modp.sing
+          echo "=== d=5 all-delta un-eliminated exact Q ==="
+          Singular -q d5_unelim_exact_q.sing
+
+  d6-all-delta-modp-fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Fast un-eliminated mod-32003 and exact Q check for d=6 (delta=0 and all delta)
+        run: |
+          set -euo pipefail
+          cd jobs/jc2-w2-exp7-height4
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          V, delta, m0 = sp.symbols('V delta m0')
+          c2, c3, c4, c5 = sp.symbols('c2 c3 c4 c5')
+          xs = [sp.Symbol(f'x{k}') for k in range(3, 13)]
+          for d0 in [True, False]:
+              d_val = sp.Integer(0) if d0 else delta
+              a1 = -d_val + c2*V**2 + c3*V**3 + c4*V**4 + c5*V**5 + V**6
+              X = -d_val**2/4 + V + 3*m0*V**2 + sum(xs[k-3]*V**k for k in range(3, 13))
+              ode = sp.Poly(
+                  16*X*(2*V*sp.diff(X, V) - 3*X + sp.Rational(3,2)*a1**2 + sp.Rational(3,2)*d_val*a1 + V)
+                  - 3*(a1**4 + 2*d_val*a1**3 + 4*V*a1**2 - 8*m0*d_val*V**2*a1 + 16*m0*V**3),
+                  V
+              )
+              eqs = []
+              for k in range(ode.degree() + 1):
+                  e = sp.expand(ode.nth(k))
+                  if e != 0:
+                      num, _ = sp.fraction(sp.together(e))
+                      eqs.append(sp.expand(num))
+              tag = "d6_d0" if d0 else "d6_all"
+              vlist = [f"x{k}" for k in range(3, 13)] + ["m0", "c5", "c4", "c3", "c2"] + ([] if d0 else ["delta"])
+              vars_str = ", ".join(vlist)
+              eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+              with open(f"{tag}_unelim_modp.sing", "w") as f:
+                  f.write(f"""option(prot);
+          int t0 = timer;
+          ring R = 32003, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("UNELIM_MODP {tag} elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+              if d0:
+                  with open(f"{tag}_unelim_exact_q.sing", "w") as f:
+                      f.write(f"""LIB "modstd.lib";
+          option(prot);
+          int t0 = timer;
+          ring R = 0, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = modStd(I);
+          printf("UNELIM_MODSTD_Q {tag} elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+          PYEOF
+          echo "=== d=6 delta=0 un-eliminated mod 32003 ==="
+          Singular -q d6_d0_unelim_modp.sing
+          echo "=== d=6 all-delta un-eliminated mod 32003 ==="
+          Singular -q d6_all_unelim_modp.sing
+          echo "=== d=6 delta=0 un-eliminated exact Q (modStd) ==="
+          Singular -q d6_d0_unelim_exact_q.sing
