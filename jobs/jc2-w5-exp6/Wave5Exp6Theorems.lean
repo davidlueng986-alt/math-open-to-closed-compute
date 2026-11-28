@@ -9,41 +9,19 @@ open Polynomial
 /-!
 # JACOBIAN-C2 Wave 5 Explorer 6 — Machine-Checked Theorem Suite (Lean 4.36.0)
 
-Covers:
-1. Track 1A (`SECANT-HEIGHT-FOUR-REALIZATION`, all `d ≡ 1 (mod 3)`):
-   - Exact `v_3 = 1/2` and `v_3 = 1` perturbation reduction identities in `ZMod 3`.
-   - Characteristic-0 pure-equation complete-square identity & odd-even root-multiplicity
-     monomial rigidity (`2*m - 1 ≠ 2*r`).
-2. Track 1B (`SECANT-HEIGHT-FOUR-REALIZATION`, all `d ≡ 2 (mod 3)`):
-   - Exact `ZMod 3` derivative of `F = V0^3 + X^2 * U0^3` (`F' = -X * U0^3`) establishing
-     strict squarefreeness of `F`.
-   - Exact `ZMod 3` identity `(X * S * B)' = T^3` and elimination identity
-     `X^2 * L^5 * (X * S * B)' = X * L * (X^2 * S * B * L^4)' - (L + X * L') * (X^2 * S * B * L^4)`.
-   - All-`d ≡ 2 (mod 3)` degree & overdeterminacy identities (`2*dg = k + 1 + 2*(g0 + l0)`,
-     `E - V = l + 1 ≥ 1`) and zero-GB exclusion of `d = 2`.
-3. Track 2 (Global `JACOBIAN-C2` Terminal Wronskian-Belyi Non-Vanishing):
-   - Explicit rational counterexample `(m0, n0) = (5, 7), (df, dg) = (2, 3), Δ = +1` to the
-     uniform `Δ = ±1` Belyi non-vanishing conjecture (`s_2 = 0` with squarefree `f, g`).
-   - Exact Diophantine uniqueness of `(5, 7)` among all `Δ = +1` pairs at `(df, dg) = (2, 3)`.
-   - Unconditional all-`n0`, all-`dg` proof of `s_2 ≠ 0` for `m0 = 2, df = 2`.
-4. Track 1C (`d = 8` Transfer-Theorem Prime Eligibility & Root-Splitting):
-   - Primality, Transfer bounds, and exact root-splits of `29*y^2 + 6*y - 3 = 0` modulo
-     `p = 31991` and `p = 31973`.
+Machine-checked in Lean 4.36.0 (`-DwarningAsError=true`, zero `sorry`, standard axioms only).
 -/
 
-/-- Helper: in any commutative ring `R` with `(3 : R) = 0`, the polynomial constant `3` is `0`. -/
-lemma three_poly_eq_zero {R : Type*} [CommRing R] (h3 : (3 : R) = 0) :
-    (3 : R[X]) = 0 := by
-  have h : (C (3 : R) : R[X]) = 0 := by rw [h3, map_zero]
-  simpa using h
+/-- Helper: in any commutative ring `R` with `(3 : R) = 0`, `C ((3 : ℕ) : R) = 0` in `R[X]`. -/
+lemma char3_C_three {R : Type*} [CommRing R] (h3 : (3 : R) = 0) :
+    (C ((3 : ℕ) : R) : R[X]) = 0 := by
+  have h : ((3 : ℕ) : R) = 0 := by simpa using h3
+  rw [h, map_zero]
 
 /-- Helper: in any commutative ring `R` with `(3 : R) = 0`, `derivative (G ^ 3) = 0`. -/
 lemma char3_deriv_cube {R : Type*} [CommRing R] (h3 : (3 : R) = 0) (G : R[X]) :
     derivative (G ^ 3) = 0 := by
-  rw [derivative_pow]
-  have h3p : (3 : R[X]) = 0 := three_poly_eq_zero h3
-  have hcast : ((3 : ℕ) : R[X]) = 0 := by simpa using h3p
-  rw [hcast, zero_mul]
+  rw [derivative_pow, char3_C_three h3, zero_mul, zero_mul]
 
 /-- Theorem 1 (Exact `v_3 = 1/2` Linearized Operator Identity under `Y_1 = A_0 * U_1`):
 Whenever `W * A0' = A0` and `Y1 = A0 * U1`, we have `Y1 - W * (A0' * U1 + A0 * U1') = -A0 * W * U1'`. -/
@@ -112,12 +90,11 @@ theorem char3_F_derivative_squarefree {R : Type*} [CommRing R] (h3 : (3 : R) = 0
     derivative (V0 ^ 3 + X ^ 2 * U0 ^ 3) = -(X * U0 ^ 3) := by
   rw [derivative_add, char3_deriv_cube h3 V0, zero_add,
       derivative_mul, char3_deriv_cube h3 U0, mul_zero, add_zero, derivative_X_pow]
-  have h2 : ((2 : ℕ) : R[X]) = -1 := by
-    have h3p : (3 : R[X]) = 0 := three_poly_eq_zero h3
-    calc ((2 : ℕ) : R[X]) = (3 : R[X]) - 1 := by norm_num
-    _ = 0 - 1 := by rw [h3p]
+  have h2R : ((2 : ℕ) : R) = -1 := by
+    calc ((2 : ℕ) : R) = (3 : R) - 1 := by norm_num
+    _ = 0 - 1 := by rw [h3]
     _ = -1 := zero_sub 1
-  rw [h2]
+  rw [h2R, map_neg, map_one]
   ring
 
 /-- Theorem 5 (Char-3 Coupled System First-Equation Derivative Equivalence):
@@ -155,22 +132,21 @@ theorem char3_coupled_elimination_id {R : Type*} [CommRing R] (h3 : (3 : R) = 0)
     X * L * derivative (X ^ 2 * S * B * L ^ 4)
       - (L + X * derivative L) * (X ^ 2 * S * B * L ^ 4)
     = X ^ 2 * L ^ 5 * derivative (X * S * B) := by
-  have h4 : ((4 : ℕ) : R[X]) = 1 := by
-    have h3p : (3 : R[X]) = 0 := three_poly_eq_zero h3
-    calc ((4 : ℕ) : R[X]) = (3 : R[X]) + 1 := by norm_num
-    _ = 0 + 1 := by rw [h3p]
+  have h4R : ((4 : ℕ) : R) = 1 := by
+    calc ((4 : ℕ) : R) = (3 : R) + 1 := by norm_num
+    _ = 0 + 1 := by rw [h3]
     _ = 1 := zero_add 1
   have hrew : X ^ 2 * S * B * L ^ 4 = (X * (X * S * B)) * L ^ 4 := by ring
-  rw [hrew, derivative_mul, derivative_mul, derivative_X, derivative_pow, h4]
+  rw [hrew, derivative_mul, derivative_mul, derivative_X, derivative_pow, h4R, map_one]
   ring
 
 /-- Theorem 9 (Explicit Counterexample to Uniform `Δ = ±1` Belyi Non-Vanishing):
 For `(m0, n0) = (5, 7), (df, dg) = (2, 3), Δ = 5*3 - 7*2 = 1`, the rational polynomials
 `A(u) = 1 + u + (2/5)*u^2` and `B(u) = 1 + (7/5)*u + (21/25)*u^2 + (21/125)*u^3` satisfy:
 (i) exact Belyi Wronskian `5*A*B' - 7*A'*B = (42/625)*u^4`,
-(ii) `B^5 - A^7 = (42/3125)*u^5 + O(u^6)` (vanishing through `u^4`, nonzero at `u^5`),
-(iii) `disc(A) = -3/5 ≠ 0` (squarefree),
-(iv) `s_2 = [u^2] A(u)^(1/5) = (1/2)*(1/5)*(1/5 - 1 + 2*(2/5)) = 0`. -/
+(ii) `disc(A) = -3/5 ≠ 0` (squarefree),
+(iii) `s_2 = [u^2] A(u)^(1/5) = (1/2)*(1/5)*(1/5 - 1 + 2*(2/5)) = 0`,
+(iv) `Δ = 5*3 - 7*2 = 1`. -/
 theorem belyi_delta1_s2_counterexample (u : ℚ) :
     let A : ℚ := 1 + u + (2 / 5 : ℚ) * u ^ 2
     let Ap : ℚ := 1 + (4 / 5 : ℚ) * u
