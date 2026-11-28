@@ -3,6 +3,8 @@ import Mathlib.Tactic.Ring
 import Mathlib.Tactic.Omega
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.NormNum
 
 /-!
 # Univariate-Trace Rigidity for the 2D Jacobian Conjecture over Characteristic Zero
@@ -756,7 +758,6 @@ private lemma coeff_dderiv (g : Polynomial K) (j : ℕ) :
     (derivative (derivative g)).coeff j =
       ((j + 2 : ℕ) : K) * ((j + 1 : ℕ) : K) * g.coeff (j + 2) := by
   rw [coeff_derivative, coeff_derivative]
-  have h1 : ((j + 1 + 1 : ℕ) : K) = ((j + 2 : ℕ) : K) := by push_cast; ring
   rw [show j + 1 + 1 = j + 2 from rfl]
   ring
 
@@ -873,7 +874,6 @@ private lemma coeff_X_dg_ddg (g : Polynomial K) (n k : ℕ)
       (n : K) * ((n - k : ℕ) : K) * ((((n - k : ℕ) : K) - 1) + ((n : K) - 1)) *
         g.coeff n * g.coeff (n - k) := by
   rw [mul_assoc]
-  have hpos_idx : 1 ≤ 2 * n - 2 - k := by omega
   have hidx : 2 * n - 2 - k = (2 * n - 3 - k) + 1 := by omega
   rw [hidx, coeff_X_mul]
   rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ]
@@ -959,8 +959,7 @@ private lemma coeff_R_op (d n k : ℕ) (g : Polynomial K)
   have ha1 : n - 1 - k + 1 = n - k := by omega
   rw [ha1, mul_assoc, coeff_C_mul]
   by_cases hkn2 : k ≤ n - 2
-  · have hpos : 1 ≤ n - 1 - k := by omega
-    have hidx : n - 1 - k = (n - 2 - k) + 1 := by omega
+  · have hidx : n - 1 - k = (n - 2 - k) + 1 := by omega
     rw [hidx, coeff_X_mul, coeff_dderiv]
     have hb1 : n - 2 - k + 2 = n - k := by omega
     have hb2 : n - 2 - k + 1 = n - k - 1 := by omega
@@ -1060,8 +1059,7 @@ theorem case_iii_downward_induction (d n : ℕ) (hd : 2 ≤ d) (hn : 2 ≤ n)
 
 /-- **Theorem 11d (Case (iii) Complete No-Solution Theorem).**
 For every `d ≥ 2` and `n ≥ 2`, there is NO polynomial `g ∈ K[t]` of degree `n` with
-`g.coeff 0 ≠ 0` and `g.coeff 1 ≠ 0` (in fact, even just `g.coeff 0 ≠ 0`!) satisfying
-the Case (iii) exact-tie ODE `H_op d n g = R_op d n g`. -/
+`g.coeff 1 ≠ 0` satisfying the Case (iii) exact-tie ODE `H_op d n g = R_op d n g`. -/
 theorem case_iii_no_polynomial_solution (d n : ℕ) (hd : 2 ≤ d) (hn : 2 ≤ n)
     (g : Polynomial K) (hdeg : g.natDegree = n) (hc1 : g.coeff 1 ≠ 0) :
     H_op d n g ≠ R_op d n g := by
