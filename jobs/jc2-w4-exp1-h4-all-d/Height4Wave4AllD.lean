@@ -107,14 +107,16 @@ theorem char3_critical_slope_witness_identity {R : Type*} [CommRing R] (U k : R)
 
 /-- Theorem 7 ($d = 3$ Mod-3 $3$-Integral Contradiction, Closing $3 \mid d$ at $d = 3$):
 From the divided-by-3 Height-4 ODE at $d = 3$ ($\delta = 0$), $[V^4]/3 = 48 \alpha^2 + 4 y_3 = 0$
-forces $3 \mid y_3$, and $[V^7]/3 = 48 \alpha c_2 + 96 \alpha z_5 + 2 c_2^2 y_3 + 8 y_3 z_4 + 12 y_6 + 4 = 0$
+forces $y_3 = -12 \alpha^2$, and $[V^7]/3 = 48 \alpha c_2 + 96 \alpha z_5 + 2 c_2^2 y_3 + 8 y_3 z_4 + 12 y_6 + 4 = 0$
 then forces $3 \mid 4$, contradiction. -/
 theorem d3_mod3_integral_contradiction (alpha c2 y3 z4 z5 y6 : ℤ)
     (hv4 : 48 * alpha ^ 2 + 4 * y3 = 0)
     (hv7 : 48 * alpha * c2 + 96 * alpha * z5 + 2 * c2 ^ 2 * y3 + 8 * y3 * z4 + 12 * y6 + 4 = 0) :
     False := by
-  have hy3 : (3 : ℤ) ∣ y3 := by omega
-  rcases hy3 with ⟨m, rfl⟩
+  have hy3 : y3 = -12 * alpha ^ 2 := by linarith
+  subst hy3
+  have hdiv : 3 * (16 * alpha * c2 + 32 * alpha * z5 - 8 * c2 ^ 2 * alpha ^ 2 - 32 * alpha ^ 2 * z4 + 4 * y6) + 4 = 0 := by
+    linarith
   omega
 
 /-- Theorem 8a (All-$d$, General-$\delta$ Real Quartic Sum-of-Squares Identity):

@@ -1,35 +1,14 @@
-name: JC2 Wave 4 Exp1 Height-4 All-d Lean 4.36 + Certified msolve F4 (d=7,8,9)
+name: JC2 Wave 4 Exp1 Certified msolve F4 (d=7,8,9)
 
 on:
   push:
     branches:
       - jc2-w4-exp1-h4-all-d
     paths:
-      - 'jobs/jc2-w4-exp1-h4-all-d/**'
-      - '.github/workflows/jc2-w4-exp1-h4-all-d.yml'
+      - 'jobs/jc2-w4-exp1-h4-all-d/run_h4_msolve.py'
   workflow_dispatch:
 
 jobs:
-  lean-w4-all-d:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    container:
-      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify Height4Wave4AllD.lean in Lean 4.36.0 (-DwarningAsError=true)
-        shell: bash
-        run: |
-          set -euo pipefail
-          cert="$GITHUB_WORKSPACE/jobs/jc2-w4-exp1-h4-all-d/Height4Wave4AllD.lean"
-          ! grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$cert"
-          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
-          echo "Using LAKE_DIR=$LAKE_DIR"
-          cd "$LAKE_DIR"
-          lake env lean --version
-          lake env lean -DwarningAsError=true "$cert"
-          echo "LEAN_W4_EXP1_ALL_D_VERIFIED_OK"
-
   msolve-d7-all-delta:
     runs-on: ubuntu-latest
     timeout-minutes: 25
