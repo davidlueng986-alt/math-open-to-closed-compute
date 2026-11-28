@@ -162,7 +162,11 @@ theorem char3_minimal_witness_deg8 (w : Polynomial (ZMod 3)) :
     -(w * (1 - w ^ 2 - w ^ 6 + w ^ 8) * (-2 * w - 6 * w ^ 5 + 8 * w ^ 7)
       + (1 - w ^ 2 - w ^ 6 + w ^ 8) ^ 2 - (1 - w ^ 2 - w ^ 6 + w ^ 8))
     = w ^ 2 * (w - w ^ 3) ^ 4 := by
-  ring
+  have h3 : (3 : Polynomial (ZMod 3)) = 0 := by
+    have h0 : (3 : ZMod 3) = 0 := by decide
+    rw [← Polynomial.C_eq_natCast, h0, map_zero]
+  linear_combination
+    (w ^ 2 - w ^ 4 + 2 * w ^ 6 - 5 * w ^ 8 + 2 * w ^ 10 - w ^ 12 + 5 * w ^ 14 - 3 * w ^ 16) * h3
 
 /-- Theorem 11 (All-$d$ 2-Adic Slope Upper Bound from Condition 2):
 From `d * (-gamma) ≥ 1 - gamma/2` (where `g = -gamma > 0`), we obtain
