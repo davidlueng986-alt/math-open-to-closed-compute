@@ -57,11 +57,14 @@ theorem exists_pow2_in_dyadic_interval (A : ℕ) (hA : 2 ≤ A) :
   | ind n ih =>
     by_cases h4 : n ≤ 4
     · exact ⟨2, le_rfl, h4, by omega⟩
-    · have hhalf : 2 ≤ (n + 1) / 2 := by omega
-      have hlt : (n + 1) / 2 < n := by omega
-      obtain ⟨k, hk2, hlo, hhi⟩ := ih ((n + 1) / 2) hlt hhalf
+    · have hhalf : 2 ≤ n / 2 := by omega
+      have hlt : n / 2 < n := by omega
+      obtain ⟨k, hk2, hlo, hhi⟩ := ih (n / 2) hlt hhalf
       have h1 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
-      exact ⟨k + 1, by omega, by omega, by omega⟩
+      by_cases hge : n ≤ 2 ^ (k + 1)
+      · exact ⟨k + 1, by omega, hge, by omega⟩
+      · have h2 : 2 ^ (k + 2) = 2 * 2 ^ (k + 1) := by ring
+        exact ⟨k + 2, by omega, by omega, by omega⟩
 
 /-- Theorem 2: Every strict dyadic interval `[A, 2A - 1]` (`A ≥ 3`) contains `2^k` (`k ≥ 2`). -/
 theorem exists_pow2_in_strict_dyadic_interval (A : ℕ) (hA : 3 ≤ A) :
@@ -111,13 +114,13 @@ lemma mem_edges_walkOfChain_endpoints {V : Type*} {G : SimpleGraph V}
     ∀ x ∈ e, x ∈ a :: (rest ++ [b]) := by
   induction rest generalizing a with
   | nil =>
-    simp only [walkOfChain, Walk.edges, List.mem_cons, List.not_mem_nil, or_false] at he
+    simp only [walkOfChain, Walk.edges_cons, Walk.edges_nil, List.mem_cons, List.not_mem_nil, or_false] at he
     subst he
     intro x hx
     simp only [Sym2.mem_iff] at hx
     rcases hx with rfl | rfl <;> simp
   | cons c cs ih =>
-    simp only [walkOfChain, Walk.edges, List.mem_cons] at he
+    simp only [walkOfChain, Walk.edges_cons, List.mem_cons] at he
     rcases he with rfl | htail
     · intro x hx
       simp only [Sym2.mem_iff] at hx
@@ -132,9 +135,9 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
     (hge : a = b → 2 ≤ rest.length) :
     (walkOfChain a rest b h).edges.Nodup := by
   induction rest generalizing a with
-  | nil => simp [walkOfChain, Walk.edges]
+  | nil => simp [walkOfChain]
   | cons c cs ih =>
-    simp only [walkOfChain, Walk.edges, List.nodup_cons]
+    simp only [walkOfChain, Walk.edges_cons, List.nodup_cons]
     refine ⟨?_, ?_⟩
     · intro hmem
       have ha_not_in_c_cs : a ∉ c :: cs := (List.nodup_cons.mp hnodup).1
@@ -156,14 +159,14 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
         intro u ds hd hau hme
         induction ds generalizing u with
         | nil =>
-          simp only [walkOfChain, Walk.edges, List.mem_cons, List.not_mem_nil, or_false] at hme
+          simp only [walkOfChain, Walk.edges_cons, Walk.edges_nil, List.mem_cons, List.not_mem_nil, or_false] at hme
           have hc_in : c ∈ s(u, a) := by rw [← hme]; exact Sym2.mem_mk_right a c
           simp only [Sym2.mem_iff] at hc_in
           rcases hc_in with rfl | rfl
           · left; exact ⟨rfl, rfl⟩
           · exact absurd (List.mem_cons_self ..) ha_not_in_c_cs
         | cons d ds' ihd =>
-          simp only [walkOfChain, Walk.edges, List.mem_cons] at hme
+          simp only [walkOfChain, Walk.edges_cons, List.mem_cons] at hme
           rcases hme with hfirst | hrest
           · have ha_in_ud : a ∈ s(u, d) := by rw [← hfirst]; exact Sym2.mem_mk_left a c
             simp only [Sym2.mem_iff] at ha_in_ud
@@ -256,6 +259,7 @@ theorem clawFree_deg_ge_five_has_c4 {V : Type*} [Fintype V] [DecidableEq V]
   have hmax1 : ∀ u ∈ S, ((S.filter (fun w => G.Adj u w)).card ≤ 1) := by
     intro u hu
     by_contra hgt
+    have h2 : 2 ≤ (S.filter (fun w => G.Adj u w)).card := by omega
     obtain ⟨w₁, hw₁, w₂, hw₂, hne⟩ := Finset.one_lt_card.mp (by omega : 1 < (S.filter (fun w => G.Adj u w)).card)
     simp only [Finset.mem_filter] at hw₁ hw₂
     exact hno4 (clawFree_p3_in_neighborhood_has_c4 (hmem_adj w₁ hw₁.1) (hmem_adj w₂ hw₂.1)
@@ -484,6 +488,7 @@ theorem clawFree_c4Free_vertex_in_exact_two_triangles {V : Type*} [Fintype V] [D
   have hxy_adj : G.Adj x y := T.2.2 x hxT y hyT hxy
   have hxN : x ∈ N := (mem_neighborFinset G v x).mpr hvx
   have hN_eq : N = {u₁, u₂, u₃, u₄} := by
+    symm
     apply Finset.eq_of_subset_of_card_le
     · intro z hz
       simp only [Finset.mem_insert, Finset.mem_singleton] at hz
@@ -591,18 +596,22 @@ lemma mod_add_sub_one {L i : ℕ} (hL : 3 ≤ L) (hi : i < L) :
     ((i + L - 1) % L + 1) % L = i := by
   by_cases h0 : i = 0
   · subst h0
-    have h1 : (0 + L - 1) % L = L - 1 := Nat.mod_eq_of_lt (by omega)
+    have hlt : L - 1 < L := by omega
+    have h1 : (0 + L - 1) % L = L - 1 := by rw [Nat.zero_add]; exact Nat.mod_eq_of_lt hlt
     rw [h1, Nat.sub_add_cancel (by omega), Nat.mod_self]
   · have h1 : i + L - 1 = (i - 1) + L := by omega
-    rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega), Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt hi]
+    have hlt : i - 1 < L := by omega
+    rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hlt, Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt hi]
 
 lemma mod_succ_ne_self {L i : ℕ} (hL : 3 ≤ L) (hi : i < L) :
     (i + L - 1) % L ≠ i := by
   by_cases h0 : i = 0
   · subst h0
-    rw [Nat.zero_add, Nat.mod_eq_of_lt (by omega)]; omega
+    have hlt : L - 1 < L := by omega
+    rw [Nat.zero_add, Nat.mod_eq_of_lt hlt]; omega
   · have h1 : i + L - 1 = (i - 1) + L := by omega
-    rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
+    have hlt : i - 1 < L := by omega
+    rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hlt]; omega
 
 /-- Theorem 11: Every finite nonempty simple graph `H` where every vertex has `≥ 2` distinct
 neighbors contains a CHORDLESS (induced) simple cycle of length `L ≥ 3`. -/
@@ -660,7 +669,7 @@ theorem exists_shortest_induced_cycle {W : Type*} [Fintype W] [DecidableEq W]
       have cyc_ex : ∃ L : ℕ, 3 ≤ L ∧ ∃ f : Fin L → W, Function.Injective f ∧
           ∀ i : Fin L, H.Adj (f i) (f ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩) := by
         refine ⟨idx + 3, by omega,
-          fun i => (a :: b :: rest')[i.val]'(by omega), ?_, ?_⟩
+          fun i => (a :: b :: rest')[i.val]'(by have := i.isLt; omega), ?_, ?_⟩
         · intro i j hij
           ext
           exact (List.Nodup.getElem_inj_iff hlnd).mp hij
@@ -669,11 +678,11 @@ theorem exists_shortest_induced_cycle {W : Type*} [Fintype W] [DecidableEq W]
           · have hwrap : (i.val + 1) % (idx + 3) = 0 := by
               rw [hlast]; exact Nat.mod_self _
             simp only [hwrap]
-            have hcur : (a :: b :: rest')[i.val]'(by omega) = x := by
+            have hcur : (a :: b :: rest')[i.val]'(by have := i.isLt; omega) = x := by
               simp [hlast, hidx_eq]
             rw [hcur]
             exact hax.symm
-          · have hlt : i.val + 1 < idx + 3 := by omega
+          · have hlt : i.val + 1 < idx + 3 := by have := i.isLt; omega
             have hmod : (i.val + 1) % (idx + 3) = i.val + 1 := Nat.mod_eq_of_lt hlt
             simp only [hmod]
             exact isAdjList_getElem (a :: b :: rest') hladj i.val (by omega)
@@ -722,7 +731,9 @@ theorem exists_shortest_induced_cycle {W : Type*} [Fintype W] [DecidableEq W]
             split_ifs with hlt'
             · exact Nat.mod_eq_of_lt hlt'
             · have hsub : i.val + u = (i.val + u - L) + L := by omega
-              rw [hsub, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+              have hlt2 : i.val + u - L < L := by omega
+              conv_lhs => rw [hsub]
+              rw [Nat.add_mod_right, Nat.mod_eq_of_lt hlt2]
           rw [hmod_eq t₁.val (by omega), hmod_eq t₂.val (by omega)] at hv
           ext; split_ifs at hv <;> omega
         · intro t
@@ -770,8 +781,10 @@ theorem triangle_ring_realizes_dyadic_interval {V : Type*} [Fintype V] [Decidabl
     intro i; ext; dsimp [prevIdx, nextIdx]
     have hi := i.isLt
     by_cases hlast : i.val + 1 = L
-    · rw [hlast, Nat.mod_self, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]; omega
-    · rw [Nat.mod_eq_of_lt (by omega)]
+    · have hlt : L - 1 < L := by omega
+      rw [hlast, Nat.mod_self, Nat.zero_add, Nat.mod_eq_of_lt hlt]; omega
+    · have hlt : i.val + 1 < L := by omega
+      rw [Nat.mod_eq_of_lt hlt]
       have h1 : i.val + 1 + L - 1 = i.val + L := by omega
       rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hi]
   have hprev_ne : ∀ i : Fin L, prevIdx i ≠ i := by
@@ -781,14 +794,19 @@ theorem triangle_ring_realizes_dyadic_interval {V : Type*} [Fintype V] [Decidabl
     have hv := congrArg Fin.val h; dsimp [nextIdx, prevIdx] at hv
     have hi := i.isLt
     by_cases h0 : i.val = 0
-    · rw [h0, Nat.zero_add, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at hv; omega
+    · have hlt1 : 1 < L := by omega
+      have hlt2 : L - 1 < L := by omega
+      rw [h0, Nat.zero_add, Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at hv; omega
     · by_cases hlast : i.val + 1 = L
       · rw [hlast, Nat.mod_self] at hv
         have h1 : i.val + L - 1 = (i.val - 1) + L := by omega
-        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at hv; omega
-      · rw [Nat.mod_eq_of_lt (by omega)] at hv
+        have hlt2 : i.val - 1 < L := by omega
+        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hlt2] at hv; omega
+      · have hlt1 : i.val + 1 < L := by omega
+        have hlt2 : i.val - 1 < L := by omega
+        rw [Nat.mod_eq_of_lt hlt1] at hv
         have h1 : i.val + L - 1 = (i.val - 1) + L := by omega
-        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)] at hv; omega
+        rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt hlt2] at hv; omega
   let a : Fin L → V := fun i => (hTadj i).2.choose
   have ha_mem1 : ∀ i : Fin L, a i ∈ (T i).1 := fun i => (hTadj i).2.choose_spec.1
   have ha_mem2 : ∀ i : Fin L, a i ∈ (T (nextIdx i)).1 := fun i => (hTadj i).2.choose_spec.2
@@ -917,7 +935,8 @@ theorem triangle_ring_realizes_dyadic_interval {V : Type*} [Fintype V] [Decidabl
       have hmr : m = L - 1 := by omega
       have hlast_eq : a ⟨m, hm⟩ = a (prevIdx ⟨0, by omega⟩) := by
         congr 1; ext; dsimp [prevIdx]
-        rw [Nat.zero_add, Nat.mod_eq_of_lt (by omega)]; exact hmr
+        have hlt : L - 1 < L := by omega
+        rw [Nat.zero_add, Nat.mod_eq_of_lt hlt]; exact hmr
       refine ⟨seg ⟨m, hm⟩, hlast_eq ▸ hseg_adj ⟨m, hm⟩, ?_, ?_, ?_⟩
       · have hfilt : (Finset.univ.filter (fun i : Fin L => m ≤ i.val)) = {⟨m, hm⟩} := by
           ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton, Fin.ext_iff]
@@ -950,7 +969,8 @@ theorem triangle_ring_realizes_dyadic_interval {V : Type*} [Fintype V] [Decidabl
             insert ⟨m, hm⟩ (Finset.univ.filter (fun i : Fin L => m + 1 ≤ i.val)) := by
           ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
           omega
-        have hnotmem : (⟨m, hm⟩ : Fin L) ∉ Finset.univ.filter (fun i : Fin L => m + 1 ≤ i.val) := by simp
+        have hnotmem : (⟨m, hm⟩ : Fin L) ∉ Finset.univ.filter (fun i : Fin L => m + 1 ≤ i.val) := by
+          simp
         rw [hsplit, Finset.sum_insert hnotmem]
         simp only [List.length_append, List.length_cons] at hlen' ⊢
         omega
@@ -1014,7 +1034,7 @@ theorem clawFree_delta_ge_four_has_pow2_cycle {V : Type*} [Fintype V] [Decidable
     (hne : Nonempty V) (hcf : IsClawFree G) (hmin : ∀ v : V, 4 ≤ G.degree v) :
     HasPow2Cycle G := by
   classical
-  letI : Fintype (Triangle G) := Subtype.fintype _
+  let : Fintype (Triangle G) := Subtype.fintype _
   by_cases h4 : HasC4 G
   · exact hasPow2Cycle_of_hasC4 h4
   · obtain ⟨v₀⟩ := hne
@@ -1031,7 +1051,9 @@ theorem clawFree_delta_ge_four_has_pow2_cycle {V : Type*} [Fintype V] [Decidable
       triangle_ring_realizes_dyadic_interval hcf h4 hmin hL3 f hfinj hfadj hfchord (2 ^ k - L) (by omega)
     exact ⟨v, p, hcyc, k, hk2, by omega⟩
 
-/-- A ring of `L ≥ 3` triangles with `e` non-triangle bridge edges (`e ≤ 1`). -/
+/-- A ring of `L ≥ 3` triangles with `e` non-triangle bridge edges (`e ≤ 1`), where each triangle
+`i` has distinct entry/exit ports `pin i ≠ pout i` and third vertex `mid i`, pairwise disjoint across
+distinct triangles except when `pout i = pin (i+1)` (no bridge). -/
 structure TriangleBridgeRing {V : Type*} (G : SimpleGraph V) (L : ℕ) where
   hL : 3 ≤ L
   pin : Fin L → V
@@ -1167,7 +1189,8 @@ theorem triangle_bridge_ring_le_one_forces_pow2 {V : Type*} {G : SimpleGraph V} 
             insert ⟨m, hm⟩ (Finset.univ.filter (fun i : Fin L => m + 1 ≤ i.val)) := by
           ext i; simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
           omega
-        have hnotmem : (⟨m, hm⟩ : Fin L) ∉ Finset.univ.filter (fun i : Fin L => m + 1 ≤ i.val) := by simp
+        have hnotmem : (⟨m, hm⟩ : Fin L) ∉ Finset.univ.filter (fun i : Fin L => m + 1 ≤ i.val) := by
+          simp
         rw [hsplit, Finset.sum_insert hnotmem]
         simp only [List.length_append, List.length_cons] at hlen' ⊢
         omega
@@ -1187,7 +1210,7 @@ theorem triangle_bridge_ring_le_one_forces_pow2 {V : Type*} {G : SimpleGraph V} 
           · exact R.hmid_ne_pout ⟨m, hm⟩ j heq
         · rcases hmem' _ hy with ⟨j, _, heq⟩ | ⟨j, _, heq⟩ | ⟨j, hj, _, heq⟩
           · exact R.hbridge_pout_ne_pin ⟨m, hm⟩ j hb heq
-          · exact R.hmid_ne_pout j ⟨m, hm⟩ heq.symm
+          · exact (R.hmid_ne_pout j ⟨m, hm⟩ heq.symm)
           · have hv := congrArg Fin.val (R.hpout_inj heq); dsimp at hv; omega
       · intro v hv
         have hlist : R.pin ⟨m, hm⟩ :: (seg ⟨m, hm⟩ ++ R.pin ⟨m + 1, hm1⟩ :: rest') =
@@ -1238,21 +1261,20 @@ theorem lineGraph_isClawFree {V : Type*} (H : SimpleGraph V) :
     obtain ⟨x₃, hx₃e, hx₃3⟩ := h3.2
     simp only [Sym2.mem_iff] at hx₁e hx₂e hx₃e
     rcases hx₁e with rfl | rfl <;> rcases hx₂e with rfl | rfl <;> rcases hx₃e with rfl | rfl
-    · exact Or.inl ⟨h12, x₁, hx₁1, hx₂2⟩
-    · exact Or.inl ⟨h12, x₁, hx₁1, hx₂2⟩
-    · exact Or.inr (Or.inr ⟨h13, x₁, hx₁1, hx₃3⟩)
-    · exact Or.inr (Or.inl ⟨h23, x₂, hx₂2, hx₃3⟩)
-    · exact Or.inr (Or.inl ⟨h23, x₂, hx₂2, hx₃3⟩)
-    · exact Or.inr (Or.inr ⟨h13, x₁, hx₁1, hx₃3⟩)
-    · exact Or.inl ⟨h12, x₁, hx₁1, hx₂2⟩
-    · exact Or.inl ⟨h12, x₁, hx₁1, hx₂2⟩
+    · exact Or.inl ⟨h12, u, hx₁1, hx₂2⟩
+    · exact Or.inl ⟨h12, u, hx₁1, hx₂2⟩
+    · exact Or.inr (Or.inr ⟨h13, u, hx₁1, hx₃3⟩)
+    · exact Or.inr (Or.inl ⟨h23, v, hx₂2, hx₃3⟩)
+    · exact Or.inr (Or.inl ⟨h23, u, hx₂2, hx₃3⟩)
+    · exact Or.inr (Or.inr ⟨h13, v, hx₁1, hx₃3⟩)
+    · exact Or.inl ⟨h12, v, hx₁1, hx₂2⟩
+    · exact Or.inl ⟨h12, v, hx₁1, hx₂2⟩
 
 /-- Theorem 16: If `δ(H) ≥ 3`, then every vertex of `LineGraph H` has degree `≥ 4`. -/
 theorem lineGraph_degree_ge_four {V : Type*} [Fintype V] [DecidableEq V]
-    {H : SimpleGraph V} [DecidableRel H.Adj]
+    {H : SimpleGraph V} [DecidableRel H.Adj] [DecidableRel (LineGraph H).Adj]
     (hmin : ∀ v : V, 3 ≤ H.degree v) (e : H.edgeSet) :
     4 ≤ (LineGraph H).degree e := by
-  classical
   rcases e with ⟨s, hs⟩
   induction s using Sym2.ind with
   | _ u v =>
@@ -1321,6 +1343,7 @@ theorem lineGraph_delta_ge_three_has_pow2_cycle {V : Type*} [Fintype V] [Decidab
     (hne : Nonempty V) (hmin : ∀ v : V, 3 ≤ H.degree v) :
     HasPow2Cycle (LineGraph H) := by
   classical
+  let : Fintype H.edgeSet := Subtype.fintype _
   obtain ⟨v₀⟩ := hne
   have hpos : 0 < (H.neighborFinset v₀).card := by
     rw [SimpleGraph.card_neighborFinset_eq_degree]; have := hmin v₀; omega
@@ -1427,7 +1450,7 @@ lemma exists_noncut_vertex {V : Type*} [DecidableEq V]
     obtain ⟨u, huS, hur⟩ := Finset.exists_mem_ne (by omega : 1 < S.card) v
     have hdv0 : dist v = 0 := by
       simp only [dist, hr, ↓reduceDIte]
-      exact Nat.eq_zero_of_le_zero (Nat.find_min' (hex v hr) ⟨[], rfl, by simp, Or.inl ⟨rfl, rfl⟩⟩)
+      exact Nat.eq_zero_of_le_zero (by simpa using Nat.find_min' (hex v hr) ⟨[], rfl, by simp, Or.inl ⟨rfl, rfl⟩⟩)
     have hdu_pos : 0 < dist u := by
       simp only [dist, huS, ↓reduceDIte]
       by_contra h0
@@ -1466,7 +1489,7 @@ lemma exists_noncut_vertex {V : Type*} [DecidableEq V]
                 refine ⟨c :: p, by simp; omega, ?_, ⟨hch'.1, hpch⟩⟩
                 intro x hx; simp only [List.mem_cons] at hx
                 rcases hx with rfl | hx'
-                · exact hms c (List.mem_cons_self ..)
+                · exact hms x (List.mem_cons_self ..)
                 · exact hpmem x hx'
           obtain ⟨p, hplen, hpmem, hpch⟩ :=
             hprefix r mid u hch (fun x hx => hlmem x (List.mem_append_left [u] hx)) hv_mid
@@ -1504,8 +1527,9 @@ theorem p4Free_exists_join_partition {V : Type*} [DecidableEq V]
     by_cases h2 : n = 2
     · have hS'1 : S'.card = 1 := by omega
       obtain ⟨u, hu⟩ := Finset.card_eq_one.mp hS'1
-      have huS : u ∈ S := Finset.mem_of_mem_erase (by rw [hu]; simp)
-      have huv_ne : u ≠ v := Finset.ne_of_mem_erase (by rw [hu]; simp)
+      have huS' : u ∈ S' := by rw [hu]; simp
+      have huS : u ∈ S := Finset.mem_of_mem_erase huS'
+      have huv_ne : u ≠ v := Finset.ne_of_mem_erase huS'
       obtain ⟨_, _, _, hlmem, hlc⟩ := hconn u huS v hvS
       have huv_adj : G.Adj u v := by
         rcases hlc with ⟨_, h⟩ | ⟨mid, rfl, hch⟩
@@ -1682,7 +1706,7 @@ theorem p4Free_delta_ge_three_has_c4 {V : Type*} [Fintype V] [DecidableEq V]
           induction ms generalizing a with
           | nil =>
             intro x hx; simp only [List.nil_append, List.mem_cons, List.not_mem_nil, or_false] at hx; subst hx
-            exact hC_closed a haC b hch'
+            exact hC_closed a haC x hch'
           | cons c cs ih' =>
             intro x hx; simp only [List.cons_append, List.mem_cons] at hx
             have hcC : c ∈ C := hC_closed a haC c hch'.1
