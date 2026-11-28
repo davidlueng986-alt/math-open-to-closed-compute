@@ -80,7 +80,7 @@ theorem logConcave_imp_unimodal (p : List ℕ)
     refine ⟨m, by omega, ?_, ?_⟩
     · intro i hi
       by_contra hnot
-      push_neg at hnot
+      push Not at hnot
       have hlt : i + 1 < p.length := by omega
       have hmin : m ≤ i := Nat.find_min' hdrop ⟨hlt, hnot⟩
       omega
@@ -89,12 +89,10 @@ theorem logConcave_imp_unimodal (p : List ℕ)
         (by omega)
       have hjm : m + (j - m) = j := Nat.add_sub_of_le hj1
       simpa [hjm] using hprop
-  · push_neg at hdrop
-    refine ⟨p.length, le_rfl, ?_, ?_⟩
+  · push Not at hdrop
+    refine ⟨p.length - 1, Nat.sub_le _ _, ?_, ?_⟩
     · intro i hi
-      by_cases hlt : i + 1 < p.length
-      · exact hdrop i hlt
-      · omega
+      exact hdrop i (by omega)
     · intro j hj1 hj2
       omega
 
@@ -136,9 +134,15 @@ theorem indep_card_split (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (k : �
       (indepWithout G v (k + 1)).card + (indepClosedAvoid G v k).card := by
   have hpart : (indepSets G (k + 1)).card =
       (indepWith G v (k + 1)).card + (indepWithout G v (k + 1)).card := by
-    unfold indepWith indepWithout
-    exact (Finset.filter_card_add_filter_neg_card_eq_card (s := indepSets G (k + 1))
-      (p := fun S => v ∈ S)).symm
+    rw [← Finset.card_union_of_disjoint]
+    · congr 1
+      ext S
+      simp only [indepWith, indepWithout, Finset.mem_union, Finset.mem_filter]
+      tauto
+    · rw [Finset.disjoint_left]
+      intro S h1 h2
+      simp only [indepWith, indepWithout, Finset.mem_filter] at h1 h2
+      exact h2.2 h1.2
   have hbij : (indepClosedAvoid G v k).card = (indepWith G v (k + 1)).card := by
     refine Finset.card_bij (fun S _ => insert v S) ?_ ?_ ?_
     · intro S hS
@@ -150,9 +154,9 @@ theorem indep_card_split (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (k : �
       · intro x hx y hy
         rcases Finset.mem_insert.mp hx with rfl | hxS <;>
         rcases Finset.mem_insert.mp hy with rfl | hyS
-        · exact G.loopless x
+        · exact G.loopless.irrefl x
         · exact hno_adj y hyS
-        · exact fun h => hno_adj x hxS (G.adj_comm.mp h)
+        · exact fun h => hno_adj x hxS ((G.adj_comm x v).mp h)
         · exact hindep x hxS y hyS
     · intro S₁ hS₁ S₂ hS₂ heq
       simp only [indepClosedAvoid, Finset.mem_filter] at hS₁ hS₂
