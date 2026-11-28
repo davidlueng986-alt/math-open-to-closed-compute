@@ -6,7 +6,6 @@ SRC_DIR="$(pwd)/jobs/wave9_agent5"
 git config --global --add safe.directory "$(pwd)" || true
 GIT_SHA="${GITHUB_SHA:-$(git rev-parse HEAD)}"
 
-# Auto-detect prebuilt Mathlib lake project directory inside container
 LAKE_DIR=""
 for cand in /opt/lean-project /opt/mathlib-workspace /opt/mathlib /workspace/mathlib /root/mathlib; do
   if [ -f "$cand/lakefile.toml" ] || [ -f "$cand/lakefile.lean" ]; then
@@ -34,6 +33,7 @@ import Erdos64Wave9Agent5
 
 #print axioms E64Wave9Agent5.cayleyGraph_hasSimpleCycle_of_word
 #print axioms E64Wave9Agent5.biCayleyGraph_shift_cycle
+#print axioms E64Wave9Agent5.biCayley_cycle_of_coords
 #print axioms E64Wave9Agent5.biCayley_c4_of_two_u
 #print axioms E64Wave9Agent5.biCayley_c4_of_two_v
 #print axioms E64Wave9Agent5.biCayley_c4_of_two_vu
@@ -85,7 +85,7 @@ for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text, re.S):
 for m0 in re.finditer(r"'([^']+)' does not depend on any axioms", text):
     axioms[m0.group(1)] = []
 
-expected = 23
+expected = 24
 if len(axioms) != expected:
     raise SystemExit(f"Expected {expected} audited declarations, got {len(axioms)}")
 
