@@ -62,7 +62,7 @@ lemma isCycle_of_length_ge_three_nodup {V : Type*} {G : SimpleGraph V} {u : V}
             | @cons _ z _ huz r' =>
               have hnodup_u : (u :: r'.support).Nodup := by
                 have := (List.nodup_cons.mp hnodup_q).2
-                simpa [Walk.support_cons] using this
+                simp [Walk.support_cons] at this; exact this
               exact (List.nodup_cons.mp hnodup_u).1 r'.end_mem_support
         · have hv_mem_r : v ∈ r.support := Walk.snd_mem_support_of_mem_edges r hmem_r
           have hnodup_q : (v :: r.support).Nodup := by
@@ -305,6 +305,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · have := hsub_prod (i + 1) (j + 1) (by omega) (by omega) heq
         simpa [Nat.add_sub_add_right] using this
       · intro k hk
+        simp only [List.length_take, List.length_drop] at hk
         simp only [List.getElem_take, List.getElem_drop]
         have h1 := hred (i + 1 + k) (by omega)
         have hmod : (i + 1 + k + 1) % ws.length = i + 1 + (k + 1) := by
@@ -431,6 +432,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · simp; omega
       · intro s hs; exact hsub_S s (List.mem_of_mem_drop (List.mem_of_mem_take hs))
       · intro k hk
+        simp only [List.length_take, List.length_drop] at hk
         simp only [List.getElem_take, List.getElem_drop]
         have hnb := hsub_nb (a + 1 + k) (by omega)
         simpa [Nat.add_assoc] using hnb
