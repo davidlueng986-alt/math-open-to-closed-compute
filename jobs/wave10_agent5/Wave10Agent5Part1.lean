@@ -90,7 +90,7 @@ if the number of tailless NB closed walks of length `L` exceeds
 `L * ∑ a ∈ Icc g (L/2), ∑ v, nbCount G a v v * nbCount G (L - a) v v`,
 then `G` contains a simple cycle of length `L`. -/
 theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
-    (hg : 3 ≤ g) (hL : 4 ≤ L) (hgirth : HasGirthAtLeast G g)
+    (_hg : 3 ≤ g) (hL : 4 ≤ L) (hgirth : HasGirthAtLeast G g)
     (hgt : L * ∑ a ∈ Finset.Icc g (L / 2), ∑ v : V, nbCount G a v v * nbCount G (L - a) v v
       < taillessCount G L (by omega)) :
     HasSimpleCycle G L := by
