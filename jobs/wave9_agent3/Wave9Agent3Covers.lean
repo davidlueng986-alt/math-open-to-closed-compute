@@ -28,6 +28,39 @@ open SimpleGraph
 
 set_option maxHeartbeats 800000
 
+private lemma eq_of_nodup_map {α β : Type*} {f : α → β} {l : List α}
+    (hnd : (l.map f).Nodup) {x y : α} (hx : x ∈ l) (hy : y ∈ l) (heq : f x = f y) : x = y := by
+  induction l with
+  | nil => simp at hx
+  | cons a tl ih =>
+    simp only [List.map_cons, List.nodup_cons, List.mem_map] at hnd
+    simp only [List.mem_cons] at hx hy
+    rcases hx with rfl | hx <;> rcases hy with rfl | hy
+    · rfl
+    · exact (hnd.1 ⟨y, hy, heq.symm⟩).elim
+    · exact (hnd.1 ⟨x, hx, heq⟩).elim
+    · exact ih hnd.2 hx hy
+
+private lemma nodup_append_of_disj {α : Type*} {l1 l2 : List α}
+    (h1 : l1.Nodup) (h2 : l2.Nodup) (d12 : ∀ x ∈ l1, x ∉ l2) : (l1 ++ l2).Nodup :=
+  List.nodup_append.mpr ⟨h1, h2, fun a ha b hb hab => d12 a ha (hab ▸ hb)⟩
+
+private lemma end_mem_support_tail_of_pos {V : Type*} {G : SimpleGraph V} {u v : V}
+    (p : G.Walk u v) (hp : 0 < p.length) : v ∈ p.support.tail := by
+  cases p with
+  | nil => simp at hp
+  | cons _ q => simp only [Walk.support_cons, List.tail_cons]; exact q.end_mem_support
+
+private lemma mem_support_tail_of_ne_start {V : Type*} {G : SimpleGraph V} {u v x : V}
+    (p : G.Walk u v) (hx : x ∈ p.support) (hne : x ≠ u) : x ∈ p.support.tail := by
+  cases p with
+  | nil => simp at hx; exact (hne hx).elim
+  | cons _ q =>
+    simp only [Walk.support_cons, List.mem_cons] at hx
+    rcases hx with rfl | ht
+    · exact (hne rfl).elim
+    · exact ht
+
 /-- A skew-symmetric voltage assignment `α : V × V → Γ` into ANY (possibly non-abelian) group `Γ`. -/
 structure GroupVoltage (V : Type*) (Γ : Type*) [Group Γ] where
   val : V → V → Γ
@@ -38,9 +71,10 @@ def GroupVoltageLift {V Γ : Type*} [Group Γ] (G : SimpleGraph V) (α : GroupVo
     SimpleGraph (V × Γ) where
   Adj x y := G.Adj x.1 y.1 ∧ y.2 = x.2 * α.val x.1 y.1
   symm := ⟨by
-    rintro ⟨u, g⟩ ⟨v, h⟩ ⟨hadj, rfl⟩
+    rintro ⟨u, g⟩ ⟨v, h⟩ ⟨hadj, heq⟩
+    simp only at hadj heq ⊢
     refine ⟨hadj.symm, ?_⟩
-    rw [α.skew u v]
+    rw [heq, α.skew u v]
     group⟩
   loopless := ⟨by rintro ⟨u, g⟩ ⟨hadj, _⟩; exact G.loopless.irrefl u hadj⟩
 
@@ -75,20 +109,20 @@ lemma liftGroupWalk_length {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (α : GroupVoltage V Γ) {u v : V} (p : G.Walk u v) (g : Γ) :
     (liftGroupWalk α p g).length = p.length := by
   induction p generalizing g with
-  | nil => unfold liftGroupWalk; rw [Walk.length_copy, Walk.length_nil]
-  | cons _ q ih => unfold liftGroupWalk; rw [Walk.length_copy, Walk.length_cons, ih]
+  | nil => unfold liftGroupWalk; rw [Walk.length_copy, Walk.length_nil, Walk.length_nil]
+  | cons _ q ih => unfold liftGroupWalk; rw [Walk.length_copy, Walk.length_cons, Walk.length_cons, ih]
 
 lemma liftGroupWalk_support_map_fst {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (α : GroupVoltage V Γ) {u v : V} (p : G.Walk u v) (g : Γ) :
     (liftGroupWalk α p g).support.map Prod.fst = p.support := by
   induction p generalizing g with
-  | nil => unfold liftGroupWalk; rw [Walk.support_copy, Walk.support_nil, List.map_cons, List.map_nil]
+  | nil => unfold liftGroupWalk; rw [Walk.support_copy, Walk.support_nil, Walk.support_nil, List.map_cons, List.map_nil]
   | cons _ q ih => unfold liftGroupWalk; rw [Walk.support_copy, Walk.support_cons, List.map_cons, Walk.support_cons, ih]
 
 lemma liftGroupWalk_support_tail_map_fst {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (α : GroupVoltage V Γ) {u v : V} (p : G.Walk u v) (g : Γ) :
     (liftGroupWalk α p g).support.tail.map Prod.fst = p.support.tail := by
-  rw [← List.map_tail, liftGroupWalk_support_map_fst]
+  rw [List.map_tail, liftGroupWalk_support_map_fst]
 
 /-- Left-multiplication deck transformation on lifted walk supports. -/
 lemma liftGroupWalk_support_shift {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
@@ -96,7 +130,7 @@ lemma liftGroupWalk_support_shift {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (liftGroupWalk α p (δ * g)).support =
       (liftGroupWalk α p g).support.map (fun x => (x.1, δ * x.2)) := by
   induction p generalizing g with
-  | nil => unfold liftGroupWalk; rw [Walk.support_copy, Walk.support_copy, Walk.support_nil, List.map_cons, List.map_nil]
+  | nil => unfold liftGroupWalk; rw [Walk.support_copy, Walk.support_copy, Walk.support_nil, Walk.support_nil, List.map_cons, List.map_nil]
   | cons _ q ih =>
     unfold liftGroupWalk
     rw [Walk.support_copy, Walk.support_copy, Walk.support_cons, Walk.support_cons, List.map_cons]
@@ -116,8 +150,8 @@ lemma liftGroupWalk_support_disjoint_of_ne {V Γ : Type*} [Group Γ] {G : Simple
     {g₁ g₂ : Γ} (hne : g₁ ≠ g₂) :
     ∀ x, x ∈ (liftGroupWalk α p g₁).support → x ∉ (liftGroupWalk α p g₂).support := by
   rintro ⟨z, s⟩ hx1 hx2
-  have h1 : (z, s) ∈ (liftGroupWalk α p (g₁ * 1)).support := by simpa using hx1
-  have h2 : (z, s) ∈ (liftGroupWalk α p (g₂ * 1)).support := by simpa using hx2
+  have h1 : (z, s) ∈ (liftGroupWalk α p (g₁ * 1)).support := by rw [mul_one]; exact hx1
+  have h2 : (z, s) ∈ (liftGroupWalk α p (g₂ * 1)).support := by rw [mul_one]; exact hx2
   rw [liftGroupWalk_support_shift, List.mem_map] at h1 h2
   rcases h1 with ⟨⟨z₁, t₁⟩, hm1, heq1⟩
   rcases h2 with ⟨⟨z₂, t₂⟩, hm2, heq2⟩
@@ -125,10 +159,9 @@ lemma liftGroupWalk_support_disjoint_of_ne {V Γ : Type*} [Group Γ] {G : Simple
   have hz2 : z₂ = z := congrArg Prod.fst heq2
   have hs1 : g₁ * t₁ = s := congrArg Prod.snd heq1
   have hs2 : g₂ * t₂ = s := congrArg Prod.snd heq2
-  subst hz1; subst hz2
   have hnodup : ((liftGroupWalk α p 1).support.map Prod.fst).Nodup := by
     rw [liftGroupWalk_support_map_fst]; exact hp.support_nodup
-  have ht : (z, t₁) = (z, t₂) := List.Nodup.eq_of_mem_of_map_eq hnodup hm1 hm2 rfl
+  have ht : (z₁, t₁) = (z₂, t₂) := eq_of_nodup_map hnodup hm1 hm2 (hz1.trans hz2.symm)
   have ht_eq : t₁ = t₂ := congrArg Prod.snd ht
   subst ht_eq
   exact hne (mul_right_cancel (hs1.trans hs2.symm))
@@ -144,8 +177,8 @@ lemma liftGroupWalk_cycle_tail_disjoint_of_ne {V Γ : Type*} [Group Γ] {G : Sim
   have hshift2 : (liftGroupWalk α c (g₂ * 1)).support.tail =
       (liftGroupWalk α c 1).support.tail.map (fun x => (x.1, g₂ * x.2)) := by
     rw [liftGroupWalk_support_shift, List.map_tail]
-  have h1 : (z, s) ∈ (liftGroupWalk α c (g₁ * 1)).support.tail := by simpa using hx1
-  have h2 : (z, s) ∈ (liftGroupWalk α c (g₂ * 1)).support.tail := by simpa using hx2
+  have h1 : (z, s) ∈ (liftGroupWalk α c (g₁ * 1)).support.tail := by rw [mul_one]; exact hx1
+  have h2 : (z, s) ∈ (liftGroupWalk α c (g₂ * 1)).support.tail := by rw [mul_one]; exact hx2
   rw [hshift1, List.mem_map] at h1
   rw [hshift2, List.mem_map] at h2
   rcases h1 with ⟨⟨z₁, t₁⟩, hm1, heq1⟩
@@ -154,10 +187,9 @@ lemma liftGroupWalk_cycle_tail_disjoint_of_ne {V Γ : Type*} [Group Γ] {G : Sim
   have hz2 : z₂ = z := congrArg Prod.fst heq2
   have hs1 : g₁ * t₁ = s := congrArg Prod.snd heq1
   have hs2 : g₂ * t₂ = s := congrArg Prod.snd heq2
-  subst hz1; subst hz2
   have hnodup : ((liftGroupWalk α c 1).support.tail.map Prod.fst).Nodup := by
     rw [liftGroupWalk_support_tail_map_fst]; exact hc.support_nodup
-  have ht : (z, t₁) = (z, t₂) := List.Nodup.eq_of_mem_of_map_eq hnodup hm1 hm2 rfl
+  have ht : (z₁, t₁) = (z₂, t₂) := eq_of_nodup_map hnodup hm1 hm2 (hz1.trans hz2.symm)
   have ht_eq : t₁ = t₂ := congrArg Prod.snd ht
   subst ht_eq
   exact hne (mul_right_cancel (hs1.trans hs2.symm))
@@ -199,7 +231,7 @@ theorem group_cover_involution_cycle_doubles {V Γ : Type*} [Group Γ]
   have hc3 := hc.three_le_length
   apply isCycle_of_length_ge_three_nodup (by omega)
   rw [walk_append_support_tail]
-  simp only [s1, s2, Walk.support_copy, List.nodup_append]
+  simp only [s1, s2, Walk.support_copy]
   have hn1 : (liftGroupWalk α c 1).support.tail.Nodup := by
     have hmap : ((liftGroupWalk α c 1).support.tail.map Prod.fst).Nodup := by
       rw [liftGroupWalk_support_tail_map_fst]; exact hc.support_nodup
@@ -208,7 +240,7 @@ theorem group_cover_involution_cycle_doubles {V Γ : Type*} [Group Γ]
     have hmap : ((liftGroupWalk α c g).support.tail.map Prod.fst).Nodup := by
       rw [liftGroupWalk_support_tail_map_fst]; exact hc.support_nodup
     exact List.Nodup.of_map Prod.fst hmap
-  exact ⟨hn1, hn2, liftGroupWalk_cycle_tail_disjoint_of_ne α c hc hne.symm⟩
+  exact nodup_append_of_disj hn1 hn2 (liftGroupWalk_cycle_tail_disjoint_of_ne α c hc hne.symm)
 
 /-! ### Generalized Dihedral Groups `GenDih A = A ⋊ ℤ₂` -/
 
@@ -220,30 +252,40 @@ structure GenDih (A : Type*) where
   flip : Bool
   deriving DecidableEq
 
+def GenDih.mul {A : Type*} [AddCommGroup A] (x y : GenDih A) : GenDih A :=
+  ⟨if x.flip then x.rot - y.rot else x.rot + y.rot, xor x.flip y.flip⟩
+
+def GenDih.one {A : Type*} [AddCommGroup A] : GenDih A := ⟨0, false⟩
+
+def GenDih.inv {A : Type*} [AddCommGroup A] (x : GenDih A) : GenDih A :=
+  ⟨if x.flip then x.rot else -x.rot, x.flip⟩
+
 instance {A : Type*} [AddCommGroup A] : Group (GenDih A) where
-  mul x y := ⟨if x.flip then x.rot - y.rot else x.rot + y.rot, xor x.flip y.flip⟩
-  one := ⟨0, false⟩
-  inv x := ⟨if x.flip then x.rot else -x.rot, x.flip⟩
+  mul := GenDih.mul
+  one := GenDih.one
+  inv := GenDih.inv
   mul_assoc := by
     rintro ⟨a, b⟩ ⟨c, d⟩ ⟨e, f⟩
-    cases b <;> cases d <;> cases f <;> ext <;> simp <;> abel
+    cases b <;> cases d <;> cases f <;> ext <;> simp [GenDih.mul] <;> abel
   one_mul := by
-    rintro ⟨a, b⟩; cases b <;> ext <;> simp
+    rintro ⟨a, b⟩; cases b <;> ext <;> simp [GenDih.mul, GenDih.one]
   mul_one := by
-    rintro ⟨a, b⟩; cases b <;> ext <;> simp
+    rintro ⟨a, b⟩; cases b <;> ext <;> simp [GenDih.mul, GenDih.one]
   inv_mul_cancel := by
-    rintro ⟨a, b⟩; cases b <;> ext <;> simp
+    rintro ⟨a, b⟩; cases b <;> ext <;> simp [GenDih.mul, GenDih.one, GenDih.inv]
 
 lemma genDih_reflection_sq {A : Type*} [AddCommGroup A] (x : GenDih A) (hf : x.flip = true) :
     x * x = 1 := by
   rcases x with ⟨a, b⟩; simp at hf; subst hf
-  ext <;> simp [HMul.hMul, Mul.mul, OfNat.ofNat, One.one]
+  change GenDih.mul ⟨a, true⟩ ⟨a, true⟩ = GenDih.one
+  ext <;> simp [GenDih.mul, GenDih.one]
 
 lemma genDih_reflection_ne_one {A : Type*} [AddCommGroup A] (x : GenDih A) (hf : x.flip = true) :
     x ≠ 1 := by
   intro h
   have := congrArg GenDih.flip h
-  simp [hf, OfNat.ofNat, One.one] at this
+  change x.flip = GenDih.one.flip at this
+  simp [hf, GenDih.one] at this
 
 /-- Theorem 10 (Generalized Dihedral Odd-Parity `C₈` Closure — Unbounded `n`):
 For ANY abelian group `A` (finite or infinite, arbitrary order), ANY base graph `G` containing
@@ -264,7 +306,8 @@ lemma genDih_same_coset_theta_identity {A : Type*} [AddCommGroup A]
     a * b⁻¹ * c * a⁻¹ * b * c⁻¹ = 1 := by
   rcases a with ⟨a0, fa⟩; rcases b with ⟨b0, fb⟩; rcases c with ⟨c0, fc⟩
   simp at hab hbc; subst hab; subst hbc
-  cases fa <;> ext <;> simp [HMul.hMul, Mul.mul, Inv.inv, OfNat.ofNat, One.one] <;> abel
+  change GenDih.mul (GenDih.mul (GenDih.mul (GenDih.mul (GenDih.mul ⟨a0, fa⟩ (GenDih.inv ⟨b0, fa⟩)) ⟨c0, fa⟩) (GenDih.inv ⟨a0, fa⟩)) ⟨b0, fa⟩) (GenDih.inv ⟨c0, fa⟩) = GenDih.one
+  cases fa <;> ext <;> simp [GenDih.mul, GenDih.inv, GenDih.one] <;> abel
 
 /-- Theorem 11 (Universal Generalized-Dihedral Same-Coset Theta Commutator):
 In ANY generalized dihedral cover `GroupVoltageLift G α` over `GenDih A` (for ANY abelian group `A`),
@@ -340,13 +383,13 @@ theorem dihedral_cover_same_coset_theta_commutator {V A : Type*} [AddCommGroup A
     intro z1 z2 p hp g x hx hxf
     have hnd : ((liftGroupWalk α p g).support.map Prod.fst).Nodup := by
       rw [liftGroupWalk_support_map_fst]; exact hp.support_nodup
-    exact congrArg Prod.snd (List.Nodup.eq_of_mem_of_map_eq hnd hx (Walk.start_mem_support _) hxf)
+    exact congrArg Prod.snd (eq_of_nodup_map hnd hx (Walk.start_mem_support _) hxf)
   have snd_end : ∀ {z1 z2 : V} (p : G.Walk z1 z2) (hp : p.IsPath) (g : GenDih A) {x},
       x ∈ (liftGroupWalk α p g).support → x.1 = z2 → x.2 = g * walkVol α p := by
     intro z1 z2 p hp g x hx hxf
     have hnd : ((liftGroupWalk α p g).support.map Prod.fst).Nodup := by
       rw [liftGroupWalk_support_map_fst]; exact hp.support_nodup
-    exact congrArg Prod.snd (List.Nodup.eq_of_mem_of_map_eq hnd hx (Walk.end_mem_support _) hxf)
+    exact congrArg Prod.snd (eq_of_nodup_map hnd hx (Walk.end_mem_support _) hxf)
   have fst_ne_end : ∀ {z1 z2 : V} (p : G.Walk z1 z2) (hp : p.IsPath) (g : GenDih A) {x},
       x ∈ (liftGroupWalk α p g).reverse.support.tail → x.1 ≠ z2 := by
     intro z1 z2 p hp g x hx h
@@ -480,26 +523,33 @@ theorem dihedral_cover_same_coset_theta_commutator {V A : Type*} [AddCommGroup A
         (fst_supp p3 1 (mem_support_of_mem_reverse_tail h6)) with hxu | hxv
     · exact fst_ne_start p2 hp2 (c * b⁻¹) h5 hxu
     · exact fst_ne_end p3 hp3 1 h6 hxv
-  simp only [List.nodup_append, List.mem_append]
-  refine ⟨hn1, ⟨hn2, ⟨hn3, ⟨hn4, ⟨hn5, hn6, d56⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
-  · intro x hx4 h56; rcases h56 with h5 | h6
-    · exact d45 x hx4 h5
-    · exact d46 x hx4 h6
-  · intro x hx3 h456; rcases h456 with h4 | h5 | h6
-    · exact d34 x hx3 h4
-    · exact d35 x hx3 h5
-    · exact d36 x hx3 h6
-  · intro x hx2 h3456; rcases h3456 with h3 | h4 | h5 | h6
-    · exact d23 x hx2 h3
-    · exact d24 x hx2 h4
-    · exact d25 x hx2 h5
-    · exact d26 x hx2 h6
-  · intro x hx1 h23456; rcases h23456 with h2 | h3 | h4 | h5 | h6
-    · exact d12 x hx1 h2
-    · exact d13 x hx1 h3
-    · exact d14 x hx1 h4
-    · exact d15 x hx1 h5
-    · exact d16 x hx1 h6
+  have h12_nd := nodup_append_of_disj hn1 hn2 d12
+  have h123_nd := nodup_append_of_disj h12_nd hn3 (by
+    intro x hx h3; simp only [List.mem_append] at hx
+    rcases hx with h1 | h2
+    · exact d13 x h1 h3
+    · exact d23 x h2 h3)
+  have h1234_nd := nodup_append_of_disj h123_nd hn4 (by
+    intro x hx h4; simp only [List.mem_append] at hx
+    rcases hx with (h1 | h2) | h3
+    · exact d14 x h1 h4
+    · exact d24 x h2 h4
+    · exact d34 x h3 h4)
+  have h12345_nd := nodup_append_of_disj h1234_nd hn5 (by
+    intro x hx h5; simp only [List.mem_append] at hx
+    rcases hx with ((h1 | h2) | h3) | h4
+    · exact d15 x h1 h5
+    · exact d25 x h2 h5
+    · exact d35 x h3 h5
+    · exact d45 x h4 h5)
+  exact nodup_append_of_disj h12345_nd hn6 (by
+    intro x hx h6; simp only [List.mem_append] at hx
+    rcases hx with (((h1 | h2) | h3) | h4) | h5
+    · exact d16 x h1 h6
+    · exact d26 x h2 h6
+    · exact d36 x h3 h6
+    · exact d46 x h4 h6
+    · exact d56 x h5 h6)
 
 /-! ### Universal Arbitrary-Graph Figure-Eight Abelian-Cover Lifting -/
 
@@ -530,7 +580,7 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
     intro c hc g
     have h2 : (liftGroupWalk α c g).support.dropLast.Nodup := by
       have hmap : ((liftGroupWalk α c g).support.dropLast.map Prod.fst).Nodup := by
-        rw [← List.map_dropLast, liftGroupWalk_support_map_fst]
+        rw [List.map_dropLast, liftGroupWalk_support_map_fst]
         have hc_rev := hc.reverse.support_nodup
         rw [Walk.support_reverse] at hc_rev
         have htr : c.support.reverse.tail = c.support.dropLast.reverse := by
@@ -552,27 +602,19 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
     intro c hc g x hx hxu
     have hnd : ((liftGroupWalk α c g).support.tail.map Prod.fst).Nodup := by
       rw [liftGroupWalk_support_tail_map_fst]; exact hc.support_nodup
-    have hend : (u, g * walkVol α c) ∈ (liftGroupWalk α c g).support.tail := by
-      cases hlw : liftGroupWalk α c g with
-      | nil =>
-        have h0 : (liftGroupWalk α c g).length = 0 := by rw [hlw]; rfl
-        rw [liftGroupWalk_length] at h0; have := hc.three_le_length; omega
-      | cons _ q => simp only [Walk.support_cons, List.tail_cons]; exact q.end_mem_support
-    exact congrArg Prod.snd (List.Nodup.eq_of_mem_of_map_eq hnd hx hend hxu)
+    have hend : (u, g * walkVol α c) ∈ (liftGroupWalk α c g).support.tail :=
+      end_mem_support_tail_of_pos (liftGroupWalk α c g) (by rw [liftGroupWalk_length]; have := hc.three_le_length; omega)
+    exact congrArg Prod.snd (eq_of_nodup_map hnd hx hend hxu)
   have cycle_rev_tail_at_u : ∀ (c : G.Walk u u) (hc : c.IsCycle) (g : Γ) {x : V × Γ},
       x ∈ (liftGroupWalk α c g).reverse.support.tail → x.1 = u → x.2 = g := by
     intro c hc g x hx hxu
     have hnd : ((liftGroupWalk α c g).reverse.support.tail.map Prod.fst).Nodup := by
-      rw [← List.map_tail, Walk.support_reverse, ← List.map_reverse, liftGroupWalk_support_map_fst,
+      rw [List.map_tail, Walk.support_reverse, List.map_reverse, liftGroupWalk_support_map_fst,
         ← Walk.support_reverse]
       exact hc.reverse.support_nodup
-    have hend : (u, g) ∈ (liftGroupWalk α c g).reverse.support.tail := by
-      cases hlw : (liftGroupWalk α c g).reverse with
-      | nil =>
-        have h0 : (liftGroupWalk α c g).reverse.length = 0 := by rw [hlw]; rfl
-        rw [Walk.length_reverse, liftGroupWalk_length] at h0; have := hc.three_le_length; omega
-      | cons _ q => simp only [Walk.support_cons, List.tail_cons]; exact q.end_mem_support
-    exact congrArg Prod.snd (List.Nodup.eq_of_mem_of_map_eq hnd hx hend hxu)
+    have hend : (u, g) ∈ (liftGroupWalk α c g).reverse.support.tail :=
+      end_mem_support_tail_of_pos (liftGroupWalk α c g).reverse (by rw [Walk.length_reverse, liftGroupWalk_length]; have := hc.three_le_length; omega)
+    exact congrArg Prod.snd (eq_of_nodup_map hnd hx hend hxu)
   have cycle_tail_rev_disj : ∀ (c : G.Walk u u) (hc : c.IsCycle) {g₁ g₂ : Γ},
       g₁ ≠ g₂ → g₁ * walkVol α c ≠ g₂ →
       ∀ x ∈ (liftGroupWalk α c g₁).support.tail, x ∉ (liftGroupWalk α c g₂).reverse.support.tail := by
@@ -580,16 +622,8 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
     by_cases hxu : x.1 = u
     · exact hne2 ((cycle_tail_at_u c hc g₁ hx1 hxu).symm.trans (cycle_rev_tail_at_u c hc g₂ hx2 hxu))
     · have hx2_supp := mem_support_of_mem_reverse_tail hx2
-      have hx2_tail : x ∈ (liftGroupWalk α c g₂).support.tail := by
-        cases hlw : liftGroupWalk α c g₂ with
-        | nil =>
-          rw [hlw] at hx2_supp; simp at hx2_supp
-          exact (hxu (congrArg Prod.fst hx2_supp)).elim
-        | cons _ q =>
-          rw [hlw] at hx2_supp; simp only [Walk.support_cons, List.mem_cons] at hx2_supp
-          rcases hx2_supp with rfl | ht
-          · exact (hxu rfl).elim
-          · exact ht
+      have hx2_tail : x ∈ (liftGroupWalk α c g₂).support.tail :=
+        mem_support_tail_of_ne_start (liftGroupWalk α c g₂) hx2_supp (fun h => hxu (congrArg Prod.fst h))
       exact liftGroupWalk_cycle_tail_disjoint_of_ne α c hc hne1 x hx1 hx2_tail
   have fst_supp : ∀ (c : G.Walk u u) (g : Γ) {x},
       x ∈ (liftGroupWalk α c g).support → x.1 ∈ c.support := by
@@ -615,8 +649,8 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
           simp only [w, s1, s2, Walk.length_append, Walk.length_copy, Walk.length_reverse,
             liftGroupWalk_length]; omega)
         rw [walk_append_support_tail]
-        simp only [s1, s2, Walk.support_copy, List.nodup_append]
-        refine ⟨cycle_tail_nodup c1 hc1 1, cycle_rev_tail_nodup c2 hc2 1, ?_⟩
+        simp only [s1, s2, Walk.support_copy]
+        apply nodup_append_of_disj (cycle_tail_nodup c1 hc1 1) (cycle_rev_tail_nodup c2 hc2 1)
         intro x h1 h2
         have hxu := hdisj x.1 (fst_supp c1 1 (mem_support_of_mem_tail h1))
           (fst_supp c2 1 (mem_support_of_mem_reverse_tail h2))
@@ -635,8 +669,8 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
           apply isCycle_of_length_ge_three_nodup (by
             simp only [w, s1, s2, Walk.length_append, Walk.length_copy, liftGroupWalk_length]; omega)
           rw [walk_append_support_tail]
-          simp only [s1, s2, Walk.support_copy, List.nodup_append]
-          refine ⟨cycle_tail_nodup c1 hc1 1, cycle_tail_nodup c2 hc2 w1, ?_⟩
+          simp only [s1, s2, Walk.support_copy]
+          apply nodup_append_of_disj (cycle_tail_nodup c1 hc1 1) (cycle_tail_nodup c2 hc2 w1)
           intro x h1 h2
           have hxu := hdisj x.1 (fst_supp c1 1 (mem_support_of_mem_tail h1))
             (fst_supp c2 w1 (mem_support_of_mem_tail h2))
@@ -667,33 +701,35 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
             simp only [w, s1, s2, s3, s4, walk_append_support_tail, Walk.support_copy,
               List.append_assoc]
           rw [htail]
-          simp only [List.nodup_append, List.mem_append]
-          refine ⟨cycle_tail_nodup c1 hc1 1,
-            ⟨cycle_tail_nodup c2 hc2 w1,
-              ⟨cycle_rev_tail_nodup c1 hc1 w2, cycle_rev_tail_nodup c2 hc2 1, ?_⟩, ?_⟩, ?_⟩
-          · intro x h3 h4
-            have hxu := hdisj x.1 (fst_supp c1 w2 (mem_support_of_mem_reverse_tail h3))
-              (fst_supp c2 1 (mem_support_of_mem_reverse_tail h4))
-            exact hw2 ((cycle_rev_tail_at_u c1 hc1 w2 h3 hxu).symm.trans
-              (cycle_rev_tail_at_u c2 hc2 1 h4 hxu))
-          · intro x h2 h34; rcases h34 with h3 | h4
+          have h12_nd := nodup_append_of_disj (cycle_tail_nodup c1 hc1 1) (cycle_tail_nodup c2 hc2 w1) (by
+            intro x h1 h2
+            have hxu := hdisj x.1 (fst_supp c1 1 (mem_support_of_mem_tail h1))
+              (fst_supp c2 w1 (mem_support_of_mem_tail h2))
+            have e1 := cycle_tail_at_u c1 hc1 1 h1 hxu
+            have e2 := cycle_tail_at_u c2 hc2 w1 h2 hxu
+            exact hw2 (mul_left_cancel (by simpa [w1, w2] using e2.symm.trans e1)))
+          have h123_nd := nodup_append_of_disj h12_nd (cycle_rev_tail_nodup c1 hc1 w2) (by
+            intro x hx h3; simp only [List.mem_append] at hx
+            rcases hx with h1 | h2
+            · exact cycle_tail_rev_disj c1 hc1 hw2.symm (by simpa [w1] using hw12) x h1 h3
             · have hxu := hdisj x.1 (fst_supp c1 w2 (mem_support_of_mem_reverse_tail h3))
                 (fst_supp c2 w1 (mem_support_of_mem_tail h2))
               have e2 := cycle_tail_at_u c2 hc2 w1 h2 hxu
               have e3 := cycle_rev_tail_at_u c1 hc1 w2 h3 hxu
-              exact hw1 (mul_right_cancel (by simpa [w2] using e2.symm.trans e3))
-            · exact cycle_tail_rev_disj c2 hc2 hw1 hwprod x h2 h4
-          · intro x h1 h234; rcases h234 with h2 | h3 | h4
-            · have hxu := hdisj x.1 (fst_supp c1 1 (mem_support_of_mem_tail h1))
-                (fst_supp c2 w1 (mem_support_of_mem_tail h2))
-              have e1 := cycle_tail_at_u c1 hc1 1 h1 hxu
-              have e2 := cycle_tail_at_u c2 hc2 w1 h2 hxu
-              exact hw2 (mul_left_cancel (by simpa [w1, w2] using e2.symm.trans e1))
-            · exact cycle_tail_rev_disj c1 hc1 hw2.symm (by simpa [w1] using hw12) x h1 h3
+              exact hw1 (mul_right_cancel (by simpa [w2] using e2.symm.trans e3)))
+          exact nodup_append_of_disj h123_nd (cycle_rev_tail_nodup c2 hc2 1) (by
+            intro x hx h4; simp only [List.mem_append] at hx
+            rcases hx with (h1 | h2) | h3
             · have hxu := hdisj x.1 (fst_supp c1 1 (mem_support_of_mem_tail h1))
                 (fst_supp c2 1 (mem_support_of_mem_reverse_tail h4))
-              exact hw1 (by simpa [w1] using (cycle_tail_at_u c1 hc1 1 h1 hxu).symm.trans
-                (cycle_rev_tail_at_u c2 hc2 1 h4 hxu))
+              have e1 := cycle_tail_at_u c1 hc1 1 h1 hxu
+              have e4 := cycle_rev_tail_at_u c2 hc2 1 h4 hxu
+              exact hw1 (by simpa [w1] using e1.symm.trans e4)
+            · exact cycle_tail_rev_disj c2 hc2 hw1 hwprod x h2 h4
+            · have hxu := hdisj x.1 (fst_supp c1 w2 (mem_support_of_mem_reverse_tail h3))
+                (fst_supp c2 1 (mem_support_of_mem_reverse_tail h4))
+              exact hw2 ((cycle_rev_tail_at_u c1 hc1 w2 h3 hxu).symm.trans
+                (cycle_rev_tail_at_u c2 hc2 1 h4 hxu)))
 
 /-- Theorem 13 (Universal Arbitrary-Graph Power-of-Two Figure-Eight Lifting):
 For ANY simple graph `G` with a `(2^k, 2^k)` figure-eight (`k ≥ 2`) and ANY abelian group `Γ`
