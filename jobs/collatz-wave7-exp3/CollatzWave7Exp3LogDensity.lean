@@ -91,7 +91,7 @@ theorem exact_harmonic_transfer_S_inv
   have hpart :
       (∑ n ∈ Finset.Icc 1 X, if A n then (1 : ℝ) / (n : ℝ) else 0) =
       (∑ n ∈ (Finset.Icc 1 X).filter (fun n => n % 2 = 0), if A n then (1 : ℝ) / (n : ℝ) else 0) +
-      (∑ n ∈ (Finset.Icc 1 X).filter (fun n => n % 2 ≠ 0), if A n then (1 : ℝ) / (n : ℝ) else 0) := by
+      (∑ n ∈ (Finset.Icc 1 X).filter (fun n => ¬ n % 2 = 0), if A n then (1 : ℝ) / (n : ℝ) else 0) := by
     rw [Finset.sum_filter_add_sum_filter_not]
   rw [hpart]
   -- Even part bijection: n = 2*m
@@ -129,12 +129,11 @@ theorem exact_harmonic_transfer_S_inv
         simp only [if_neg hAn, if_neg hAm, mul_zero]
   -- Odd part bijection: m = (3*n + 1)/2
   have hodd :
-      (∑ n ∈ (Finset.Icc 1 X).filter (fun n => n % 2 ≠ 0), if A n then (1 : ℝ) / (n : ℝ) else 0) =
+      (∑ n ∈ (Finset.Icc 1 X).filter (fun n => ¬ n % 2 = 0), if A n then (1 : ℝ) / (n : ℝ) else 0) =
       (3 / 2 : ℝ) * (∑ m ∈ Finset.Icc 1 ((3 * X + 1) / 2),
           if A m ∧ m % 3 = 2 then (1 : ℝ) / (m : ℝ) else 0) +
       (3 / 2 : ℝ) * (∑ m ∈ Finset.Icc 2 ((3 * X + 1) / 2),
           if A m ∧ m % 3 = 2 then (1 : ℝ) / ((m : ℝ) * (2 * (m : ℝ) - 1)) else 0) := by
-    -- First show Icc 1 and Icc 2 agree when m % 3 = 2 (since 1 % 3 = 1 ≠ 2)
     have hIcc12 :
         (∑ m ∈ Finset.Icc 1 ((3 * X + 1) / 2),
             if A m ∧ m % 3 = 2 then (1 : ℝ) / (m : ℝ) else 0) =
@@ -144,14 +143,12 @@ theorem exact_harmonic_transfer_S_inv
       · have h1 : Finset.Icc 1 ((3 * X + 1) / 2) = ∅ := by simp [hX0]
         have h2 : Finset.Icc 2 ((3 * X + 1) / 2) = ∅ := by simp [hX0]
         simp [h1, h2]
-      · have hge1 : 1 ≤ (3 * X + 1) / 2 := by omega
-        have hsplit1 : Finset.Icc 1 ((3 * X + 1) / 2) = insert 1 (Finset.Icc 2 ((3 * X + 1) / 2)) := by
+      · have hsplit1 : Finset.Icc 1 ((3 * X + 1) / 2) = insert 1 (Finset.Icc 2 ((3 * X + 1) / 2)) := by
           ext m; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
         rw [hsplit1, Finset.sum_insert (by simp)]
         have h1mod : ¬ (A 1 ∧ 1 % 3 = 2) := by omega
         simp [h1mod]
     rw [hIcc12, ← mul_add, ← Finset.sum_add_distrib, Finset.mul_sum]
-    -- Restrict RHS sum to m % 3 = 2
     have hfilt :
         (∑ m ∈ Finset.Icc 2 ((3 * X + 1) / 2),
           (3 / 2 : ℝ) * ((if A m ∧ m % 3 = 2 then (1 : ℝ) / (m : ℝ) else 0) +
@@ -286,7 +283,6 @@ theorem positivity_breaking_residual_bound
       rw [hzero]
       positivity
     · push_neg at hM
-      -- Restrict sum to Icc (X0 + 1) M and dominate by telescoping sum (1/2)(1/(m-1) - 1/m)
       have hsub :
           (∑ m ∈ Finset.Icc 2 M,
             if A m ∧ m % 3 = 2 then (1 : ℝ) / ((m : ℝ) * (2 * (m : ℝ) - 1)) else 0) =
@@ -313,14 +309,12 @@ theorem positivity_breaking_residual_bound
         rw [Finset.mem_Icc] at hm
         have hm2 : 2 ≤ m := by omega
         have hm_pos : (0 : ℝ) < (m : ℝ) := by positivity
-        have hm1_pos : (0 : ℝ) < ((m - 1 : ℕ) : ℝ) := by
-          have : 0 < m - 1 := by omega
-          exact_mod_cast this
         have hm1_cast : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
           rw [Nat.cast_sub (by omega : 1 ≤ m), Nat.cast_one]
         have hstep : (1 : ℝ) / ((m : ℝ) * (2 * (m : ℝ) - 1)) ≤
             (1 / 2 : ℝ) * (1 / ((m - 1 : ℕ) : ℝ) - 1 / (m : ℝ)) := by
           rw [hm1_cast]
+          have hm2R : (2 : ℝ) ≤ (m : ℝ) := by exact_mod_cast hm2
           have h1 : 0 < (m : ℝ) - 1 := by linarith
           have h2 : 0 < 2 * (m : ℝ) - 1 := by linarith
           have hdiff : (1 / 2 : ℝ) * (1 / ((m : ℝ) - 1) - 1 / (m : ℝ))
@@ -337,7 +331,6 @@ theorem positivity_breaking_residual_bound
             have : 0 < (m : ℝ) * (2 * (m : ℝ) - 1) := by nlinarith
             positivity
           linarith
-      -- Evaluate telescoping sum by induction on k = M - X0
       have htele : ∀ k : ℕ, 1 ≤ X0 →
           (∑ m ∈ Finset.Icc (X0 + 1) (X0 + k),
             (1 / 2 : ℝ) * (1 / ((m - 1 : ℕ) : ℝ) - 1 / (m : ℝ))) =
@@ -396,7 +389,6 @@ theorem mod3_harmonic_discrepancy_bound
     have hden : (0 : ℝ) < ((X + 1 : ℕ) : ℝ) := by positivity
     have h1 : (((3 * X + 1) / 2 - X : ℕ) : ℝ) / ((X + 1 : ℕ) : ℝ) ≤ 1 := (div_le_one hden).mpr hnum
     linarith
-  -- Apply positivity_breaking_residual_bound with X0 = 1 on (fun m => A m ∧ 1 < m)
   have hR_eq : Rpos A X = Rpos (fun m => A m ∧ 1 < m) X := by
     classical
     unfold Rpos
@@ -450,23 +442,37 @@ theorem minimal_exception_basin_eq_pred
 theorem minimal_exception_mod16_lock (a : ℕ) (ha : 1 < a)
     (hmin : ∀ t : ℕ, a ≤ S_plus^[t] a) :
     a % 16 = 7 ∨ a % 16 = 11 ∨ a % 16 = 15 := by
-  have h1 := hmin 1
-  have h2 := hmin 2
-  have h4 := hmin 4
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at h1 h2 h4
-  unfold S_plus at h1 h2 h4
-  split_ifs at h1 h2 h4 <;> omega
+  have h1 : a ≤ S_plus a := by simpa using hmin 1
+  have hodd : a % 2 = 1 := by
+    unfold S_plus at h1; split_ifs at h1 <;> omega
+  have h2 : a ≤ S_plus (S_plus a) := by simpa [Function.iterate_succ_apply'] using hmin 2
+  have hmod4 : a % 4 = 3 := by
+    have hS1 : S_plus a = (3 * a + 1) / 2 := by unfold S_plus; simp [show a % 2 ≠ 0 by omega]
+    rw [hS1] at h2
+    unfold S_plus at h2
+    split_ifs at h2 <;> omega
+  have h4 : a ≤ S_plus (S_plus (S_plus (S_plus a))) := by
+    simpa [Function.iterate_succ_apply'] using hmin 4
+  have hS1 : S_plus a = (3 * a + 1) / 2 := by unfold S_plus; simp [show a % 2 ≠ 0 by omega]
+  have hS2 : S_plus ((3 * a + 1) / 2) = (3 * ((3 * a + 1) / 2) + 1) / 2 := by
+    unfold S_plus; simp [show ((3 * a + 1) / 2) % 2 ≠ 0 by omega]
+  rw [hS1, hS2] at h4
+  unfold S_plus at h4
+  split_ifs at h4 <;> omega
 
 /-- Positivity-Breaking Sign-Flip Lock for 3n-1:
     Any local orbit minimum a > 1 under S_- must satisfy a % 4 = 1. -/
 theorem minimal_exception_3n_minus_1_mod4_lock (a : ℕ) (ha : 1 < a)
     (hmin : ∀ t : ℕ, a ≤ S_minus^[t] a) :
     a % 4 = 1 := by
-  have h1 := hmin 1
-  have h2 := hmin 2
-  simp only [Function.iterate_succ, Function.iterate_zero, Function.comp_apply, id_eq] at h1 h2
-  unfold S_minus at h1 h2
-  split_ifs at h1 h2 <;> omega
+  have h1 : a ≤ S_minus a := by simpa using hmin 1
+  have hodd : a % 2 = 1 := by
+    unfold S_minus at h1; split_ifs at h1 <;> omega
+  have h2 : a ≤ S_minus (S_minus a) := by simpa [Function.iterate_succ_apply'] using hmin 2
+  have hS1 : S_minus a = (3 * a - 1) / 2 := by unfold S_minus; simp [show a % 2 ≠ 0 by omega]
+  rw [hS1] at h2
+  unfold S_minus at h2
+  split_ifs at h2 <;> omega
 
 /-- Dyadic prefix count |A ∩ [1, 2^{d+1})|. -/
 noncomputable def prefixCard (A : ℕ → Prop) (d : ℕ) : ℕ := by
@@ -549,7 +555,6 @@ theorem two_inv_prefix_bound
       1 / (2 ^ U : ℝ) + ((U : ℝ) / 2) * shellDensity A d := by
   classical
   have hsum := prefixCard_eq_sum_shellCard A d
-  -- Split range (d + 1) into range (d + 1 - U) and Ico (d + 1 - U) (d + 1)
   have hsplit : (∑ k ∈ Finset.range (d + 1), shellCard A k) =
       (∑ k ∈ Finset.range (d + 1 - U), shellCard A k) +
       (∑ k ∈ Finset.Ico (d + 1 - U) (d + 1), shellCard A k) := by
@@ -564,7 +569,6 @@ theorem two_inv_prefix_bound
       simp only [Finset.mem_union, Finset.mem_range, Finset.mem_Ico]
       omega
     rw [← Finset.sum_union hdisj, hunion]
-  -- Bound low shells: ∑_{k < d+1-U} shellCard A k ≤ 2^{d+1-U}
   have hlow : (∑ k ∈ Finset.range (d + 1 - U), shellCard A k) ≤ 2 ^ (d + 1 - U) := by
     have h1 : ∀ k, shellCard A k ≤ 2 ^ k := by
       intro k
@@ -581,7 +585,6 @@ theorem two_inv_prefix_bound
         rw [Finset.sum_range_succ, pow_succ]
         omega
     exact le_trans (Finset.sum_le_sum (fun k _ => h1 k)) (hgeom (d + 1 - U))
-  -- Bound top U shells: each ≤ shellCard A d
   have hhigh : (∑ k ∈ Finset.Ico (d + 1 - U) (d + 1), shellCard A k) ≤ U * shellCard A d := by
     calc (∑ k ∈ Finset.Ico (d + 1 - U) (d + 1), shellCard A k)
         ≤ ∑ _k ∈ Finset.Ico (d + 1 - U) (d + 1), shellCard A d := by
@@ -627,7 +630,6 @@ theorem two_inv_markov_prefix_transfer_sharp
       (prefixCard A d : ℝ) / (2 ^ (d + 1) : ℝ) ≤
         1 / (2 ^ U : ℝ) + ((U : ℝ) / ((D - U : ℕ) : ℝ)) * H A (2 ^ D - 1) := by
   classical
-  -- Step 1: On each shell d, (1/2) * shellDensity A d ≤ harmonic sum on Ico (2^d) (2^{d+1})
   have hshell_harm : ∀ d : ℕ,
       (1 / 2 : ℝ) * shellDensity A d ≤
         ∑ n ∈ Finset.Ico (2 ^ d) (2 ^ (d + 1)), if A n then (1 : ℝ) / (n : ℝ) else 0 := by
@@ -649,7 +651,6 @@ theorem two_inv_markov_prefix_transfer_sharp
             exact_mod_cast this
           have hle : (n : ℝ) ≤ (2 ^ (d + 1) : ℝ) := by exact_mod_cast le_of_lt hn.1.2
           exact one_div_le_one_div_of_le hn_pos hle
-  -- Step 2: Sum over d ∈ Ico U D and bound by H A (2^D - 1)
   have hsum_shells :
       (∑ d ∈ Finset.Ico U D, shellDensity A d) ≤ 2 * H A (2 ^ D - 1) := by
     have h1 : (1 / 2 : ℝ) * (∑ d ∈ Finset.Ico U D, shellDensity A d) ≤
@@ -688,7 +689,6 @@ theorem two_inv_markov_prefix_transfer_sharp
         · positivity
         · rfl
     linarith
-  -- Step 3: Pigeonhole (Markov) on Finset.Ico U D
   have hne : (Finset.Ico U D).Nonempty := ⟨U, Finset.mem_Ico.mpr ⟨le_refl _, hUD⟩⟩
   obtain ⟨d, hd, hdmin⟩ := Finset.exists_min_image (Finset.Ico U D) (shellDensity A) hne
   have hcard : (Finset.Ico U D).card = D - U := Nat.card_Ico U D
@@ -757,6 +757,6 @@ theorem circle_rotation_mod8_lock (N u : ℕ) (hN : 1 ≤ N) (hu : 1 ≤ u)
 #print axioms minimal_exception_mod16_lock
 #print axioms minimal_exception_3n_minus_1_mod4_lock
 #print axioms two_inv_markov_prefix_transfer_sharp
--- Plus circle_rotation_mod8_lock audited separately if needed; 9 main theorems audited above.
+#print axioms circle_rotation_mod8_lock
 
 end CollatzWave7Exp3

@@ -21,7 +21,7 @@ import re, sys, pathlib
 s = pathlib.Path(sys.argv[1]).read_text()
 assert 'sorryAx' not in s, "FAIL: sorryAx detected!"
 axioms = re.findall(r"'([^']+)' depends on axioms: \[([^]]*)\]", s, re.S)
-assert len(axioms) == 9, f"Expected 9 audited theorems, got {len(axioms)}: {axioms}"
+assert len(axioms) == 10, f"Expected 10 audited theorems, got {len(axioms)}: {axioms}"
 allowed = {'propext', 'Classical.choice', 'Quot.sound'}
 for name, ax_str in axioms:
     ax_set = {x.strip() for x in ax_str.split(',') if x.strip()}
