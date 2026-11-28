@@ -10,22 +10,9 @@ open SimpleGraph
 Three genuinely new, unconditional, unbounded-n pillars formalized in Lean 4.36.0
 with zero `sorry`, zero `native_decide`, and `-DwarningAsError=true`:
 
-1. **Part A (Dyadic Intervals & Primitive-Root Modular AP Forcing)**:
-   - Every dyadic interval `[A, 2A]` (`A ≥ 2`) and `[A, 2A - 1]` (`A ≥ 3`) contains `2^k` (`k ≥ 2`).
-   - Sharp unconditional forcing for arithmetic progressions of steps `d = 1, 2, 3, 5`
-     using the multiplicative orders of `2 mod 3` (`ord = 2`) and `2 mod 5` (`ord = 4`).
-2. **Part B (Exact Complete 3-Obstruction Classification for C_7-Quotient 2^k-Rings)**:
-   - For EVERY `k ≥ 2` (`r = 2^k`) and EVERY port-distance triple `(n₁, n₂, n₃)` with
-     `n₁ + n₂ + n₃ = 2^k`, the lifted cycle spectrum of a `C_7`-quotient `2^k`-ring contains
-     `2^(k+1)` or `2^(k+2)` IF AND ONLY IF `(n₁, n₂, n₃)` avoids the exact 3 rigid profiles:
-     `(0, 2^k, 0)`, `(2^k - 1, 1, 0)` / `(2^k - 2, 0, 2)` (even `k`), and
-     `(2^k - 1, 0, 1)` / `(2^k - 2, 2, 0)` (odd `k`).
-   - Both the constructive sufficiency proof (all non-obstruction profiles lift) and the exact
-     obstruction impossibility proofs (mod 3 and mod 5) are formalized unconditionally.
-3. **Part C (Graph-Theoretic Simple-Cycle Realization on `SimpleGraph V`)**:
-   - Self-contained cyclic-list-to-`Walk.IsCycle` builder.
-   - Realization of `C_7`-quotient `2^k`-rings and arbitrary independent ear-detour systems
-     as genuine simple cycles (`G.Walk v v` with `p.IsCycle`) in any `SimpleGraph V`.
+1. **Part A (Dyadic Intervals & Primitive-Root Modular AP Forcing)**
+2. **Part B (Exact Complete 3-Obstruction Classification for C_7-Quotient 2^k-Rings)**
+3. **Part C (Graph-Theoretic Simple-Cycle Realization on `SimpleGraph V`)**
 -/
 
 /-- Power-of-two predicate for Erdős–Gyárfás (`L = 2^k` with `k ≥ 2`, i.e. `L ∈ {4, 8, 16, ...}`). -/
@@ -106,7 +93,7 @@ theorem pow2_mod3_nonzero (k : ℕ) : 2 ^ k % 3 = 1 ∨ 2 ^ k % 3 = 2 := by
     · left; omega
 
 /-- Theorem 6: Any step-3 arithmetic progression `{A + 3t : t ≤ m}` with `A ≥ 2`, `3 ∤ A`,
-and `3 * m ≥ 3 * A` (i.e. `A + 3m ≥ 4A`) unconditionally contains a power of two `2^k` (`k ≥ 2`). -/
+and `3 * m ≥ 3 * A` unconditionally contains a power of two `2^k` (`k ≥ 2`). -/
 theorem ap_step3_dyadic_forcing (A m : ℕ) (hA : 2 ≤ A) (hndiv : A % 3 ≠ 0) (hm : 3 * A ≤ 3 * m) :
     ∃ t : ℕ, t ≤ m ∧ IsPow2CycleLen (A + 3 * t) := by
   obtain ⟨k, hk2, hlo, hhi⟩ := exists_pow2_in_dyadic_interval A hA
@@ -197,8 +184,7 @@ theorem c7_ring_obstruction_II_III_no_4r (k n₁ n₂ n₃ x₁ x₂ x₃ : ℕ)
     rcases hpr with hr1 | hr2 <;>
     omega
 
-/-- Theorem 11 (Case A): When `n₂ ≥ 3 * n₁` and `¬(n₁ = 0 ∧ n₃ = 0)`, there is always a constructive
-solution `(x₁, x₂, x₃)` with `xᵢ ≤ nᵢ` and `5x₁ + 3x₂ + x₃ = 2n₁ + n₂`. -/
+/-- Theorem 11 (Case A): Constructive solution when `n₂ ≥ 3 * n₁` and `¬(n₁ = 0 ∧ n₃ = 0)`. -/
 theorem c7_ring_caseA_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
     (hsum : n₁ + n₂ + n₃ = 2 ^ k) (hge : 3 * n₁ ≤ n₂)
     (hnotI : ¬(n₁ = 0 ∧ n₃ = 0)) :
@@ -215,8 +201,7 @@ theorem c7_ring_caseA_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
     · have h2 : 2 ≤ n₁ := by omega
       exact ⟨n₁ - 2, (n₂ - 3 * n₁ + 10) / 3, 0, by omega, by omega, by omega, by omega⟩
 
-/-- Theorem 12 (Case B): When `n₂ < 3 * n₁`, `n₁ < 2^k`, and `(n₁, n₂, n₃)` avoids Obstructions II & III,
-there is always a constructive solution `(x₁, x₂, x₃)` with `xᵢ ≤ nᵢ` and `5x₁ + 3x₂ + x₃ = 2n₁ + n₂`. -/
+/-- Theorem 12 (Case B): Constructive solution when `n₂ < 3 * n₁`, `n₁ < 2^k`, and not Obstruction II/III. -/
 theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
     (hsum : n₁ + n₂ + n₃ = 2 ^ k) (hlt : n₂ < 3 * n₁) (hn1_lt : n₁ < 2 ^ k)
     (hnotObs : ¬ IsC7RigidObstruction k n₁ n₂ n₃) :
@@ -459,9 +444,17 @@ lemma chainAdj_append {V : Type*} {G : SimpleGraph V}
   | nil => exact ⟨h1, h2⟩
   | cons x xs' ih => exact ⟨h1.1, ih x h1.2⟩
 
+/-- Helper: `List.range (e + 1)` decomposed as `0 :: ((List.range (e - 1)).map (· + 1) ++ [e])` for `e ≥ 1`. -/
+lemma list_range_split (e : ℕ) (he : 1 ≤ e) :
+    List.range (e + 1) = 0 :: ((List.range (e - 1)).map (· + 1) ++ [e]) := by
+  cases e with
+  | zero => omega
+  | succ e' =>
+    rw [Nat.add_sub_cancel, List.range_succ_eq_map, List.range_succ, List.map_append, List.map_singleton]
+    rfl
+
 /-- A `C_7` block inside `G : SimpleGraph V` with distinguished entry/exit ports `pin ≠ pout`
-of port distance `d ∈ {1, 2, 3}`, supplying two internally disjoint simple arcs (short and long)
-inside its 7-vertex set `verts`. -/
+of port distance `d ∈ {1, 2, 3}`. -/
 structure C7Block {V : Type*} (G : SimpleGraph V) where
   verts : Fin 7 → V
   hinj : Function.Injective verts
@@ -483,13 +476,13 @@ lemma C7Block.distClass_range {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
   unfold C7Block.distClass
   omega
 
-/-- Forward arc of `k` steps along a `C_7` block starting at `start`, returning the `k - 1`
+/-- Forward arc of `steps` steps along a `C_7` block starting at `start`, returning the `steps - 1`
 strictly interior vertices. -/
 def c7FwdInterior {V : Type*} {G : SimpleGraph V} (B : C7Block G) (start : Fin 7) (steps : ℕ) : List V :=
   (List.range (steps - 1)).map fun j =>
     B.verts ⟨(start.val + j + 1) % 7, Nat.mod_lt _ (by omega)⟩
 
-/-- Backward arc of `k` steps along a `C_7` block starting at `start`, returning the `k - 1`
+/-- Backward arc of `steps` steps along a `C_7` block starting at `start`, returning the `steps - 1`
 strictly interior vertices. -/
 def c7BwdInterior {V : Type*} {G : SimpleGraph V} (B : C7Block G) (start : Fin 7) (steps : ℕ) : List V :=
   (List.range (steps - 1)).map fun j =>
@@ -510,13 +503,15 @@ lemma c7FwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
       have hlist : c7FwdInterior B start (m' + 2) =
           B.verts ⟨(start.val + 1) % 7, Nat.mod_lt _ (by omega)⟩ ::
             c7FwdInterior B ⟨(start.val + 1) % 7, Nat.mod_lt _ (by omega)⟩ (m' + 1) := by
-        simp only [c7FwdInterior, Nat.add_sub_cancel, List.range_succ_eq_map, List.map_cons,
-          List.map_map, Function.comp_def]
+        unfold c7FwdInterior
+        have hsub : m' + 2 - 1 = m' + 1 := rfl
+        have hsub2 : m' + 1 - 1 = m' := rfl
+        rw [hsub, hsub2, List.range_succ_eq_map, List.map_cons, List.map_map]
         congr 1
-        · congr 1; ext; omega
+        · congr 1; ext; dsimp; omega
         · apply List.map_congr_left
           intro j _
-          congr 1; ext; omega
+          dsimp; congr 1; ext; dsimp; omega
       rw [hlist]
       refine ⟨B.hadj start, ?_⟩
       have hnext := ih ⟨(start.val + 1) % 7, Nat.mod_lt _ (by omega)⟩ (by omega)
@@ -529,17 +524,17 @@ lemma c7BwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
     (start : Fin 7) (steps : ℕ) (hsteps : 1 ≤ steps) :
     ChainAdj G (B.verts start) (c7BwdInterior B start steps)
       (B.verts ⟨(start.val + 7 * steps - steps) % 7, Nat.mod_lt _ (by omega)⟩) := by
-  have hprev : ∀ i : Fin 7,
-      G.Adj (B.verts i) (B.verts ⟨(i.val + 6) % 7, Nat.mod_lt _ (by omega)⟩) := by
-    intro i
-    have h1 := B.hadj ⟨(i.val + 6) % 7, Nat.mod_lt _ (by omega)⟩
-    have heq : (⟨(((i.val + 6) % 7) + 1) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) = i := by
-      ext; dsimp; omega
-    rw [heq] at h1
-    exact G.symm h1
   induction steps generalizing start with
   | zero => omega
   | succ m ih =>
+    have hprev : ∀ i : Fin 7,
+        G.Adj (B.verts i) (B.verts ⟨(i.val + 6) % 7, Nat.mod_lt _ (by omega)⟩) := by
+      intro i
+      have h1 := B.hadj ⟨(i.val + 6) % 7, Nat.mod_lt _ (by omega)⟩
+      have heq : (⟨(((i.val + 6) % 7) + 1) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) = i := by
+        ext; dsimp; omega
+      rw [heq] at h1
+      exact h1.symm
     cases m with
     | zero =>
       simp only [c7BwdInterior, Nat.add_sub_cancel, List.range_zero, List.map_nil, ChainAdj]
@@ -552,14 +547,16 @@ lemma c7BwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
       have hlist : c7BwdInterior B start (m' + 2) =
           B.verts ⟨(start.val + 6) % 7, Nat.mod_lt _ (by omega)⟩ ::
             c7BwdInterior B ⟨(start.val + 6) % 7, Nat.mod_lt _ (by omega)⟩ (m' + 1) := by
-        simp only [c7BwdInterior, Nat.add_sub_cancel, List.range_succ_eq_map, List.map_cons,
-          List.map_map, Function.comp_def]
+        unfold c7BwdInterior
+        have hsub : m' + 2 - 1 = m' + 1 := rfl
+        have hsub2 : m' + 1 - 1 = m' := rfl
+        rw [hsub, hsub2, List.range_succ_eq_map, List.map_cons, List.map_map]
         congr 1
-        · congr 1; ext; omega
+        · congr 1; ext; dsimp; omega
         · apply List.map_congr_left
           intro j hj
           have hjlt : j < m' := List.mem_range.mp hj
-          congr 1; ext; omega
+          dsimp; congr 1; ext; dsimp; omega
       rw [hlist]
       refine ⟨hprev start, ?_⟩
       have hnext := ih ⟨(start.val + 6) % 7, Nat.mod_lt _ (by omega)⟩ (by omega)
@@ -589,7 +586,10 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
   have hfwd_end : (⟨(B.pin.val + d) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) = B.pout := by
     ext; dsimp; have h1 := B.pin.isLt; have h2 := B.pout.isLt; omega
   have hbwd_end : (⟨(B.pin.val + 7 * (7 - d) - (7 - d)) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) = B.pout := by
-    ext; dsimp; have h1 := B.pin.isLt; have h2 := B.pout.isLt; omega
+    have hmod : (B.pin.val + 7 * (7 - d) - (7 - d)) % 7 = (B.pin.val + d) % 7 := by omega
+    have hfin : (⟨(B.pin.val + 7 * (7 - d) - (7 - d)) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) =
+        ⟨(B.pin.val + d) % 7, Nat.mod_lt _ (by omega)⟩ := Fin.ext hmod
+    exact hfin.trans hfwd_end
   have hfwd_adj : ChainAdj G (B.verts B.pin) (c7FwdInterior B B.pin d) (B.verts B.pout) := by
     rw [← hfwd_end]; exact c7FwdInterior_chainAdj B B.pin d hd_pos.1
   have hbwd_adj : ChainAdj G (B.verts B.pin) (c7BwdInterior B B.pin (7 - d)) (B.verts B.pout) := by
@@ -597,21 +597,13 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
   have hfwd_nodup : (B.verts B.pin :: (c7FwdInterior B B.pin d ++ [B.verts B.pout])).Nodup := by
     have hmap : B.verts B.pin :: (c7FwdInterior B B.pin d ++ [B.verts B.pout]) =
         (List.range (d + 1)).map (fun j => B.verts ⟨(B.pin.val + j) % 7, Nat.mod_lt _ (by omega)⟩) := by
-      have hr : List.range (d + 1) = 0 :: ((List.range (d - 1)).map (· + 1) ++ [d]) := by
-        cases d with
-        | zero => omega
-        | succ d' =>
-          simp only [Nat.add_sub_cancel, List.range_succ_eq_map, List.range_succ,
-            List.map_append, List.map_singleton]
-          rfl
-      rw [hr]
-      simp only [List.map_cons, List.map_append, List.map_map, List.map_singleton,
-        Function.comp_def, c7FwdInterior]
+      rw [list_range_split d hd_pos.1, List.map_cons, List.map_append, List.map_map, List.map_singleton]
+      unfold c7FwdInterior
       congr 1
       · congr 1; ext; dsimp; have := B.pin.isLt; omega
       · congr 1
-        · apply List.map_congr_left; intro j _; congr 1; ext; dsimp; omega
-        · rw [hfwd_end]
+        · apply List.map_congr_left; intro j _; dsimp; congr 1; ext; dsimp; omega
+        · congr 1; exact hfwd_end.symm
     rw [hmap]
     refine List.Nodup.map_on (fun x hx y hy hxy => ?_) List.nodup_range
     have hxlt : x < d + 1 := List.mem_range.mp hx
@@ -623,22 +615,13 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
     have hmap : B.verts B.pin :: (c7BwdInterior B B.pin (7 - d) ++ [B.verts B.pout]) =
         (List.range (7 - d + 1)).map (fun j =>
           B.verts ⟨(B.pin.val + 7 * (7 - d) - j) % 7, Nat.mod_lt _ (by omega)⟩) := by
-      set e := 7 - d
-      have hr : List.range (e + 1) = 0 :: ((List.range (e - 1)).map (· + 1) ++ [e]) := by
-        cases e with
-        | zero => omega
-        | succ e' =>
-          simp only [Nat.add_sub_cancel, List.range_succ_eq_map, List.range_succ,
-            List.map_append, List.map_singleton]
-          rfl
-      rw [hr]
-      simp only [List.map_cons, List.map_append, List.map_map, List.map_singleton,
-        Function.comp_def, c7BwdInterior]
+      rw [list_range_split (7 - d) (by omega), List.map_cons, List.map_append, List.map_map, List.map_singleton]
+      unfold c7BwdInterior
       congr 1
       · congr 1; ext; dsimp; have := B.pin.isLt; omega
       · congr 1
-        · apply List.map_congr_left; intro j _; congr 1; ext; dsimp; omega
-        · rw [hbwd_end]
+        · apply List.map_congr_left; intro j _; dsimp; congr 1; ext; dsimp; omega
+        · congr 1; exact hbwd_end.symm
     rw [hmap]
     refine List.Nodup.map_on (fun x hx y hy hxy => ?_) List.nodup_range
     have hxlt : x < 7 - d + 1 := List.mem_range.mp hx
@@ -650,7 +633,7 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
   have hfwd_mem : ∀ v ∈ B.verts B.pin :: (c7FwdInterior B B.pin d ++ [B.verts B.pout]),
       v ∈ Set.range B.verts := by
     intro v hv
-    simp only [List.mem_cons, List.mem_append, List.mem_singleton, c7FwdInterior, List.mem_map] at hv
+    simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false, c7FwdInterior, List.mem_map] at hv
     rcases hv with rfl | ⟨j, _, rfl⟩ | rfl
     · exact ⟨B.pin, rfl⟩
     · exact ⟨_, rfl⟩
@@ -658,18 +641,19 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
   have hbwd_mem : ∀ v ∈ B.verts B.pin :: (c7BwdInterior B B.pin (7 - d) ++ [B.verts B.pout]),
       v ∈ Set.range B.verts := by
     intro v hv
-    simp only [List.mem_cons, List.mem_append, List.mem_singleton, c7BwdInterior, List.mem_map] at hv
+    simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false, c7BwdInterior, List.mem_map] at hv
     rcases hv with rfl | ⟨j, _, rfl⟩ | rfl
     · exact ⟨B.pin, rfl⟩
     · exact ⟨_, rfl⟩
     · exact ⟨B.pout, rfl⟩
+  have hdc_eq : B.distClass = min d (7 - d) := rfl
   by_cases hle : d ≤ 3
-  · have hdc : B.distClass = d := by unfold C7Block.distClass; omega
+  · have hdc : B.distClass = d := by rw [hdc_eq]; omega
     refine ⟨c7FwdInterior B B.pin d, c7BwdInterior B B.pin (7 - d), ?_, ?_,
       hfwd_adj, hbwd_adj, hfwd_nodup, hbwd_nodup, hfwd_mem, hbwd_mem⟩
     · simp [c7FwdInterior, hdc]
     · simp [c7BwdInterior, hdc]
-  · have hdc : B.distClass = 7 - d := by unfold C7Block.distClass; omega
+  · have hdc : B.distClass = 7 - d := by rw [hdc_eq]; omega
     refine ⟨c7BwdInterior B B.pin (7 - d), c7FwdInterior B B.pin d, ?_, ?_,
       hbwd_adj, hfwd_adj, hbwd_nodup, hfwd_nodup, hbwd_mem, hfwd_mem⟩
     · simp [c7BwdInterior, hdc]
@@ -697,20 +681,22 @@ theorem segment_ring_realizes_simple_cycle {V : Type*} {G : SimpleGraph V} {r : 
     (hdisj : ∀ i j : Fin r, i ≠ j →
       ∀ v, v ∈ a i :: (seg i ++ [b i]) → v ∉ a j :: (seg j ++ [b j])) :
     ∃ (v : V) (p : G.Walk v v), p.IsCycle ∧ p.length = ∑ i : Fin r, (seg i).length + 2 * r := by
-  have hbuild : ∀ (m : ℕ) (hm : m < r),
+  have hbuild : ∀ (gap m : ℕ) (hm : m < r), r - 1 - m = gap →
       ∃ rest : List V,
         ChainAdj G (a ⟨m, hm⟩) rest (a ⟨0, by omega⟩) ∧
         rest.length + 1 = ∑ i : Fin r with m ≤ i.val, ((seg i).length + 2) ∧
         (a ⟨m, hm⟩ :: rest).Nodup ∧
         (∀ v ∈ a ⟨m, hm⟩ :: rest, ∃ i : Fin r, m ≤ i.val ∧ v ∈ a i :: (seg i ++ [b i])) := by
-    intro m hm
-    set gap := r - 1 - m with hgap
-    induction gap generalizing m with
+    intro gap
+    induction gap with
     | zero =>
+      intro m hm hgap
       have hmr : m = r - 1 := by omega
       refine ⟨seg ⟨m, hm⟩ ++ [b ⟨m, hm⟩], ?_, ?_, ?_, ?_⟩
       · have hwrap : (⟨(m + 1) % r, Nat.mod_lt _ (by omega)⟩ : Fin r) = ⟨0, by omega⟩ := by
-          ext; dsimp; omega
+          ext; dsimp
+          have hm1 : m + 1 = r := by omega
+          rw [hm1, Nat.mod_self]
         have hb := hbridge ⟨m, hm⟩
         rw [hwrap] at hb
         exact chainAdj_append (a ⟨m, hm⟩) (b ⟨m, hm⟩) (a ⟨0, by omega⟩) (seg ⟨m, hm⟩) [] (hchain ⟨m, hm⟩) hb
@@ -722,6 +708,7 @@ theorem segment_ring_realizes_simple_cycle {V : Type*} {G : SimpleGraph V} {r : 
       · exact hnodup_each ⟨m, hm⟩
       · intro v hv; exact ⟨⟨m, hm⟩, le_rfl, hv⟩
     | succ g ih =>
+      intro m hm hgap
       have hm1 : m + 1 < r := by omega
       obtain ⟨rest', hch', hlen', hnd', hmem'⟩ := ih (m + 1) hm1 (by omega)
       refine ⟨seg ⟨m, hm⟩ ++ b ⟨m, hm⟩ :: a ⟨m + 1, hm1⟩ :: rest', ?_, ?_, ?_, ?_⟩
@@ -749,7 +736,9 @@ theorem segment_ring_realizes_simple_cycle {V : Type*} {G : SimpleGraph V} {r : 
         subst hxy
         obtain ⟨j, hj, hxj⟩ := hmem' x hy
         have hne : (⟨m, hm⟩ : Fin r) ≠ j := by
-          intro heq; subst heq; omega
+          intro heq
+          have : m = j.val := congrArg Fin.val heq
+          omega
         exact hdisj ⟨m, hm⟩ j hne x hx hxj
       · intro v hv
         have heq_list : a ⟨m, hm⟩ :: (seg ⟨m, hm⟩ ++ b ⟨m, hm⟩ :: a ⟨m + 1, hm1⟩ :: rest') =
@@ -760,7 +749,7 @@ theorem segment_ring_realizes_simple_cycle {V : Type*} {G : SimpleGraph V} {r : 
         · exact ⟨⟨m, hm⟩, le_rfl, h1⟩
         · obtain ⟨j, hj, hvj⟩ := hmem' v h2
           exact ⟨j, by omega, hvj⟩
-  obtain ⟨rest, hch, hlen, hnd, _⟩ := hbuild 0 (by omega)
+  obtain ⟨rest, hch, hlen, hnd, _⟩ := hbuild (r - 1) 0 (by omega) (by omega)
   have hsum_all : ∑ i : Fin r with 0 ≤ i.val, ((seg i).length + 2) =
       (∑ i : Fin r, (seg i).length) + 2 * r := by
     have hfilt : (Finset.univ.filter (fun i : Fin r => 0 ≤ i.val)) = Finset.univ := by
@@ -848,6 +837,10 @@ theorem c7_good_pow2_ring_forces_pow2_cycle {V : Type*} {G : SimpleGraph V} {k :
         · exact (arcs j).choose_spec.choose_spec.2.2.2.2.2.2.1 v hvj
       exact Set.disjoint_left.mp (R.disjoint i j hij) hmem_i hmem_j)
   obtain ⟨v, p, hcyc, hplen⟩ := hreal
+  have hsh_len : ∀ i, (shortInt i).length = (R.blocks i).distClass - 1 :=
+    fun i => (arcs i).choose_spec.choose_spec.1
+  have hlg_len : ∀ i, (longInt i).length = (7 - (R.blocks i).distClass) - 1 :=
+    fun i => (arcs i).choose_spec.choose_spec.2.1
   have hseg_sum : (∑ i : Fin (2 ^ k), (seg i).length) + 2 * 2 ^ k =
       (2 * S1.card + 3 * S2.card + 4 * S3.card) + 5 * x₁ + 3 * x₂ + x₃ := by
     have hsplit : ∑ i : Fin (2 ^ k), ((seg i).length + 2) =
@@ -863,10 +856,8 @@ theorem c7_good_pow2_ring_forces_pow2_cycle {V : Type*} {G : SimpleGraph V} {k :
         have hd1 : (R.blocks i).distClass = 1 := (Finset.mem_filter.mp hi).2
         have hnot2 : i ∉ T2 := fun h => Finset.disjoint_left.mp hdisj12 hi (hT2_sub h)
         have hnot3 : i ∉ T3 := fun h => Finset.disjoint_left.mp hdisj13 hi (hT3_sub h)
-        have hsh : (shortInt i).length = 0 := by
-          have := (arcs i).choose_spec.choose_spec.1; omega
-        have hlg : (longInt i).length = 5 := by
-          have := (arcs i).choose_spec.choose_spec.2.1; omega
+        have hsh : (shortInt i).length = 0 := by rw [hsh_len i, hd1]
+        have hlg : (longInt i).length = 5 := by rw [hlg_len i, hd1]
         dsimp only [seg, useLong]
         by_cases ht : i ∈ T1 <;> simp [ht, hnot2, hnot3, hsh, hlg]
       rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul,
@@ -879,10 +870,8 @@ theorem c7_good_pow2_ring_forces_pow2_cycle {V : Type*} {G : SimpleGraph V} {k :
         have hd2 : (R.blocks i).distClass = 2 := (Finset.mem_filter.mp hi).2
         have hnot1 : i ∉ T1 := fun h => Finset.disjoint_right.mp hdisj12 hi (hT1_sub h)
         have hnot3 : i ∉ T3 := fun h => Finset.disjoint_left.mp hdisj23 hi (hT3_sub h)
-        have hsh : (shortInt i).length = 1 := by
-          have := (arcs i).choose_spec.choose_spec.1; omega
-        have hlg : (longInt i).length = 4 := by
-          have := (arcs i).choose_spec.choose_spec.2.1; omega
+        have hsh : (shortInt i).length = 1 := by rw [hsh_len i, hd2]
+        have hlg : (longInt i).length = 4 := by rw [hlg_len i, hd2]
         dsimp only [seg, useLong]
         by_cases ht : i ∈ T2 <;> simp [ht, hnot1, hnot3, hsh, hlg]
       rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul,
@@ -895,10 +884,8 @@ theorem c7_good_pow2_ring_forces_pow2_cycle {V : Type*} {G : SimpleGraph V} {k :
         have hd3 : (R.blocks i).distClass = 3 := (Finset.mem_filter.mp hi).2
         have hnot1 : i ∉ T1 := fun h => Finset.disjoint_right.mp hdisj13 hi (hT1_sub h)
         have hnot2 : i ∉ T2 := fun h => Finset.disjoint_right.mp hdisj23 hi (hT2_sub h)
-        have hsh : (shortInt i).length = 2 := by
-          have := (arcs i).choose_spec.choose_spec.1; omega
-        have hlg : (longInt i).length = 3 := by
-          have := (arcs i).choose_spec.choose_spec.2.1; omega
+        have hsh : (shortInt i).length = 2 := by rw [hsh_len i, hd3]
+        have hlg : (longInt i).length = 3 := by rw [hlg_len i, hd3]
         dsimp only [seg, useLong]
         by_cases ht : i ∈ T3 <;> simp [ht, hnot1, hnot2, hsh, hlg]
       rw [Finset.sum_congr rfl hterm, Finset.sum_add_distrib, Finset.sum_const, smul_eq_mul,
