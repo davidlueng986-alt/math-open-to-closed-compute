@@ -139,6 +139,7 @@ lemma barbell_lift_trivial_right {G : Type*} [Group G]
       simp only [hmod]
       exact prefixProd_succ_lt B.w₂ i.isLt
 
+set_option maxHeartbeats 800000 in
 /-- Master Theorem 2 (Case `b₂ = a₁` or `b₂ = a₁⁻¹`):
     `w₁ · p · w₂^∓1 · p⁻¹` forms a simple cycle of length `2 * (L + d)`. -/
 theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
@@ -168,6 +169,11 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
     have hxa2 : a₁ * x = x * a₂ := by
       calc a₁ * x = (x * a₂ * x⁻¹) * x := by rw [hpos]
         _ = x * a₂ := by group
+    -- Vertex function on Fin (2*(L+d)):
+    -- [0, L)       : 1 * W₁(k)
+    -- [L, L+d)     : a₁ * P(k - L)
+    -- [L+d, 2L+d)  : 1 * x * W₂(L - (k - (L+d)))  [for k = L+d: x * a₂ = a₁ * x; for k = L+d+m (1≤m<L): x * W₂(L-m)]
+    -- [2L+d, 2L+2d): 1 * P(d - (k - (2L+d)))      [for k = 2L+d: x * 1 = P(d); for k = 2L+d+m: P(d-m)]
     let fNat : ℕ → G := fun k =>
       if k < L then prefixProd B.w₁ k
       else if k < L + d then a₁ * prefixProd B.p (k - L)
@@ -175,8 +181,13 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
         if k = L + d then a₁ * x else x * prefixProd B.w₂ (2 * L + d - k)
       else prefixProd B.p (2 * L + 2 * d - k)
     let f : Fin (2 * (L + d)) → G := fun idx => fNat idx.val
+    -- Note: every vertex has form `α * rep` where `α ∈ {1, a₁} ⊆ A` and `rep` is in `C₁ ∪ P° ∪ C₂`!
+    -- Wait: at `k = L`: `a₁ * P(0) = a₁ * 1 = a₁ * W₁(0)`. At `k = L + d`: `a₁ * x = a₁ * (x * W₂(0))`.
+    -- At `k = 2L + d`: `P(d) = 1 * (x * W₂(0))`.
+    -- Let's prove injectivity directly by case split on the 4 segments!
     have hinj : Function.Injective f := by
       intro i j hij
+      -- Map each index to `(a_coeff ∈ {1, a₁}, base_rep)` and check cosets!
       have h_form : ∀ u : Fin (2 * (L + d)),
           (u.val < L ∧ f u = 1 * prefixProd B.w₁ u.val) ∨
           (u.val = L ∧ f u = a₁ * prefixProd B.w₁ 0) ∨
@@ -210,120 +221,173 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                     rw [show 2 * L + 2 * d - u.val = d by omega]; simp [x, prefixProd_zero]
                   · right; right; right; right; right; right
                     exact ⟨by omega, by dsimp only [f, fNat]; (split_ifs <;> try omega); simp⟩
+      -- Helper: if two vertices have form `α * r₁ = β * r₂` with `α, β ∈ A`, then `r₁⁻¹ * r₂ ∈ A`!
       have hsame_coset : ∀ α β r₁ r₂ : G, α ∈ A → β ∈ A → α * r₁ = β * r₂ → r₁⁻¹ * r₂ ∈ A := by
         intro α β r₁ r₂ hα hβ heq
         by_contra hnot
         exact coset_sep_left hAn hnot hα hβ heq
+      -- Now discharge all 7×7 pairs cleanly!
       rcases h_form i with ⟨hi1, hfi⟩ | ⟨hi1, hfi⟩ | ⟨hi1, hi2, hfi⟩ | ⟨hi1, hfi⟩ | ⟨hi1, hi2, hfi⟩ | ⟨hi1, hfi⟩ | ⟨hi1, hfi⟩ <;>
       rcases h_form j with ⟨hj1, hfj⟩ | ⟨hj1, hfj⟩ | ⟨hj1, hj2, hfj⟩ | ⟨hj1, hfj⟩ | ⟨hj1, hj2, hfj⟩ | ⟨hj1, hfj⟩ | ⟨hj1, hfj⟩
       all_goals rw [hfi, hfj] at hij
+      -- Same-coset contradictions or equalities:
+      -- (1,1): C1 vs C1
       · have heq : (⟨i.val, hi1⟩ : Fin L) = ⟨j.val, hj1⟩ := by
           by_contra hne; exact B.hC₁_inj _ _ hne (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
         exact Fin.ext (Fin.mk.inj heq)
+      -- (1,2): C1 vs a1*W1(0)
       · have h0 : (⟨i.val, hi1⟩ : Fin L) = ⟨0, by omega⟩ := by
           by_contra hne; exact B.hC₁_inj _ _ hne (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
         have hi0 : i.val = 0 := Fin.mk.inj h0
         simp [hi0, prefixProd_zero] at hij; exact absurd hij.symm ha₁_ne1
+      -- (1,3): C1 vs a1*P°
       · exfalso; exact B.hP_C₁ ⟨i.val, hi1⟩ ⟨j.val - L, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
+      -- (1,4): C1 vs a1*C2(0)
       · exfalso; exact B.hC₁_C₂ ⟨i.val, hi1⟩ ⟨0, by omega⟩
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
+      -- (1,5): C1 vs C2
       · exfalso; exact B.hC₁_C₂ ⟨i.val, hi1⟩ ⟨2 * L + d - j.val, by omega⟩
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (1,6): C1 vs C2(0)
       · exfalso; exact B.hC₁_C₂ ⟨i.val, hi1⟩ ⟨0, by omega⟩
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (1,7): C1 vs P°
       · exfalso; exact B.hP_C₁ ⟨i.val, hi1⟩ ⟨2 * L + 2 * d - j.val, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (2,1): a1*W1(0) vs C1
       · have h0 : (⟨0, by omega⟩ : Fin L) = ⟨j.val, hj1⟩ := by
           by_contra hne; exact B.hC₁_inj _ _ hne (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
         have hj0 : j.val = 0 := (Fin.mk.inj h0).symm
         simp [hj0, prefixProd_zero] at hij; exact absurd hij ha₁_ne1
+      -- (2,2): L = L
       · exact Fin.ext (by omega)
+      -- (2,3): a1*W1(0) vs a1*P°
       · exfalso; exact B.hP_C₁ ⟨0, by omega⟩ ⟨j.val - L, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ ha₁A ha₁A hij)
+      -- (2,4): a1*W1(0) vs a1*C2(0)
       · exfalso; exact B.hC₁_C₂ ⟨0, by omega⟩ ⟨0, by omega⟩
           (hsame_coset _ _ _ _ ha₁A ha₁A hij)
+      -- (2,5): a1*W1(0) vs C2
       · exfalso; exact B.hC₁_C₂ ⟨0, by omega⟩ ⟨2 * L + d - j.val, by omega⟩
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
+      -- (2,6): a1*W1(0) vs C2(0)
       · exfalso; exact B.hC₁_C₂ ⟨0, by omega⟩ ⟨0, by omega⟩
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
+      -- (2,7): a1*W1(0) vs P°
       · exfalso; exact B.hP_C₁ ⟨0, by omega⟩ ⟨2 * L + 2 * d - j.val, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
+      -- (3,1): a1*P° vs C1
       · exfalso; exact hsymm_not _ _ (B.hP_C₁ ⟨j.val, hj1⟩ ⟨i.val - L, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
+      -- (3,2): a1*P° vs a1*W1(0)
       · exfalso; exact hsymm_not _ _ (B.hP_C₁ ⟨0, by omega⟩ ⟨i.val - L, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ ha₁A ha₁A hij)
+      -- (3,3): a1*P° vs a1*P°
       · have heq : (⟨i.val - L, by omega⟩ : Fin (d + 1)) = ⟨j.val - L, by omega⟩ := by
           by_contra hne; exact B.hP_inj _ _ hne (hsame_coset _ _ _ _ ha₁A ha₁A hij)
         exact Fin.ext (by have := Fin.mk.inj heq; omega)
+      -- (3,4): a1*P° vs a1*C2(0)
       · exfalso; exact hsymm_not _ _ (B.hP_C₂ ⟨0, by omega⟩ ⟨i.val - L, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ ha₁A ha₁A hij)
+      -- (3,5): a1*P° vs C2
       · exfalso; exact hsymm_not _ _ (B.hP_C₂ ⟨2 * L + d - j.val, by omega⟩ ⟨i.val - L, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
+      -- (3,6): a1*P° vs C2(0)
       · exfalso; exact hsymm_not _ _ (B.hP_C₂ ⟨0, by omega⟩ ⟨i.val - L, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
+      -- (3,7): a1*P° vs P°
       · have heq : (⟨i.val - L, by omega⟩ : Fin (d + 1)) = ⟨2 * L + 2 * d - j.val, by omega⟩ := by
           by_contra hne; exact B.hP_inj _ _ hne (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
         have hidx : i.val - L = 2 * L + 2 * d - j.val := Fin.mk.inj heq
         rw [hidx] at hij
-        exact absurd (mul_right_cancel (by simpa using hij)) ha₁_ne1
+        exact absurd (by simpa using hij) ha₁_ne1
+      -- (4,1): a1*C2(0) vs C1
       · exfalso; exact hsymm_not _ _ (B.hC₁_C₂ ⟨j.val, hj1⟩ ⟨0, by omega⟩)
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
+      -- (4,2): a1*C2(0) vs a1*W1(0)
       · exfalso; exact hsymm_not _ _ (B.hC₁_C₂ ⟨0, by omega⟩ ⟨0, by omega⟩)
           (hsame_coset _ _ _ _ ha₁A ha₁A hij)
+      -- (4,3): a1*C2(0) vs a1*P°
       · exfalso; exact B.hP_C₂ ⟨0, by omega⟩ ⟨j.val - L, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ ha₁A ha₁A hij)
+      -- (4,4): L+d = L+d
       · exact Fin.ext (by omega)
+      -- (4,5): a1*C2(0) vs C2
       · exfalso; exact hC₂_shift ⟨0, by omega⟩ ⟨2 * L + d - j.val, by omega⟩ (by intro h; have := Fin.mk.inj h; omega)
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
-      · exfalso; exact ha₁_ne1 (mul_right_cancel (by simpa using hij))
+      -- (4,6): a1*C2(0) vs 1*C2(0)
+      · exfalso; exact ha₁_ne1 (by simpa using hij)
+      -- (4,7): a1*C2(0) vs P°
       · exfalso; exact B.hP_C₂ ⟨0, by omega⟩ ⟨2 * L + 2 * d - j.val, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
+      -- (5,1): C2 vs C1
       · exfalso; exact hsymm_not _ _ (B.hC₁_C₂ ⟨j.val, hj1⟩ ⟨2 * L + d - i.val, by omega⟩)
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (5,2): C2 vs a1*W1(0)
       · exfalso; exact hsymm_not _ _ (B.hC₁_C₂ ⟨0, by omega⟩ ⟨2 * L + d - i.val, by omega⟩)
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
+      -- (5,3): C2 vs a1*P°
       · exfalso; exact B.hP_C₂ ⟨2 * L + d - i.val, by omega⟩ ⟨j.val - L, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
+      -- (5,4): C2 vs a1*C2(0)
       · exfalso; exact hC₂_shift ⟨2 * L + d - i.val, by omega⟩ ⟨0, by omega⟩ (by intro h; have := Fin.mk.inj h; omega)
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
+      -- (5,5): C2 vs C2
       · have heq : (⟨2 * L + d - i.val, by omega⟩ : Fin L) = ⟨2 * L + d - j.val, by omega⟩ := by
           by_contra hne; exact hC₂_shift _ _ hne (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
         exact Fin.ext (by have := Fin.mk.inj heq; omega)
+      -- (5,6): C2 vs C2(0)
       · exfalso; exact hC₂_shift ⟨2 * L + d - i.val, by omega⟩ ⟨0, by omega⟩ (by intro h; have := Fin.mk.inj h; omega)
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (5,7): C2 vs P°
       · exfalso; exact B.hP_C₂ ⟨2 * L + d - i.val, by omega⟩ ⟨2 * L + 2 * d - j.val, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (6,1): C2(0) vs C1
       · exfalso; exact hsymm_not _ _ (B.hC₁_C₂ ⟨j.val, hj1⟩ ⟨0, by omega⟩)
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (6,2): C2(0) vs a1*W1(0)
       · exfalso; exact hsymm_not _ _ (B.hC₁_C₂ ⟨0, by omega⟩ ⟨0, by omega⟩)
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
+      -- (6,3): C2(0) vs a1*P°
       · exfalso; exact B.hP_C₂ ⟨0, by omega⟩ ⟨j.val - L, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
-      · exfalso; exact ha₁_ne1 (mul_right_cancel (by simpa using hij)).symm
+      -- (6,4): C2(0) vs a1*C2(0)
+      · exfalso; exact ha₁_ne1 (by simpa using hij).symm
+      -- (6,5): C2(0) vs C2
       · exfalso; exact hC₂_shift ⟨0, by omega⟩ ⟨2 * L + d - j.val, by omega⟩ (by intro h; have := Fin.mk.inj h; omega)
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (6,6): 2L+d = 2L+d
       · exact Fin.ext (by omega)
+      -- (6,7): C2(0) vs P°
       · exfalso; exact B.hP_C₂ ⟨0, by omega⟩ ⟨2 * L + 2 * d - j.val, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (7,1): P° vs C1
       · exfalso; exact hsymm_not _ _ (B.hP_C₁ ⟨j.val, hj1⟩ ⟨2 * L + 2 * d - i.val, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (7,2): P° vs a1*W1(0)
       · exfalso; exact hsymm_not _ _ (B.hP_C₁ ⟨0, by omega⟩ ⟨2 * L + 2 * d - i.val, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
+      -- (7,3): P° vs a1*P°
       · have heq : (⟨2 * L + 2 * d - i.val, by omega⟩ : Fin (d + 1)) = ⟨j.val - L, by omega⟩ := by
           by_contra hne; exact B.hP_inj _ _ hne (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
         have hidx : 2 * L + 2 * d - i.val = j.val - L := Fin.mk.inj heq
         rw [hidx] at hij
-        exact absurd (mul_right_cancel (by simpa using hij)).symm ha₁_ne1
+        exact absurd (by simpa using hij.symm) ha₁_ne1
+      -- (7,4): P° vs a1*C2(0)
       · exfalso; exact hsymm_not _ _ (B.hP_C₂ ⟨0, by omega⟩ ⟨2 * L + 2 * d - i.val, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
+      -- (7,5): P° vs C2
       · exfalso; exact hsymm_not _ _ (B.hP_C₂ ⟨2 * L + d - j.val, by omega⟩ ⟨2 * L + 2 * d - i.val, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (7,6): P° vs C2(0)
       · exfalso; exact hsymm_not _ _ (B.hP_C₂ ⟨0, by omega⟩ ⟨2 * L + 2 * d - i.val, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
+      -- (7,7): P° vs P°
       · have heq : (⟨2 * L + 2 * d - i.val, by omega⟩ : Fin (d + 1)) = ⟨2 * L + 2 * d - j.val, by omega⟩ := by
           by_contra hne; exact B.hP_inj _ _ hne (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
         exact Fin.ext (by have := Fin.mk.inj heq; omega)
+    -- Now prove adjacency for all `i : Fin (2*(L+d))`!
     refine cayley_cycle_of_fn (by omega) f hinj ?_
     intro i
     set k := i.val
@@ -378,12 +442,13 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                   · have hx1 : x = 1 := by simp [x, hd0, prefixProd_zero]
                     dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                     rw [show 2 * L + d - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
-                        prefixProd_zero, hx1]; group
+                        prefixProd_zero, prefixProd_zero, hx1]; group
                   · dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                     rw [show 2 * L + 2 * d - (2 * L + d) = d by omega,
                         show 2 * L + d - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
                         prefixProd_zero]; change x = _; group
-                · set m := 2 * L + 2 * d - (k + 1)
+                · -- k ≥ 2L + d (so d ≥ 1), walking backward along p⁻¹
+                  set m := 2 * L + 2 * d - (k + 1)
                   refine ⟨(B.p ⟨m, by omega⟩)⁻¹, hS_symm _ (B.hp _), ?_⟩
                   by_cases hlast : k + 1 = 2 * (L + d)
                   · have hmod : (k + 1) % (2 * (L + d)) = 0 := by rw [hlast, Nat.mod_self]
@@ -391,7 +456,7 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                     have hm0 : m = 0 := by omega
                     have hm_eq : (⟨m, by omega⟩ : Fin d) = ⟨0, by omega⟩ := Fin.ext hm0
                     rw [hm_eq, show 2 * L + 2 * d - k = 1 by omega, prefixProd_succ_lt B.p (show 0 < d by omega),
-                        prefixProd_zero]; group
+                        prefixProd_zero, prefixProd_zero]; group
                   · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
                     dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                     rw [show 2 * L + 2 * d - (k + 1) = m from rfl,
@@ -425,7 +490,7 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
             dsimp only [f, fNat]; split_ifs <;> try omega
             · simp [hLeq, prefixProd_zero]
             · have hx1 : x = 1 := by simp [x, show d = 0 by omega, prefixProd_zero]
-              rw [show u.val - (L + d) = 0 by omega, hx1, prefixProd_zero]; simp
+              rw [show u.val - (L + d) = 0 by omega, hx1, prefixProd_zero, prefixProd_zero]; simp
           · by_cases h2 : u.val < L + d
             · right; right; left; exact ⟨by omega, h2, by dsimp only [f, fNat]; (split_ifs <;> try omega); rfl⟩
             · by_cases h3 : u.val < 2 * L + d
@@ -481,7 +546,7 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
       · have heq : (⟨i.val - L, by omega⟩ : Fin (d + 1)) = ⟨2 * L + 2 * d - j.val, by omega⟩ := by
           by_contra hne; exact B.hP_inj _ _ hne (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
-        rw [Fin.mk.inj heq] at hij; exact absurd (mul_right_cancel (by simpa using hij)) ha₁_ne1
+        rw [Fin.mk.inj heq] at hij; exact absurd (by simpa using hij) ha₁_ne1
       · exfalso; exact hsymm_not _ _ (B.hC₁_C₂ ⟨j.val, hj1⟩ ⟨i.val - (L + d), by omega⟩)
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
       · exfalso; exact hsymm_not _ _ (B.hC₁_C₂ ⟨0, by omega⟩ ⟨i.val - (L + d), by omega⟩)
@@ -493,7 +558,7 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
         exact Fin.ext (by have := Fin.mk.inj heq; omega)
       · have h0 : (⟨i.val - (L + d), by omega⟩ : Fin L) = ⟨0, by omega⟩ := by
           by_contra hne; exact hC₂_shift _ _ hne (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
-        rw [Fin.mk.inj h0] at hij; exact absurd (mul_right_cancel (by simpa using hij)) ha₁_ne1
+        rw [Fin.mk.inj h0] at hij; exact absurd (by simpa using hij) ha₁_ne1
       · exfalso; exact B.hP_C₂ ⟨i.val - (L + d), by omega⟩ ⟨2 * L + 2 * d - j.val, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ ha₁A A.one_mem hij)
       · exfalso; exact hsymm_not _ _ (B.hC₁_C₂ ⟨j.val, hj1⟩ ⟨0, by omega⟩)
@@ -504,7 +569,7 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
       · have h0 : (⟨0, by omega⟩ : Fin L) = ⟨j.val - (L + d), by omega⟩ := by
           by_contra hne; exact hC₂_shift _ _ hne (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
-        rw [← Fin.mk.inj h0] at hij; exact absurd (mul_right_cancel (by simpa using hij)).symm ha₁_ne1
+        rw [← Fin.mk.inj h0] at hij; exact absurd (by simpa using hij.symm) ha₁_ne1
       · exact Fin.ext (by omega)
       · exfalso; exact B.hP_C₂ ⟨0, by omega⟩ ⟨2 * L + 2 * d - j.val, by omega⟩ (by dsimp; omega)
           (hsame_coset _ _ _ _ A.one_mem A.one_mem hij)
@@ -514,7 +579,7 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
       · have heq : (⟨2 * L + 2 * d - i.val, by omega⟩ : Fin (d + 1)) = ⟨j.val - L, by omega⟩ := by
           by_contra hne; exact B.hP_inj _ _ hne (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
-        rw [Fin.mk.inj heq] at hij; exact absurd (mul_right_cancel (by simpa using hij)).symm ha₁_ne1
+        rw [Fin.mk.inj heq] at hij; exact absurd (by simpa using hij.symm) ha₁_ne1
       · exfalso; exact hsymm_not _ _ (B.hP_C₂ ⟨j.val - (L + d), by omega⟩ ⟨2 * L + 2 * d - i.val, by omega⟩ (by dsimp; omega))
           (hsame_coset _ _ _ _ A.one_mem ha₁A hij)
       · exfalso; exact hsymm_not _ _ (B.hP_C₂ ⟨0, by omega⟩ ⟨2 * L + 2 * d - i.val, by omega⟩ (by dsimp; omega))
@@ -581,13 +646,14 @@ theorem semidirect_abelian_barbell_lift_case_comm_or_inv {G : Type*} [Group G]
                   have hm0 : m = 0 := by omega
                   have hm_eq : (⟨m, by omega⟩ : Fin d) = ⟨0, by omega⟩ := Fin.ext hm0
                   rw [hm_eq, show 2 * L + 2 * d - k = 1 by omega, prefixProd_succ_lt B.p (show 0 < d by omega),
-                      prefixProd_zero]; group
+                      prefixProd_zero, prefixProd_zero]; group
                 · have hmod : (k + 1) % (2 * (L + d)) = k + 1 := Nat.mod_eq_of_lt (by omega)
                   dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                   rw [show 2 * L + 2 * d - (k + 1) = m from rfl,
                       show 2 * L + 2 * d - k = m + 1 by omega, prefixProd_succ_lt B.p (by omega)]
                   group
 
+set_option maxHeartbeats 800000 in
 /-- Master Theorem 2 (General Commutator Case):
     When `1, a₁, b₂, a₁ * b₂` are all distinct in `A` (where `a₁ = W₁(L)`, `b₂ = x * W₂(L) * x⁻¹`),
     the 8-segment commutator `w₁ · p · w₂ · p⁻¹ · w₁⁻¹ · p · w₂⁻¹ · p⁻¹` is a simple cycle
@@ -619,22 +685,28 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
       _ = a₁⁻¹ * 1 := by rw [h]
       _ = a₁⁻¹ := by group)
   -- The 4 A-elements {1, a₁, a₁*b₂, b₂} are pairwise distinct!
-  let coeff : Fin 4 → G := ![1, a₁, a₁ * b₂, b₂]
+  let coeff : Fin 4 → G
+    | ⟨0, _⟩ => 1
+    | ⟨1, _⟩ => a₁
+    | ⟨2, _⟩ => a₁ * b₂
+    | ⟨3, _⟩ => b₂
   have hcoeffA : ∀ c : Fin 4, coeff c ∈ A := fun c => by
     fin_cases c <;> simp [coeff, A.one_mem, ha₁A, habA, hb₂A]
   have hcoeff_inj : Function.Injective coeff := by
     intro c₁ c₂ hc
-    fin_cases c₁ <;> fin_cases c₂ <;> dsimp [coeff] at hc ⊢
+    by_cases h_eq : c₁ = c₂
+    · exact h_eq
+    fin_cases c₁ <;> fin_cases c₂ <;> dsimp [coeff] at hc h_eq ⊢
     all_goals first
-      | exact rfl
+      | exact absurd rfl h_eq
       | exact absurd hc ha₁_ne1 | exact absurd hc.symm ha₁_ne1
       | exact absurd hc hb₂_ne1 | exact absurd hc.symm hb₂_ne1
       | exact absurd hc hab_ne1 | exact absurd hc.symm hab_ne1
       | exact absurd hc hneq | exact absurd hc.symm hneq
-      | (exfalso; exact hb₂_ne1 (mul_left_cancel (a := a₁) (by simpa using hc.symm)))
-      | (exfalso; exact hb₂_ne1 (mul_left_cancel (a := a₁) (by simpa using hc)))
-      | (exfalso; exact ha₁_ne1 (mul_right_cancel (b := b₂) (by simpa using hc.symm)))
-      | (exfalso; exact ha₁_ne1 (mul_right_cancel (b := b₂) (by simpa using hc)))
+      | exact absurd (mul_left_eq_self.mp hc.symm) hb₂_ne1
+      | exact absurd (mul_left_eq_self.mp hc) hb₂_ne1
+      | exact absurd (mul_right_eq_self.mp hc.symm) ha₁_ne1
+      | exact absurd (mul_right_eq_self.mp hc) ha₁_ne1
   have hsymm_not : ∀ u v : G, u⁻¹ * v ∉ A → v⁻¹ * u ∉ A := fun u v h hv =>
     h (by simpa using A.inv_mem hv)
   have hC₂_shift : ∀ i j : Fin L, i ≠ j →
@@ -644,6 +716,15 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
            (prefixProd B.w₂ i.val)⁻¹ * prefixProd B.w₂ j.val := by group
     rw [this]; exact B.hC₂_inj i j hne
   have hxa2 : x * a₂ = b₂ * x := by simp [b₂]
+  -- Define each vertex as `(coeff_idx : Fin 4, base_rep)` on 8 segments of lengths L, d, L, d, L, d, L, d:
+  -- Seg 0 [0, L)          : 1       * W₁(k)                 (forward w₁)
+  -- Seg 1 [L, L+d)        : a₁      * P(k - L)              (forward p)
+  -- Seg 2 [L+d, 2L+d)     : a₁      * (x * W₂(k - (L+d)))   (forward w₂)
+  -- Seg 3 [2L+d, 2L+2d)   : a₁ * b₂ * P(2L+2d - k)          (backward p⁻¹)
+  -- Seg 4 [2L+2d, 3L+2d)  : b₂      * W₁(3L+2d - k)         (backward w₁⁻¹; at k=2L+2d: a₁*b₂ = b₂*a₁ = b₂*W₁(L)!)
+  -- Seg 5 [3L+2d, 3L+3d)  : b₂      * P(k - (3L+2d))        (forward p)
+  -- Seg 6 [3L+3d, 4L+3d)  : 1       * (x * W₂(4L+3d - k))   (backward w₂⁻¹; at k=3L+3d: b₂*x = x*a₂ = x*W₂(L)!)
+  -- Seg 7 [4L+3d, 4L+4d)  : 1       * P(4L+4d - k)          (backward p⁻¹)
   let M := L + d
   let fNat : ℕ → G := fun k =>
     if k < L then prefixProd B.w₁ k
@@ -657,6 +738,17 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
       if k = 3 * M then b₂ * (x * prefixProd B.w₂ 0) else x * prefixProd B.w₂ (3 * M + L - k)
     else prefixProd B.p (4 * M - k)
   let f : Fin (4 * M) → G := fun idx => fNat idx.val
+  -- Classify every vertex into `(c : Fin 4, tag)` where `tag` is one of:
+  --   Tag 0: `W₁(i)` (`i : Fin L`)
+  --   Tag 1: `P(j)`  (`0 < j < d`)
+  --   Tag 2: `x * W₂(i)` (`i : Fin L`)
+  -- and prove the map `idx ↦ (c, tag)` is INJECTIVE!
+  -- Notice:
+  --   - On `W₁(0)`: visited at k=0 (c=0), k=L (c=1), k=2M (c=2), k=2M+L (c=3) — ALL 4 DISTINCT COEFFS!
+  --   - On `W₁(i)` (i>0): visited at k=i (c=0), k=2M+L-i (c=3) — DISTINCT COEFFS (0 ≠ 3)!
+  --   - On `P(j)` (0<j<d): visited at k=L+j (c=1), k=2M-j (c=2), k=2M+L+j (c=3), k=4M-j (c=0) — ALL 4 DISTINCT COEFFS!
+  --   - On `x*W₂(0)`: visited at k=M (c=1), k=M+L (c=2), k=3M (c=3), k=3M+L (c=0) — ALL 4 DISTINCT COEFFS!
+  --   - On `x*W₂(i)` (i>0): visited at k=M+i (c=1), k=3M+L-i (c=0) — DISTINCT COEFFS (1 ≠ 0)!
   let repOf : Fin (4 * M) → G := fun idx =>
     let k := idx.val
     if k < L then prefixProd B.w₁ k
@@ -733,6 +825,8 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                               rw [show 4 * M - k = d by omega]; simp [x, prefixProd_zero]
                             · dsimp only [f, fNat, coeff, cOf, repOf]; split_ifs <;> try omega
                               simp
+  -- Assign a canonical base-graph tag `tagOf : Fin (4*M) → Fin L ⊕ Fin (d + 1) ⊕ Fin L`
+  -- where inl i = W₁(i), inr (inl j) = P(j) (with 0 < j < d), inr (inr i) = x * W₂(i)!
   let tagOf : Fin (4 * M) → (Fin L ⊕ Fin (d + 1) ⊕ Fin L) := fun idx =>
     let k := idx.val
     if h1 : k < L then Sum.inl ⟨k, h1⟩
@@ -778,8 +872,11 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     · exact hsymm_not _ _ (B.hC₁_C₂ i₂ i₁)
     · exact B.hP_C₂ i₁ j₂ (htag_interior v j₂ hv).2
     · exact hC₂_shift i₁ i₂ (fun h => hne (congrArg (fun z => Sum.inr (Sum.inr z)) h))
+  -- Prove `(cOf, tagOf)` is injective on `Fin (4 * M)`!
   have hct_inj : ∀ u v : Fin (4 * M), cOf u = cOf v → tagOf u = tagOf v → u = v := by
     intro u v hc ht
+    -- Every segment has a unique `(cOf, tagOf)`!
+    -- When `cOf u = cOf v`, check the value of `cOf`:
     simp only [cOf, tagOf] at hc ht
     split_ifs at hc ht <;> try exact absurd hc (by decide)
     all_goals try exact absurd ht (by simp)
@@ -797,6 +894,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
     rw [htag] at huv
     have hc : cOf u = cOf v := hcoeff_inj (mul_right_cancel huv)
     exact hct_inj u v hc htag
+  -- Prove adjacency for all `i : Fin (4 * M)`!
   refine cayley_cycle_of_fn (by omega) f hinj ?_
   intro i
   set k := i.val
@@ -916,7 +1014,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                   · have hx1 : x = 1 := by simp [x, hd0, prefixProd_zero]
                                     dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                                     rw [show 3 * M + L - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
-                                        prefixProd_zero, hx1]; group
+                                        prefixProd_zero, prefixProd_zero, hx1]; group
                                   · dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                                     rw [show 4 * M - (3 * M + L) = d by omega,
                                         show 3 * M + L - k = 1 by omega, prefixProd_succ_lt B.w₂ (by omega),
@@ -929,7 +1027,7 @@ theorem semidirect_abelian_barbell_lift_case_general {G : Type*} [Group G]
                                     have hm0 : m = 0 := by omega
                                     have hm_eq : (⟨m, by omega⟩ : Fin d) = ⟨0, by omega⟩ := Fin.ext hm0
                                     rw [hm_eq, show 4 * M - k = 1 by omega, prefixProd_succ_lt B.p (show 0 < d by omega),
-                                        prefixProd_zero]; group
+                                        prefixProd_zero, prefixProd_zero]; group
                                   · have hmod : (k + 1) % (4 * M) = k + 1 := Nat.mod_eq_of_lt (by omega)
                                     dsimp only [f]; rw [hmod]; dsimp only [fNat]; split_ifs <;> try omega
                                     rw [show 4 * M - (k + 1) = m from rfl,
@@ -1065,6 +1163,7 @@ theorem noncayley_abelian_voltage_barbell_lift {V A : Type*} [CommGroup A]
         simp only [hmod]
         simp only [cycleVolt, i.isLt, ↓reduceDIte, hmod]
 
+set_option maxHeartbeats 800000 in
 /-- **UNCONDITIONAL ZERO-GIRTH TYPE-I METABELIAN CLOSURE (`ord_{G/A}(ā) ≥ 7`)**:
     Let `G` be ANY group (finite or infinite, zero girth assumption!) with a normal abelian
     subgroup `A ◁ G`, `S = S⁻¹ ⊆ G \ {1}` containing `{a, a⁻¹, b}` where:
@@ -1072,7 +1171,6 @@ theorem noncayley_abelian_voltage_barbell_lift {V A : Type*} [CommGroup A]
     - `b² ∈ A` and `b ∉ ⟨a⟩ · A` (prism quotient `C_m □ K_2`),
     - `a^j ∉ A` for all `1 ≤ j ≤ 6` (i.e. `ord_{G/A}(ā) ≥ 7`).
     Then `Cay(G, S)` UNCONDITIONALLY contains a simple `C_4`, `C_16`, or `C_32`! -/
-set_option maxHeartbeats 800000 in
 theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
     (A : Subgroup G) (hAn : A.Normal) (hAc : ∀ u ∈ A, ∀ v ∈ A, u * v = v * u)
     (S : Set G) (hS_one : (1 : G) ∉ S) (hS_symm : ∀ s ∈ S, s⁻¹ ∈ S)
@@ -1083,6 +1181,7 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
     HasPow2Cycle (cayleyGraph G S hS_one hS_symm) := by
   have haiS : a⁻¹ ∈ S := hS_symm a haS
   have hbiS : b⁻¹ ∈ S := hS_symm b hbS
+  -- Helper: `a^k ∉ A` for all `-6 ≤ k ≤ 6`, `k ≠ 0`
   have ha_zpow_not : ∀ k : ℤ, -6 ≤ k → k ≤ 6 → k ≠ 0 → a ^ k ∉ A := by
     intro k hk1 hk2 hne
     by_cases hpos : 0 < k
@@ -1100,17 +1199,29 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
       intro hmem
       rw [h1] at hmem
       exact ha_ord m (by omega) (by omega) (by simpa using A.inv_mem hmem)
+  -- Helper: `b * a^k` commutes with `a` mod A; specifically `a * b * a⁻¹ * b⁻¹ ∈ A` implies
+  -- `b⁻¹ * a⁻¹ * b * a ∈ A`, and by induction `a^k * b * a^-k * b^-1 ∈ A`!
+  -- Actually we only need explicit cosets for our 11 vertices:
+  -- w₁ = ![a, b, a⁻¹, b⁻¹]   (C₁ = {1, a, ab, aba⁻¹} ~ {(0,0), (1,0), (1,1), (0,1)})
+  -- p  = ![a⁻¹, a⁻¹, a⁻¹, a⁻¹] (P = {1, a⁻¹, a⁻², a⁻³, a⁻⁴})
+  -- w₂ = ![a⁻¹, b, a, b⁻¹]   (C₂ at x=a⁻⁴: {a⁻⁴, a⁻⁵, a⁻⁵b, a⁻⁵ba} ~ {(-4,0), (-5,0), (-5,1), (-4,1)})
   have hcomm_inv : a⁻¹ * b * a * b⁻¹ ∈ A := by
     have h1 : a⁻¹ * (a * b * a⁻¹ * b⁻¹) * a ∈ A := by
       have hc := hAn.conj_mem _ hcommA a⁻¹
       simpa [inv_inv] using hc
     have h2 : (a⁻¹ * (a * b * a⁻¹ * b⁻¹) * a)⁻¹ = a⁻¹ * b * a * b⁻¹ := by group
     exact h2 ▸ A.inv_mem h1
+  -- Show `(a^m * b^e)⁻¹ * (a^n * b^f) ∉ A` using `hcommA`, `hb2A`, `ha_zpow_not`, `hb_not_a`!
+  -- Specifically, `a^k * b * a^(-k) * b⁻¹ ∈ A` for small `k` (or directly `b * a = c * a * b` with `c ∈ A`).
+  -- Even cleaner: write every vertex of w₁, p, x*w₂ in normal form `(elem in A) * a^k * b^e`!
+  -- Note: `a * b * a⁻¹ = (a * b * a⁻¹ * b⁻¹) * b ∈ A * b`!
+  -- And `a⁻⁵ * b * a = a⁻⁴ * (a⁻¹ * b * a * b⁻¹) * b ∈ A * a⁻⁴ * b`!
   have h_w1_3 : (a * b * a⁻¹) = (a * b * a⁻¹ * b⁻¹) * b := by group
   have h_w2_3 : (a ^ (-4 : ℤ) * (a⁻¹ * b * a)) =
       (a ^ (-4 : ℤ) * (a⁻¹ * b * a * b⁻¹) * (a ^ (-4 : ℤ))⁻¹) * (a ^ (-4 : ℤ) * b) := by group
   have h_w2_3A : a ^ (-4 : ℤ) * (a⁻¹ * b * a * b⁻¹) * (a ^ (-4 : ℤ))⁻¹ ∈ A :=
     hAn.conj_mem _ hcomm_inv (a ^ (-4 : ℤ))
+  -- Separation of `a^k` vs `a^m` and `a^k * b` vs `a^m * b` and `a^k` vs `a^m * b`:
   have hsep_00 : ∀ k m : ℤ, -6 ≤ k - m → k - m ≤ 6 → k ≠ m → (a ^ k)⁻¹ * (a ^ m) ∉ A := by
     intro k m h1 h2 hne hmem
     have : (a ^ k)⁻¹ * a ^ m = a ^ (m - k) := by rw [← zpow_neg, ← zpow_add, show -k + m = m - k by omega]
@@ -1135,6 +1246,7 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
       calc b * ((a ^ k * b)⁻¹ * (a ^ m * b)) * b⁻¹ = (a ^ k)⁻¹ * a ^ m := by group
         _ = a ^ (m - k) := by rw [← zpow_neg, ← zpow_add, show -k + m = m - k by omega]
     exact ha_zpow_not (m - k) h1 h2 (by omega) (hsimp ▸ hconj)
+  -- Build the `QuotientBarbell A S 4 4`!
   let w₁ : Fin 4 → G := ![a, b, a⁻¹, b⁻¹]
   let w₂ : Fin 4 → G := ![a⁻¹, b, a, b⁻¹]
   let p : Fin 4 → G := ![a⁻¹, a⁻¹, a⁻¹, a⁻¹]
@@ -1165,12 +1277,16 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
             by simp [prefixProd, p]; group,
             by simp [prefixProd, p]; group,
             by simp [prefixProd, p]; group⟩
+  -- Helper: if `u = α * r₁` and `v = β * r₂` with `α, β ∈ A` and `r₁⁻¹ * r₂ ∉ A`, then `u⁻¹ * v ∉ A`!
   have hcoset_shift : ∀ α β r₁ r₂ : G, α ∈ A → β ∈ A → r₁⁻¹ * r₂ ∉ A → (α * r₁)⁻¹ * (β * r₂) ∉ A := by
     intro α β r₁ r₂ hα hβ hsep hmem
     have h1 : r₁⁻¹ * r₂ = r₁⁻¹ * (β⁻¹ * α) * r₁ * ((α * r₁)⁻¹ * (β * r₂)) := by group
     have h2 : r₁⁻¹ * (β⁻¹ * α) * r₁ ∈ A := by
       simpa [inv_inv] using hAn.conj_mem (β⁻¹ * α) (A.mul_mem (A.inv_mem hβ) hα) r₁⁻¹
     exact hsep (h1 ▸ A.mul_mem h2 hmem)
+  have hcoset_shift_right1 : ∀ α r₁ r₂ : G, α ∈ A → r₁⁻¹ * r₂ ∉ A → (α * r₁)⁻¹ * r₂ ∉ A :=
+    fun α r₁ r₂ hα hsep => by simpa only [one_mul] using hcoset_shift α 1 r₁ r₂ hα A.one_mem hsep
+  -- Express every prefix of `w₁`, `p`, `a^-4 * w₂` as `(∈ A) * a^k * b^e`:
   let B : QuotientBarbell A S 4 4 := {
     w₁ := w₁
     w₂ := w₂
@@ -1183,8 +1299,10 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
     hC₁_inj := by
       intro i j hne
       fin_cases i <;> fin_cases j <;>
-        simp only [hw₁_vals, Fin.mk.injEq] at hne ⊢
+        simp only [hw₁_vals] at hne ⊢
       all_goals try exact absurd rfl hne
+      -- Rewrite all 4 vertices as `(∈ A) * a^k` or `(∈ A) * (a^k * b)`:
+      -- 0: 1 * a^0,  1: 1 * a^1,  2: 1 * (a^1 * b),  3: c * (a^0 * b)
       all_goals first
         | (have h := hsep_00 0 1 (by omega) (by omega) (by omega); simpa using h)
         | (have h := hsep_00 1 0 (by omega) (by omega) (by omega); simpa using h)
@@ -1202,7 +1320,7 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
       intro i j hne
       have h_w2_3_base : a⁻¹ * b * a = (a⁻¹ * b * a * b⁻¹) * b := by group
       fin_cases i <;> fin_cases j <;>
-        simp only [hw₂_vals, Fin.mk.injEq] at hne ⊢
+        simp only [hw₂_vals] at hne ⊢
       all_goals try exact absurd rfl hne
       all_goals first
         | (have h := hsep_00 0 (-1) (by omega) (by omega) (by omega); simpa using h)
@@ -1219,13 +1337,15 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
         | (rw [h_w2_3_base]; have h := hcoset_shift (a⁻¹ * b * a * b⁻¹) 1 (a ^ (0 : ℤ) * b) (a ^ (-1 : ℤ) * b) hcomm_inv A.one_mem (hsep_11 0 (-1) (by omega) (by omega) (by omega)); simpa using h)
     hP_inj := by
       intro i j hne
-      fin_cases i <;> fin_cases j <;> simp only [hp_vals, Fin.mk.injEq] at hne ⊢
+      fin_cases i <;> fin_cases j <;> simp only [hp_vals] at hne ⊢
       all_goals first | exact absurd rfl hne | (apply hsep_00 <;> omega)
     hC₁_C₂ := by
       intro i j
       have ha41 : a ^ (-4 : ℤ) * a⁻¹ = a ^ (-5 : ℤ) := by rw [← zpow_neg_one, ← zpow_add]; norm_num
       have ha4b : a ^ (-4 : ℤ) * (a⁻¹ * b) = a ^ (-5 : ℤ) * b := by rw [← mul_assoc, ha41]
       fin_cases i <;> fin_cases j <;> simp only [hw₁_vals, hw₂_vals, hp_vals, mul_one, ha41, ha4b]
+      -- C1: (0,0), (1,0), (1,1), (0,1); C2: (-4,0), (-5,0), (-5,1), (-4,1)
+      -- Max |k - m| = |1 - (-5)| = 6 <= 6! Every single pair is separated!
       all_goals first
         | (have h := hsep_00 0 (-4) (by omega) (by omega) (by omega); simpa using h)
         | (have h := hsep_00 0 (-5) (by omega) (by omega) (by omega); simpa using h)
@@ -1248,10 +1368,10 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
       fin_cases i <;> fin_cases j <;> simp only [hw₁_vals, hp_vals] at hj ⊢
       all_goals try exact absurd rfl hj
       all_goals first
-        | (rw [show (1 : G) = a ^ (0 : ℤ) by simp]; apply hsep_00 <;> omega)
-        | (rw [show a = a ^ (1 : ℤ) by simp]; apply hsep_00 <;> omega)
-        | (rw [show a * b = a ^ (1 : ℤ) * b by simp]; apply hsep_10 <;> omega)
-        | (rw [h_w1_3]; refine (by simpa using hcoset_shift (a * b * a⁻¹ * b⁻¹) 1 (a ^ (0 : ℤ) * b) _ hcommA A.one_mem (by apply hsep_10 <;> omega)))
+        | (rw [show (1 : G)⁻¹ = (a ^ (0 : ℤ))⁻¹ by simp]; apply hsep_00 <;> omega)
+        | (rw [show a⁻¹ = (a ^ (1 : ℤ))⁻¹ by simp]; apply hsep_00 <;> omega)
+        | (rw [show (a * b)⁻¹ = (a ^ (1 : ℤ) * b)⁻¹ by simp]; apply hsep_10 <;> omega)
+        | (rw [h_w1_3]; apply hcoset_shift_right1 _ _ _ hcommA; rw [show b = a ^ (0 : ℤ) * b by simp]; apply hsep_10 <;> omega)
     hP_C₂ := by
       intro i j hj
       have ha41 : a ^ (-4 : ℤ) * a⁻¹ = a ^ (-5 : ℤ) := by rw [← zpow_neg_one, ← zpow_add]; norm_num
@@ -1261,7 +1381,7 @@ theorem metabelian_typeI_ord_ge7_erdos_gyarfas {G : Type*} [Group G]
       all_goals first
         | (apply hsep_00 <;> omega)
         | (apply hsep_10 <;> omega)
-        | (rw [h_w2_3]; refine (by simpa using hcoset_shift _ 1 (a ^ (-4 : ℤ) * b) _ h_w2_3A A.one_mem (by apply hsep_10 <;> omega)))
+        | (rw [h_w2_3]; apply hcoset_shift_right1 _ _ _ h_w2_3A; apply hsep_10 <;> omega)
   }
   exact semidirect_abelian_barbell_lift_master A hAn hAc S hS_one hS_symm
     (k := 2) (r := 3) le_rfl (by norm_num) (by norm_num) B
