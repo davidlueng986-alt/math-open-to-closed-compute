@@ -231,44 +231,86 @@ private lemma g5DistA_capL (s v : ℕ) (hv : v ≤ 7) :
 private lemma g5DistA_rail0 (s v : ℕ) (hlo : 8 ≤ v) (hhi : v < 9 + 2 * s) :
     g5DistA s v = 3 + (v - 8) := by
   unfold g5DistA
-  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hhi]
+  have h0 : v ≠ 0 := by omega
+  have h1 : ¬ (v = 1 ∨ v = 2) := by omega
+  have h2 : ¬ (v = 3 ∨ v = 4 ∨ v = 5 ∨ v = 6) := by omega
+  have h3 : v ≠ 7 := by omega
+  simp only [h0, h1, h2, h3, hhi, ↓reduceIte]
 
 private lemma g5DistA_rail1 (s v : ℕ) (hlo : 9 + 2 * s ≤ v) (hhi : v < 10 + 4 * s) :
     g5DistA s v = 3 + (v - (9 + 2 * s)) := by
   unfold g5DistA
-  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_pos hhi]
+  have h0 : v ≠ 0 := by omega
+  have h1 : ¬ (v = 1 ∨ v = 2) := by omega
+  have h2 : ¬ (v = 3 ∨ v = 4 ∨ v = 5 ∨ v = 6) := by omega
+  have h3 : v ≠ 7 := by omega
+  have h4 : ¬ (v < 9 + 2 * s) := by omega
+  simp only [h0, h1, h2, h3, h4, hhi, ↓reduceIte]
 
 private lemma g5DistA_rail2 (s v : ℕ) (hlo : 10 + 4 * s ≤ v) (hhi : v < 10 + 6 * s) :
     g5DistA s v = 4 + (v - (10 + 4 * s)) := by
   unfold g5DistA
-  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_neg (by omega), if_pos hhi]
+  have h0 : v ≠ 0 := by omega
+  have h1 : ¬ (v = 1 ∨ v = 2) := by omega
+  have h2 : ¬ (v = 3 ∨ v = 4 ∨ v = 5 ∨ v = 6) := by omega
+  have h3 : v ≠ 7 := by omega
+  have h4 : ¬ (v < 9 + 2 * s) := by omega
+  have h5 : ¬ (v < 10 + 4 * s) := by omega
+  simp only [h0, h1, h2, h3, h4, h5, hhi, ↓reduceIte]
 
 private lemma g5DistA_capR0 (s : ℕ) : g5DistA s (10 + 6 * s) = 2 * s + 6 := by
   unfold g5DistA
-  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+  have h0 : 10 + 6 * s ≠ 0 := by omega
+  have h1 : ¬ (10 + 6 * s = 1 ∨ 10 + 6 * s = 2) := by omega
+  have h2 : ¬ (10 + 6 * s = 3 ∨ 10 + 6 * s = 4 ∨ 10 + 6 * s = 5 ∨ 10 + 6 * s = 6) := by omega
+  have h3 : 10 + 6 * s ≠ 7 := by omega
+  have h4 : ¬ (10 + 6 * s < 9 + 2 * s) := by omega
+  have h5 : ¬ (10 + 6 * s < 10 + 4 * s) := by omega
+  have h6 : ¬ (10 + 6 * s < 10 + 6 * s) := by omega
+  simp only [h0, h1, h2, h3, h4, h5, h6, ↓reduceIte]
 
 private lemma g5DistA_capR1 (s v : ℕ) (hv : v = 11 + 6 * s ∨ v = 12 + 6 * s) :
     g5DistA s v = 2 * s + 5 := by
   unfold g5DistA
-  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hv]
+  have h0 : v ≠ 0 := by omega
+  have h1 : ¬ (v = 1 ∨ v = 2) := by omega
+  have h2 : ¬ (v = 3 ∨ v = 4 ∨ v = 5 ∨ v = 6) := by omega
+  have h3 : v ≠ 7 := by omega
+  have h4 : ¬ (v < 9 + 2 * s) := by omega
+  have h5 : ¬ (v < 10 + 4 * s) := by omega
+  have h6 : ¬ (v < 10 + 6 * s) := by omega
+  have h7 : v ≠ 10 + 6 * s := by omega
+  simp only [h0, h1, h2, h3, h4, h5, h6, h7, hv, ↓reduceIte]
 
 private lemma g5DistA_capR2 (s v : ℕ)
     (hv : v = 13 + 6 * s ∨ v = 14 + 6 * s ∨ v = 15 + 6 * s ∨ v = 16 + 6 * s) :
     g5DistA s v = 2 * s + 4 := by
   unfold g5DistA
-  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_pos hv]
+  have h0 : v ≠ 0 := by omega
+  have h1 : ¬ (v = 1 ∨ v = 2) := by omega
+  have h2 : ¬ (v = 3 ∨ v = 4 ∨ v = 5 ∨ v = 6) := by omega
+  have h3 : v ≠ 7 := by omega
+  have h4 : ¬ (v < 9 + 2 * s) := by omega
+  have h5 : ¬ (v < 10 + 4 * s) := by omega
+  have h6 : ¬ (v < 10 + 6 * s) := by omega
+  have h7 : v ≠ 10 + 6 * s := by omega
+  have h8 : ¬ (v = 11 + 6 * s ∨ v = 12 + 6 * s) := by omega
+  simp only [h0, h1, h2, h3, h4, h5, h6, h7, h8, hv, ↓reduceIte]
 
 private lemma g5DistA_capR3 (s : ℕ) : g5DistA s (17 + 6 * s) = 2 * s + 3 := by
   unfold g5DistA
-  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
-      if_neg (by omega), if_neg (by omega)]
+  have h0 : 17 + 6 * s ≠ 0 := by omega
+  have h1 : ¬ (17 + 6 * s = 1 ∨ 17 + 6 * s = 2) := by omega
+  have h2 : ¬ (17 + 6 * s = 3 ∨ 17 + 6 * s = 4 ∨ 17 + 6 * s = 5 ∨ 17 + 6 * s = 6) := by omega
+  have h3 : 17 + 6 * s ≠ 7 := by omega
+  have h4 : ¬ (17 + 6 * s < 9 + 2 * s) := by omega
+  have h5 : ¬ (17 + 6 * s < 10 + 4 * s) := by omega
+  have h6 : ¬ (17 + 6 * s < 10 + 6 * s) := by omega
+  have h7 : 17 + 6 * s ≠ 10 + 6 * s := by omega
+  have h8 : ¬ (17 + 6 * s = 11 + 6 * s ∨ 17 + 6 * s = 12 + 6 * s) := by omega
+  have h9 : ¬ (17 + 6 * s = 13 + 6 * s ∨ 17 + 6 * s = 14 + 6 * s ∨
+      17 + 6 * s = 15 + 6 * s ∨ 17 + 6 * s = 16 + 6 * s) := by omega
+  simp only [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, ↓reduceIte]
 
 /-- Directed edge relation of `X(s) = G5ZeroSerialOddImp(s) - ab` on `{0, ..., 6s + 17}`. -/
 def g5DirAdj (s : ℕ) (u v : ℕ) : Prop :=
