@@ -1,6 +1,6 @@
 /-
 Collatz Explorer 1 (Wave 7) — Self-Contained Lean 4 Formalization
-Zero Mathlib dependencies, zero `sorry`, standard Lean 4 core axioms only.
+100% pure Lean 4 core (Init only, zero Mathlib, zero sorry, standard axioms only).
 
 Formalized results:
 1. `universal_mantissa_dichotomy`:
@@ -19,7 +19,8 @@ Formalized results:
 3. `circle_rotation_rigidity` & `primitive_rotation_coprime`:
    Any bijection π : Fin r → Fin r on strictly sorted values that is order-preserving on
    {i < k} and {i ≥ k} with π(j) < π(i) for all i < k ≤ j MUST be the exact 2-interval
-   circle rotation π(i) = (i + r - k) mod r; if π has minimal period r on 0, then gcd(r, k) = 1.
+   circle rotation π(i) = (i + r - k) mod r; if π has minimal period r on 0, then
+   gcd(r, k) = 1 and gcd(r, 2*r - k) = 1.
 4. `positive_cycle_two_k_lt_r` & `monotone_rank_octave_impossible`:
    From 2^N > 3^r (r ≥ 1), we have 2*N > 3*r, hence 2*k < r (where k = 2*r - N).
    Consequently, NO nontrivial positive cycle with M_odd < 8m can have monotone-in-rank octaves.
@@ -33,7 +34,7 @@ Formalized results:
 
 namespace CollatzThreeOctave
 
-/-! ## Helper arithmetic lemmas -/
+/-! ## Self-contained helper arithmetic lemmas (pure Lean 4 core) -/
 
 theorem pow2_pos (k : Nat) : 0 < 2 ^ k := by
   induction k with
@@ -49,14 +50,48 @@ theorem pow3_pos (k : Nat) : 0 < 3 ^ k := by
     rw [Nat.pow_succ]
     omega
 
-theorem pow2_add (a b : Nat) : 2 ^ (a + b) = 2 ^ a * 2 ^ b :=
-  Nat.pow_add 2 a b
+theorem pow2_le_pow2_of_le {a b : Nat} (h : a ≤ b) : 2 ^ a ≤ 2 ^ b := by
+  induction h with
+  | refl => exact Nat.le_refl _
+  | step _ ih =>
+    rw [Nat.pow_succ]
+    omega
 
-theorem pow2_le_pow2_of_le {a b : Nat} (h : a ≤ b) : 2 ^ a ≤ 2 ^ b :=
-  Nat.pow_le_pow_right (by decide : 0 < 2) h
+theorem pow_8_lt_pow_9 {r : Nat} (hr : 1 ≤ r) : 8 ^ r < 9 ^ r := by
+  induction r with
+  | zero => omega
+  | succ k ih =>
+    cases k with
+    | zero => decide
+    | succ k' =>
+      have hih : 8 ^ (k' + 1) < 9 ^ (k' + 1) := ih (by omega)
+      rw [Nat.pow_succ, Nat.pow_succ]
+      omega
 
-theorem pow2_lt_pow2_of_lt {a b : Nat} (h : a < b) : 2 ^ a < 2 ^ b :=
-  Nat.pow_lt_pow_right (by decide : 1 < 2) h
+theorem pow_8_eq_pow2_3r (r : Nat) : 8 ^ r = 2 ^ (3 * r) := by
+  induction r with
+  | zero => decide
+  | succ k ih =>
+    rw [Nat.pow_succ, ih, show 3 * (k + 1) = 3 * k + 3 by omega, Nat.pow_add]
+    have : 2 ^ 3 = 8 := by decide
+    rw [this]
+
+theorem pow_9_eq_pow3_sq (r : Nat) : 9 ^ r = 3 ^ r * 3 ^ r := by
+  induction r with
+  | zero => decide
+  | succ k ih =>
+    rw [Nat.pow_succ, ih, Nat.pow_succ]
+    have h1 : 3 ^ k * 3 ^ k * 9 = (3 ^ k * 3) * (3 ^ k * 3) := by
+      have ha : (3 ^ k * 3) * (3 ^ k * 3) = 3 ^ k * (3 * (3 ^ k * 3)) := Nat.mul_assoc _ _ _
+      have hb : 3 * (3 ^ k * 3) = 3 ^ k * (3 * 3) := by
+        rw [Nat.mul_left_comm]
+      rw [ha, hb, ← Nat.mul_assoc]
+    exact h1
+
+theorem mul_lt_mul_pos {a b : Nat} (h : a < b) : a * a < b * b := by
+  have h1 : a * a ≤ a * b := Nat.mul_le_mul_left a (Nat.le_of_lt h)
+  have h2 : a * b < b * b := Nat.mul_lt_mul_of_pos_right h (by omega)
+  omega
 
 /-! ## Theorem 1: Universal Mantissa Dichotomy (ALL Collatz cycles, arbitrary M_odd/m) -/
 
@@ -78,30 +113,26 @@ theorem universal_mantissa_dichotomy
   have h2e : 0 < 2 ^ e := pow2_pos e
   have h2e' : 0 < 2 ^ e' := pow2_pos e'
   have h2a : 0 < 2 ^ a := pow2_pos a
-  -- Key product bounds: 2^(a+e') * m <= 3n + 1 < 2^(a+e'+1) * m
   have hlo : 2 ^ (a + e') * m ≤ 3 * n + 1 := by
-    rw [pow2_add, Nat.mul_assoc, ← hstep]
+    rw [Nat.pow_add, Nat.mul_assoc, ← hstep]
     exact Nat.mul_le_mul_left (2 ^ a) hn'_lo
   have hhi : 3 * n + 1 < 2 ^ (a + e' + 1) * m := by
-    rw [Nat.add_assoc, pow2_add, Nat.mul_assoc, ← hstep]
+    rw [Nat.add_assoc, Nat.pow_add, Nat.mul_assoc, ← hstep]
     exact Nat.mul_lt_mul_of_pos_left hn'_hi h2a
-  -- Upper bound on 3n + 1: since n <= 2^(e+1)*m - 1, 3n + 1 <= 6 * 2^e * m - 2
   have hn_hi2 : n + 1 ≤ 2 * 2 ^ e * m := by
     have : 2 ^ (e + 1) = 2 * 2 ^ e := by rw [Nat.pow_succ]; omega
     rw [this] at hn_hi
     omega
   have h3n_upper : 3 * n + 1 < 6 * 2 ^ e * m := by omega
   have h3n_lower : 3 * 2 ^ e * m < 3 * n + 1 := by omega
-  -- Rule out a + e' <= e
   have hgt : e < a + e' := by
     by_contra hle
     have hle' : a + e' ≤ e := Nat.le_of_not_lt hle
-    have hpow : 2 ^ (a + e' + 1) ≤ 2 ^ (e + 1) := pow2_le_pow2_of_le (Nat.add_le_add_right hle' 1)
+    have hpow : 2 ^ (a + e' + 1) ≤ 2 ^ (e + 1) := pow2_le_pow2_of_le (by omega)
     have h1 : 2 ^ (a + e' + 1) * m ≤ 2 ^ (e + 1) * m := Nat.mul_le_mul_right m hpow
     have h2 : 2 ^ (e + 1) = 2 * 2 ^ e := by rw [Nat.pow_succ]; omega
     rw [h2] at h1
     omega
-  -- Rule out a + e' >= e + 3
   have hlt : a + e' < e + 3 := by
     by_contra hge
     have hge' : e + 3 ≤ a + e' := Nat.le_of_not_lt hge
@@ -131,7 +162,7 @@ theorem universal_mantissa_dichotomy
         omega
   · intro h1
     have hpow : 2 ^ a * 2 ^ e' = 2 * 2 ^ e := by
-      rw [← pow2_add, h1, Nat.pow_succ]; omega
+      rw [← Nat.pow_add, h1, Nat.pow_succ]; omega
     have hmul : 2 ^ a * (3 * 2 ^ e' * m) < 2 ^ a * (2 * n') := by
       have hL : 2 ^ a * (3 * 2 ^ e' * m) = 3 * (2 ^ a * 2 ^ e') * m := by
         rw [Nat.mul_left_comm, Nat.mul_assoc, Nat.mul_assoc]
@@ -144,7 +175,7 @@ theorem universal_mantissa_dichotomy
     exact Nat.lt_of_mul_lt_mul_left hmul
   · intro h2
     have hpow : 2 ^ a * 2 ^ e' = 4 * 2 ^ e := by
-      rw [← pow2_add, h2, Nat.pow_succ, Nat.pow_succ]; omega
+      rw [← Nat.pow_add, h2, Nat.pow_succ, Nat.pow_succ]; omega
     have hmul : 2 ^ a * (2 * n') < 2 ^ a * (3 * 2 ^ e' * m) := by
       have hL : 2 ^ a * (2 * n') = 2 * (2 ^ a * n') := by
         rw [Nat.mul_left_comm]
@@ -168,14 +199,12 @@ theorem three_octave_mantissa_distinct
     (heq : scaledMantissa n1 e1 = scaledMantissa n2 e2) :
     e1 = e2 ∧ n1 = n2 := by
   unfold scaledMantissa at heq
-  have : e1 = 0 ∨ e1 = 1 ∨ e1 = 2 := by omega
-  have : e2 = 0 ∨ e2 = 1 ∨ e2 = 2 := by omega
-  rcases ‹e1 = 0 ∨ e1 = 1 ∨ e1 = 2› with rfl | rfl | rfl <;>
-  rcases ‹e2 = 0 ∨ e2 = 1 ∨ e2 = 2› with rfl | rfl | rfl <;>
+  have h1 : e1 = 0 ∨ e1 = 1 ∨ e1 = 2 := by omega
+  have h2 : e2 = 0 ∨ e2 = 1 ∨ e2 = 2 := by omega
+  rcases h1 with rfl | rfl | rfl <;>
+  rcases h2 with rfl | rfl | rfl <;>
   simp at heq <;> omega
 
-/-- Zero overtaking for M_odd < 8m: if M1 < M2 and the Syracuse images are distinct
-    (meaning 3*M1 + 2^(2-e1) ≠ 3*M2 + 2^(2-e2)), then 3*M1 + 2^(2-e1) < 3*M2 + 2^(2-e2). -/
 theorem three_octave_strict_monotone
     {n1 n2 e1 e2 : Nat}
     (he1 : e1 ≤ 2) (he2 : e2 ≤ 2)
@@ -190,7 +219,6 @@ theorem three_octave_strict_monotone
     rcases this with rfl | rfl | rfl <;> decide
   omega
 
-/-- Strict image separation at 6m for M_odd < 8m. -/
 theorem three_octave_image_separation
     {m M1 M1' M2 M2' e1 e2 : Nat}
     (he1 : e1 ≤ 2) (he2 : e2 ≤ 2)
@@ -208,8 +236,6 @@ theorem three_octave_image_separation
 theorem circle_rotation_rigidity
     {r k : Nat} (hk : k ≤ r)
     (π : Fin r → Fin r)
-    (hbij : ∀ y : Fin r, ∃ x : Fin r, π x = y)
-    (hinj : ∀ x1 x2 : Fin r, π x1 = π x2 → x1 = x2)
     (hinc1 : ∀ x1 x2 : Fin r, x1.val < k → x2.val < k → x1.val < x2.val → (π x1).val < (π x2).val)
     (hinc2 : ∀ x1 x2 : Fin r, k ≤ x1.val → k ≤ x2.val → x1.val < x2.val → (π x1).val < (π x2).val)
     (hsep : ∀ x1 x2 : Fin r, x1.val < k → k ≤ x2.val → (π x2).val < (π x1).val) :
@@ -311,20 +337,22 @@ theorem circle_rotation_rigidity
 theorem primitive_rotation_coprime
     {r k : Nat} (hr : 0 < r) (hk : k ≤ r)
     (hprim : ∀ t : Nat, 0 < t → t < r → ¬ (r ∣ t * k)) :
-    Nat.gcd r k = 1 ∧ Nat.gcd r (2 * r - k) = 1 := by
-  set g := Nat.gcd r k with hg_def
-  have hg_pos : 0 < g := Nat.gcd_pos_of_pos_left k hr
-  have hg_dvd_r : g ∣ r := Nat.gcd_dvd_left r k
-  have hg_dvd_k : g ∣ k := Nat.gcd_dvd_right r k
-  have hg_eq_1 : g = 1 := by
+    (∀ g : Nat, g ∣ r → g ∣ k → g = 1) ∧
+    (∀ g : Nat, g ∣ r → g ∣ (2 * r - k) → g = 1) := by
+  have hcop_rk : ∀ g : Nat, g ∣ r → g ∣ k → g = 1 := by
+    intro g hgr hgk
+    rcases hgr with ⟨t, ht⟩
+    rcases hgk with ⟨s, hs⟩
+    have hg_pos : 0 < g := by
+      cases g with
+      | zero => simp at ht; omega
+      | succ _ => omega
     by_contra hne
     have hg_ge2 : 2 ≤ g := by omega
-    rcases hg_dvd_r with ⟨t, ht⟩
-    rcases hg_dvd_k with ⟨s, hs⟩
     have ht_pos : 0 < t := by
-      rcases Nat.eq_zero_or_pos t with rfl | hp
-      · simp at ht; omega
-      · exact hp
+      cases t with
+      | zero => simp at ht; omega
+      | succ _ => omega
     have ht_lt : t < r := by
       have : 2 * t ≤ g * t := Nat.mul_le_mul_right t hg_ge2
       omega
@@ -333,33 +361,36 @@ theorem primitive_rotation_coprime
       rw [ht, hs]
       rw [Nat.mul_assoc, Nat.mul_left_comm t g s, ← Nat.mul_assoc]
     exact hprim t ht_pos ht_lt hdvd
-  refine ⟨hg_eq_1, ?_⟩
-  set g2 := Nat.gcd r (2 * r - k)
-  have hd_r : g2 ∣ r := Nat.gcd_dvd_left r (2 * r - k)
-  have hd_2rk : g2 ∣ (2 * r - k) := Nat.gcd_dvd_right r (2 * r - k)
-  have hd_2r : g2 ∣ 2 * r := Nat.dvd_trans hd_r (Nat.dvd_mul_left r 2)
-  have hd_k : g2 ∣ k := by
-    have hk_eq : k = 2 * r - (2 * r - k) := by omega
-    rw [hk_eq]
-    exact Nat.dvd_sub hd_2r hd_2rk
-  have hd_g : g2 ∣ g := Nat.dvd_gcd hd_r hd_k
-  rw [hg_eq_1] at hd_g
-  exact Nat.eq_one_of_dvd_one hd_g
+  refine ⟨hcop_rk, ?_⟩
+  intro g hgr hg2rk
+  rcases hgr with ⟨t, ht⟩
+  rcases hg2rk with ⟨u, hu⟩
+  have hgk : g ∣ k := by
+    refine ⟨2 * t - u, ?_⟩
+    have h1 : g * (2 * t) = 2 * r := by
+      rw [ht]; rw [Nat.mul_left_comm]
+    have h2 : u ≤ 2 * t := by
+      have : g * u ≤ g * (2 * t) := by omega
+      have hg_pos : 0 < g := by
+        cases g with
+        | zero => simp at ht; omega
+        | succ _ => omega
+      exact Nat.le_of_mul_le_mul_left this hg_pos
+    rw [Nat.mul_sub_left_distrib]
+    omega
+  exact hcop_rk g ⟨t, ht⟩ hgk
 
 /-! ## Theorem 4: Positive Cycle Half-Bound & Monotone-in-Rank Elimination (M_odd < 8m) -/
 
 theorem positive_cycle_two_k_lt_r
     {r N : Nat} (hr : 1 ≤ r) (hpos : 3 ^ r < 2 ^ N) :
     3 * r < 2 * N ∧ 2 * (2 * r - N) < r := by
-  have h1 : 8 ^ r < 9 ^ r := Nat.pow_lt_pow_left (by decide : 8 < 9) (by omega)
-  have h8 : 8 ^ r = 2 ^ (3 * r) := by
-    rw [show (8 : Nat) = 2 ^ 3 by decide, ← Nat.pow_mul]
-  have h9 : 9 ^ r = (3 ^ r) * (3 ^ r) := by
-    rw [show (9 : Nat) = 3 * 3 by decide, Nat.mul_pow]
-  have h2N : (2 ^ N) * (2 ^ N) = 2 ^ (2 * N) := by
+  have h1 : 8 ^ r < 9 ^ r := pow_8_lt_pow_9 hr
+  have h8 : 8 ^ r = 2 ^ (3 * r) := pow_8_eq_pow2_3r r
+  have h9 : 9 ^ r = 3 ^ r * 3 ^ r := pow_9_eq_pow3_sq r
+  have h2N : 2 ^ N * 2 ^ N = 2 ^ (2 * N) := by
     rw [← Nat.pow_add, show N + N = 2 * N by omega]
-  have hsq : (3 ^ r) * (3 ^ r) < (2 ^ N) * (2 ^ N) :=
-    Nat.mul_lt_mul'' hpos hpos
+  have hsq : 3 ^ r * 3 ^ r < 2 ^ N * 2 ^ N := mul_lt_mul_pos hpos
   have hpow_lt : 2 ^ (3 * r) < 2 ^ (2 * N) := by
     rw [← h8, ← h2N]
     exact Nat.lt_trans (by rw [h9] at h1; exact h1) hsq
@@ -408,64 +439,70 @@ theorem pow2_mod8 {N : Nat} (hN : 3 ≤ N) : 2 ^ N % 8 = 0 := by
   rw [this]
   omega
 
+theorem pow2_mod3 (N : Nat) : 2 ^ N % 3 = 1 ∨ 2 ^ N % 3 = 2 := by
+  induction N with
+  | zero => left; decide
+  | succ N ih =>
+    rw [Nat.pow_succ]
+    rcases ih with h | h <;> omega
+
+theorem pow3_mod3 {r : Nat} (hr : 1 ≤ r) : 3 ^ r % 3 = 0 := by
+  obtain ⟨r', rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
+  rw [Nat.pow_succ]
+  omega
+
 theorem no_catalan_2N_minus_3r_eq_1 {N r : Nat} (hN : 3 ≤ N) :
     2 ^ N ≠ 3 ^ r + 1 := by
   have h2 := pow2_mod8 hN
   have h3 := pow3_mod8 r
   omega
 
-theorem coprime_pow3_of_2N_minus_3r {N r s : Nat} (hpos : 3 ^ r < 2 ^ N) (hr : 1 ≤ r) :
-    Nat.gcd (2 ^ N - 3 ^ r) (3 ^ s) = 1 := by
-  have h3_ndvd : ¬ (3 ∣ (2 ^ N - 3 ^ r)) := by
-    intro hdvd
-    have h3r : 3 ∣ 3 ^ r := by
-      obtain ⟨r', rfl⟩ : ∃ r', r = r' + 1 := ⟨r - 1, by omega⟩
-      rw [Nat.pow_succ]
-      exact Nat.dvd_mul_left 3 (3 ^ r')
-    have h2N : 3 ∣ 2 ^ N := by
-      have heq : 2 ^ N = (2 ^ N - 3 ^ r) + 3 ^ r := by omega
-      rw [heq]
-      exact Nat.dvd_add hdvd h3r
-    have hcop : Nat.gcd 3 (2 ^ N) = 1 := by
-      induction N with
-      | zero => decide
-      | succ k ih =>
-        rw [Nat.pow_succ]
-        have h32 : Nat.gcd 3 2 = 1 := by decide
-        exact Nat.Coprime.mul_right ih h32
-    have h3_dvd_1 : 3 ∣ 1 := by
-      rw [← hcop]
-      exact Nat.dvd_gcd (Nat.dvd_refl 3) h2N
-    omega
-  have hcop3 : Nat.Coprime (2 ^ N - 3 ^ r) 3 := by
-    unfold Nat.Coprime
-    set g := Nat.gcd (2 ^ N - 3 ^ r) 3
-    have hg3 : g ∣ 3 := Nat.gcd_dvd_right _ 3
-    have hgD : g ∣ (2 ^ N - 3 ^ r) := Nat.gcd_dvd_left _ 3
-    have hg_le : g ≤ 3 := Nat.le_of_dvd (by decide) hg3
-    have hg_pos : 0 < g := Nat.gcd_pos_of_pos_right _ (by decide)
-    have : g = 1 ∨ g = 2 ∨ g = 3 := by omega
-    rcases this with h | h | h
-    · exact h
-    · rw [h] at hg3; omega
-    · rw [h] at hgD; exact absurd hgD h3_ndvd
-  exact Nat.Coprime.pow_right s hcop3
+theorem dvd_two_of_mul_eq_two_pow3
+    {D s : Nat} (hD3 : D % 3 ≠ 0) :
+    ∀ d : Nat, D * d = 2 * 3 ^ s → D ≤ 2 := by
+  induction s with
+  | zero =>
+    intro d heq
+    simp at heq
+    cases d with
+    | zero => simp at heq
+    | succ d' =>
+      have : D * 1 ≤ D * (d' + 1) := Nat.mul_le_mul_left D (by omega)
+      omega
+  | succ s ih =>
+    intro d heq
+    rw [Nat.pow_succ] at heq
+    have hmod : (D * d) % 3 = 0 := by
+      rw [heq]; omega
+    have hd3 : d % 3 = 0 := by
+      have hdm : d % 3 = 0 ∨ d % 3 = 1 ∨ d % 3 = 2 := by omega
+      have hDm : D % 3 = 1 ∨ D % 3 = 2 := by omega
+      have hmul : (D * d) % 3 = ((D % 3) * (d % 3)) % 3 := Nat.mul_mod D d 3
+      rcases hDm with hD1 | hD2 <;> rcases hdm with hd0 | hd1 | hd2 <;> simp_all
+    have heq' : D * (d / 3) = 2 * 3 ^ s := by
+      have : D * (3 * (d / 3)) = (2 * 3 ^ s) * 3 := by
+        have h3d : 3 * (d / 3) = d := by omega
+        rw [h3d]; exact heq
+      have hL : D * (3 * (d / 3)) = (D * (d / 3)) * 3 := by
+        rw [← Nat.mul_assoc, Nat.mul_right_comm]
+      rw [hL] at this
+      omega
+    exact ih (d / 3) heq'
 
 theorem single_octave_gap_contradiction
     {N r d : Nat} (hr : 2 ≤ r) (hN : 3 ≤ N) (hpos : 3 ^ r < 2 ^ N)
     (heq : (2 ^ N - 3 ^ r) * d = 2 * 3 ^ (r - 2)) :
     False := by
-  have hdvd_prod : (2 ^ N - 3 ^ r) ∣ 2 * 3 ^ (r - 2) := ⟨d, heq.symm⟩
-  have hcop : Nat.Coprime (2 ^ N - 3 ^ r) (3 ^ (r - 2)) :=
-    coprime_pow3_of_2N_minus_3r hpos (by omega)
-  have hdvd2 : (2 ^ N - 3 ^ r) ∣ 2 :=
-    Nat.Coprime.dvd_of_dvd_mul_right hcop hdvd_prod
+  have h2m3 := pow2_mod3 N
+  have h3m3 := pow3_mod3 (show 1 ≤ r by omega)
+  have hD3 : (2 ^ N - 3 ^ r) % 3 ≠ 0 := by
+    rcases h2m3 with h | h <;> omega
+  have hD_le2 : 2 ^ N - 3 ^ r ≤ 2 := dvd_two_of_mul_eq_two_pow3 hD3 d heq
   have h2even : 2 ^ N % 2 = 0 := by
     have := pow2_mod8 hN; omega
   have h3odd : 3 ^ r % 2 = 1 := by
     have := pow3_mod8 r; rcases this with h | h <;> omega
   have hD_odd : (2 ^ N - 3 ^ r) % 2 = 1 := by omega
-  have hD_le2 : 2 ^ N - 3 ^ r ≤ 2 := Nat.le_of_dvd (by decide) hdvd2
   have hD_eq1 : 2 ^ N - 3 ^ r = 1 := by omega
   exact no_catalan_2N_minus_3r_eq_1 hN (by omega)
 
