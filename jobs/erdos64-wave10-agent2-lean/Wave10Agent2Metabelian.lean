@@ -133,8 +133,7 @@ theorem inv3_cayley_c4_of_word4 {G : Type*} [Group G] {a b c : G}
   · intro i j hij
     have hmul_ne : ∀ x y, x * x = 1 → x ≠ y → x * y ≠ 1 := fun x y hx hne h =>
       hne (inv3_eq_of_mul_eq_one hx h)
-    fin_cases i <;> fin_cases j <;> simp only [f] at hij ⊢
-    all_goals try rfl
+    fin_cases i <;> fin_cases j <;> simp [f] at hij ⊢
     · exact False.elim (h0_ne hij.symm)
     · exact False.elim (hmul_ne s0 s1 h0_sq h01 hij.symm)
     · have : s3 = 1 := by simpa only [one_mul, hprod] using (congrArg (· * s3) hij).symm
@@ -156,14 +155,14 @@ theorem inv3_cayley_c4_of_word4 {G : Type*} [Group G] {a b c : G}
     · have : s2 = 1 := by simpa only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel] using congrArg ((s0 * s1)⁻¹ * ·) hij
       exact False.elim (h2_ne this)
   · intro i
-    fin_cases i <;> simp only [f, cayley3Inv]
-    · simpa only [inv_one, one_mul] using hs0
+    fin_cases i <;> simp [f, cayley3Inv]
+    · exact hs0
     · have : s0⁻¹ * (s0 * s1) = s1 := by group
       rw [this]; exact hs1
     · have : (s0 * s1)⁻¹ * (s0 * s1 * s2) = s2 := by group
       rw [this]; exact hs2
-    · have : (s0 * s1 * s2)⁻¹ * 1 = s3 := by
-        rw [eq_inv_of_mul_eq_one_left hprod, inv_inv, mul_one]
+    · have : (s0 * s1 * s2)⁻¹ = s3 := by
+        rw [eq_inv_of_mul_eq_one_left hprod, inv_inv]
       rw [this]; exact hs3
 
 theorem inv3_c4_of_abab {G : Type*} [Group G] {a b c : G}
@@ -234,8 +233,8 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
   · right
     refine ⟨by omega, f, hinj, ?_⟩
     intro i
-    fin_cases i <;> simp only [f, cayley3Inv]
-    · simpa only [inv_one, one_mul] using hw_mem 0
+    fin_cases i <;> simp [f, cayley3Inv]
+    · exact hw_mem 0
     · have : (w 0)⁻¹ * (w 0 * w 1) = w 1 := by group
       rw [this]; exact hw_mem 1
     · have : (w 0 * w 1)⁻¹ * (w 0 * w 1 * w 2) = w 2 := by group
@@ -248,8 +247,8 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
       rw [this]; exact hw_mem 5
     · have : (w 0 * w 1 * w 2 * w 3 * w 4 * w 5)⁻¹ * (w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6) = w 6 := by group
       rw [this]; exact hw_mem 6
-    · have : (w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6)⁻¹ * 1 = w 7 := by
-        rw [eq_inv_of_mul_eq_one_left hprod, inv_inv, mul_one]
+    · have : (w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6)⁻¹ = w 7 := by
+        rw [eq_inv_of_mul_eq_one_left hprod, inv_inv]
       rw [this]; exact hw_mem 7
   · left
     have hne : ∀ s, (s = a ∨ s = b ∨ s = c) → s ≠ 1 := by
@@ -299,8 +298,7 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
       simpa only [inv_mul_cancel, inv_mul_cancel_left] using (congrArg (u⁻¹ * ·) h).symm
     have hcomp : ∀ {u v : G}, u * v = 1 → v * u = 1 := fun h => by
       simpa only [mul_assoc, inv_mul_cancel_left, mul_one, inv_mul_cancel] using congrArg (fun t => u⁻¹ * t * u) h
-    fin_cases p <;> fin_cases q <;> simp only [f] at heq hpq
-    all_goals try omega
+    fin_cases p <;> fin_cases q <;> simp [f] at heq hpq
     · exact False.elim (hlen1 0 heq.symm)
     · exact False.elim (hlen2 0 heq.symm)
     · exact hlen3 (hw_mem 0) (hw_mem 1) (hw_mem 2) (hw_nb 0) (hw_nb 1) heq.symm
@@ -353,10 +351,10 @@ theorem inv3_cayley_c4_or_c8_of_order4 {G : Type*} [Group G] {a b c : G}
     HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := by
   let w : Fin 8 → G := fun i => if i.val % 2 = 0 then x else y
   apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 w
-  · intro i; fin_cases i <;> simp only [w] <;> assumption
-  · intro i; fin_cases i <;> simp only [w]
+  · intro i; fin_cases i <;> simp [w] <;> assumption
+  · intro i; fin_cases i <;> simp [w]
     all_goals first | exact hxy | exact hxy.symm
-  · simpa only [w] using hord
+  · simpa [w] using hord
 
 -- ============================================================================
 -- Section 3: Exact Elimination of All Subword Collision Classes of W_c
@@ -429,11 +427,10 @@ theorem inv3_c4_or_c8_of_ababac {G : Type*} [Group G] {a b c : G}
   have hw8 : a * b * c * b * a * c * a * c = 1 := by
     rw [hc_eq]; simp only [mul_assoc, ha2, hb2, sq_mul ha2, sq_mul hb2, one_mul]
   apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 a b c b a c a c)
-  · intro i; fin_cases i <;> simp only [vec8]
-    all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-  · intro i; fin_cases i <;> simp only [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
     all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-  · simpa only [vec8] using hw8
+  · simpa [vec8] using hw8
 
 private lemma inv3_c4_or_c8_of_ababcb {G : Type*} [Group G] {a b c : G}
     (ha_ne : a ≠ 1) (hb_ne : b ≠ 1) (hc_ne : c ≠ 1)
@@ -448,11 +445,10 @@ private lemma inv3_c4_or_c8_of_ababcb {G : Type*} [Group G] {a b c : G}
   have hw8 : b * a * c * a * b * c * b * c = 1 := by
     rw [hc_eq]; simp only [mul_assoc, ha2, hb2, sq_mul ha2, sq_mul hb2, one_mul]
   apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 b a c a b c b c)
-  · intro i; fin_cases i <;> simp only [vec8]
-    all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-  · intro i; fin_cases i <;> simp only [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
     all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-  · simpa only [vec8] using hw8
+  · simpa [vec8] using hw8
 
 -- Generalized Dihedral Closure for `(a*b*c)^2 = 1` via `D16 = abababcacababcbc`:
 private def d16_let {G : Type*} (a b c : G) (i : Fin 16) : G :=
@@ -480,13 +476,12 @@ private lemma d16_sub_add {G : Type*} [Group G] (a b c : G) (s : Fin 16) (m n : 
 
 private lemma d16_let_mem {G : Type*} (a b c : G) (i : Fin 16) :
     d16_let a b c i = a ∨ d16_let a b c i = b ∨ d16_let a b c i = c := by
-  fin_cases i <;> simp only [d16_let]
-  all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
+  fin_cases i <;> simp [d16_let]
 
 private lemma d16_let_nb {G : Type*} {a b c : G} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (i : Fin 16) :
     d16_let a b c i ≠ d16_let a b c ⟨(i.val + 1) % 16, Nat.mod_lt _ (by omega)⟩ := by
-  fin_cases i <;> simp only [d16_let]
+  fin_cases i <;> simp [d16_let]
   all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
 
 /-- When `(a * b * c)^2 = 1`, `E = ⟨a * b, a * c⟩` is abelian and `D16 = abababcacababcbc = 1`
@@ -502,7 +497,6 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
   have ha_i : a⁻¹ = a := inv_eq_of_mul_eq_one_right ha2
   have hb_i : b⁻¹ = b := inv_eq_of_mul_eq_one_right hb2
   have hc_i : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
-  -- Key commutation: x = a*b and y = a*c commute!
   have hcab : c * a * b = b * a * c := by
     have h2 : c * a * b * c * b * a = 1 := by
       simpa only [mul_assoc, ha2, hb2, sq_mul ha2, sq_mul hb2, one_mul, mul_one] using
@@ -514,27 +508,25 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
     calc (a * b) * (a * c) = a * (b * a * c) := by group
       _ = a * (c * a * b) := by rw [← hcab]
       _ = (a * c) * (a * b) := by group
-  -- Every 2-letter product s*t commutes with x = a*b!
+  have hba_eq : b * a = (a * b)⁻¹ := by simp only [mul_inv_rev, ha_i, hb_i]
+  have hca_eq : c * a = (a * c)⁻¹ := by simp only [mul_inv_rev, ha_i, hc_i]
+  have hbc_eq : b * c = (a * b)⁻¹ * (a * c) := by
+    simp only [mul_inv_rev, ha_i, hb_i, mul_assoc, sq_mul ha2]
+  have hcb_eq : c * b = (a * c)⁻¹ * (a * b) := by
+    simp only [mul_inv_rev, ha_i, hc_i, mul_assoc, sq_mul ha2]
   have hpair_comm : ∀ s t : G, (s = a ∨ s = b ∨ s = c) → (t = a ∨ t = b ∨ t = c) →
       Commute (s * t) (a * b) := by
     intro s t hs ht
-    rcases hs with rfl | rfl | rfl <;> rcases ht with rfl | rfl | rfl
+    rcases hs with hs | hs | hs <;> rcases ht with ht | ht | ht <;> rw [hs, ht]
     · rw [ha2]; exact Commute.one_left _
     · exact Commute.refl _
     · exact hxy.symm
-    · have : b * a = (a * b)⁻¹ := by simp only [mul_inv_rev, ha_i, hb_i]
-      rw [this]; exact (Commute.refl _).inv_left
+    · rw [hba_eq]; exact (Commute.refl _).inv_left
     · rw [hb2]; exact Commute.one_left _
-    · have : b * c = (a * b)⁻¹ * (a * c) := by
-        simp only [mul_inv_rev, ha_i, hb_i, mul_assoc, ha2, sq_mul ha2, one_mul]
-      rw [this]; exact (Commute.refl _).inv_left.mul_left hxy.symm
-    · have : c * a = (a * c)⁻¹ := by simp only [mul_inv_rev, ha_i, hc_i]
-      rw [this]; exact hxy.symm.inv_left
-    · have : c * b = (a * c)⁻¹ * (a * b) := by
-        simp only [mul_inv_rev, ha_i, hc_i, mul_assoc, ha2, sq_mul ha2, one_mul]
-      rw [this]; exact hxy.symm.inv_left.mul_left (Commute.refl _)
+    · rw [hbc_eq]; exact (Commute.refl _).inv_left.mul_left hxy.symm
+    · rw [hca_eq]; exact hxy.symm.inv_left
+    · rw [hcb_eq]; exact hxy.symm.inv_left.mul_left (Commute.refl _)
     · rw [hc2]; exact Commute.one_left _
-  -- Hence every even-length subword of d16 commutes with x = a*b!
   have heven_comm : ∀ (s : Fin 16) (k : ℕ), Commute (d16_sub a b c s (2 * k)) (a * b) := by
     intro s k
     induction k with
@@ -545,15 +537,12 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
       apply ih.mul_left
       simp only [d16_sub, one_mul]
       exact hpair_comm _ _ (d16_let_mem a b c _) (d16_let_mem a b c _)
-  -- Therefore ANY odd-length subword = 1 forces a*b = b*a, i.e. C_4!
   have hodd_c4 : ∀ (s : Fin 16) (k : ℕ), d16_sub a b c s (2 * k + 1) = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 := by
     intro s k hodd
     rw [d16_sub] at hodd
     have hcomm_let : Commute (d16_let a b c ⟨(s.val + 2 * k) % 16, Nat.mod_lt _ (by omega)⟩) (a * b) := by
-      have hinv_eq : d16_let a b c ⟨(s.val + 2 * k) % 16, Nat.mod_lt _ (by omega)⟩ =
-          (d16_sub a b c s (2 * k))⁻¹ := eq_inv_of_mul_eq_one_right hodd
-      rw [hinv_eq]
+      rw [eq_inv_of_mul_eq_one_right hodd]
       exact (heven_comm s k).inv_left
     have habab : a * b * a * b = 1 := by
       rcases d16_let_mem a b c ⟨(s.val + 2 * k) % 16, Nat.mod_lt _ (by omega)⟩ with hlet | hlet | hlet
@@ -567,22 +556,13 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
         simpa only [mul_assoc, ha2, sq_mul ha2, one_mul] using congrArg (a * ·) h1
       · rw [hlet] at hcomm_let
         have h1 : c * a * b = a * b * c := by simpa only [mul_assoc] using hcomm_let.eq
-        have h2 : a * b * c = b * a * c := h1.symm.trans hcab
-        have h3 : a * b = b * a := mul_right_cancel h2
+        have h3 : a * b = b * a := mul_right_cancel (h1.symm.trans hcab)
         calc a * b * a * b = (a * b) * (b * a) := by rw [← h3]; group
           _ = 1 := by simp only [mul_assoc, ha2, hb2, sq_mul ha2, sq_mul hb2, one_mul]
     exact inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 habab
-  -- Express any even-length word via x = a*b and y = a*c:
   let x := a * b; let y := a * c
-  have hba : b * a = x⁻¹ := by simp only [x, mul_inv_rev, ha_i, hb_i]
-  have hca : c * a = y⁻¹ := by simp only [y, mul_inv_rev, ha_i, hc_i]
-  have hbc_xy : b * c = x⁻¹ * y := by simp only [x, y, mul_inv_rev, ha_i, hb_i, mul_assoc, sq_mul ha2]
-  have hcb_xy : c * b = y⁻¹ * x := by simp only [x, y, mul_inv_rev, ha_i, hc_i, mul_assoc, sq_mul ha2]
-  have hxy_eq : x * y = y * x := hxy.eq
   have hxy_inv : x * y⁻¹ = y⁻¹ * x := hxy.inv_right.eq
   have hxinv_y : x⁻¹ * y = y * x⁻¹ := hxy.inv_left.eq
-  have hxinv_yinv : x⁻¹ * y⁻¹ = y⁻¹ * x⁻¹ := hxy.inv_left.inv_right.eq
-  -- Helper: given an explicit 2-letter-grouped expression in x, y equal to 1, discharge all 11 targets!
   have h_abab : x * x = 1 → HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 := fun hx2 =>
     inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [x, mul_assoc] using hx2)
   have h_acac : y * y = 1 → HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 := fun hy2 =>
@@ -592,74 +572,69 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
   have h_bcbc : (x⁻¹ * y) * (x⁻¹ * y) = 1 → HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 := fun hb2' =>
     inv3_cayley_c4_of_word4 ha_ne hb_ne hc_ne ha2 hb2 hc2
       (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl)) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl))
-      hbc hbc.symm hbc hbc.symm (by simpa only [← hbc_xy, mul_assoc] using hb2')
+      hbc hbc.symm hbc hbc.symm (by simpa only [x, y, ← hbc_eq, mul_assoc] using hb2')
   have h_abac : x * y = 1 → HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 := fun h1 =>
     inv3_c4_of_abac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [x, y, mul_assoc] using h1)
   have h_abcb : x * (y⁻¹ * x) = 1 → HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 := fun h1 =>
-    inv3_c4_of_abcb ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [x, ← hcb_xy, mul_assoc] using h1)
+    inv3_c4_of_abcb ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [x, y, ← hcb_eq, mul_assoc] using h1)
   have h_acbc : y * (x⁻¹ * y) = 1 → HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 := fun h1 =>
     inv3_cayley_c4_of_word4 ha_ne hb_ne hc_ne ha2 hb2 hc2
       (Or.inl rfl) (Or.inr (Or.inr rfl)) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl))
-      hac hbc.symm hbc hac.symm (by simpa only [y, ← hbc_xy, mul_assoc] using h1)
+      hac hbc.symm hbc hac.symm (by simpa only [x, y, ← hbc_eq, mul_assoc] using h1)
   have h_w8_12 : x * x * y * (x⁻¹ * y) = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
     apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 a b a b a c b c)
-    · intro i; fin_cases i <;> simp only [vec8]
-      all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-    · intro i; fin_cases i <;> simp only [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-    · simpa only [vec8, x, y, ← hbc_xy, mul_assoc] using h1
+    · simpa [vec8, x, y, ← hbc_eq, mul_assoc] using h1
   have h_w8_21 : x * (y⁻¹ * x) * y * y = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
     apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 a b c b a c a c)
-    · intro i; fin_cases i <;> simp only [vec8]
-      all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-    · intro i; fin_cases i <;> simp only [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-    · simpa only [vec8, x, y, ← hcb_xy, mul_assoc] using h1
+    · simpa [vec8, x, y, ← hcb_eq, mul_assoc] using h1
   have h_w8_3m2 : x * x * y⁻¹ * (y⁻¹ * x) = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
     apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 a b a b c a c b)
-    · intro i; fin_cases i <;> simp only [vec8]
-      all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-    · intro i; fin_cases i <;> simp only [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-    · simpa only [vec8, x, y, ← hca, ← hcb_xy, mul_assoc] using h1
+    · simpa [vec8, x, y, ← hca_eq, ← hcb_eq, mul_assoc] using h1
   have h_w8_3m1 : x * (y⁻¹ * x) * (y⁻¹ * x) * y = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
     apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 a b c b c b a c)
-    · intro i; fin_cases i <;> simp only [vec8]
-      all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-    · intro i; fin_cases i <;> simp only [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-    · simpa only [vec8, x, y, ← hcb_xy, mul_assoc] using h1
+    · simpa [vec8, x, y, ← hcb_eq, mul_assoc] using h1
   have h_w8_30 : x * x * (y⁻¹ * x) * y = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
     apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 a b a b c b a c)
-    · intro i; fin_cases i <;> simp only [vec8]
-      all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-    · intro i; fin_cases i <;> simp only [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
+    · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-    · simpa only [vec8, x, y, ← hcb_xy, mul_assoc] using h1
-  -- D16 = 1!
+    · simpa [vec8, x, y, ← hcb_eq, mul_assoc] using h1
   have hD : d16_sub a b c ⟨0, by omega⟩ 16 = 1 := by
     have h0 : d16_sub a b c ⟨0, by omega⟩ 16 =
         (a * b) * (a * b) * (a * b) * (c * a) * (c * a) * (b * a) * (b * c) * (b * c) := by
-      simp only [d16_sub, d16_let, one_mul, mul_assoc]
-    rw [h0, hca, hba, hbc_xy]
+      simp [d16_sub, d16_let, mul_assoc]
+    rw [h0, hca_eq, hba_eq, hbc_eq]
     show x * x * x * y⁻¹ * y⁻¹ * x⁻¹ * (x⁻¹ * y) * (x⁻¹ * y) = 1
+    have hc32 : (y⁻¹ * y⁻¹) * (x⁻¹ * x⁻¹ * x⁻¹) = (x⁻¹ * x⁻¹ * x⁻¹) * (y⁻¹ * y⁻¹) := by
+      have hc := ((hxy.pow_left 3).inv_left.pow_right 2).inv_right.eq.symm
+      simpa only [pow_succ, pow_zero, one_mul, mul_inv_rev, mul_assoc] using hc
     calc x * x * x * y⁻¹ * y⁻¹ * x⁻¹ * (x⁻¹ * y) * (x⁻¹ * y)
         = (x * x * x) * (y⁻¹ * y⁻¹) * (x⁻¹ * x⁻¹) * (y * x⁻¹) * y := by group
       _ = (x * x * x) * (y⁻¹ * y⁻¹) * (x⁻¹ * x⁻¹) * (x⁻¹ * y) * y := by rw [← hxinv_y]
-      _ = (x * x * x) * (y⁻¹ * y⁻¹) * (x⁻¹ * x⁻¹ * x⁻¹) * (y * y) := by group
       _ = (x * x * x) * ((y⁻¹ * y⁻¹) * (x⁻¹ * x⁻¹ * x⁻¹)) * (y * y) := by group
-      _ = (x * x * x) * ((x⁻¹ * x⁻¹ * x⁻¹) * (y⁻¹ * y⁻¹)) * (y * y) := by
-          rw [(hxy.pow_left 3).inv_left.pow_right 2 |>.inv_right.eq.symm]
+      _ = (x * x * x) * ((x⁻¹ * x⁻¹ * x⁻¹) * (y⁻¹ * y⁻¹)) * (y * y) := by rw [hc32]
       _ = 1 := by group
   by_cases hinj : Function.Injective (PD16 a b c)
   · right; right
@@ -715,7 +690,6 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
           Fin.ext (by omega)
         rw [hmod]; exact h2
     have hsq : ∀ t, (t = a ∨ t = b ∨ t = c) → t * t = 1 := by rintro t (rfl | rfl | rfl) <;> assumption
-    -- Helper to reduce any commuting word equation in x, y to our 11 targets
     have hcomm_xy : ∀ m n : ℤ, x ^ m * y ^ n = y ^ n * x ^ m := fun m n =>
       (hxy.zpow_left m).zpow_right n |>.eq
     have h_of_zpow : ∀ (dx dy : ℤ), x ^ dx * y ^ dy = 1 →
@@ -758,17 +732,21 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
         · apply h_w8_12
           calc x * x * y * (x⁻¹ * y) = x * x * y * (y * x⁻¹) := by rw [hxinv_y]
             _ = x * (x * (y * y) * x⁻¹) := by group
-            _ = x * ((y * y) * x * x⁻¹) := by rw [← (hxy.pow_right 2).eq]; group
+            _ = x * ((y * y) * x * x⁻¹) := by
+                have hc2 : x * (y * y) = (y * y) * x := by simpa only [pow_two] using (hxy.pow_right 2).eq
+                rw [hc2]
             _ = x * (y * y) := by group
             _ = 1 := by simpa only [zpow_one, zpow_two] using hde
         · left; apply h_bcbc
           have h1 : (x * x * (y⁻¹ * y⁻¹))⁻¹ = 1 := by
             simpa only [zpow_two, zpow_neg, mul_inv_rev] using congrArg (·⁻¹) hde
           rw [mul_inv_rev, mul_inv_rev, mul_inv_rev, inv_inv] at h1
+          have hc22 : (x⁻¹ * x⁻¹) * (y * y) = (y * y) * (x⁻¹ * x⁻¹) := by
+            simpa only [pow_two, mul_inv_rev] using ((hxy.pow_left 2).inv_left.pow_right 2).eq
           calc (x⁻¹ * y) * (x⁻¹ * y) = x⁻¹ * (y * x⁻¹) * y := by group
             _ = x⁻¹ * (x⁻¹ * y) * y := by rw [← hxinv_y]
             _ = (x⁻¹ * x⁻¹) * (y * y) := by group
-            _ = (y * y) * (x⁻¹ * x⁻¹) := by rw [(hxy.pow_left 2).inv_left.pow_right 2 |>.eq]
+            _ = (y * y) * (x⁻¹ * x⁻¹) := hc22
             _ = 1 := by simpa only [mul_assoc] using h1
         · left; apply h_abcb
           calc x * (y⁻¹ * x) = x * (x * y⁻¹) := by rw [← hxy_inv]
@@ -854,8 +832,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
           (d16_let_mem a b c i0) (d16_let_mem a b c i1) (d16_let_mem a b c i2) (d16_let_mem a b c i3)
           h01 h12 h23 h30 hsub
     · exact Or.inl (hodd_c4 s 2 hsub)
-    · -- L = 6: every cyclic 6-subword of D16 evaluates to x^dx * y^dy = 1 in our 11 targets!
-      have hpair_eval : ∀ (d1 e1 d2 e2 d3 e3 : ℤ),
+    · have hpair_eval : ∀ (d1 e1 d2 e2 d3 e3 : ℤ),
           (x ^ d1 * y ^ e1) * (x ^ d2 * y ^ e2) * (x ^ d3 * y ^ e3) =
           x ^ (d1 + d2 + d3) * y ^ (e1 + e2 + e3) := fun d1 e1 d2 e2 d3 e3 => by
         calc (x ^ d1 * y ^ e1) * (x ^ d2 * y ^ e2) * (x ^ d3 * y ^ e3)
@@ -867,14 +844,14 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
           _ = (x ^ (d1 + d2) * x ^ d3) * (y ^ (e1 + e2) * y ^ e3) := by group
           _ = x ^ (d1 + d2 + d3) * y ^ (e1 + e2 + e3) := by rw [zpow_add, zpow_add]
       have hp_ab : a * b = x ^ (1 : ℤ) * y ^ (0 : ℤ) := by simp [x]
-      have hp_ba : b * a = x ^ (-1 : ℤ) * y ^ (0 : ℤ) := by simp [hba]
+      have hp_ba : b * a = x ^ (-1 : ℤ) * y ^ (0 : ℤ) := by simp [x, hba_eq]
       have hp_ac : a * c = x ^ (0 : ℤ) * y ^ (1 : ℤ) := by simp [y]
-      have hp_ca : c * a = x ^ (0 : ℤ) * y ^ (-1 : ℤ) := by simp [hca]
-      have hp_bc : b * c = x ^ (-1 : ℤ) * y ^ (1 : ℤ) := by simp [hbc_xy]
-      have hp_cb : c * b = x ^ (1 : ℤ) * y ^ (-1 : ℤ) := by simp [hcb_xy, hxy_inv]
+      have hp_ca : c * a = x ^ (0 : ℤ) * y ^ (-1 : ℤ) := by simp [y, hca_eq]
+      have hp_bc : b * c = x ^ (-1 : ℤ) * y ^ (1 : ℤ) := by simp [x, y, hbc_eq]
+      have hp_cb : c * b = x ^ (1 : ℤ) * y ^ (-1 : ℤ) := by simp [x, y, hcb_eq, hxy_inv]
       have hres6 : HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
           HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := by
-        fin_cases s <;> simp only [d16_sub, d16_let, one_mul] at hsub
+        fin_cases s <;> simp [d16_sub, d16_let] at hsub
         · apply h_of_zpow 3 0 (by rw [show a * b * a * b * a * b = (a * b) * (a * b) * (a * b) by group, hp_ab, hpair_eval] at hsub; exact hsub); omega
         · apply h_of_zpow (-3) 1 (by rw [show b * a * b * a * b * c = (b * a) * (b * a) * (b * c) by group, hp_ba, hp_bc, hpair_eval] at hsub; exact hsub); omega
         · apply h_of_zpow 2 (-1) (by rw [show a * b * a * b * c * a = (a * b) * (a * b) * (c * a) by group, hp_ab, hp_ca, hpair_eval] at hsub; exact hsub); omega
@@ -895,8 +872,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
       · exact Or.inl h4
       · exact Or.inr (Or.inl h8)
     · exact Or.inl (hodd_c4 s 3 hsub)
-    · -- L = 8: every cyclic 8-subword of D16 also evaluates to x^dx * y^dy = 1 in our 11 targets!
-      have hpair_eval4 : ∀ (d1 e1 d2 e2 d3 e3 d4 e4 : ℤ),
+    · have hpair_eval4 : ∀ (d1 e1 d2 e2 d3 e3 d4 e4 : ℤ),
           (x ^ d1 * y ^ e1) * (x ^ d2 * y ^ e2) * (x ^ d3 * y ^ e3) * (x ^ d4 * y ^ e4) =
           x ^ (d1 + d2 + d3 + d4) * y ^ (e1 + e2 + e3 + e4) := fun d1 e1 d2 e2 d3 e3 d4 e4 => by
         have hstep : ∀ (a1 b1 a2 b2 : ℤ),
@@ -908,14 +884,14 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
             _ = x ^ (a1 + a2) * y ^ (b1 + b2) := by rw [zpow_add, zpow_add]
         rw [hstep, hstep, hstep]
       have hp_ab : a * b = x ^ (1 : ℤ) * y ^ (0 : ℤ) := by simp [x]
-      have hp_ba : b * a = x ^ (-1 : ℤ) * y ^ (0 : ℤ) := by simp [hba]
+      have hp_ba : b * a = x ^ (-1 : ℤ) * y ^ (0 : ℤ) := by simp [x, hba_eq]
       have hp_ac : a * c = x ^ (0 : ℤ) * y ^ (1 : ℤ) := by simp [y]
-      have hp_ca : c * a = x ^ (0 : ℤ) * y ^ (-1 : ℤ) := by simp [hca]
-      have hp_bc : b * c = x ^ (-1 : ℤ) * y ^ (1 : ℤ) := by simp [hbc_xy]
-      have hp_cb : c * b = x ^ (1 : ℤ) * y ^ (-1 : ℤ) := by simp [hcb_xy, hxy_inv]
+      have hp_ca : c * a = x ^ (0 : ℤ) * y ^ (-1 : ℤ) := by simp [y, hca_eq]
+      have hp_bc : b * c = x ^ (-1 : ℤ) * y ^ (1 : ℤ) := by simp [x, y, hbc_eq]
+      have hp_cb : c * b = x ^ (1 : ℤ) * y ^ (-1 : ℤ) := by simp [x, y, hcb_eq, hxy_inv]
       have hres8 : HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
           HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := by
-        fin_cases s <;> simp only [d16_sub, d16_let, one_mul] at hsub
+        fin_cases s <;> simp [d16_sub, d16_let] at hsub
         · apply h_of_zpow 3 (-1) (by rw [show a * b * a * b * a * b * c * a = (a * b) * (a * b) * (a * b) * (c * a) by group, hp_ab, hp_ca, hpair_eval4] at hsub; exact hsub); omega
         · apply h_of_zpow (-3) 2 (by rw [show b * a * b * a * b * c * a * c = (b * a) * (b * a) * (b * c) * (a * c) by group, hp_ba, hp_bc, hp_ac, hpair_eval4] at hsub; exact hsub); omega
         · apply h_of_zpow 2 (-2) (by rw [show a * b * a * b * c * a * c * a = (a * b) * (a * b) * (c * a) * (c * a) by group, hp_ab, hp_ca, hpair_eval4] at hsub; exact hsub); omega
@@ -1042,11 +1018,10 @@ private lemma inv3_c4_or_c8_of_ababcabc {G : Type*} [Group G] {a b c : G}
     HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
     HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := by
   apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 a b a b c a b c)
-  · intro i; fin_cases i <;> simp only [vec8]
-    all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-  · intro i; fin_cases i <;> simp only [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
     all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-  · simpa only [vec8] using h
+  · simpa [vec8] using h
 
 private lemma inv3_c4_or_c8_of_ababcbac {G : Type*} [Group G] {a b c : G}
     (ha_ne : a ≠ 1) (hb_ne : b ≠ 1) (hc_ne : c ≠ 1)
@@ -1056,11 +1031,10 @@ private lemma inv3_c4_or_c8_of_ababcbac {G : Type*} [Group G] {a b c : G}
     HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
     HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := by
   apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 a b a b c b a c)
-  · intro i; fin_cases i <;> simp only [vec8]
-    all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-  · intro i; fin_cases i <;> simp only [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
     all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-  · simpa only [vec8] using h
+  · simpa [vec8] using h
 
 theorem inv3_triple_commute_forces_c4_or_c8 {G : Type*} [Group G] {a b c : G}
     (ha_ne : a ≠ 1) (hb_ne : b ≠ 1) (hc_ne : c ≠ 1)
@@ -1082,11 +1056,10 @@ theorem inv3_triple_commute_forces_c4_or_c8 {G : Type*} [Group G] {a b c : G}
     simpa only [mul_assoc, hb2, hc2, sq_mul hb2, sq_mul hc2, one_mul, mul_one] using
       congrArg (· * (c * b * c * b)) (hz1.symm.trans hz2)
   apply inv3_cayley_c4_or_c8_of_word8 ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (vec8 a b a b c b c b)
-  · intro i; fin_cases i <;> simp only [vec8]
-    all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
-  · intro i; fin_cases i <;> simp only [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
+  · intro i; fin_cases i <;> simp [vec8]
     all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
-  · simpa only [vec8] using hw8
+  · simpa [vec8] using hw8
 
 /-- The 16 letters of `W_c = ababcabcbabacbac`. -/
 def w16_let {G : Type*} (a b c : G) (i : Fin 16) : G :=
@@ -1116,13 +1089,12 @@ private lemma w16_sub_add {G : Type*} [Group G] (a b c : G) (s : Fin 16) (m n : 
 
 private lemma w16_let_mem {G : Type*} (a b c : G) (i : Fin 16) :
     w16_let a b c i = a ∨ w16_let a b c i = b ∨ w16_let a b c i = c := by
-  fin_cases i <;> simp only [w16_let]
-  all_goals first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl)
+  fin_cases i <;> simp [w16_let]
 
 private lemma w16_let_nb {G : Type*} {a b c : G} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
     (i : Fin 16) :
     w16_let a b c i ≠ w16_let a b c ⟨(i.val + 1) % 16, Nat.mod_lt _ (by omega)⟩ := by
-  fin_cases i <;> simp only [w16_let]
+  fin_cases i <;> simp [w16_let]
   all_goals first | exact hab | exact hab.symm | exact hac | exact hac.symm | exact hbc | exact hbc.symm
 
 private lemma conj_one {G : Type*} [Group G] {x p : G} (h : x = 1) : p⁻¹ * x * p = 1 := by
@@ -1142,23 +1114,23 @@ private lemma w16_sub_len5 {G : Type*} [Group G]
   have hb_i : b⁻¹ = b := inv_eq_of_mul_eq_one_right hb2
   have hc_i : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
   have ha2' := sq_mul ha2; have hb2' := sq_mul hb2; have hc2' := sq_mul hc2
-  fin_cases s
-  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_assoc, one_mul] using hsub)
-  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * b * c) hsub)
-  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b * c) hsub)
-  · exact inv3_c4_or_c8_of_abcbc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c) hsub)
-  · exact inv3_c4_or_c8_of_abcbc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)
-  · exact False.elim (hc_ne (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b) hsub))
-  · exact Or.inl (inv3_c4_of_abc_eq_one ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := b) hsub))
-  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := 1) hsub)
-  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub)
-  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := b * c) hsub)
-  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * b * c) hsub)
-  · exact Or.inl (inv3_c4_of_abcac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub))
-  · exact Or.inl (inv3_c4_of_abcac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * c) hsub))
-  · exact False.elim (hc_ne (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a) hsub))
-  · exact Or.inl (inv3_c4_of_abc_eq_one ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c) hsub))
-  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)
+  fin_cases s <;> simp [w16_sub, w16_let] at hsub
+  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_assoc] using hsub)
+  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * b * c) hsub)
+  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b * c) hsub)
+  · exact inv3_c4_or_c8_of_abcbc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c) hsub)
+  · exact inv3_c4_or_c8_of_abcbc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)
+  · exact False.elim (hc_ne (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b) hsub))
+  · exact Or.inl (inv3_c4_of_abc_eq_one ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := b) hsub))
+  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := 1) hsub)
+  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub)
+  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := b * c) hsub)
+  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * b * c) hsub)
+  · exact Or.inl (inv3_c4_of_abcac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub))
+  · exact Or.inl (inv3_c4_of_abcac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * c) hsub))
+  · exact False.elim (hc_ne (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a) hsub))
+  · exact Or.inl (inv3_c4_of_abc_eq_one ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c) hsub))
+  · exact inv3_c4_or_c8_of_ababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)
 
 private lemma w16_sub_len6 {G : Type*} [Group G]
     {a b c : G} (ha_ne : a ≠ 1) (hb_ne : b ≠ 1) (hc_ne : c ≠ 1)
@@ -1174,23 +1146,23 @@ private lemma w16_sub_len6 {G : Type*} [Group G]
   have hc_i : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
   have ha2' := sq_mul ha2; have hb2' := sq_mul hb2; have hc2' := sq_mul hc2
   have lift48 : ∀ {P Q R : Prop}, P ∨ Q → P ∨ Q ∨ R := fun h => h.elim Or.inl (fun q => Or.inr (Or.inl q))
-  fin_cases s
-  · exact Or.inl (Or.inl (inv3_c4_of_abcb ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b) hsub)))
-  · exact False.elim (hbc (inv3_eq_of_mul_eq_one hb2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a) hsub)))
-  · exact Or.inl (inv3_c4_c8_or_c16_of_abcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_assoc, one_mul] using hsub))
-  · exact False.elim (hab (inv3_eq_of_mul_eq_one ha2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c) hsub)))
-  · exact Or.inr (inv3_comm_c_ab_of_abcbac ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcb ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b * c * b) hsub)))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcb ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c * b) hsub)))
-  · exact Or.inl (Or.inl (inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c * b) hsub)))
-  · exact Or.inl (Or.inl (inv3_c4_of_abac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b) hsub)))
-  · exact False.elim (hac (inv3_eq_of_mul_eq_one ha2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b) hsub)))
-  · exact Or.inl (inv3_c4_c8_or_c16_of_abcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub))
-  · exact False.elim (hab (inv3_eq_of_mul_eq_one ha2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c * b) hsub)))
-  · exact Or.inr (inv3_comm_c_ab_of_abcbac ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c * b * a * c) hsub))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * c) hsub)))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c) hsub)))
-  · exact Or.inl (Or.inl (inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)))
+  fin_cases s <;> simp [w16_sub, w16_let] at hsub
+  · exact Or.inl (Or.inl (inv3_c4_of_abcb ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b) hsub)))
+  · exact False.elim (hbc (inv3_eq_of_mul_eq_one hb2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a) hsub)))
+  · exact Or.inl (inv3_c4_c8_or_c16_of_abcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_assoc] using hsub))
+  · exact False.elim (hab (inv3_eq_of_mul_eq_one ha2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c) hsub)))
+  · exact Or.inr (inv3_comm_c_ab_of_abcbac ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcb ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b * c * b) hsub)))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcb ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c * b) hsub)))
+  · exact Or.inl (Or.inl (inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c * b) hsub)))
+  · exact Or.inl (Or.inl (inv3_c4_of_abac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b) hsub)))
+  · exact False.elim (hac (inv3_eq_of_mul_eq_one ha2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b) hsub)))
+  · exact Or.inl (inv3_c4_c8_or_c16_of_abcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub))
+  · exact False.elim (hab (inv3_eq_of_mul_eq_one ha2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c * b) hsub)))
+  · exact Or.inr (inv3_comm_c_ab_of_abcbac ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c * b * a * c) hsub))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * c) hsub)))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c) hsub)))
+  · exact Or.inl (Or.inl (inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)))
 
 private lemma w16_sub_len7 {G : Type*} [Group G] (hmeta : IsMetabelian G)
     {a b c : G} (ha_ne : a ≠ 1) (hb_ne : b ≠ 1) (hc_ne : c ≠ 1)
@@ -1203,23 +1175,23 @@ private lemma w16_sub_len7 {G : Type*} [Group G] (hmeta : IsMetabelian G)
   have hb_i : b⁻¹ = b := inv_eq_of_mul_eq_one_right hb2
   have hc_i : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
   have ha2' := sq_mul ha2; have hb2' := sq_mul hb2; have hc2' := sq_mul hc2
-  fin_cases s
-  · exact Or.inl (inv3_c4_of_abababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b * a * b * c) hsub))
-  · exact inv3_c4_or_c8_of_abcabcb hmeta ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b) hsub)
-  · exact inv3_c4_or_c8_of_abcabcb hmeta ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_assoc, one_mul] using hsub)
-  · exact inv3_c4_or_c8_of_abcabcb hmeta ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c * a * b * c * b) hsub)
-  · exact inv3_c4_or_c8_of_abcabcb hmeta ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c * a * b * c * b) hsub)
-  · exact Or.inl (inv3_c4_of_abc_eq_one ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * b) hsub))
-  · exact inv3_c4_or_c8_of_ababcbc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub)
-  · exact inv3_c4_or_c8_of_ababcbc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := b * c) hsub)
-  · exact Or.inl (inv3_c4_of_abababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * b * c) hsub))
-  · exact Or.inl (inv3_c4_of_abacabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c * a * b * c) hsub))
-  · exact Or.inl (inv3_c4_of_abacabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * c * a * b * c) hsub))
-  · exact Or.inl (inv3_c4_of_abacabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := b * a * c * a * b * c) hsub))
-  · exact Or.inl (inv3_c4_of_abacabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := 1) hsub))
-  · exact Or.inl (inv3_c4_of_abc_eq_one ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * c) hsub))
-  · exact inv3_c4_or_c8_of_ababcac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c) hsub)
-  · exact inv3_c4_or_c8_of_ababcac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)
+  fin_cases s <;> simp [w16_sub, w16_let] at hsub
+  · exact Or.inl (inv3_c4_of_abababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b * a * b * c) hsub))
+  · exact inv3_c4_or_c8_of_abcabcb hmeta ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b) hsub)
+  · exact inv3_c4_or_c8_of_abcabcb hmeta ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_assoc] using hsub)
+  · exact inv3_c4_or_c8_of_abcabcb hmeta ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c * a * b * c * b) hsub)
+  · exact inv3_c4_or_c8_of_abcabcb hmeta ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c * a * b * c * b) hsub)
+  · exact Or.inl (inv3_c4_of_abc_eq_one ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * b) hsub))
+  · exact inv3_c4_or_c8_of_ababcbc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub)
+  · exact inv3_c4_or_c8_of_ababcbc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := b * c) hsub)
+  · exact Or.inl (inv3_c4_of_abababc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * b * c) hsub))
+  · exact Or.inl (inv3_c4_of_abacabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c * a * b * c) hsub))
+  · exact Or.inl (inv3_c4_of_abacabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * c * a * b * c) hsub))
+  · exact Or.inl (inv3_c4_of_abacabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := b * a * c * a * b * c) hsub))
+  · exact Or.inl (inv3_c4_of_abacabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := 1) hsub))
+  · exact Or.inl (inv3_c4_of_abc_eq_one ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * c) hsub))
+  · exact inv3_c4_or_c8_of_ababcac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c) hsub)
+  · exact inv3_c4_or_c8_of_ababcac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)
 
 private lemma w16_sub_len8 {G : Type*} [Group G]
     {a b c : G} (ha_ne : a ≠ 1) (hb_ne : b ≠ 1) (hc_ne : c ≠ 1)
@@ -1235,23 +1207,23 @@ private lemma w16_sub_len8 {G : Type*} [Group G]
   have hc_i : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
   have ha2' := sq_mul ha2; have hb2' := sq_mul hb2; have hc2' := sq_mul hc2
   have lift48 : ∀ {P Q R : Prop}, P ∨ Q → P ∨ Q ∨ R := fun h => h.elim Or.inl (fun q => Or.inr (Or.inl q))
-  fin_cases s
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_assoc, one_mul] using hsub)))
-  · exact Or.inl (inv3_c4_c8_or_c16_of_abcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b) hsub))
-  · exact False.elim (hab (inv3_eq_of_mul_eq_one ha2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b * c) hsub)))
-  · exact Or.inr (inv3_comm_c_ab_of_abcbac ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c) hsub))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcbac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := 1) hsub)))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcbac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub)))
-  · exact Or.inl (Or.inl (inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c * b) hsub)))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * b * c) hsub)))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c * a * b * c) hsub)))
-  · exact Or.inl (inv3_c4_c8_or_c16_of_abcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * c) hsub))
-  · exact False.elim (hab (inv3_eq_of_mul_eq_one ha2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * c * b) hsub)))
-  · exact Or.inr (inv3_comm_c_ab_of_abcbac ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c * b * a * c) hsub))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcbac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c * b * a * c) hsub)))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcbac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * c) hsub)))
-  · exact Or.inl (Or.inl (inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c) hsub)))
-  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [w16_sub, w16_let, mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)))
+  fin_cases s <;> simp [w16_sub, w16_let] at hsub
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_assoc] using hsub)))
+  · exact Or.inl (inv3_c4_c8_or_c16_of_abcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b) hsub))
+  · exact False.elim (hab (inv3_eq_of_mul_eq_one ha2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * b * c) hsub)))
+  · exact Or.inr (inv3_comm_c_ab_of_abcbac ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c) hsub))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcbac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := 1) hsub)))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcbac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c) hsub)))
+  · exact Or.inl (Or.inl (inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * c * b) hsub)))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * b * c) hsub)))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := c * a * b * c) hsub)))
+  · exact Or.inl (inv3_c4_c8_or_c16_of_abcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_inv_one (p := a * c) hsub))
+  · exact False.elim (hab (inv3_eq_of_mul_eq_one ha2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * c * b) hsub)))
+  · exact Or.inr (inv3_comm_c_ab_of_abcbac ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c * b * a * c) hsub))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcbac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c * b * a * c) hsub)))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcbac ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := b * a * c) hsub)))
+  · exact Or.inl (Or.inl (inv3_c4_of_abab ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := a * c) hsub)))
+  · exact Or.inl (lift48 (inv3_c4_or_c8_of_ababcabc ha_ne hb_ne hc_ne hab hac hbc ha2 hb2 hc2 (by simpa only [mul_inv_rev, ha_i, hb_i, hc_i, mul_assoc, ha2, hb2, hc2, ha2', hb2', hc2', mul_one, one_mul] using conj_one (p := c) hsub)))
 
 /-- Every 3-involution metabelian Cayley graph either has `C_4`, `C_8`, or `C_16`,
     or satisfies `a * b * c = c * a * b`. -/
@@ -1264,7 +1236,7 @@ theorem metabelian_w16_cycle_or_commute {G : Type*} [Group G] (hmeta : IsMetabel
      HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 16) ∨
     a * b * c = c * a * b := by
   have hW : w16_sub a b c ⟨0, by omega⟩ 16 = 1 := by
-    simpa only [w16_sub, w16_let, mul_assoc, one_mul] using metabelian_w16_eq_one hmeta ha2 hb2 hc2
+    simpa [w16_sub, w16_let, mul_assoc] using metabelian_w16_eq_one hmeta ha2 hb2 hc2
   by_cases hinj : Function.Injective (P16 a b c)
   · left; right; right
     refine ⟨by omega, P16 a b c, hinj, ?_⟩
