@@ -1,0 +1,50 @@
+name: JC2 All-Degree Newton Polygon Obstructions (Wave 10)
+
+on:
+  push:
+    branches:
+      - ci/jc2-alldeg-newton-w10-20261129
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 proof with -DwarningAsError=true
+        shell: bash
+        run: |
+          set -euo pipefail
+          LEAN_FILE="$GITHUB_WORKSPACE/jobs/jc2-alldeg-newton-w10-20261129/AllDegreeNewtonObstructionsW10.lean"
+          echo "=== Lean version ==="
+          cd /opt/mathlib4
+          lake env lean --version
+          echo "=== Checking zero sorry ==="
+          if grep -En '\bsorry\b|\badmit\b' "$LEAN_FILE"; then
+            echo "ERROR: sorry/admit found!"
+            exit 1
+          fi
+          echo "=== Compiling with -DwarningAsError=true ==="
+          lake env lean -DwarningAsError=true "$LEAN_FILE" 2>&1 | tee /tmp/lean_out.txt
+          echo "=== Verifying standard axioms only ==="
+          if grep -E 'sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler' /tmp/lean_out.txt; then
+            echo "ERROR: non-standard axiom detected!"
+            exit 1
+          fi
+          echo "=== LEAN 4.36.0 VERIFICATION PASSED ==="
+
+  sympy-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run SymPy adversarial verification suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet sympy
+          python3 jobs/jc2-alldeg-newton-w10-20261129/verify_alldeg_newton_w10.py
