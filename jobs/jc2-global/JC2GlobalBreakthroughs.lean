@@ -262,8 +262,12 @@ theorem belyi_df2_dg5_no_integer_root (m : ℤ) :
       have hpos : 0 < 15 * m ^ 2 - 38 * m + 99 := by nlinarith
       nlinarith
     · by_cases hlo : m ≤ 0
-      · have hneg : 15 * m ^ 3 - 173 * m ^ 2 + 441 * m - 331 < 0 := by nlinarith
-        omega
+      · have hm2 : 0 ≤ m ^ 2 := sq_nonneg m
+        have hm3 : m ^ 3 ≤ 0 := by
+          have : m ^ 3 = m * m ^ 2 := by ring
+          rw [this]
+          exact mul_nonpos_of_nonpos_of_nonneg hlo hm2
+        nlinarith
       · interval_cases m <;> norm_num
   · by_cases hhi : 2 ≤ m
     · nlinarith
