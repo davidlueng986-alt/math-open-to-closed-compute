@@ -1,0 +1,100 @@
+{
+  "c0_domain": "odd 3..17, 0<a<b, gcd(a,b)=1",
+  "superelliptic_identities": 480,
+  "signed_square_kernel_elliptic_identities": 64,
+  "good_reduction_counts_by_nonzero_twist_residue": {
+    "3": [
+      6,
+      2
+    ],
+    "5": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "7": [
+      8,
+      8,
+      8,
+      8,
+      8,
+      8
+    ]
+  },
+  "seed_1_2_3_examples": [
+    {
+      "index": 2,
+      "signed_twist": 17,
+      "square_factor_root": 1
+    },
+    {
+      "index": 3,
+      "signed_twist": -5983,
+      "square_factor_root": 1
+    }
+  ],
+  "small_rational_x_height_certificates_by_doublings": {
+    "1": 1286,
+    "2": 8
+  },
+  "early_index_primitivity_witnesses": [
+    {
+      "index": 2,
+      "twist": 17,
+      "divisor": 3,
+      "good_prime": 5,
+      "group_size": 6,
+      "image_size": 2
+    },
+    {
+      "index": 2,
+      "twist": 17,
+      "divisor": 5,
+      "good_prime": 79,
+      "group_size": 80,
+      "image_size": 16
+    },
+    {
+      "index": 3,
+      "twist": -5983,
+      "divisor": 3,
+      "good_prime": 5,
+      "group_size": 6,
+      "image_size": 2
+    },
+    {
+      "index": 3,
+      "twist": -5983,
+      "divisor": 5,
+      "good_prime": 79,
+      "group_size": 80,
+      "image_size": 16
+    },
+    {
+      "index": 4,
+      "twist": 28545857,
+      "divisor": 3,
+      "good_prime": 5,
+      "group_size": 6,
+      "image_size": 2
+    },
+    {
+      "index": 4,
+      "twist": 28545857,
+      "divisor": 5,
+      "good_prime": 29,
+      "group_size": 30,
+      "image_size": 6
+    },
+    {
+      "index": 4,
+      "twist": 28545857,
+      "divisor": 7,
+      "good_prime": 13,
+      "group_size": 14,
+      "image_size": 2
+    }
+  ],
+  "scope": "Exact finite checks used by the written all-index primitivity proof."
+}

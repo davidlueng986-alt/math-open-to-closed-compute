@@ -1,0 +1,91 @@
+name: ABC orbit public verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/abc-orbit-verify.yml'
+      - 'jobs/abc-orbit-verify/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: c44e0c8ee63ca166450922a373c7409c5d26b00b
+          path: mathlib4
+          persist-credentials: false
+      - name: Record source hashes
+        run: |
+          mkdir -p evidence
+          git rev-parse HEAD | tee evidence/commit.txt
+          sha256sum jobs/abc-orbit-verify/* | tee evidence/sources.sha256
+      - name: Install Lean v4.19.0
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh |
+            sh -s -- -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.19.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib dependencies
+        working-directory: mathlib4
+        run: |
+          lake exe cache get \
+            Mathlib/Analysis/SpecialFunctions/Pow/Real.lean \
+            Mathlib/Data/Nat/Dist.lean \
+            Mathlib/Data/Nat/Factorization/Basic.lean \
+            Mathlib/Data/Nat/Factorization/PrimePow.lean \
+            Mathlib/Data/Nat/Prime/Int.lean \
+            Mathlib/Tactic/Linarith.lean \
+            Mathlib/Tactic/NormNum.lean \
+            Mathlib/Tactic/Positivity.lean \
+            Mathlib/Tactic/Ring.lean
+      - name: Verify Lean proofs and transitive axioms
+        working-directory: mathlib4
+        run: |
+          lean --version | tee "$GITHUB_WORKSPACE/evidence/toolchain.txt"
+          git rev-parse HEAD | tee -a "$GITHUB_WORKSPACE/evidence/toolchain.txt"
+          source="$GITHUB_WORKSPACE/jobs/abc-orbit-verify/OrbitMass.lean"
+          log="$GITHUB_WORKSPACE/evidence/lean.log"
+          lake env lean --root="$GITHUB_WORKSPACE" -DwarningAsError=true "$source" | tee "$log"
+          test "$(grep -c 'depends on axioms' "$log")" -eq 11
+          test "$(grep -Ec 'depends on axioms: \[propext, (Classical\.choice, )?Quot\.sound\]' "$log")" -eq 11
+      - name: Check seed (1, 2, 3) lifts at primes through one billion
+        run: |
+          g++ -std=c++20 -O3 -Wall -Wextra -Werror \
+            jobs/abc-orbit-verify/check_seed_123_lifts.cpp -o "$RUNNER_TEMP/check_seed_123_lifts"
+          "$RUNNER_TEMP/check_seed_123_lifts" | tee evidence/seed_123_lifts.log
+          grep -Fx 'limit=1000000000 candidate_primes=25422922 divisors=31 repeated=0 largest_level_hit=23' \
+            evidence/seed_123_lifts.log
+      - name: Reproduce finite CM twist certificates
+        run: |
+          python3 jobs/abc-orbit-verify/verify_effective_cm.py > evidence/effective_cm.json
+          cmp jobs/abc-orbit-verify/effective_cm_certificate.json evidence/effective_cm.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          checks = json.loads(Path("evidence/effective_cm.json").read_text())
+          print(f"{checks['superelliptic_identities']} superelliptic identities")
+          print(f"{checks['signed_square_kernel_elliptic_identities']} signed twist identities")
+          print(f"{sum(checks['small_rational_x_height_certificates_by_doublings'].values())} rational x height certificates")
+          print(f"{len(checks['early_index_primitivity_witnesses'])} finite group witnesses")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: abc-orbit-verification
+          path: evidence/
+          retention-days: 14
+          if-no-files-found: error
