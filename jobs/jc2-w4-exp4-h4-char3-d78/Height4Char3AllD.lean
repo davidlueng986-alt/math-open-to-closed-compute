@@ -42,9 +42,9 @@ theorem tilted_char3_monomial_cube_ode {R : Type*} [CommRing R] (h3 : (3 : R) = 
       map_natCast]
   refine ⟨hd, ?_⟩
   rw [hd]
-  have hpow : X * X ^ r0 * X ^ (r0 - 1) = X ^ (2 * r0) := by
+  have hpow : (X : R[X]) * X ^ r0 * X ^ (r0 - 1) = X ^ (2 * r0) := by
     calc
-      X * X ^ r0 * X ^ (r0 - 1) = X ^ 1 * X ^ r0 * X ^ (r0 - 1) := by rw [pow_one]
+      (X : R[X]) * X ^ r0 * X ^ (r0 - 1) = X ^ 1 * X ^ r0 * X ^ (r0 - 1) := by rw [pow_one]
       _ = X ^ (1 + r0 + (r0 - 1)) := by rw [← pow_add, ← pow_add]
       _ = X ^ (2 * r0) := by congr 1; omega
   calc
@@ -112,13 +112,13 @@ theorem critical_char3_valuation_identities (d : ℕ) (hd : 2 ≤ d) :
   have hpos : (0 : ℚ) < 2 * dq - 1 := by linarith
   have hne : (2 * dq - 1 : ℚ) ≠ 0 := ne_of_gt hpos
   refine ⟨?_, ?_, ?_, ?_⟩
-  · dsimp [lam]; field_simp [hne]; ring
-  · dsimp [lam]; field_simp [hne]; ring
-  · dsimp [lam]; field_simp [hne]; ring
+  · dsimp [lam]; field_simp; ring
+  · dsimp [lam]; field_simp; ring
+  · dsimp [lam]; field_simp; ring
   · dsimp [lam]
     have hden : (0 : ℚ) < 2 * (2 * dq - 1) := by linarith
     have hrew : dq * (-1 / (2 * (2 * dq - 1))) + 1 / 2 = (dq - 1) / (2 * (2 * dq - 1)) := by
-      field_simp [hne]
+      field_simp
       ring
     rw [hrew, div_lt_div_iff₀ hden (by norm_num : (0 : ℚ) < 4)]
     linarith
