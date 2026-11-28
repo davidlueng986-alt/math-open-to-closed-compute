@@ -1,0 +1,44 @@
+name: JC2 Wave 5 Exp5 Last-Edge Bernoulli-5 & Prime-Power Closures (Lean 4.36.0 + SymPy)
+
+on:
+  push:
+    branches:
+      - jc2-w5-exp5-last-edge-bernoulli5
+    paths:
+      - 'jobs/jc2-w5-exp5-last-edge/**'
+      - '.github/workflows/jc2-w5-exp5-last-edge.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-bernoulli5-wave5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify LastEdgeBernoulli5Wave5.lean in Lean 4.36.0 (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CERT="$GITHUB_WORKSPACE/jobs/jc2-w5-exp5-last-edge/LastEdgeBernoulli5Wave5.lean"
+          ! grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$CERT"
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$CERT"
+          echo "LEAN_W5_EXP5_VERIFIED_OK"
+
+  sympy-finite-range-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-sympy
+      - name: Run verify_wave5_exp5.py
+        run: |
+          python3 jobs/jc2-w5-exp5-last-edge/verify_wave5_exp5.py
