@@ -207,16 +207,16 @@ lemma hasPower_of_c4_word {G : Type*} [Group G] {S : Set G}
   · intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl <;> assumption
   · rfl
-  · simp [mul_assoc]; exact hprod
+  · simp; exact hprod
   · simp only [prefixProds, one_mul, List.tail_cons, List.nodup_cons, List.mem_cons,
-      List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true]
+      List.not_mem_nil, or_false, not_or, List.nodup_nil, not_false_eq_true, and_true]
     refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
-    · intro h; exact hs2 (mul_left_cancel (by simpa using h.symm))
-    · intro h; exact h23 (mul_left_cancel (by simpa [mul_assoc] using h.symm))
+    · intro h; exact hs2 (left_eq_mul.mp h).symm
+    · intro h; exact h23 (left_eq_mul.mp (by simpa [mul_assoc] using h)).symm
     · intro h; exact hs1 (by rw [hprod] at h; exact h)
-    · intro h; exact hs3 (mul_left_cancel (by simpa [mul_assoc] using h.symm))
+    · intro h; exact hs3 (left_eq_mul.mp h).symm
     · intro h; exact h12 (by rw [hprod] at h; exact h)
-    · intro h; exact hs4 (mul_left_cancel (by simpa [mul_assoc] using h.symm))
+    · intro h; exact hs4 (left_eq_mul.mp h).symm
 
 /-- Elementary commutator `gcomm x y = x * y * x⁻¹ * y⁻¹`. -/
 def gcomm {G : Type*} [Group G] (x y : G) : G := x * y * x⁻¹ * y⁻¹
@@ -271,13 +271,14 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · rw [List.take_take, Nat.min_eq_left (by omega)]
       · rw [List.drop_take]
     rw [hsplit, List.prod_append] at heq
-    exact (mul_left_cancel (by simpa using heq)).symm
+    exact (left_eq_mul.mp heq).symm
   have hex_sub : ∃ (d : ℕ), 1 ≤ d ∧ d ≤ ws.length / 2 ∧
       ∃ (sub : List G), sub.length = d ∧ (∀ s ∈ sub, s ∈ S) ∧ sub.prod = 1 ∧
-        (∀ (j : ℕ) (hj : j + 1 < d), sub[j] * sub[j + 1] ≠ 1) := by
+        (∀ (j : ℕ) (hj : j + 1 < sub.length), sub[j] * sub[j + 1] ≠ 1) := by
     rw [List.nodup_iff_injective_getElem] at hnot
-    push Not at hnot
-    rcases hnot with ⟨i, j, hi, hj, heq, hne⟩
+    simp only [Function.Injective, not_forall, exists_prop] at hnot
+    rcases hnot with ⟨⟨i, hi⟩, ⟨j, hj⟩, heq, hne⟩
+    have hne : i ≠ j := fun h => hne (Fin.ext h)
     have hlen_tail : (prefixProds (1 : G) ws).tail.length = ws.length := by
       rw [List.length_tail, prefixProds_length]; omega
     wlog hij : i < j generalizing i j
@@ -305,6 +306,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · have := hsub_prod (i + 1) (j + 1) (by omega) (by omega) heq
         simpa [Nat.add_sub_add_right] using this
       · intro k hk
+        simp only [List.length_take, List.length_drop] at hk
         simp only [List.getElem_take, List.getElem_drop]
         have hidx : (i + 1 + k + 1) % ws.length = i + 1 + (k + 1) :=
           Nat.mod_eq_of_lt (by omega)
@@ -328,6 +330,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
         · exact hws s (List.mem_of_mem_drop h)
         · exact hws s (List.mem_of_mem_take h)
       · intro k hk
+        rw [hsub_len] at hk
         have hdj : (ws.drop (j + 1)).length = ws.length - (j + 1) := by simp
         by_cases hk1 : k + 1 < (ws.drop (j + 1)).length
         · have hk0 : k < (ws.drop (j + 1)).length := by omega
@@ -357,7 +360,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
   classical
   let P : ℕ → Prop := fun d => 1 ≤ d ∧
     ∃ (sub : List G), sub.length = d ∧ (∀ s ∈ sub, s ∈ S) ∧ sub.prod = 1 ∧
-      (∀ (j : ℕ) (hj : j + 1 < d), sub[j] * sub[j + 1] ≠ 1)
+      (∀ (j : ℕ) (hj : j + 1 < sub.length), sub[j] * sub[j + 1] ≠ 1)
   have hexP : ∃ d, P d := by
     rcases hex_sub with ⟨d, hd1, _, rest⟩
     exact ⟨d, hd1, rest⟩
@@ -387,15 +390,16 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
         | cons b tl2 =>
           cases tl2 with
           | nil =>
-            have hnb := hsub_nb 0 (by omega)
+            have hnb := hsub_nb 0 (by simp)
             simp at hnb hsub_prod
             exact hnb hsub_prod
           | cons _ _ => simp [h2] at hsub_len
   have hsub_nodup : (prefixProds (1 : G) sub).tail.Nodup := by
     by_contra hnot2
     rw [List.nodup_iff_injective_getElem] at hnot2
-    push Not at hnot2
-    rcases hnot2 with ⟨a, b, ha, hb, heq, hne⟩
+    simp only [Function.Injective, not_forall, exists_prop] at hnot2
+    rcases hnot2 with ⟨⟨a, ha⟩, ⟨b, hb⟩, heq, hne⟩
+    have hne : a ≠ b := fun h => hne (Fin.ext h)
     have hlt_tail : (prefixProds (1 : G) sub).tail.length = sub.length := by
       rw [List.length_tail, prefixProds_length]; omega
     wlog hab : a < b generalizing a b
@@ -422,12 +426,13 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · rw [List.drop_take]; congr 1; omega
     rw [hsplit, List.prod_append] at heq
     have hsmall_prod : ((sub.drop (a + 1)).take (b - a)).prod = 1 :=
-      (mul_left_cancel (by simpa using heq)).symm
+      (left_eq_mul.mp heq).symm
     have hsmall_P : P (b - a) := by
       refine ⟨by omega, (sub.drop (a + 1)).take (b - a), ?_, ?_, hsmall_prod, ?_⟩
       · simp; omega
       · intro s hs; exact hsub_S s (List.mem_of_mem_drop (List.mem_of_mem_take hs))
       · intro k hk
+        simp only [List.length_take, List.length_drop] at hk
         simp only [List.getElem_take, List.getElem_drop]
         have hnb := hsub_nb (a + 1 + k) (by omega)
         simpa [Nat.add_assoc] using hnb
