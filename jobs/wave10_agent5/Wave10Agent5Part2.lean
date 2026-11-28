@@ -311,7 +311,7 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
                   rw [h1, h2]; exact h⟩⟩,
             by simp [isBad, w'.property.1]⟩
         left_inv := fun ⟨⟨⟨x, hux⟩, w⟩, hbad⟩ => by
-          apply Subtype.ext; dsimp only; apply Sigma.ext rfl
+          apply Subtype.ext; dsimp only; refine Sigma.ext rfl ?_
           simp only [heq_eq_eq]
           apply Subtype.ext; funext i
           by_cases hi0 : i.val = 0
@@ -516,7 +516,7 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
           by_cases hi : i.val < M
           · simp [hi]
           · have heq : i = Fin.last M := Fin.ext (by simp only [Fin.val_last]; omega)
-            simp [hi, heq, w.property.1, w.property.2.1]
+            simp [heq, w.property.1, w.property.2.1]
         right_inv := fun w => by
           apply Subtype.ext; funext i; simp [i.isLt] }
     exact Fintype.card_congr eT
@@ -601,7 +601,7 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                 convert w'.property.2.1 using 1; exact congrArg w'.val (Fin.ext (by simp; omega))
               exact h0.trans hL'.symm⟩
         left_inv := fun ⟨⟨v, w⟩, ht⟩ => by
-          apply Subtype.ext; apply Sigma.ext rfl
+          apply Subtype.ext; dsimp only; refine Sigma.ext rfl ?_
           simp only [heq_eq_eq]
           apply Subtype.ext; funext i
           by_cases hi0 : i.val = 0
@@ -616,7 +616,9 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
           refine Sigma.ext ?_ ?_
           · apply Sigma.ext
             · simp [show ¬ ((1 : ℕ) = 0) by omega, show ¬ ((1 : ℕ) = L) by omega, w'.property.1]
-            · apply Subtype.ext; funext i
+            · refine (Subtype.heq_iff_coe_eq (fun _ => by
+                simp [show ¬ ((1 : ℕ) = 0) by omega, show ¬ ((1 : ℕ) = L) by omega, w'.property.1])).mpr ?_
+              funext i
               simp [show ¬ (i.val + 1 = 0) by omega, show ¬ (i.val + 1 = L) by omega]
           · refine (Subtype.heq_iff_coe_eq ?_).mpr rfl
             intro x
@@ -624,7 +626,9 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                 ⟨fun i => if hi0 : i.val + 1 = 0 then v else if hiL : i.val + 1 = L then v else w'.val ⟨i.val + 1 - 1, by omega⟩, _⟩⟩ : Closed (L - 2)) = ⟨u, w'⟩ := by
               apply Sigma.ext
               · simp [show ¬ ((1 : ℕ) = 0) by omega, show ¬ ((1 : ℕ) = L) by omega, w'.property.1]
-              · apply Subtype.ext; funext i
+              · refine (Subtype.heq_iff_coe_eq (fun _ => by
+                  simp [show ¬ ((1 : ℕ) = 0) by omega, show ¬ ((1 : ℕ) = L) by omega, w'.property.1])).mpr ?_
+                funext i
                 simp [show ¬ (i.val + 1 = 0) by omega, show ¬ (i.val + 1 = L) by omega]
             simp only [TailedFiber, h1] }
     rw [Fintype.card_congr eStrip, Fintype.card_sigma]
