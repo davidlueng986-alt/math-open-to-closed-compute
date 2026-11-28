@@ -1,4 +1,5 @@
-// Fast F_32003 + Exact Q (dp, slimgb + modStd) proof for H4 d=5 (j=4), a0=0!
+// 10-second F_32003 + Exact Q diagnostic for H4 (a0 = 0) at d = 3, 4, 5!
+// Uses raw degree-4 ODE (keeping X_k un-eliminated to avoid mu0^18 blowup!) + exact weights wp!
 LIB "modstd.lib";
 system("--ticks-per-sec", 1000);
 int t0_clk = timer;
@@ -19,7 +20,10 @@ proc polyMul(list A, list B) {
   return(C);
 }
 
-ring R5z = 0, (mu0, a2, a3, a4), dp;
+// d = 5 (j = 4), a0 = 0, mu3 = mu1 = 0, mu2 = 1, a5 = 1
+// Keep x4..x10 as variables! Only substitute x0=0, x1=1, x2=3*mu0, x3=-3*mu0^2!
+// Weights: wt(x_k) = 2*(k-1), wt(mu0) = 2, wt(a2) = 3, wt(a3) = 5, wt(a4) = 7!
+ring R5 = 0, (x10, x9, x8, x7, x6, x5, x4, mu0, a2, a3, a4), dp;
 list a1_5 = list(poly(0), poly(0), a2, a3, a4, poly(1));
 list a1_5_2 = polyMul(a1_5, a1_5);
 list a1_5_4 = polyMul(a1_5_2, a1_5_2);
@@ -38,49 +42,31 @@ for (m = 0; m <= 10; m++) {
   if (m == 1) { cc = cc + poly(1); }
   P5[m + 1] = cc;
 }
-
-list X5;
-for (m = 1; m <= 11; m++) { X5[m] = poly(0); }
-X5[2] = poly(1);
-int k, i, j;
-for (k = 2; k <= 10; k++) {
-  int d_eq = k + 1;
-  poly rest = 0;
-  for (i = 1; i <= k - 1; i++) {
-    j = d_eq - i;
-    if (j >= 1 && j <= k - 1) {
-      poly yj = number(2 * j - 3) * X5[j + 1] + P5[j + 1];
-      rest = rest + 16 * X5[i + 1] * yj;
-    }
-  }
-  rest = rest + 16 * P5[k + 1];
-  X5[k + 1] = (RHS5[d_eq + 1] - rest) / number(16 * (2 * k - 3));
-}
+list X5 = list(poly(0), poly(1), 3*mu0, -3*mu0^2, x4, x5, x6, x7, x8, x9, x10);
 list Y5;
 for (m = 0; m <= 10; m++) { Y5[m + 1] = number(2 * m - 3) * X5[m + 1] + P5[m + 1]; }
 list L5 = polyMul(X5, Y5);
-ideal I5z = 0;
-for (m = 0; m <= 20; m++) {
-  poly eqm = 16 * L5[m + 1] - RHS5[m + 1];
-  if (m <= 11 && eqm != 0) { printf("ERROR A: eq[%s] nonzero!", m); quit; }
-  if (m >= 12) { I5z = I5z, eqm; }
+
+ideal I5q = 0;
+for (m = 5; m <= 20; m++) {
+  I5q = I5q, 16 * L5[m + 1] - RHS5[m + 1];
 }
-I5z = simplify(I5z, 2);
-printf("[%s ms] Built d=5 a0=0 ideal (9 eqs in 4 vars).", timer - t0_clk);
+I5q = simplify(I5q, 2);
+printf("[%s ms] Built raw deg-4 d=5 a0=0 ideal (16 eqs in 11 vars).", timer - t0_clk);
 
-// Check F_32003 with wp(2,3,5,7)
-ring R5p = 32003, (mu0, a2, a3, a4), wp(2, 3, 5, 7);
-ideal I5p = imap(R5z, I5z);
+// Test F_32003 with EXACT homogeneous weights wp(18,16,14,12,10,8,6, 2,3,5,7)!
+ring R5p = 32003, (x10, x9, x8, x7, x6, x5, x4, mu0, a2, a3, a4), wp(18, 16, 14, 12, 10, 8, 6, 2, 3, 5, 7);
+ideal I5p = imap(R5, I5q);
 ideal G5p = slimgb(I5p);
-printf("[%s ms] F_32003 wp G5p: size=%s, dim=%s, G5p[1]=%s", timer - t0_clk, size(G5p), dim(G5p), G5p[1]);
+printf("[%s ms] F_32003 raw deg-4 wp G5p: size=%s, dim=%s, G5p[1]=%s", timer - t0_clk, size(G5p), dim(G5p), G5p[1]);
 
-// Exact Q via direct slimgb on wp(2,3,5,7) (NO modStd on wp!)
-ring R5w = 0, (mu0, a2, a3, a4), wp(2, 3, 5, 7);
-ideal I5w = imap(R5z, I5z);
-printf("[%s ms] Running EXACT Q direct slimgb(I5w) on wp(2,3,5,7)...", timer - t0_clk);
-ideal G5w = slimgb(I5w);
-printf("[%s ms] EXACT Q direct slimgb G5w: size=%s, G5w[1]=%s", timer - t0_clk, size(G5w), G5w[1]);
-if (size(G5w) == 1 && G5w[1] == 1) {
-  printf("CERTIFIED_Q_EXACT: H4_D5_A0_ZERO_EMPTY_OVER_C");
+if (size(G5p) == 1 && G5p[1] == 1) {
+  setring R5;
+  printf("[%s ms] Running EXACT Q modStd(I5q, 1) on dp...", timer - t0_clk);
+  ideal G5q = modStd(I5q, 1);
+  printf("[%s ms] EXACT Q modStd G5q: size=%s, G5q[1]=%s", timer - t0_clk, size(G5q), G5q[1]);
+  if (size(G5q) == 1 && G5q[1] == 1) {
+    printf("CERTIFIED_Q_EXACT: H4_D5_A0_ZERO_EMPTY_OVER_C");
+  }
 }
 quit;
