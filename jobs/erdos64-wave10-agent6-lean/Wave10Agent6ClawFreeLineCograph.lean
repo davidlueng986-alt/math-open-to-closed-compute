@@ -114,7 +114,8 @@ lemma mem_edges_walkOfChain_endpoints {V : Type*} {G : SimpleGraph V}
     ∀ x ∈ e, x ∈ a :: (rest ++ [b]) := by
   induction rest generalizing a with
   | nil =>
-    simp only [walkOfChain, Walk.edges_cons, Walk.edges_nil, List.mem_cons, List.not_mem_nil, or_false] at he
+    change e ∈ [s(a, b)] at he
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at he
     subst he
     intro x hx
     simp only [Sym2.mem_iff] at hx
@@ -135,7 +136,9 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
     (hge : a = b → 2 ≤ rest.length) :
     (walkOfChain a rest b h).edges.Nodup := by
   induction rest generalizing a with
-  | nil => simp [walkOfChain]
+  | nil =>
+    change ([s(a, b)] : List (Sym2 V)).Nodup
+    exact List.nodup_singleton _
   | cons c cs ih =>
     simp only [walkOfChain, Walk.edges_cons, List.nodup_cons]
     refine ⟨?_, ?_⟩
@@ -159,7 +162,8 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
         intro u ds hd hau hme
         induction ds generalizing u with
         | nil =>
-          simp only [walkOfChain, Walk.edges_cons, Walk.edges_nil, List.mem_cons, List.not_mem_nil, or_false] at hme
+          change s(a, c) ∈ [s(u, a)] at hme
+          simp only [List.mem_cons, List.not_mem_nil, or_false] at hme
           have hc_in : c ∈ s(u, a) := by rw [← hme]; exact Sym2.mem_mk_right a c
           simp only [Sym2.mem_iff] at hc_in
           rcases hc_in with rfl | rfl
@@ -492,11 +496,11 @@ theorem clawFree_c4Free_vertex_in_exact_two_triangles {V : Type*} [Fintype V] [D
     apply Finset.eq_of_subset_of_card_le
     · intro z hz
       simp only [Finset.mem_insert, Finset.mem_singleton] at hz
-      rcases hz with rfl | rfl | rfl | rfl
-      · exact hu₁N
-      · exact hu₂N
-      · exact hu₃N
-      · exact (mem_neighborFinset G v u₄).mpr hvu₄
+      rcases hz with h1 | h2 | h3 | h4
+      · rw [h1]; exact hu₁N
+      · rw [h2]; exact hu₂N
+      · rw [h3]; exact hu₃N
+      · rw [h4]; exact (mem_neighborFinset G v u₄).mpr hvu₄
     · have h4 : ({u₁, u₂, u₃, u₄} : Finset V).card = 4 := by
         simp [Finset.card_insert_of_notMem, hu₁₂_ne, hu₃_ne1.symm, hu₄_ne1.symm,
           hu₃_ne2.symm, hu₄_ne2.symm, G.ne_of_adj hu₃₄]
@@ -619,7 +623,7 @@ theorem exists_shortest_induced_cycle {W : Type*} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) (hne : Nonempty W)
     (hdeg2 : ∀ w : W, ∃ u v : W, u ≠ v ∧ H.Adj w u ∧ H.Adj w v) :
     ∃ (L : ℕ) (f : Fin L → W), 3 ≤ L ∧ Function.Injective f ∧
-      (∀ i : Fin L, H.Adj (f i) (f ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩)) ∧
+      (∀ i : Fin L, H.Adj (f i) (f ⟨(i.val + 1) % L, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)) ∧
       (∀ i j : Fin L, H.Adj (f i) (f j) →
         (i.val + 1) % L = j.val ∨ (j.val + 1) % L = i.val) := by
   classical
@@ -667,7 +671,7 @@ theorem exists_shortest_induced_cycle {W : Type*} [Fintype W] [DecidableEq W]
       obtain ⟨idx, hidx_lt, hidx_eq⟩ := List.getElem_of_mem hx_in
       have hlen_ab : (a :: b :: rest').length = rest'.length + 2 := by simp
       have cyc_ex : ∃ L : ℕ, 3 ≤ L ∧ ∃ f : Fin L → W, Function.Injective f ∧
-          ∀ i : Fin L, H.Adj (f i) (f ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩) := by
+          ∀ i : Fin L, H.Adj (f i) (f ⟨(i.val + 1) % L, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩) := by
         refine ⟨idx + 3, by omega,
           fun i => (a :: b :: rest')[i.val]'(by have := i.isLt; omega), ?_, ?_⟩
         · intro i j hij
@@ -796,7 +800,7 @@ theorem triangle_ring_realizes_dyadic_interval {V : Type*} [Fintype V] [Decidabl
     by_cases h0 : i.val = 0
     · have hlt1 : 1 < L := by omega
       have hlt2 : L - 1 < L := by omega
-      rw [h0, Nat.zero_add, Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at hv; omega
+      rw [h0, Nat.zero_add, Nat.zero_add, Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at hv; omega
     · by_cases hlast : i.val + 1 = L
       · rw [hlast, Nat.mod_self] at hv
         have h1 : i.val + L - 1 = (i.val - 1) + L := by omega
@@ -1260,15 +1264,15 @@ theorem lineGraph_isClawFree {V : Type*} (H : SimpleGraph V) :
     obtain ⟨x₂, hx₂e, hx₂2⟩ := h2.2
     obtain ⟨x₃, hx₃e, hx₃3⟩ := h3.2
     simp only [Sym2.mem_iff] at hx₁e hx₂e hx₃e
-    rcases hx₁e with rfl | rfl <;> rcases hx₂e with rfl | rfl <;> rcases hx₃e with rfl | rfl
-    · exact Or.inl ⟨h12, u, hx₁1, hx₂2⟩
-    · exact Or.inl ⟨h12, u, hx₁1, hx₂2⟩
-    · exact Or.inr (Or.inr ⟨h13, u, hx₁1, hx₃3⟩)
-    · exact Or.inr (Or.inl ⟨h23, v, hx₂2, hx₃3⟩)
-    · exact Or.inr (Or.inl ⟨h23, u, hx₂2, hx₃3⟩)
-    · exact Or.inr (Or.inr ⟨h13, v, hx₁1, hx₃3⟩)
-    · exact Or.inl ⟨h12, v, hx₁1, hx₂2⟩
-    · exact Or.inl ⟨h12, v, hx₁1, hx₂2⟩
+    rcases hx₁e with h1u | h1v <;> rcases hx₂e with h2u | h2v <;> rcases hx₃e with h3u | h3v
+    · exact Or.inl ⟨h12, u, h1u ▸ hx₁1, h2u ▸ hx₂2⟩
+    · exact Or.inl ⟨h12, u, h1u ▸ hx₁1, h2u ▸ hx₂2⟩
+    · exact Or.inr (Or.inr ⟨h13, u, h1u ▸ hx₁1, h3u ▸ hx₃3⟩)
+    · exact Or.inr (Or.inl ⟨h23, v, h2v ▸ hx₂2, h3v ▸ hx₃3⟩)
+    · exact Or.inr (Or.inl ⟨h23, u, h2u ▸ hx₂2, h3u ▸ hx₃3⟩)
+    · exact Or.inr (Or.inr ⟨h13, v, h1v ▸ hx₁1, h3v ▸ hx₃3⟩)
+    · exact Or.inl ⟨h12, v, h1v ▸ hx₁1, h2v ▸ hx₂2⟩
+    · exact Or.inl ⟨h12, v, h1v ▸ hx₁1, h2v ▸ hx₂2⟩
 
 /-- Theorem 16: If `δ(H) ≥ 3`, then every vertex of `LineGraph H` has degree `≥ 4`. -/
 theorem lineGraph_degree_ge_four {V : Type*} [Fintype V] [DecidableEq V]
@@ -1450,7 +1454,10 @@ lemma exists_noncut_vertex {V : Type*} [DecidableEq V]
     obtain ⟨u, huS, hur⟩ := Finset.exists_mem_ne (by omega : 1 < S.card) v
     have hdv0 : dist v = 0 := by
       simp only [dist, hr, ↓reduceDIte]
-      exact Nat.eq_zero_of_le_zero (by simpa using Nat.find_min' (hex v hr) ⟨[], rfl, by simp, Or.inl ⟨rfl, rfl⟩⟩)
+      have hle0 : Nat.find (hex v hr) ≤ ([] : List V).length :=
+        Nat.find_min' (hex v hr) ⟨[], rfl, by simp, Or.inl ⟨rfl, rfl⟩⟩
+      simp only [List.length_nil, Nat.le_zero] at hle0
+      exact hle0
     have hdu_pos : 0 < dist u := by
       simp only [dist, huS, ↓reduceDIte]
       by_contra h0
@@ -1540,7 +1547,9 @@ theorem p4Free_exists_join_partition {V : Type*} [DecidableEq V]
             have hwS : w ∈ S := hlmem w (by simp)
             have hw_ne_u : w ≠ u := (G.ne_of_adj hch.1).symm
             have hS_eq : S = {u, v} := by
-              rw [← Finset.insert_erase hvS, hu, Finset.insert_comm]
+              rw [← Finset.insert_erase hvS]
+              change insert v S' = {u, v}
+              rw [hu, Finset.insert_comm]
             rw [hS_eq] at hwS
             simp only [Finset.mem_insert, Finset.mem_singleton] at hwS
             rcases hwS with rfl | rfl
@@ -1548,7 +1557,9 @@ theorem p4Free_exists_join_partition {V : Type*} [DecidableEq V]
             · exact hch.1
       refine ⟨{u}, {v}, Finset.singleton_nonempty u, Finset.singleton_nonempty v,
         Finset.disjoint_singleton.mpr huv_ne, ?_, ?_⟩
-      · rw [← Finset.insert_erase hvS, hu]; ext x; simp [or_comm]
+      · rw [← Finset.insert_erase hvS]
+        change {u} ∪ {v} = insert v S'
+        rw [hu]; ext x; simp [or_comm]
       · intro a ha b hb
         simp only [Finset.mem_singleton] at ha hb
         subst ha; subst hb; exact huv_adj
