@@ -84,13 +84,13 @@ theorem cubic_deleteEdge_isNear2 {V : Type*} [Fintype V] [DecidableEq V]
         refine ⟨?_, hadj⟩
         intro hw
         apply hneq
-        exact Or.inl ⟨rfl, hw⟩
+        exact Or.inl ⟨trivial, hw⟩
       · rintro ⟨hw, hadj⟩
         refine ⟨hadj, ?_⟩
         rintro (⟨_, rfl⟩ | ⟨h1, _⟩)
         · exact hw rfl
         · exact hne h1
-    rw [SimpleGraph.degree, hnf, Finset.card_erase_of_mem (H.mem_neighborFinset.mpr huv)]
+    rw [SimpleGraph.degree, hnf, Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset H u v).mpr huv)]
     have := hH u
     rw [SimpleGraph.degree] at this
     omega
@@ -103,13 +103,13 @@ theorem cubic_deleteEdge_isNear2 {V : Type*} [Fintype V] [DecidableEq V]
         refine ⟨?_, hadj⟩
         intro hw
         apply hneq
-        exact Or.inr ⟨rfl, hw⟩
+        exact Or.inr ⟨trivial, hw⟩
       · rintro ⟨hw, hadj⟩
         refine ⟨hadj, ?_⟩
         rintro (⟨h1, _⟩ | ⟨_, rfl⟩)
         · exact hne h1.symm
         · exact hw rfl
-    rw [SimpleGraph.degree, hnf, Finset.card_erase_of_mem (H.mem_neighborFinset.mpr huv.symm)]
+    rw [SimpleGraph.degree, hnf, Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset H v u).mpr huv.symm)]
     have := hH v
     rw [SimpleGraph.degree] at this
     omega
@@ -235,7 +235,7 @@ theorem subcubic_twoEdgeConn_no_cutVertex {V : Type*} [Fintype V] [DecidableEq V
     (hcov : ∀ w : V, w = x ∨ w ∈ A ∨ w ∈ B) :
     ∃ a ∈ A, ∃ b ∈ B, G.Adj a b := by
   by_contra hno
-  push_neg at hno
+  push Not at hno
   have hAc : Aᶜ.Nonempty := ⟨x, Finset.mem_compl.mpr hxA⟩
   have hBc : Bᶜ.Nonempty := ⟨x, Finset.mem_compl.mpr hxB⟩
   have hcutA := h2 A hA hAc
@@ -243,16 +243,16 @@ theorem subcubic_twoEdgeConn_no_cutVertex {V : Type*} [Fintype V] [DecidableEq V
   have hmapA : (CutEdges G A).card ≤ (A.filter (G.Adj x)).card := by
     refine Finset.card_le_card_of_injOn Prod.fst ?_ ?_
     · intro p hp
-      simp only [CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hp
+      simp only [Finset.mem_coe, CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hp
       have hp2 : p.2 = x := by
         rcases hcov p.2 with rfl | h2A | h2B
         · rfl
         · exact absurd h2A hp.1.2
         · exact absurd hp.2 (hno p.1 hp.1.1 p.2 h2B)
       rw [hp2] at hp
-      exact Finset.mem_filter.mpr ⟨hp.1.1, hp.2.symm⟩
+      exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨hp.1.1, hp.2.symm⟩)
     · intro p hp q hq hfst
-      simp only [CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hp hq
+      simp only [Finset.mem_coe, CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hp hq
       have hp2 : p.2 = x := by
         rcases hcov p.2 with rfl | h2A | h2B
         · rfl
@@ -267,16 +267,16 @@ theorem subcubic_twoEdgeConn_no_cutVertex {V : Type*} [Fintype V] [DecidableEq V
   have hmapB : (CutEdges G B).card ≤ (B.filter (G.Adj x)).card := by
     refine Finset.card_le_card_of_injOn Prod.fst ?_ ?_
     · intro p hp
-      simp only [CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hp
+      simp only [Finset.mem_coe, CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hp
       have hp2 : p.2 = x := by
         rcases hcov p.2 with rfl | h2A | h2B
         · rfl
         · exact absurd hp.2.symm (hno p.2 h2A p.1 hp.1.1)
         · exact absurd h2B hp.1.2
       rw [hp2] at hp
-      exact Finset.mem_filter.mpr ⟨hp.1.1, hp.2.symm⟩
+      exact Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨hp.1.1, hp.2.symm⟩)
     · intro p hp q hq hfst
-      simp only [CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hp hq
+      simp only [Finset.mem_coe, CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hp hq
       have hp2 : p.2 = x := by
         rcases hcov p.2 with rfl | h2A | h2B
         · rfl
@@ -313,11 +313,10 @@ theorem uv_cycle_cross_bridge_cut_ge_one {V : Type*} [Fintype V] [DecidableEq V]
     (hv_in_B : ∃ b ∈ B, (H.deleteEdges {s(u, v)}).Adj v b) :
     ∃ a ∈ A, ∃ b ∈ B, (H.deleteEdges {s(u, v)}).Adj a b := by
   classical
-  set G := H.deleteEdges {s(u, v)} with hGdef
-  have hnear := cubic_deleteEdge_isNear2 H hH huv
-  rw [← hGdef] at hnear
+  let G := H.deleteEdges {s(u, v)}
+  have hnear : IsNear2 G u v := cubic_deleteEdge_isNear2 H hH huv
   by_contra hno
-  push_neg at hno
+  push Not at hno
   have hAc : Aᶜ.Nonempty := ⟨u, Finset.mem_compl.mpr huA⟩
   have hcutH : 3 ≤ (CutEdges H A).card := h3 A hA hAc
   have hsame : u ∈ A ↔ v ∈ A := ⟨fun h => absurd h huA, fun h => absurd h hvA⟩
@@ -343,7 +342,7 @@ theorem uv_cycle_cross_bridge_cut_ge_one {V : Type*} [Fintype V] [DecidableEq V]
       simp only [Finset.mem_erase, SimpleGraph.mem_neighborFinset]
       exact ⟨fun h => hbuNotA (h ▸ hw.1), hw.2⟩
     have h1 := Finset.card_le_card hsub
-    rw [Finset.card_erase_of_mem (G.mem_neighborFinset.mpr hbuAdj)] at h1
+    rw [Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset G u bu).mpr hbuAdj)] at h1
     have hdu := hnear.2.2.1
     rw [SimpleGraph.degree] at hdu
     omega
@@ -356,7 +355,7 @@ theorem uv_cycle_cross_bridge_cut_ge_one {V : Type*} [Fintype V] [DecidableEq V]
       simp only [Finset.mem_erase, SimpleGraph.mem_neighborFinset]
       exact ⟨fun h => hbvNotA (h ▸ hw.1), hw.2⟩
     have h1 := Finset.card_le_card hsub
-    rw [Finset.card_erase_of_mem (G.mem_neighborFinset.mpr hbvAdj)] at h1
+    rw [Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset G v bv).mpr hbvAdj)] at h1
     have hdv := hnear.2.2.2.1
     rw [SimpleGraph.degree] at hdv
     omega
@@ -429,7 +428,11 @@ theorem k4_subdivision_seven_cycles_parity (x1 x2 x3 x4 q1 q2 : ℕ) :
   refine ⟨by omega, by omega, by omega, ?_⟩
   have h_even_iff : ∀ n : ℕ, Even n ↔ n % 2 = 0 := fun n => Nat.even_iff
   simp only [h_even_iff]
-  omega
+  by_cases hL : (x1 + x2 + x3 + x4) % 2 = 0 <;>
+  by_cases h1 : (x1 + x2 + q1) % 2 = 0 <;>
+  by_cases h3 : (x2 + x3 + q2) % 2 = 0 <;>
+  by_cases h5 : (x1 + x3 + q1 + q2) % 2 = 0 <;>
+  split_ifs <;> omega
 
 /-! ### Section 4: Dyadic-Octave, Brown, Even-Brown, & Signed-Detour Forcing -/
 
@@ -610,12 +613,13 @@ lemma exists_mask_of_subsetSum_abs (deltas : List ℤ) {t : ℕ}
       by_cases hneg : d < 0
       · refine ⟨false :: mask, by simp [hlen], ?_⟩
         simp only [signedSum, Bool.false_eq_true, ite_false, zero_add, negSum, List.filter_cons,
-          decide_eq_true hneg, List.map_cons, List.sum_cons, Nat.cast_add]
+          decide_eq_true hneg, ite_true, List.map_cons, List.sum_cons, Nat.cast_add]
         rw [hsum]
         simp only [negSum] at *
         omega
       · refine ⟨true :: mask, by simp [hlen], ?_⟩
-        simp only [signedSum, ite_true, negSum, List.filter_cons, decide_eq_false hneg]
+        simp only [signedSum, ite_true, negSum, List.filter_cons, decide_eq_false hneg,
+          Bool.false_eq_true, ite_false]
         have hd_eq : d = (d.natAbs : ℤ) := by omega
         rw [hsum]
         simp only [negSum] at *
@@ -771,64 +775,67 @@ theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
     simp at hlen
   have htrail : p.IsTrail := by
     rw [SimpleGraph.Walk.isTrail_def, List.nodup_iff_injective_get]
-    intro i j hij
-    by_contra hneq
-    wlog hlt : i.val < j.val generalizing i j
-    · exact this j i hij.symm (Ne.symm hneq) (by omega)
-    have hi_len : i.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using i.isLt
-    have hj_len : j.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using j.isLt
-    have he_i : p.edges.get i = s(p.getVert i.val, p.getVert (i.val + 1)) := by
-      rw [List.get_eq_getElem]
-      exact walk_edges_getElem p i.val i.isLt
-    have he_j : p.edges.get j = s(p.getVert j.val, p.getVert (j.val + 1)) := by
-      rw [List.get_eq_getElem]
-      exact walk_edges_getElem p j.val j.isLt
-    rw [he_i, he_j, Sym2.eq_iff] at hij
-    have htail_inj : ∀ a b : ℕ, a < p.length → b < p.length →
-        p.getVert (a + 1) = p.getVert (b + 1) → a = b := by
-      intro a b ha hb heq
-      have hlen_tail : p.support.tail.length = p.length := by
-        simp [SimpleGraph.Walk.length_support]
-      have ha' : a < p.support.tail.length := by omega
-      have hb' : b < p.support.tail.length := by omega
-      have hga : p.support.tail.get ⟨a, ha'⟩ = p.getVert (a + 1) := by
-        rw [List.get_eq_getElem, List.getElem_tail,
-          walk_getVert_eq_support_getElem p (a + 1) (by rw [SimpleGraph.Walk.length_support]; omega)]
-      have hgb : p.support.tail.get ⟨b, hb'⟩ = p.getVert (b + 1) := by
-        rw [List.get_eq_getElem, List.getElem_tail,
-          walk_getVert_eq_support_getElem p (b + 1) (by rw [SimpleGraph.Walk.length_support]; omega)]
-      have hget : p.support.tail.get ⟨a, ha'⟩ = p.support.tail.get ⟨b, hb'⟩ := by
-        rw [hga, hgb, heq]
-      have hfin := (List.nodup_iff_injective_get.mp hnodup) hget
-      exact congrArg Fin.val hfin
-    rcases hij with ⟨_, h2⟩ | ⟨h1, h2⟩
-    · have := htail_inj i.val j.val hi_len hj_len h2
-      omega
-    · by_cases hi0 : i.val = 0
-      · have hv0 : p.getVert 0 = p.getVert p.length := by
-          simp [SimpleGraph.Walk.getVert_zero, SimpleGraph.Walk.getVert_length]
-        rw [hi0] at h1 h2
-        rw [hv0] at h1
-        have hjp : j.val + 1 = p.length := by
-          have := htail_inj (p.length - 1) j.val (by omega) hj_len (by
-            have : p.length - 1 + 1 = p.length := by omega
+    have hsymm : ∀ a b : Fin p.edges.length, p.edges.get a = p.edges.get b → a.val < b.val → False := by
+      intro i j hij hlt
+      have hi_len : i.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using i.isLt
+      have hj_len : j.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using j.isLt
+      have he_i : p.edges.get i = s(p.getVert i.val, p.getVert (i.val + 1)) := by
+        rw [List.get_eq_getElem]
+        exact walk_edges_getElem p i.val i.isLt
+      have he_j : p.edges.get j = s(p.getVert j.val, p.getVert (j.val + 1)) := by
+        rw [List.get_eq_getElem]
+        exact walk_edges_getElem p j.val j.isLt
+      rw [he_i, he_j, Sym2.eq_iff] at hij
+      have htail_inj : ∀ a b : ℕ, a < p.length → b < p.length →
+          p.getVert (a + 1) = p.getVert (b + 1) → a = b := by
+        intro a b ha hb heq
+        have hlen_tail : p.support.tail.length = p.length := by
+          simp [SimpleGraph.Walk.length_support]
+        have ha' : a < p.support.tail.length := by omega
+        have hb' : b < p.support.tail.length := by omega
+        have hga : p.support.tail.get ⟨a, ha'⟩ = p.getVert (a + 1) := by
+          rw [List.get_eq_getElem, List.getElem_tail,
+            walk_getVert_eq_support_getElem p (a + 1) (by rw [SimpleGraph.Walk.length_support]; omega)]
+        have hgb : p.support.tail.get ⟨b, hb'⟩ = p.getVert (b + 1) := by
+          rw [List.get_eq_getElem, List.getElem_tail,
+            walk_getVert_eq_support_getElem p (b + 1) (by rw [SimpleGraph.Walk.length_support]; omega)]
+        have hget : p.support.tail.get ⟨a, ha'⟩ = p.support.tail.get ⟨b, hb'⟩ := by
+          rw [hga, hgb, heq]
+        have hfin := (List.nodup_iff_injective_get.mp hnodup) hget
+        exact congrArg Fin.val hfin
+      rcases hij with ⟨_, h2⟩ | ⟨h1, h2⟩
+      · have := htail_inj i.val j.val hi_len hj_len h2
+        omega
+      · by_cases hi0 : i.val = 0
+        · have hv0 : p.getVert 0 = p.getVert p.length := by
+            simp [SimpleGraph.Walk.getVert_zero, SimpleGraph.Walk.getVert_length]
+          rw [hi0] at h1 h2
+          rw [hv0] at h1
+          have hjp : j.val + 1 = p.length := by
+            have := htail_inj (p.length - 1) j.val (by omega) hj_len (by
+              have : p.length - 1 + 1 = p.length := by omega
+              rw [this]; exact h1)
+            omega
+          have hj1 : j.val = 1 := by
+            have := htail_inj 0 (j.val - 1) (by omega) (by omega) (by
+              have : j.val - 1 + 1 = j.val := by omega
+              rw [this]; exact h2)
+            omega
+          omega
+        · have hjm : j.val = i.val + 1 := by
+            have := htail_inj i.val (j.val - 1) hi_len (by omega) (by
+              have : j.val - 1 + 1 = j.val := by omega
+              rw [this]; exact h2)
+            omega
+          have := htail_inj (i.val - 1) j.val (by omega) hj_len (by
+            have : i.val - 1 + 1 = i.val := by omega
             rw [this]; exact h1)
           omega
-        have hj1 : j.val = 1 := by
-          have := htail_inj 0 (j.val - 1) (by omega) (by omega) (by
-            have : j.val - 1 + 1 = j.val := by omega
-            rw [this]; exact h2)
-          omega
-        omega
-      · have hjm : j.val = i.val + 1 := by
-          have := htail_inj i.val (j.val - 1) hi_len (by omega) (by
-            have : j.val - 1 + 1 = j.val := by omega
-            rw [this]; exact h2)
-          omega
-        have := htail_inj (i.val - 1) j.val (by omega) hj_len (by
-          have : i.val - 1 + 1 = i.val := by omega
-          rw [this]; exact h1)
-        omega
+    intro i j hij
+    rcases lt_trichotomy i.val j.val with hlt | heq | hgt
+    · exact absurd hlt (fun h => hsymm i j hij h)
+    · exact Fin.ext heq
+    · exact absurd hgt (fun h => hsymm j i hij.symm h)
   exact SimpleGraph.Walk.IsCycle.mk (SimpleGraph.Walk.IsCircuit.mk htrail hne) hnodup
 
 /-- Inductive Alternating Choice-Slot Chain from `u` to `v` in `G`.
