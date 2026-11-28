@@ -1,0 +1,63 @@
+name: JC2 Wave 5 Exp1 (Lean 4.36.0 + SymPy + msolve d=8 delta=0)
+
+on:
+  push:
+    branches:
+      - jc2-w5-exp1-h4-and-last-edge
+    paths:
+      - 'jobs/jc2-w5-exp1/**'
+      - '.github/workflows/jc2-w5-exp1.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-w5-exp1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify JC2Wave5Exp1.lean in Lean 4.36.0 (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CERT="$GITHUB_WORKSPACE/jobs/jc2-w5-exp1/JC2Wave5Exp1.lean"
+          ! grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$CERT"
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$CERT"
+          echo "LEAN_W5_EXP1_VERIFIED_OK"
+
+  sympy-w5-exp1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run SymPy verification suite
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-sympy
+          python3 jobs/jc2-w5-exp1/verify_w5_exp1.py
+
+  msolve-d8-delta0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { p: 31991, root: 20396, label: "p31991-r1" }
+          - { p: 31991, root: 29245, label: "p31991-r2" }
+          - { p: 31973, root: 12188, label: "p31973-r1" }
+          - { p: 31973, root: 1042,  label: "p31973-r2" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+      - name: Run msolve F4 Transfer cert for d=8 delta=0 (${{ matrix.label }})
+        run: |
+          python3 jobs/jc2-w5-exp1/run_d8_msolve.py --d 8 --p ${{ matrix.p }} --root ${{ matrix.root }} --threads 4 --timeout 1200
