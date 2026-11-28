@@ -1,0 +1,23 @@
+name: E64 Wave 10 Agent 10 OpenMP C++20 Untouched Frontier Siege
+
+on:
+  workflow_dispatch:
+
+jobs:
+  siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Compile and run OpenMP C++20 Untouched Frontier Siege
+        run: |
+          mkdir -p out
+          g++ -O3 -fopenmp -std=c++20 -Wall -Wextra jobs/wave10_agent10/wave10_agent10_siege.cpp -o wave10_agent10_siege
+          ./wave10_agent10_siege | tee out/wave10_agent10_siege_results.txt
+      - name: Upload siege artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave10-agent10-siege
+          path: out/
+          retention-days: 90
