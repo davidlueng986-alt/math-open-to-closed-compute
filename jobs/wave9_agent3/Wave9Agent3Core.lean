@@ -308,8 +308,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
         have h1 := hred (i + 1 + k) (by omega)
         have hmod : (i + 1 + k + 1) % ws.length = i + 1 + (k + 1) := by
           rw [Nat.mod_eq_of_lt (by omega)]; omega
-        rw [hmod] at h1
-        exact h1
+        simpa only [hmod] using h1
     · let sub := ws.drop (j + 1) ++ ws.take (i + 1)
       have hsub_len : sub.length = ws.length - (j - i) := by
         simp [sub]; omega
@@ -336,8 +335,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
           have h1 := hred (j + 1 + k) (by omega)
           have hmod : (j + 1 + k + 1) % ws.length = j + 1 + (k + 1) := by
             rw [Nat.mod_eq_of_lt (by omega)]; omega
-          rw [hmod] at h1
-          exact h1
+          simpa only [hmod] using h1
         · by_cases hk0 : k < (ws.drop (j + 1)).length
           · have hk_eq : j + 1 + k = ws.length - 1 := by omega
             have hk1_zero : k + 1 - (ws.drop (j + 1)).length = 0 := by omega
@@ -354,8 +352,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
             have h1 := hred (k - (ws.drop (j + 1)).length) (by omega)
             have hmod : (k - (ws.drop (j + 1)).length + 1) % ws.length = k + 1 - (ws.drop (j + 1)).length := by
               rw [Nat.mod_eq_of_lt (by omega)]; omega
-            rw [hmod] at h1
-            exact h1
+            simpa only [hmod] using h1
   classical
   let P : ℕ → Prop := fun d => 1 ≤ d ∧
     ∃ (sub : List G), sub.length = d ∧ (∀ s ∈ sub, s ∈ S) ∧ sub.prod = 1 ∧

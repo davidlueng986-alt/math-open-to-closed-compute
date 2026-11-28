@@ -41,15 +41,15 @@ echo "[1/4] Compiling Wave9Agent3Core.lean ..."
 lake env lean --root="$WORK_DIR" -DwarningAsError=true \
   -o "$WORK_DIR/Wave9Agent3Core.olean" "$WORK_DIR/Wave9Agent3Core.lean"
 
-echo "[2/4] Compiling Wave9Agent3Metabelian.lean ..."
-LEAN_PATH="$WORK_DIR:$(lake env printenv LEAN_PATH)" \
-  lake env lean --root="$WORK_DIR" -DwarningAsError=true \
-  -o "$WORK_DIR/Wave9Agent3Metabelian.olean" "$WORK_DIR/Wave9Agent3Metabelian.lean"
-
-echo "[3/4] Compiling Wave9Agent3Covers.lean ..."
+echo "[2/4] Compiling Wave9Agent3Covers.lean ..."
 LEAN_PATH="$WORK_DIR:$(lake env printenv LEAN_PATH)" \
   lake env lean --root="$WORK_DIR" -DwarningAsError=true \
   -o "$WORK_DIR/Wave9Agent3Covers.olean" "$WORK_DIR/Wave9Agent3Covers.lean"
+
+echo "[3/4] Compiling Wave9Agent3Metabelian.lean ..."
+LEAN_PATH="$WORK_DIR:$(lake env printenv LEAN_PATH)" \
+  lake env lean --root="$WORK_DIR" -DwarningAsError=true \
+  -o "$WORK_DIR/Wave9Agent3Metabelian.olean" "$WORK_DIR/Wave9Agent3Metabelian.lean"
 
 echo "[4/4] Running Axiom Audit (14 theorems) ..."
 LEAN_PATH="$WORK_DIR:$(lake env printenv LEAN_PATH)" \
