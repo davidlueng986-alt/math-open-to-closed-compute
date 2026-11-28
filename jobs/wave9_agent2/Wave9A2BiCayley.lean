@@ -78,7 +78,7 @@ lemma bicayley_of_coords {N : Type*} [AddCommGroup N] {a b : N}
         have hlt : i.val + 1 < 2 * m := by omega
         rw [Nat.mod_eq_of_lt hlt]; omega
       simp only [biCayleyGraph, f, hi, hi1, ↓reduceIte]
-      left; refine ⟨rfl, rfl, ?_⟩
+      left; refine ⟨trivial, trivial, ?_⟩
       simp only [hdiv]; rw [evalAB_sub]
       exact hmemT _ (hstep_f ⟨i.val / 2, by omega⟩)
     · have hi1 : (i.val + 1) % (2 * m) % 2 = 0 := by
@@ -95,17 +95,17 @@ lemma bicayley_of_coords {N : Type*} [AddCommGroup N] {a b : N}
           have h2 : i.val / 2 + 1 = m := by omega
           rw [h1, h2, Nat.mod_self, Nat.mod_self]
       simp only [biCayleyGraph, f, hi, hi1, ↓reduceIte]
-      right; refine ⟨rfl, rfl, ?_⟩
+      right; refine ⟨trivial, trivial, ?_⟩
       simp only [hdiv]; rw [evalAB_sub]
       set d : ℤ × ℤ := ((od ⟨i.val / 2, by omega⟩).1 - (ev ⟨(i.val / 2 + 1) % m, Nat.mod_lt _ (by omega)⟩).1,
                          (od ⟨i.val / 2, by omega⟩).2 - (ev ⟨(i.val / 2 + 1) % m, Nat.mod_lt _ (by omega)⟩).2)
       rcases hstep_b ⟨i.val / 2, by omega⟩ with h0 | hm | hp
       · exact hmemT _ h0
       · have heq : evalAB a b d = evalAB a b (d.1 - rel.1, d.2 - rel.2) := by
-          rw [← evalAB_sub, hrel, sub_zero]
+          rw [evalAB_sub, hrel, sub_zero]
         rw [heq]; exact hmemT _ hm
       · have heq : evalAB a b d = evalAB a b (d.1 + rel.1, d.2 + rel.2) := by
-          rw [← evalAB_add, hrel, add_zero]
+          rw [evalAB_add, hrel, add_zero]
         rw [heq]; exact hmemT _ hp
 
 def symList (L : List (ℤ × ℤ)) : List (ℤ × ℤ) :=
@@ -235,7 +235,7 @@ theorem abelian_bicayley_c4_c8_c16
     simp only [biCayleyGraph, Function.comp_apply, shift] at ha' ⊢
     rcases ha' with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
     · simp only [h1, h2, Bool.false_eq_true, ↓reduceIte]
-      left; refine ⟨rfl, rfl, ?_⟩
+      left; refine ⟨trivial, trivial, ?_⟩
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h3
       rcases h3 with h | h | h
       · have : (f ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩).1 + t₀ - (f i).1 = t₀ := by
@@ -248,7 +248,7 @@ theorem abelian_bicayley_c4_c8_c16
           have := congr_arg (· + t₀) h; abel_nf at this ⊢; exact this
         rw [this]; exact ht2
     · simp only [h1, h2, Bool.false_eq_true, ↓reduceIte]
-      right; refine ⟨rfl, rfl, ?_⟩
+      right; refine ⟨trivial, trivial, ?_⟩
       simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h3
       rcases h3 with h | h | h
       · have : (f i).1 + t₀ - (f ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩).1 = t₀ := by
@@ -342,7 +342,7 @@ theorem index2_abelian_cayley_c4_c8_c16
       simp only [emb, Bool.false_eq_true, ↓reduceIte]
       have hmul : (Additive.toMul x).1⁻¹ * ((Additive.toMul y).1 * s₀) =
                   (Additive.toMul (y - x)).1 * s₀ := by
-        have : (Additive.toMul (y - x)).1 = (Additive.toMul y).1 * (Additive.toMul x).1⁻¹ := rfl
+        have : (Additive.toMul (y - x)).1 = (Additive.toMul y).1 * (Additive.toMul x).1⁻¹ := by simp [sub_eq_add_neg]
         rw [this, hNab (Additive.toMul x).1⁻¹ (N.inv_mem (Additive.toMul x).2) (Additive.toMul y).1 (Additive.toMul y).2,
             mul_assoc]
       rw [hmul]
@@ -365,5 +365,6 @@ theorem index2_abelian_cayley_c4_c8_c16
   · exact Or.inl (hpush h4)
   · exact Or.inr (Or.inl (hpush h8))
   · exact Or.inr (Or.inr (hpush h16))
+
 
 end E64Wave9Agent2
