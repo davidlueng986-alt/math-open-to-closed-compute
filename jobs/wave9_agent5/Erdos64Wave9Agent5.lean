@@ -37,7 +37,7 @@ namespace E64Wave9Agent5
 of `n` vertices where consecutive vertices (modulo `n`) are adjacent. -/
 def HasSimpleCycle {V : Type*} (G : SimpleGraph V) (n : ℕ) : Prop :=
   3 ≤ n ∧ ∃ f : Fin n → V, Function.Injective f ∧
-    ∀ i : Fin n, G.Adj (f i) (f ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩)
+    ∀ i : Fin n, G.Adj (f i) (f ⟨(i.val + 1) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)
 
 /-- A graph satisfies the Erdős–Gyárfás conclusion if it contains a simple cycle of length `2^k`
 for some `k ≥ 2`. -/
@@ -48,11 +48,11 @@ def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
 def cayleyGraph (G : Type*) [Group G] (S : Set G)
     (hSymm : ∀ s ∈ S, s⁻¹ ∈ S) (hOne : (1 : G) ∉ S) : SimpleGraph G where
   Adj x y := x⁻¹ * y ∈ S
-  symm x y h := by
+  symm := ⟨fun x y h => by
     have h' := hSymm (x⁻¹ * y) h
-    simpa [mul_inv_rev] using h'
-  loopless x h := by
-    simpa using hOne (by simpa using h)
+    simpa [mul_inv_rev] using h'⟩
+  loopless := ⟨fun x h => by
+    simpa using hOne (by simpa using h)⟩
 
 /-- Prefix product of the first `i` elements of a list `w : List G`. -/
 def prefixProd {G : Type*} [Group G] (w : List G) (i : ℕ) : G :=
@@ -63,7 +63,8 @@ lemma prefixProd_zero {G : Type*} [Group G] (w : List G) : prefixProd w 0 = 1 :=
 
 lemma prefixProd_succ {G : Type*} [Group G] (w : List G) (i : ℕ) (hi : i < w.length) :
     prefixProd w (i + 1) = prefixProd w i * w[i] := by
-  simp [prefixProd, List.take_succ_eq_append_getElem hi]
+  unfold prefixProd
+  rw [List.take_succ_eq_append_getElem hi, List.prod_append, List.prod_singleton]
 
 lemma prefixProd_length {G : Type*} [Group G] (w : List G) :
     prefixProd w w.length = w.prod := by
@@ -102,12 +103,12 @@ def biCayleyGraph (A : Type*) [AddCommGroup A] (a₀ a₁ a₂ : A) : SimpleGrap
     | false, true => v.2 = u.2 + a₀ ∨ v.2 = u.2 + a₁ ∨ v.2 = u.2 + a₂
     | true, false => u.2 = v.2 + a₀ ∨ u.2 = v.2 + a₁ ∨ u.2 = v.2 + a₂
     | _, _ => False
-  symm u v h := by
+  symm := ⟨fun u v h => by
     cases hu : u.1 <;> cases hv : v.1 <;> simp [hu, hv] at h ⊢
     · exact h
-    · exact h
-  loopless u h := by
-    cases hu : u.1 <;> simp [hu] at h
+    · exact h⟩
+  loopless := ⟨fun u h => by
+    cases hu : u.1 <;> simp [hu] at h⟩
 
 /-- Shifting all three generators of `biCayleyGraph` by `-a₀` preserves simple cycles. -/
 theorem biCayleyGraph_shift_cycle {A : Type*} [AddCommGroup A] (a₀ a₁ a₂ : A) (n : ℕ)
@@ -127,11 +128,11 @@ theorem biCayleyGraph_shift_cycle {A : Type*} [AddCommGroup A] (a₀ a₁ a₂ :
   cases h1 : (f i).1 <;> cases h2 : (f ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩).1 <;>
     simp [φ, h1, h2] at hi ⊢
   · rcases hi with h0 | h0 | h0
-    · left; rw [h0]; abel
+    · left; rw [h0]
     · right; left; rw [h0]; abel
     · right; right; rw [h0]; abel
   · rcases hi with h0 | h0 | h0
-    · left; rw [h0]; abel
+    · left; rw [h0]
     · right; left; rw [h0]; abel
     · right; right; rw [h0]; abel
 
@@ -165,17 +166,14 @@ theorem biCayley_cycle_of_coords {u v : A} {n : ℕ} (hn : 3 ≤ n)
   refine ⟨hn, f, ?_, ?_⟩
   · intro i j hij
     by_contra hne
-    have hside : (coords i).1 = (coords j).1 := congrArg Prod.fst hij
+    have hside : (coords i).1 = (coords j).1 := congrArg (Prod.fst : Bool × A → Bool) hij
     have hval : (coords i).2.1 • u + (coords i).2.2 • v =
-        (coords j).2.1 • u + (coords j).2.2 • v := congrArg Prod.snd hij
+        (coords j).2.1 • u + (coords j).2.2 • v := congrArg (Prod.snd : Bool × A → A) hij
     have hsub : ((coords i).2.1 - (coords j).2.1) • u + ((coords i).2.2 - (coords j).2.2) • v = 0 := by
       rw [sub_zsmul, sub_zsmul]
-      have : ((coords i).2.1 • u + (coords i).2.2 • v) -
+      have h0 : ((coords i).2.1 • u + (coords i).2.2 • v) -
           ((coords j).2.1 • u + (coords j).2.2 • v) = 0 := sub_eq_zero.mpr hval
-      calc (coords i).2.1 • u - (coords j).2.1 • u + ((coords i).2.2 • v - (coords j).2.2 • v)
-          = ((coords i).2.1 • u + (coords i).2.2 • v) -
-            ((coords j).2.1 • u + (coords j).2.2 • v) := by abel
-        _ = 0 := this
+      rw [← h0]; abel
     exact hdiff i j hne hside hsub
   · intro i
     have h := hadj_z i
@@ -223,7 +221,8 @@ theorem biCayley_c4_of_two_u {u v : A} (hu : u ≠ 0) (h2u : (2 : ℤ) • u = 0
   · intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all [f, Ne.symm]
   · intro i
-    fin_cases i <;> simp [f, biCayleyGraph, hneg]
+    have huu : u + u = 0 := by rwa [two_zsmul] at h2u
+    fin_cases i <;> simp [f, biCayleyGraph, hneg, huu]
 
 /-- 4-cycle when `2 • v = 0` (`v ≠ 0`). -/
 theorem biCayley_c4_of_two_v {u v : A} (hv : v ≠ 0) (h2v : (2 : ℤ) • v = 0) :
@@ -240,7 +239,8 @@ theorem biCayley_c4_of_two_v {u v : A} (hv : v ≠ 0) (h2v : (2 : ℤ) • v = 0
   · intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all [f, Ne.symm]
   · intro i
-    fin_cases i <;> simp [f, biCayleyGraph, hneg]
+    have hvv : v + v = 0 := by rwa [two_zsmul] at h2v
+    fin_cases i <;> simp [f, biCayleyGraph, hneg, hvv]
 
 /-- 4-cycle when `2 • (v - u) = 0` (`u ≠ v`). -/
 theorem biCayley_c4_of_two_vu {u v : A} (huv : u ≠ v) (h2 : (2 : ℤ) • (v - u) = 0) :
@@ -379,20 +379,19 @@ lemma biCayley_c8_of_1d {u v g : A} (k_u k_v : ℤ)
     · exact h3 hsub
     · exact h4 hsub
   · intro i
-    let j : Fin 8 := ⟨(i.val + 1) % 8, Nat.mod_lt _ (by omega)⟩
     have hstep := hadj i
-    dsimp only [biCayleyGraph, f]
+    dsimp only [biCayleyGraph, f] at hstep ⊢
     rcases hstep with ⟨hsi, hsj, hd⟩ | ⟨hsi, hsj, hd⟩
     · simp only [hsi, hsj]
       rcases hd with h0 | hku | hkv
       · left; rw [add_zero, sub_eq_zero.mp h0]
-      · right; left; rw [hu_eq, ← add_zsmul, show c i + k_u = c j by omega]
-      · right; right; rw [hv_eq, ← add_zsmul, show c i + k_v = c j by omega]
+      · right; left; rw [hu_eq, ← add_zsmul, ← hku]; congr 1; ring
+      · right; right; rw [hv_eq, ← add_zsmul, ← hkv]; congr 1; ring
     · simp only [hsi, hsj]
       rcases hd with h0 | hku | hkv
       · left; rw [add_zero, sub_eq_zero.mp h0]
-      · right; left; rw [hu_eq, ← add_zsmul, show c j + k_u = c i by omega]
-      · right; right; rw [hv_eq, ← add_zsmul, show c j + k_v = c i by omega]
+      · right; left; rw [hu_eq, ← add_zsmul, ← hku]; congr 1; ring
+      · right; right; rw [hv_eq, ← add_zsmul, ← hkv]; congr 1; ring
 
 /-- 8-cycle `abcbcbac` when `v = 3 • u`. -/
 theorem biCayley_c8_of_v_eq_three_u {u v : A}
@@ -489,23 +488,23 @@ theorem biCayley_c16_generic {u v : A}
     · exact h30 (hneg_zero _ (by simpa [neg_zsmul] using heq))
     · exact h1m1 (by simpa [sub_eq_add_neg] using heq)
     · exact h1m1 (hneg_zero _ (by
-        have h' : -(u - v) = (-1 : ℤ) • u + (1 : ℤ) • v := by simp only [neg_zsmul, one_zsmul]; abel
+        have h' : -(u - v) = (-1 : ℤ) • u + (1 : ℤ) • v := by simp; abel
         exact h'.trans heq))
     · exact h11 (by simpa using heq)
     · exact h11 (hneg_zero _ (by
-        have h' : -(u + v) = (-1 : ℤ) • u + (-1 : ℤ) • v := by simp only [neg_zsmul, one_zsmul]; abel
+        have h' : -(u + v) = (-1 : ℤ) • u + (-1 : ℤ) • v := by simp; abel
         exact h'.trans heq))
     · exact h2m2 (hneg_zero _ (by
         have h' : -((2 : ℤ) • (v - u)) = (2 : ℤ) • u + (-2 : ℤ) • v := by
-          rw [zsmul_sub, neg_zsmul]; abel
+          simp only [zsmul_sub, neg_zsmul]; abel
         exact h'.trans heq))
     · exact h2m2 (by
         have h' : (2 : ℤ) • (v - u) = (-2 : ℤ) • u + (2 : ℤ) • v := by
-          rw [zsmul_sub, neg_zsmul]; abel
+          simp only [zsmul_sub, neg_zsmul]; abel
         exact h'.trans heq)
     · exact h1m2 (by
         have h' : u - (2 : ℤ) • v = (1 : ℤ) • u + (-2 : ℤ) • v := by
-          simp only [neg_zsmul, one_zsmul]; abel
+          simp only [one_zsmul, neg_zsmul]; abel
         exact h'.trans heq)
     · exact h1m2 (hneg_zero _ (by
         have h' : -(u - (2 : ℤ) • v) = (-1 : ℤ) • u + (2 : ℤ) • v := by
@@ -583,7 +582,7 @@ theorem biCayley_abelian_has_4_8_16 {A : Type*} [AddCommGroup A] {a₀ a₁ a₂
       intro h4; apply h2vu; rw [hv_eq]
       have : (2 : ℤ) • ((3 : ℤ) • u - u) = (4 : ℤ) • u := by
         rw [zsmul_sub, ← mul_zsmul]
-        rw [show (4 : ℤ) = 2 * 3 - 2 by norm_num, sub_zsmul]
+        rw [show (4 : ℤ) = 2 * 3 - 2 by norm_num, sub_zsmul, sub_eq_add_neg]
       exact this.trans h4
     exact Or.inr (Or.inl (biCayley_c8_of_v_eq_three_u (by simpa using hu) h2u h3u h4u hv_eq))
   by_cases h2uv : (2 : ℤ) • u + v = 0
