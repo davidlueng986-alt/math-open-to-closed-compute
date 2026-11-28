@@ -85,6 +85,7 @@ def run_shard(
     e_lo: int = 85,
     e_hi: int = 85,
     branch_filter=None,
+    start_idx: int = 0,
     dry_run: bool = False,
 ):
     assert 1 <= num_shards <= MAX_SHARDS, f"num_shards={num_shards} exceeds MAX_SHARDS={MAX_SHARDS}"
@@ -113,6 +114,8 @@ def run_shard(
         max_per_branch=max_per_branch,
     )
     shard_items = assign_shard(all_items, shard_id, num_shards)
+    if start_idx > 0:
+        shard_items = shard_items[start_idx:]
 
     ckpt_path = out_dir / "checkpoint.json"
     results = []
@@ -215,6 +218,7 @@ def main():
     ap.add_argument("--e-lo", type=int, default=85)
     ap.add_argument("--e-hi", type=int, default=85)
     ap.add_argument("--branches", type=str, default="", help="Comma-separated branch IDs (optional)")
+    ap.add_argument("--start-idx", type=int, default=0, help="Start offset within shard_items")
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args()
     bfilter = [x.strip() for x in a.branches.split(",") if x.strip()] or None
@@ -231,6 +235,7 @@ def main():
         e_lo=a.e_lo,
         e_hi=a.e_hi,
         branch_filter=bfilter,
+        start_idx=a.start_idx,
         dry_run=a.dry_run,
     )
 

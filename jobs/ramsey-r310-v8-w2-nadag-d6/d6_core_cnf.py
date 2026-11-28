@@ -766,17 +766,21 @@ def proof_first_solve_core(
                 )
                 if ok_lrat:
                     lrat_sha = sha256_file(lrat_path)
-                    with open(lrat_path, "rb") as fi, gzip.open(
-                        out_dir / "leaf.lrat.gz", "wb", compresslevel=1
-                    ) as fo:
-                        shutil.copyfileobj(fi, fo)
+                    if os.environ.get("KEEP_PROOF_GZ") == "1":
+                        with open(lrat_path, "rb") as fi, gzip.open(
+                            out_dir / "leaf.lrat.gz", "wb", compresslevel=1
+                        ) as fo:
+                            shutil.copyfileobj(fi, fo)
             ver_sec = time.monotonic() - t_ver0
             if ok_drat:
-                if not ok_lrat:
+                if not ok_lrat and os.environ.get("KEEP_PROOF_GZ") == "1":
                     with open(drat_path, "rb") as fi, gzip.open(
                         out_dir / "leaf.drat.gz", "wb", compresslevel=1
                     ) as fo:
                         shutil.copyfileobj(fi, fo)
+                (out_dir / "kissat.log").unlink(missing_ok=True)
+                (out_dir / "drat-trim.log").unlink(missing_ok=True)
+                (out_dir / "lrat-check.log").unlink(missing_ok=True)
                 report.update(
                     status="CERTIFIED_UNSAT",
                     iters=iters,

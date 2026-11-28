@@ -44,7 +44,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: ramsey-r310-v8-w2-nadag-d78-${{ inputs.mode }}
+  group: ramsey-r310-v8-w2-nadag-d78-${{ inputs.mode }}-${{ inputs.target_edges }}-${{ inputs.branches }}
   cancel-in-progress: false
 
 defaults:

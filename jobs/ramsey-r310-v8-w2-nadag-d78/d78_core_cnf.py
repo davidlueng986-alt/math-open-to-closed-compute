@@ -428,8 +428,23 @@ def build_d78_core_cnf(
         lo_col = max(1, 7 - deg_T[t])
         hi_col = 9 - deg_T[t]
         cnf.range_seq(col, lo_col, hi_col)
-        cnf.range_seq([M[r][t] for r in A_rows], 1, min(du, cap_u_max, hi_col))
-        cnf.range_seq([M[r][t] for r in B_rows], 1, min(dv, cap_v_max, hi_col))
+        ub_A = min(du, cap_u_max, hi_col)
+        if ub_A >= hi_col:
+            cnf.add([M[r][t] for r in A_rows])
+        else:
+            cnf.range_seq([M[r][t] for r in A_rows], 1, ub_A)
+        ub_B = min(dv, cap_v_max, hi_col)
+        if ub_B >= hi_col:
+            cnf.add([M[r][t] for r in B_rows])
+        else:
+            cnf.range_seq([M[r][t] for r in B_rows], 1, ub_B)
+        if hi_col == 2:
+            for i1 in range(nx):
+                for i2 in range(i1 + 1, nx):
+                    cnf.add([-M[X_rows[i1]][t], -M[X_rows[i2]][t]])
+            for j1 in range(ny):
+                for j2 in range(j1 + 1, ny):
+                    cnf.add([-M[Y_rows[j1]][t], -M[Y_rows[j2]][t]])
 
     if d78_strict and du == 9 and dv == 9:
         max_outer_edges = 179 - du - dv - eT
@@ -814,12 +829,17 @@ def proof_first_solve_core(
                 )
                 if ok_lrat:
                     lrat_sha = sha256_file(lrat_path)
-                    with open(lrat_path, 'rb') as fi, gzip.open(out_dir / 'leaf.lrat.gz', 'wb', compresslevel=1) as fo:
-                        shutil.copyfileobj(fi, fo)
+                    if os.environ.get('KEEP_PROOF_GZ') == '1':
+                        with open(lrat_path, 'rb') as fi, gzip.open(out_dir / 'leaf.lrat.gz', 'wb', compresslevel=1) as fo:
+                            shutil.copyfileobj(fi, fo)
             ver_sec = time.monotonic() - t_ver0
             if ok_drat:
-                with open(drat_path, 'rb') as fi, gzip.open(out_dir / 'leaf.drat.gz', 'wb', compresslevel=1) as fo:
-                    shutil.copyfileobj(fi, fo)
+                if os.environ.get('KEEP_PROOF_GZ') == '1':
+                    with open(drat_path, 'rb') as fi, gzip.open(out_dir / 'leaf.drat.gz', 'wb', compresslevel=1) as fo:
+                        shutil.copyfileobj(fi, fo)
+                (out_dir / 'kissat.log').unlink(missing_ok=True)
+                (out_dir / 'drat-trim.log').unlink(missing_ok=True)
+                (out_dir / 'lrat-check.log').unlink(missing_ok=True)
                 report.update(
                     status='CERTIFIED_UNSAT',
                     iters=iters,
