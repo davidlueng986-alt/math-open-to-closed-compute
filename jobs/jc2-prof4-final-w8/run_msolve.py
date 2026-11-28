@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
 """
-Benchmark msolve F4 over GF(32003) on:
-  1. Subcase r3 = 0, r2 = 0, n3 = 0 (6 vars: r1, r0, n2, n1, g1, A4, p0 -> 7 vars, very low degree!)
-  2. Subcase r3 = 0, n3 = r2 (the coeff_A4(m=14) = 0 degenerate locus! 8 vars!)
-  3. Sparse low-degree (R, S, U, V, D) system (from STRICT-IV-QUARTIC, degree <= 4, with z*T15 = 1)
+Check the positive-dimensional component on n3 = r2 (with and without eps != 0),
+and test r3 = 0 (all 9 vars) with z_eps * eps - 1 = 0 AND with z_d3 * (n3 - r2) - 1 = 0!
 """
 import subprocess, time, pathlib
 
@@ -67,7 +65,7 @@ class PolyMod:
 
 def inv(a, p): return pow(a % p, p - 2, p)
 
-def run_ms(p, vnames, eqs, label, timeout_s=120):
+def run_ms(p, vnames, eqs, label, timeout_s=120, extra_args=None):
     eqs = [e for e in eqs if e]
     inp = pathlib.Path(f"/tmp/{label}.ms")
     out = pathlib.Path(f"/tmp/{label}.out")
@@ -76,23 +74,24 @@ def run_ms(p, vnames, eqs, label, timeout_s=120):
         lines.append(e.to_str(vnames) + ("," if i < len(eqs) - 1 else ""))
     inp.write_text("\n".join(lines) + "\n")
     print(f"[{label}] {len(vnames)} vars, {len(eqs)} eqs, max_deg={max(e.max_deg() for e in eqs)}, file={inp.stat().st_size} bytes", flush=True)
+    cmd = ["msolve", "-f", str(inp), "-o", str(out), "-t", "4", "-v", "1"] + (extra_args or [])
     t0 = time.monotonic()
     try:
-        res = subprocess.run(["msolve", "-f", str(inp), "-o", str(out), "-t", "4", "-v", "1"],
-                             text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout_s)
+        res = subprocess.run(cmd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=timeout_s)
         print(f"[{label}] DONE in {time.monotonic()-t0:.2f}s (rc={res.returncode})", flush=True)
         if out.exists():
             txt = out.read_text()
-            print(f"[{label}] OUTPUT: {txt[:1000]}", flush=True)
+            print(f"[{label}] OUTPUT: {txt[:1500]}", flush=True)
         else:
             print(res.stdout[-1500:], flush=True)
     except subprocess.TimeoutExpired:
         print(f"[{label}] TIMEOUT after {timeout_s}s", flush=True)
 
-def test_wron_subcase(p, fix_dict, label, timeout_s=120):
-    # r3 = 0 always here
+def test_wron_r3_0(p, fix_dict, label, sat_eps=False, sat_d3=False, all_eqs=False, extra_args=None, timeout_s=120):
     all_v = ['r2', 'r1', 'r0', 'n3', 'n2', 'n1', 'g1', 'A4', 'p0']
     vnames = [v for v in all_v if v not in fix_dict]
+    if sat_eps: vnames.append('z_eps')
+    if sat_d3: vnames.append('z_d3')
     nv = len(vnames)
     ZERO = PolyMod(p, nv); ONE = PolyMod.const(p, nv, 1)
     V = {name: PolyMod.var(p, nv, i) for i, name in enumerate(vnames)}
@@ -211,28 +210,25 @@ def test_wron_subcase(p, fix_dict, label, timeout_s=120):
     for m in range(19, 23):
         A2_c[26 - m] = mul_at(A, A, 26 - m)
         C[22 - m] = ZERO; C[22 - m] = eq2(44 - m).scale((-inv(2, p)) % p)
+    for d in range(3, -1, -1):
+        A2_c[d] = mul_at(A, A, d)
 
-    for d in range(11, 5, -1): eqs.append(eq3(d))
-    for d in range(21, 17, -1): eqs.append(eq2(d))
-    run_ms(p, vnames, eqs, label, timeout_s=timeout_s)
-
-def test_rsd_sparse(p, timeout_s=150):
-    # Keep R (r7..r0), S (s7..s0), U (u6..u0), V (v5..v0; v6=1/6, v7=v8=0!), D (d3..d0), z
-    # Wait: S^2 = R*U + V gives U6..U0 and V6..V0!
-    # Actually keeping U, V as variables makes EVERY equation degree <= 3!
-    # Let's check: R=8, S=8, U=7, V=6 (v5..v0, v6=1/6), D=4, z=1 -> 34 vars, all deg <= 3!
-    # Wait: even better, W_9..W_16=0 and V8=V7=0 and T17=T16=0 eliminate r1, r0, r2, s0, V6..V1!
-    # Let's test the 21-var RSD (without expanding high-degree remainders: introduce quotient vars qW(4), qH(9)!)
-    # Wait: Wsmall has deg 8, D has deg 4 => Wsmall = Q_W * D (Q_W deg 4: 5 vars, QUADRATIC!).
-    # Hsmall has deg 13, D has deg 4 => Hsmall = Q_H * D (Q_H deg 9: 10 vars, QUADRATIC!).
-    # Let's test first our 6-var and 7-var Wronskian subcases!
-    pass
+    for d in range(11, -1 if all_eqs else 5, -1): eqs.append(eq3(d))
+    for d in range(21, 8 if all_eqs else 17, -1): eqs.append(eq2(d))
+    if sat_eps:
+        eps_expr = eq2(8)
+        eqs.append(V['z_eps'] * eps_expr - ONE)
+    if sat_d3:
+        eqs.append(V['z_d3'] * (n3 - r2) - ONE)
+    run_ms(p, vnames, eqs, label, timeout_s=timeout_s, extra_args=extra_args)
 
 if __name__ == '__main__':
     p = 32003
-    # 1. r3 = 0, r2 = 0, n3 = 0 (7 vars: r1, r0, n2, n1, g1, A4, p0)
-    test_wron_subcase(p, {'r2': 0, 'n3': 0}, "wron_r3_r2_n3_0", timeout_s=120)
-    # 2. r3 = 0, r2 = 1, n3 = 2 (generic 2-var slice -> 7 vars!)
-    test_wron_subcase(p, {'r2': 1, 'n3': 2}, "wron_r3_0_r2_1_n3_2", timeout_s=120)
-    # 3. r3 = 0, n3 = r2 (the coeff_A4(m=14) = 0 locus -> 8 vars!)
-    test_wron_subcase(p, {'n3': 'r2'}, "wron_r3_0_n3_eq_r2", timeout_s=120)
+    # 1. Print GB of wron_r3_r2_n3_0 to see what the positive-dim component IS!
+    test_wron_r3_0(p, {'r2': 0, 'n3': 0}, "gb_r2_n3_0", all_eqs=True, extra_args=["-g", "2"], timeout_s=60)
+    # 2. Same with sat_eps=True!
+    test_wron_r3_0(p, {'r2': 0, 'n3': 0}, "sat_eps_r2_n3_0", sat_eps=True, all_eqs=True, timeout_s=60)
+    # 3. n3 = r2 with sat_eps=True!
+    test_wron_r3_0(p, {'n3': 'r2'}, "sat_eps_n3_eq_r2", sat_eps=True, all_eqs=False, timeout_s=120)
+    # 4. ALL r3 = 0 with n3 != r2 (sat_d3=True)!
+    test_wron_r3_0(p, {}, "r3_0_n3_ne_r2", sat_d3=True, all_eqs=False, timeout_s=180)
