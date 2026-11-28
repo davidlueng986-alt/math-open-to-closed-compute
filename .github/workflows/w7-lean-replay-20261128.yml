@@ -1,0 +1,208 @@
+name: Wave 7 Lean 4 Replay (8 Files)
+
+on:
+  push:
+    branches:
+      - ci/w7-lean-replay-20261128
+  workflow_dispatch:
+
+jobs:
+  pure-lean:
+    name: "Pure Lean — ${{ matrix.name }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "JSP-000101 / C4FreeRigidity.lean"
+            file: "jobs/w7-lean-replay-20261128/C4FreeRigidity.lean"
+            toolchain: "leanprover/lean4:v4.16.0"
+            min_axioms: 10
+          - name: "JSP-000553 / JSP000553.lean"
+            file: "jobs/w7-lean-replay-20261128/JSP000553.lean"
+            toolchain: "leanprover/lean4:v4.14.0"
+            min_axioms: 11
+          - name: "JSP-000540 / Erdos734.lean"
+            file: "jobs/w7-lean-replay-20261128/Erdos734.lean"
+            toolchain: "leanprover/lean4:v4.19.0"
+            min_axioms: 9
+          - name: "ERDOS-677 / Erdos677.lean"
+            file: "jobs/w7-lean-replay-20261128/Erdos677.lean"
+            toolchain: "leanprover/lean4:v4.16.0"
+            min_axioms: 11
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and Lean (${{ matrix.toolchain }})
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "${{ matrix.toolchain }}"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Static audit (zero sorry / admit / axiom / native_decide)
+        run: |
+          python3 - "${{ matrix.file }}" << 'EOF'
+          import re, sys
+          path = sys.argv[1]
+          txt = open(path, encoding='utf-8').read()
+          # Strip nested block comments /- ... -/ and line comments -- ...
+          out = []
+          i, n, depth = 0, len(txt), 0
+          while i < n:
+              if depth == 0 and txt[i:i+2] == '--':
+                  while i < n and txt[i] != '\n':
+                      i += 1
+              elif txt[i:i+2] == '/-':
+                  depth += 1
+                  i += 2
+              elif depth > 0 and txt[i:i+2] == '-/':
+                  depth -= 1
+                  i += 2
+              elif depth == 0:
+                  out.append(txt[i])
+                  i += 1
+              else:
+                  i += 1
+          code = ''.join(out)
+          for kw in (r'\bsorry\b', r'\badmit\b', r'\baxiom\b', r'\bnative_decide\b'):
+              m = re.search(kw, code)
+              assert m is None, f"Forbidden token {kw} found in {path}: {m.group(0)}"
+          print(f"[PASS] Static audit clean for {path}")
+          EOF
+
+      - name: Compile with -DwarningAsError=true and audit #print axioms
+        shell: bash
+        run: |
+          set -euo pipefail
+          lean --version
+          lean -DwarningAsError=true "${{ matrix.file }}" | tee /tmp/lean_out.txt
+          python3 - "${{ matrix.min_axioms }}" << 'EOF'
+          import re, sys
+          min_axioms = int(sys.argv[1])
+          txt = open('/tmp/lean_out.txt', encoding='utf-8').read()
+          assert 'sorryAx' not in txt, f"Found sorryAx in output:\n{txt}"
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          lines = [
+              l.strip() for l in txt.splitlines()
+              if 'depends on axioms:' in l or 'does not depend on any axioms' in l
+          ]
+          assert len(lines) >= min_axioms, f"Expected >={min_axioms} #print axioms lines, got {len(lines)}"
+          seen_axioms = set()
+          for l in lines:
+              if 'does not depend on any axioms' in l:
+                  continue
+              m = re.search(r'\[([^\]]*)\]', l)
+              assert m, f"Could not parse axioms line: {l}"
+              axs = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              assert axs <= allowed, f"Disallowed axiom(s) {axs - allowed} in: {l}"
+              seen_axioms |= axs
+          print(f"[PASS] Audited {len(lines)} declarations; axioms used: {sorted(seen_axioms)}")
+          EOF
+
+  mathlib-jc2:
+    name: "Mathlib 4.36.0 — ${{ matrix.name }}"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "JC2 Prof II / ProfileII695.lean"
+            file: "jobs/w7-lean-replay-20261128/ProfileII695.lean"
+            cache_targets: "Mathlib.Tactic.NormNum Mathlib.Tactic.Ring"
+            min_axioms: 12
+          - name: "JC2 Prof III / ProfileIIIW7.lean"
+            file: "jobs/w7-lean-replay-20261128/ProfileIIIW7.lean"
+            cache_targets: "Mathlib.Algebra.Polynomial.Derivative Mathlib.Tactic.NormNum Mathlib.Tactic.Ring"
+            min_axioms: 7
+          - name: "JC2 Prof IV / Prof4W7.lean"
+            file: "jobs/w7-lean-replay-20261128/Prof4W7.lean"
+            cache_targets: "Mathlib.Algebra.Polynomial.Derivative Mathlib.Algebra.Polynomial.Degree.Operations Mathlib.Tactic"
+            min_axioms: 13
+          - name: "JC2 Consec / ConsecutiveRegime3.lean"
+            file: "jobs/w7-lean-replay-20261128/ConsecutiveRegime3.lean"
+            cache_targets: "Mathlib.Tactic.LinearCombination Mathlib.Tactic.Ring"
+            min_axioms: 17
+    steps:
+      - name: Checkout compute repo
+        uses: actions/checkout@v4
+        with:
+          path: proof
+
+      - name: Checkout pinned Mathlib4 (Lean 4.36.0)
+        uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib4
+
+      - name: Install elan and pinned Lean toolchain
+        run: |
+          TOOLCHAIN=$(cat mathlib4/lean-toolchain)
+          echo "Using toolchain: $TOOLCHAIN"
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain "$TOOLCHAIN"
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch Mathlib olean cache
+        working-directory: mathlib4
+        run: |
+          lake exe cache get ${{ matrix.cache_targets }}
+
+      - name: Static audit (zero sorry / admit / axiom / native_decide)
+        run: |
+          python3 - "proof/${{ matrix.file }}" << 'EOF'
+          import re, sys
+          path = sys.argv[1]
+          txt = open(path, encoding='utf-8').read()
+          out = []
+          i, n, depth = 0, len(txt), 0
+          while i < n:
+              if depth == 0 and txt[i:i+2] == '--':
+                  while i < n and txt[i] != '\n':
+                      i += 1
+              elif txt[i:i+2] == '/-':
+                  depth += 1
+                  i += 2
+              elif depth > 0 and txt[i:i+2] == '-/':
+                  depth -= 1
+                  i += 2
+              elif depth == 0:
+                  out.append(txt[i])
+                  i += 1
+              else:
+                  i += 1
+          code = ''.join(out)
+          for kw in (r'\bsorry\b', r'\badmit\b', r'\baxiom\b', r'\bnative_decide\b'):
+              m = re.search(kw, code)
+              assert m is None, f"Forbidden token {kw} found in {path}: {m.group(0)}"
+          print(f"[PASS] Static audit clean for {path}")
+          EOF
+
+      - name: Compile with -DwarningAsError=true and audit #print axioms
+        shell: bash
+        working-directory: mathlib4
+        run: |
+          set -euo pipefail
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$GITHUB_WORKSPACE/proof/${{ matrix.file }}" | tee /tmp/lean_out.txt
+          python3 - "${{ matrix.min_axioms }}" << 'EOF'
+          import re, sys
+          min_axioms = int(sys.argv[1])
+          txt = open('/tmp/lean_out.txt', encoding='utf-8').read()
+          assert 'sorryAx' not in txt, f"Found sorryAx in output:\n{txt}"
+          allowed = {'propext', 'Classical.choice', 'Quot.sound'}
+          lines = [
+              l.strip() for l in txt.splitlines()
+              if 'depends on axioms:' in l or 'does not depend on any axioms' in l
+          ]
+          assert len(lines) >= min_axioms, f"Expected >={min_axioms} #print axioms lines, got {len(lines)}"
+          seen_axioms = set()
+          for l in lines:
+              if 'does not depend on any axioms' in l:
+                  continue
+              m = re.search(r'\[([^\]]*)\]', l)
+              assert m, f"Could not parse axioms line: {l}"
+              axs = {a.strip() for a in m.group(1).split(',') if a.strip()}
+              assert axs <= allowed, f"Disallowed axiom(s) {axs - allowed} in: {l}"
+              seen_axioms |= axs
+          print(f"[PASS] Audited {len(lines)} declarations; axioms used: {sorted(seen_axioms)}")
+          EOF
