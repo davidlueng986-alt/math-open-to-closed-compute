@@ -43,7 +43,7 @@ private lemma eq_of_nodup_map {α β : Type*} {f : α → β} {l : List α}
 
 private lemma nodup_append_of_disj {α : Type*} {l1 l2 : List α}
     (h1 : l1.Nodup) (h2 : l2.Nodup) (d12 : ∀ x ∈ l1, x ∉ l2) : (l1 ++ l2).Nodup :=
-  List.nodup_append.mpr ⟨h1, h2, fun a ha b hb hab => d12 a ha (hab ▸ hb)⟩
+  List.nodup_append.mpr ⟨h1, h2, fun a ha _b hb hab => d12 a ha (hab ▸ hb)⟩
 
 private lemma end_mem_support_tail_of_pos {V : Type*} {G : SimpleGraph V} {u v : V}
     (p : G.Walk u v) (hp : 0 < p.length) : v ∈ p.support.tail := by
@@ -260,19 +260,31 @@ def GenDih.one {A : Type*} [AddCommGroup A] : GenDih A := ⟨0, false⟩
 def GenDih.inv {A : Type*} [AddCommGroup A] (x : GenDih A) : GenDih A :=
   ⟨if x.flip then x.rot else -x.rot, x.flip⟩
 
+private lemma GenDih.mul_assoc {A : Type*} [AddCommGroup A] (x y z : GenDih A) :
+    GenDih.mul (GenDih.mul x y) z = GenDih.mul x (GenDih.mul y z) := by
+  rcases x with ⟨a, b⟩; rcases y with ⟨c, d⟩; rcases z with ⟨e, f⟩
+  cases b <;> cases d <;> cases f <;> ext <;> simp [GenDih.mul] <;> abel
+
+private lemma GenDih.one_mul {A : Type*} [AddCommGroup A] (x : GenDih A) :
+    GenDih.mul GenDih.one x = x := by
+  rcases x with ⟨a, b⟩; cases b <;> ext <;> simp [GenDih.mul, GenDih.one]
+
+private lemma GenDih.mul_one {A : Type*} [AddCommGroup A] (x : GenDih A) :
+    GenDih.mul x GenDih.one = x := by
+  rcases x with ⟨a, b⟩; cases b <;> ext <;> simp [GenDih.mul, GenDih.one]
+
+private lemma GenDih.inv_mul_cancel {A : Type*} [AddCommGroup A] (x : GenDih A) :
+    GenDih.mul (GenDih.inv x) x = GenDih.one := by
+  rcases x with ⟨a, b⟩; cases b <;> ext <;> simp [GenDih.mul, GenDih.one, GenDih.inv]
+
 instance {A : Type*} [AddCommGroup A] : Group (GenDih A) where
   mul := GenDih.mul
   one := GenDih.one
   inv := GenDih.inv
-  mul_assoc := by
-    rintro ⟨a, b⟩ ⟨c, d⟩ ⟨e, f⟩
-    cases b <;> cases d <;> cases f <;> ext <;> simp [GenDih.mul] <;> abel
-  one_mul := by
-    rintro ⟨a, b⟩; cases b <;> ext <;> simp [GenDih.mul, GenDih.one]
-  mul_one := by
-    rintro ⟨a, b⟩; cases b <;> ext <;> simp [GenDih.mul, GenDih.one]
-  inv_mul_cancel := by
-    rintro ⟨a, b⟩; cases b <;> ext <;> simp [GenDih.mul, GenDih.one, GenDih.inv]
+  mul_assoc := GenDih.mul_assoc
+  one_mul := GenDih.one_mul
+  mul_one := GenDih.mul_one
+  inv_mul_cancel := GenDih.inv_mul_cancel
 
 lemma genDih_reflection_sq {A : Type*} [AddCommGroup A] (x : GenDih A) (hf : x.flip = true) :
     x * x = 1 := by
@@ -420,7 +432,7 @@ theorem dihedral_cover_same_coset_theta_commutator {V A : Type*} [AddCommGroup A
     · have s1e := snd_end p1 hp1 1 (mem_support_of_mem_tail h1) hxv
       have s3e := snd_end p3 hp3 (a * b⁻¹) (mem_support_of_mem_tail h3) hxv
       have heq : 1 * a = a * b⁻¹ * c := s1e.symm.trans s3e
-      have hbc1 : b⁻¹ * c = 1 := mul_left_cancel (by simpa [mul_assoc] using heq.symm)
+      have hbc1 : b⁻¹ * c = 1 := left_eq_mul.mp (by simpa [mul_assoc] using heq)
       exact h23 (eq_of_inv_mul_eq_one hbc1)
   have d14 : ∀ x ∈ (liftGroupWalk α p1 1).support.tail,
       x ∉ (liftGroupWalk α p1 (c * b⁻¹)).reverse.support.tail := by
@@ -707,11 +719,11 @@ theorem abelian_cover_figure_eight_dichotomy {V Γ : Type*} [CommGroup Γ]
               (fst_supp c2 w1 (mem_support_of_mem_tail h2))
             have e1 := cycle_tail_at_u c1 hc1 1 h1 hxu
             have e2 := cycle_tail_at_u c2 hc2 w1 h2 hxu
-            exact hw2 (mul_left_cancel (by simpa [w1, w2] using e2.symm.trans e1)))
+            exact hw2 (left_eq_mul.mp (by simpa [w1, w2] using e1.symm.trans e2)))
           have h123_nd := nodup_append_of_disj h12_nd (cycle_rev_tail_nodup c1 hc1 w2) (by
             intro x hx h3; simp only [List.mem_append] at hx
             rcases hx with h1 | h2
-            · exact cycle_tail_rev_disj c1 hc1 hw2.symm (by simpa [w1] using hw12) x h1 h3
+            · exact cycle_tail_rev_disj c1 hc1 (Ne.symm hw2) (by simpa [w1] using hw12) x h1 h3
             · have hxu := hdisj x.1 (fst_supp c1 w2 (mem_support_of_mem_reverse_tail h3))
                 (fst_supp c2 w1 (mem_support_of_mem_tail h2))
               have e2 := cycle_tail_at_u c2 hc2 w1 h2 hxu
