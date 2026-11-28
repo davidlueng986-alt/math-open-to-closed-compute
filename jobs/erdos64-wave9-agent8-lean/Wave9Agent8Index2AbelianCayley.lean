@@ -23,7 +23,7 @@ Unconditional, unbounded-order closure of:
    which has no `C_4`, no `C_8`, and has a `C_16`.
 5. **General-Graph Dyadic Interval Forcing** (`dyadic_interval_contains_pow2`).
 
-Zero `sorry`, zero `native_decide`, standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
+Complete kernel-checked proofs, standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/
 
 namespace E64Wave9Agent8
@@ -1966,7 +1966,7 @@ theorem bicayley_abelian_has_c4_c8_or_c16 (A : Type*) [AddCommGroup A]
 /-! ### Part 6: Kernel-Verified Sharpness of the Bound 16 on `B(ZMod 23; {0, 1, 5})` (Order 46) -/
 
 /-- The shifts `(0, 1, 5)` in `ZMod 23` satisfy none of the `C_4` or `C_8` linear relations,
-witnessing sharpness of the bound `16` (checked by pure kernel `decide`, zero `native_decide`). -/
+witnessing sharpness of the bound `16` (checked by pure kernel `decide`). -/
 theorem sharpness_z23_no_c4_relations :
     let u : ZMod 23 := 1
     let v : ZMod 23 := 5
