@@ -1155,7 +1155,8 @@ theorem keller_range_subset_ln_and_im [Algebra ℚ R] {P Q : Poly2 R} (hK : IsKe
   have hln : IsLocallyNilpotentAt (hamDeriv P) (eval2Map P Q h) := by
     have hP : IsLocallyNilpotentAt (hamDeriv P) P := ⟨1, by simp [hamDeriv, jac2_self]⟩
     have hQ : IsLocallyNilpotentAt (hamDeriv P) Q := ⟨2, by
-      rw [Function.iterate_succ_apply', Function.iterate_one, hamDeriv_apply, hK, map_one]⟩
+      rw [Function.iterate_succ_apply', Function.iterate_one, hamDeriv_apply, hK,
+          Derivation.map_one_eq_zero]⟩
     have hmem : eval2Map P Q h ∈ locallyNilpotentSubalgebra (hamDeriv P) := by
       induction h using MvPolynomial.induction_on with
       | C r => rw [eval2Map_C]; exact (locallyNilpotentSubalgebra _).algebraMap_mem r
@@ -1272,7 +1273,6 @@ Over any commutative ring `R` of prime characteristic `p`, `dx^[p] f = 0` and `d
 for ALL polynomials `f ∈ R[x, y]` of ANY degree. -/
 theorem dx_iter_prime_zero (p : ℕ) [hp : Fact p.Prime] [CharP R p] (f : Poly2 R) :
     dx^[p] f = 0 := by
-  haveI : CharP (Poly2 R) p := inferInstance
   have hadd : ∀ a b : Poly2 R, dx^[p] (a + b) = dx^[p] a + dx^[p] b := by
     intro a b
     have : ∀ n : ℕ, dx^[n] (a + b) = dx^[n] a + dx^[n] b := fun n => by
@@ -1287,14 +1287,14 @@ theorem dx_iter_prime_zero (p : ℕ) [hp : Fact p.Prime] [CharP R p] (f : Poly2 
   have h2 : 2 ≤ p := hp.out.two_le
   have hX₀ : dx^[p] (X₀ : Poly2 R) = 0 :=
     iter_eq_zero_of_le dx (a := 2) (by
-      rw [Function.iterate_succ_apply', Function.iterate_one, dx_X₀, map_one]) h2
+      rw [Function.iterate_succ_apply', Function.iterate_one, dx_X₀,
+          Derivation.map_one_eq_zero]) h2
   have hX₁ : dx^[p] (X₁ : Poly2 R) = 0 :=
     iter_eq_zero_of_le dx (a := 1) (by simp) hp.out.one_le
   exact zero_of_leibniz_on_vars hadd (derivation_iter_prime_leibniz p dx) hC hX₀ hX₁ f
 
 theorem dy_iter_prime_zero (p : ℕ) [hp : Fact p.Prime] [CharP R p] (f : Poly2 R) :
     dy^[p] f = 0 := by
-  haveI : CharP (Poly2 R) p := inferInstance
   have hadd : ∀ a b : Poly2 R, dy^[p] (a + b) = dy^[p] a + dy^[p] b := by
     intro a b
     have : ∀ n : ℕ, dy^[n] (a + b) = dy^[n] a + dy^[n] b := fun n => by
@@ -1311,7 +1311,8 @@ theorem dy_iter_prime_zero (p : ℕ) [hp : Fact p.Prime] [CharP R p] (f : Poly2 
     iter_eq_zero_of_le dy (a := 1) (by simp) hp.out.one_le
   have hX₁ : dy^[p] (X₁ : Poly2 R) = 0 :=
     iter_eq_zero_of_le dy (a := 2) (by
-      rw [Function.iterate_succ_apply', Function.iterate_one, dy_X₁, map_one]) h2
+      rw [Function.iterate_succ_apply', Function.iterate_one, dy_X₁,
+          Derivation.map_one_eq_zero]) h2
   exact zero_of_leibniz_on_vars hadd (derivation_iter_prime_leibniz p dy) hC hX₀ hX₁ f
 
 /-- **All-Degree `p`-Curvature Vanishing Obstruction Theorem**:
