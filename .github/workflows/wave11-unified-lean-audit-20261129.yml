@@ -1,4 +1,4 @@
-name: Wave 11 Unified Lean 4.36.0 Batch Verification & Axiom Audit
+name: Wave 10 + Wave 11 Unified Lean 4.36.0 Batch Verification & Axiom Audit
 
 on:
   push:
@@ -24,64 +24,85 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Collect and Audit All 6 Wave 11 Lean 4.36.0 Files
+      - name: Collect and Audit All Wave 10 + Wave 11 Lean 4.36.0 Files
         run: |
           set -uo pipefail
-          WORK_DIR="/tmp/wave11_lean_audit"
+          git config --global --add safe.directory "$PWD"
+          git config --global --add safe.directory '*'
+
+          WORK_DIR="/tmp/wave10_11_lean_audit"
           rm -rf "$WORK_DIR" && mkdir -p "$WORK_DIR"
 
-          TARGETS=(
-            "ci/jc2-w11-dualgraph-20261129|research/jc2-w11-dualgraph-20261129/JC2DualGraphW11.lean"
-            "ci/jc2-w11-approxroot-20261129|research/jc2-w11-approxroot-20261129/JC2ApproxRootW11.lean"
-            "ci/jc2-w11-slicelnd-20261129|research/jc2-w11-slicelnd-20261129/JC2SliceLNDW11.lean"
-            "ci/jsp186-w11-20261129|research/jsp186-w11-20261129/Erdos197W11.lean"
-            "ci/jsp233-w11-20261129|research/jsp233-w11-20261129/Erdos272W11.lean"
-            "ci/jsp234-w11-20261129|research/jsp234-w11-20261129/Erdos273W11.lean"
+          BRANCHES=(
+            "ci/jc2-alldeg-newton-w10-20261129"
+            "ci/jc2-alldeg-weyl-w10-20261129"
+            "ci/jc2-alldeg-mz-charp-w10-20261129"
+            "ci/jsp233-close-w10-20261129"
+            "ci/jsp234-close-w10-20261129"
+            "ci/jsp569-close-w10-20261129"
+            "ci/jc2-w11-dualgraph-20261129"
+            "ci/jc2-w11-approxroot-20261129"
+            "ci/jc2-w11-slicelnd-20261129"
+            "ci/jsp186-w11-20261129"
+            "ci/jsp233-w11-20261129"
+            "ci/jsp234-w11-20261129"
           )
 
           OVERALL_FAIL=0
           SUMMARY_FILE="$WORK_DIR/summary.txt"
           : > "$SUMMARY_FILE"
 
-          for ENTRY in "${TARGETS[@]}"; do
-            BR="${ENTRY%%|*}"
-            F="${ENTRY##*|}"
+          for BR in "${BRANCHES[@]}"; do
             echo "================================================================"
-            echo "Fetching [$BR] $F"
+            echo "Fetching branch: $BR"
             git fetch origin "$BR":"refs/remotes/origin/$BR" || {
-              echo "FAIL | $BR | $F (git fetch failed)" | tee -a "$SUMMARY_FILE"
+              echo "FAIL | $BR | (git fetch failed)" | tee -a "$SUMMARY_FILE"
               OVERALL_FAIL=1
               continue
             }
 
-            DEST="$WORK_DIR/$F"
-            mkdir -p "$(dirname "$DEST")"
-            git show "origin/$BR:$F" > "$DEST" || {
-              echo "FAIL | $BR | $F (git show failed)" | tee -a "$SUMMARY_FILE"
-              OVERALL_FAIL=1
+            FILES=$(git diff --name-only "origin/main..origin/$BR" -- '*.lean' || true)
+            if [ -z "$FILES" ]; then
+              echo "WARN | $BR | (no .lean files diffed from main)" | tee -a "$SUMMARY_FILE"
               continue
-            }
-
-            LOG="$DEST.log"
-            (cd /opt/mathlib4 && lake env lean -DwarningAsError=true "$DEST") > "$LOG" 2>&1
-            RC=$?
-
-            AXIOM_BAD=0
-            if grep -Eq '(sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler)' "$LOG"; then
-              AXIOM_BAD=1
             fi
 
-            if [ $RC -eq 0 ] && [ $AXIOM_BAD -eq 0 ]; then
-              echo "PASS | $BR | $F" | tee -a "$SUMMARY_FILE"
-            else
-              echo "FAIL (rc=$RC, axiom_bad=$AXIOM_BAD) | $BR | $F" | tee -a "$SUMMARY_FILE"
-              tail -n 60 "$LOG"
-              OVERALL_FAIL=1
-            fi
+            BR_DIR="$WORK_DIR/$(echo "$BR" | tr '/' '_')"
+            mkdir -p "$BR_DIR"
+
+            while IFS= read -r F; do
+              [ -z "$F" ] && continue
+              DEST="$BR_DIR/$F"
+              mkdir -p "$(dirname "$DEST")"
+              git show "origin/$BR:$F" > "$DEST" || {
+                echo "FAIL | $BR | $F (git show failed)" | tee -a "$SUMMARY_FILE"
+                OVERALL_FAIL=1
+                continue
+              }
+
+              echo "----------------------------------------------------------------"
+              echo "Compiling & Auditing: [$BR] $F"
+              LOG="$DEST.log"
+              (cd /opt/mathlib4 && lake env lean -DwarningAsError=true "$DEST") > "$LOG" 2>&1
+              RC=$?
+
+              AXIOM_BAD=0
+              if grep -Eq '(sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler)' "$LOG"; then
+                AXIOM_BAD=1
+              fi
+
+              if [ $RC -eq 0 ] && [ $AXIOM_BAD -eq 0 ]; then
+                echo "PASS | $BR | $F" | tee -a "$SUMMARY_FILE"
+              else
+                echo "FAIL (rc=$RC, axiom_bad=$AXIOM_BAD) | $BR | $F" | tee -a "$SUMMARY_FILE"
+                tail -n 45 "$LOG"
+                OVERALL_FAIL=1
+              fi
+            done <<< "$FILES"
           done
 
           echo "================================================================"
-          echo "UNIFIED WAVE 11 LEAN 4.36.0 AUDIT SUMMARY:"
+          echo "UNIFIED WAVE 10 + WAVE 11 LEAN 4.36.0 AUDIT SUMMARY:"
           cat "$SUMMARY_FILE"
           echo "================================================================"
           exit $OVERALL_FAIL
