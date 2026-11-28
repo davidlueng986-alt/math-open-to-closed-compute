@@ -504,6 +504,7 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
     · dsimp [f] at hij; rw [hi2, hj3] at hij
       have hred : c ^ (i.val / 4) = c ^ (j.val / 4 + 1) * b := by
         have h1' := congrArg (fun t => t * a⁻¹ * b) hij
+        change c ^ (i.val / 4) * b * a * a⁻¹ * b = c ^ (j.val / 4) * b * a * b * a⁻¹ * b at h1'
         have hL : c ^ (i.val / 4) * b * a * a⁻¹ * b = c ^ (i.val / 4) := by
           simp [mul_assoc, hb2]
         have hR : c ^ (j.val / 4) * b * a * b * a⁻¹ * b = c ^ (j.val / 4 + 1) * b := by
@@ -515,6 +516,7 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
     · dsimp [f] at hij; rw [hi3, hj2] at hij
       have hred : c ^ (j.val / 4) = c ^ (i.val / 4 + 1) * b := by
         have h1' := congrArg (fun t => t * a⁻¹ * b) hij.symm
+        change c ^ (j.val / 4) * b * a * a⁻¹ * b = c ^ (i.val / 4) * b * a * b * a⁻¹ * b at h1'
         have hL : c ^ (j.val / 4) * b * a * a⁻¹ * b = c ^ (j.val / 4) := by
           simp [mul_assoc, hb2]
         have hR : c ^ (i.val / 4) * b * a * b * a⁻¹ * b = c ^ (i.val / 4 + 1) * b := by
@@ -563,6 +565,7 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
               _ = b * (a⁻¹ * a) * b * a⁻¹ := by simp [hb2, mul_assoc]
               _ = (b * b) * a⁻¹ := by simp [mul_assoc]
               _ = a⁻¹ := by simp [hb2]
+          change (c ^ (i.val / 4) * b * a * b)⁻¹ * (c ^ (i.val / 4) * c) ∈ S
           rw [hstep]
           exact hsym a ha
         · have hi_eq : i.val + 1 = 2 ^ (m + 2) := by omega
