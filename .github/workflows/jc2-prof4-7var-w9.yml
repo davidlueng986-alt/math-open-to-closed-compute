@@ -1,0 +1,79 @@
+name: JC2 Profile IV Wave 9 Verification (Lean 4.36.0 + SymPy + msolve Q)
+
+on:
+  push:
+    branches:
+      - 'ci/jc2-prof4-7var-w9-20261128'
+    paths:
+      - 'research/JACOBIAN-C2/prof4-w9-2026-11-28/**'
+      - '.github/workflows/jc2-prof4-7var-w9.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-sympy-msolve-w9:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install SymPy and msolve 0.9.4
+        run: |
+          pip install sympy
+          sudo apt-get update
+          sudo apt-get install -y msolve
+          msolve -h | head -n 4
+      - name: Run Wave 9 SymPy + exact Q singular-branch msolve verifier
+        run: python3 research/JACOBIAN-C2/prof4-w9-2026-11-28/verify_prof4_w9.py
+
+  verify-lean-w9:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          path: proof
+
+      - name: Checkout pinned Mathlib4
+        uses: actions/checkout@v4
+        with:
+          repository: leanprover-community/mathlib4
+          ref: fc4f59e577feb1a4956671bc04ac18aaaf8cd842
+          path: mathlib4
+
+      - name: Install elan and pinned Lean toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" default "$(cat mathlib4/lean-toolchain)"
+
+      - name: Fetch Mathlib olean cache
+        working-directory: mathlib4
+        run: lake exe cache get Mathlib.Tactic
+
+      - name: Compile Prof4W9.lean with -DwarningAsError=true and audit axioms
+        working-directory: mathlib4
+        run: |
+          cert="$GITHUB_WORKSPACE/proof/research/JACOBIAN-C2/prof4-w9-2026-11-28/Prof4W9.lean"
+          ! grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$cert"
+          set -o pipefail
+          lake env lean -DwarningAsError=true "$cert" 2>&1 | tee lean.out
+          grep -q "JACOBIAN_C2.Prof4W9.elim9_g1_pivot_general" lean.out
+          grep -q "JACOBIAN_C2.Prof4W9.elim9_r3_zero_double_singular_collapse" lean.out
+          grep -q "JACOBIAN_C2.Prof4W9.linear_elim_clear_denom" lean.out
+          grep -q "JACOBIAN_C2.Prof4W9.r3_zero_full_closure_from_branches" lean.out
+          grep -q "JACOBIAN_C2.Prof4W9.r3_one_reduction_to_nonsingular" lean.out
+          python3 - << 'PY'
+          import re
+          text = open("lean.out").read()
+          joined = re.sub(r"\n\s+", " ", text)
+          lines = [l for l in joined.splitlines() if "depends on axioms:" in l]
+          assert len(lines) == 12, f"Expected 12 axiom reports, got {len(lines)}"
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for l in lines:
+              m = re.search(r"depends on axioms: \[(.*)\]$", l)
+              assert m, f"Unparseable axiom line: {l}"
+              axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              assert axs <= allowed, f"Forbidden axioms in {l}: {axs - allowed}"
+          print(f"Axiom audit PASSED for all {len(lines)} theorems.")
+          PY
