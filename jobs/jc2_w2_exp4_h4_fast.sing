@@ -1,10 +1,7 @@
-// Fast Exact Q Singular Proofs for SECANT-HEIGHT-FOUR-REALIZATION (a0 = 0):
-// True weighted homogeneity under V -> t^{-2} V, a1 -> t^{-1} a1, X -> t^{-2} X:
-//   wt(mu0) = 2, wt(a2) = 3, wt(a3) = 5, wt(a4) = 7, wt(a5) = 9, wt(a6) = 11!
-// (A) d = 5 (j = 4), a0 = 0 (forces mu3 = mu1 = 0 by all-d theorem, mu2 = 1, a5 = 1):
-//     4 variables (mu0, a2, a3, a4) with EXACT weights wp(2, 3, 5, 7)!
-// (B) d = 6 (j = 5), a0 = 0 (mu3 = mu1 = 0, mu2 = 1, a6 = 1):
-//     5 variables (mu0, a2, a3, a4, a5) with EXACT weights wp(2, 3, 5, 7, 9)!
+// Standalone Exact Q Singular Proof for SECANT-HEIGHT-FOUR-REALIZATION:
+//   d = 5 (j = 4), a0 = 0 (forces mu3 = mu1 = 0 by all-d theorem, mu2 = 1, a5 = 1).
+// Exact homogeneous weights under V -> t^{-2} V, a1 -> t^{-1} a1, X -> t^{-2} X:
+//   wt(mu0) = 2, wt(a2) = 3, wt(a3) = 5, wt(a4) = 7 (with a5 = 1 of wt 9).
 
 LIB "modstd.lib";
 system("--ticks-per-sec", 1000);
@@ -26,9 +23,6 @@ proc polyMul(list A, list B) {
   return(C);
 }
 
-// =========================================================================
-// (A) d = 5 (j = 4), a0 = 0, mu3 = mu1 = 0, mu2 = 1, a5 = 1 (4 vars!)
-// =========================================================================
 ring R5z = 0, (mu0, a2, a3, a4), wp(2, 3, 5, 7);
 list a1_5 = list(poly(0), poly(0), a2, a3, a4, poly(1));
 list a1_5_2 = polyMul(a1_5, a1_5);
@@ -76,74 +70,19 @@ for (m = 0; m <= 20; m++) {
   if (m >= 12) { I5z = I5z, eqm; }
 }
 I5z = simplify(I5z, 2);
-printf("[%s ms] (A) Built d=5 a0=0 ideal (9 eqs in 4 vars, true wp(2,3,5,7)). Running modStd...", timer - t0_clk);
+printf("[%s ms] Built d=5 a0=0 ideal (9 eqs in 4 vars, true wp(2,3,5,7)).", timer - t0_clk);
+
+// Check F_32003 first
+ring R5p = 32003, (mu0, a2, a3, a4), wp(2, 3, 5, 7);
+ideal I5p = imap(R5z, I5z);
+ideal G5p = slimgb(I5p);
+printf("[%s ms] F_32003 G5p: size=%s, dim=%s, G5p[1]=%s", timer - t0_clk, size(G5p), dim(G5p), G5p[1]);
+
+setring R5z;
+printf("[%s ms] Running EXACT Q-verified modStd(I5z, 1)...", timer - t0_clk);
 ideal G5z = modStd(I5z, 1);
-printf("[%s ms] (A) EXACT Q G5z: size=%s, G5z[1]=%s", timer - t0_clk, size(G5z), G5z[1]);
+printf("[%s ms] EXACT Q G5z: size=%s, G5z[1]=%s", timer - t0_clk, size(G5z), G5z[1]);
 if (size(G5z) == 1 && G5z[1] == 1) {
   printf("CERTIFIED_Q_EXACT: H4_D5_A0_ZERO_EMPTY_OVER_C");
-}
-
-// =========================================================================
-// (B) d = 6 (j = 5), a0 = 0, mu3 = mu1 = 0, mu2 = 1, a6 = 1 (5 vars!)
-// =========================================================================
-ring R6z = 0, (mu0, a2, a3, a4, a5), wp(2, 3, 5, 7, 9);
-list a1_6 = list(poly(0), poly(0), a2, a3, a4, a5, poly(1));
-list a1_6_2 = polyMul(a1_6, a1_6);
-list a1_6_4 = polyMul(a1_6_2, a1_6_2);
-
-list RHS6;
-for (m = 0; m <= 24; m++) {
-  poly cc = a1_6_4[m + 1];
-  if (m >= 1 && m <= 13) { cc = cc + 4 * a1_6_2[m]; }
-  if (m == 3)            { cc = cc + 16 * mu0; }
-  RHS6[m + 1] = 3 * cc;
-}
-list P6;
-for (m = 0; m <= 12; m++) {
-  poly cc = (number(3) / number(2)) * a1_6_2[m + 1];
-  if (m == 1) { cc = cc + poly(1); }
-  P6[m + 1] = cc;
-}
-list X6;
-for (m = 1; m <= 13; m++) { X6[m] = poly(0); }
-X6[2] = poly(1);
-for (k = 2; k <= 12; k++) {
-  int d_eq = k + 1;
-  poly rest = 0;
-  for (i = 1; i <= k - 1; i++) {
-    j = d_eq - i;
-    if (j >= 1 && j <= k - 1) {
-      poly yj = number(2 * j - 3) * X6[j + 1] + P6[j + 1];
-      rest = rest + 16 * X6[i + 1] * yj;
-    }
-  }
-  rest = rest + 16 * P6[k + 1];
-  X6[k + 1] = (RHS6[d_eq + 1] - rest) / number(16 * (2 * k - 3));
-}
-list Y6;
-for (m = 0; m <= 12; m++) { Y6[m + 1] = number(2 * m - 3) * X6[m + 1] + P6[m + 1]; }
-list L6 = polyMul(X6, Y6);
-ideal I6z = 0;
-for (m = 0; m <= 24; m++) {
-  poly eqm = 16 * L6[m + 1] - RHS6[m + 1];
-  if (m <= 13 && eqm != 0) { printf("ERROR B: eq[%s] nonzero!", m); quit; }
-  if (m >= 14) { I6z = I6z, eqm; }
-}
-I6z = simplify(I6z, 2);
-
-// Fast F_32003 test for d=6 first, then exact Q modStd!
-ring R6p = 32003, (mu0, a2, a3, a4, a5), wp(2, 3, 5, 7, 9);
-ideal I6p = imap(R6z, I6z);
-printf("[%s ms] (B) Built d=6 a0=0 ideal (11 eqs in 5 vars, true wp(2,3,5,7,9)). Running F_32003 slimgb...", timer - t0_clk);
-ideal G6p = slimgb(I6p);
-printf("[%s ms] (B) F_32003 G6p: size=%s, dim=%s, G6p[1]=%s", timer - t0_clk, size(G6p), dim(G6p), G6p[1]);
-if (size(G6p) == 1 && G6p[1] == 1) {
-  setring R6z;
-  printf("[%s ms] (B) Running EXACT Q modStd(I6z, 1)...", timer - t0_clk);
-  ideal G6z = modStd(I6z, 1);
-  printf("[%s ms] (B) EXACT Q G6z: size=%s, G6z[1]=%s", timer - t0_clk, size(G6z), G6z[1]);
-  if (size(G6z) == 1 && G6z[1] == 1) {
-    printf("CERTIFIED_Q_EXACT: H4_D6_A0_ZERO_EMPTY_OVER_C");
-  }
 }
 quit;
