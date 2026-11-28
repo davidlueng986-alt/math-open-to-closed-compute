@@ -274,7 +274,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
       have hRHS : x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2) = 1 := by
         calc x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2)
             = (x ^ (-i2) * x ^ i2) * (y ^ j2 * y ^ (-j2)) := by group
-          _ = 1 := by simp [← zpow_add]
+          _ = 1 := by simp
       rw [hLHS, hRHS] at h1; exact h1
     have hfK_ne : ∀ p q : ℤ × ℤ, p ≠ q →
         (-2 ≤ p.1 - q.1 ∧ p.1 - q.1 ≤ 2) → (-3 ≤ p.2 - q.2 ∧ p.2 - q.2 ≤ 3) →
@@ -594,7 +594,7 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
           _ = u ^ i2 * (v ^ j2 * u ^ (-i2)) * v ^ (-j2) := by group
           _ = u ^ i2 * (u ^ (-i2) * v ^ j2) * v ^ (-j2) := by rw [← hcom (-i2) j2]
           _ = (u ^ i2 * u ^ (-i2)) * (v ^ j2 * v ^ (-j2)) := by group
-          _ = 1 := by simp [← zpow_add]
+          _ = 1 := by simp
       have hfA_ne : ∀ p q : ℤ × ℤ, p ≠ q →
           (-2 ≤ p.1 - q.1 ∧ p.1 - q.1 ≤ 2) → (-1 ≤ p.2 - q.2 ∧ p.2 - q.2 ≤ 1) →
           fA p ≠ fA q := by
