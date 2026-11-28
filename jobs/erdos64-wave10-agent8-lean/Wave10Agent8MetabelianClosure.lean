@@ -185,8 +185,9 @@ private lemma shift_head {G : Type*} [Group G] {p x : G} (hp2 : p * p = 1)
 
 private lemma shift5 {G : Type*} [Group G] {a1 a2 a3 a4 a5 : G} (h1 : a1 * a1 = 1)
     (h : a1 * a2 * a3 * a4 * a5 = 1) : a2 * a3 * a4 * a5 * a1 = 1 := by
-  have h' : a1 * (a2 * a3 * a4 * a5) = 1 := by calc a1 * (a2 * a3 * a4 * a5) = a1 * a2 * a3 * a4 * a5 := by group
-    _ = 1 := h
+  have h' : a1 * (a2 * a3 * a4 * a5) = 1 := by
+    calc a1 * (a2 * a3 * a4 * a5) = a1 * a2 * a3 * a4 * a5 := by group
+      _ = 1 := h
   exact shift_head h1 h'
 
 private lemma shift6 {G : Type*} [Group G] {a1 a2 a3 a4 a5 a6 : G} (h1 : a1 * a1 = 1)
@@ -675,13 +676,12 @@ private lemma c16_of_len16 (h : ThreeInvol a b c)
         apply h.c8_of_len8 hno4 u hulen humem _ hu1
         intro k hk
         by_cases hk7 : k < 7
-        · have hmod8 : (k + 1) % 8 = k + 1 := Nat.mod_eq_of_lt (by omega)
-          have hgoal : u[k]'(by omega) ≠ u[k + 1]'(by omega) := by
+        · have hgoal : u[k]'(by omega) ≠ u[k + 1]'(by omega) := by
             simp only [hu_def, List.getElem_take, List.getElem_drop]
             rw [hget (i + k) (by omega), hget (i + (k + 1)) (by omega)]
             have hr := hred ((i + k) % 16) (Nat.mod_lt _ (by omega))
             convert hr using 2; omega
-          convert hgoal using 2
+          convert hgoal using 2; omega
         · have hk_eq : k = 7 := by omega
           subst hk_eq
           exact hend
@@ -851,37 +851,26 @@ private lemma gen_dihedral_g3_c16 (h : ThreeInvol a b c)
     · simp [G3]; omega
   · intro i hi
     interval_cases i <;> (dsimp [G3]; simp only [List.prod_cons, List.prod_nil, mul_one]; intro heq)
-    · -- 0: a c b c a b
-      have : (u * v) * (u * v) = 1 := by
+    · have : (u * v) * (u * v) = 1 := by
         calc (u * v) * (u * v) = (u * v) * (v * u) := by rw [hcomm]
           _ = (a * c) * (b * c) * (a * b) := by rw [hac, ← hu, ← hv]; group
           _ = a * (c * (b * (c * (a * b)))) := by group
           _ = 1 := heq
       exact huv2 this
-    · -- 1: c b c a b c -> ends c..c -> b c a b -> ends b..b -> c a
-      have h4' : b * c * a * b = 1 := cancel_ends h.hc2 (by calc c * (b * c * a * b) * c = c * (b * (c * (a * (b * c)))) := by group; _ = 1 := heq)
+    · have h4' : b * c * a * b = 1 := cancel_ends h.hc2 (by calc c * (b * c * a * b) * c = c * (b * (c * (a * (b * c)))) := by group; _ = 1 := heq)
       exact h.mul_ne_one_of_mem (by simp) (by simp) h.hac.symm (cancel_ends h.hb2 (by calc b * (c * a) * b = b * c * a * b := by group; _ = 1 := h4'))
-    · -- 2: b c a b c b -> ends b..b -> c a b c -> ends c..c -> a b
-      have h4' : c * a * b * c = 1 := cancel_ends h.hb2 (by calc b * (c * a * b * c) * b = b * (c * (a * (b * (c * b)))) := by group; _ = 1 := heq)
+    · have h4' : c * a * b * c = 1 := cancel_ends h.hb2 (by calc b * (c * a * b * c) * b = b * (c * (a * (b * (c * b)))) := by group; _ = 1 := heq)
       exact h.mul_ne_one_of_mem (by simp) (by simp) h.hab (cancel_ends h.hc2 (by calc c * (a * b) * c = c * a * b * c := by group; _ = 1 := h4'))
-    · -- 3: c a b c b c -> ends c..c -> a b c b
-      have h4' : a * b * c * b = 1 := cancel_ends h.hc2 (by calc c * (a * b * c * b) * c = c * (a * (b * (c * (b * c)))) := by group; _ = 1 := heq)
+    · have h4' : a * b * c * b = 1 := cancel_ends h.hc2 (by calc c * (a * b * c * b) * c = c * (a * (b * (c * (b * c)))) := by group; _ = 1 := heq)
       exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hab h.hbc h.hbc.symm h.hab.symm h4')
-    · -- 4: a b c b c b -> shift a, b -> c b c b a b
-      have hL : a * b * c * b * c * b = 1 := by calc a * b * c * b * c * b = a * (b * (c * (b * (c * b)))) := by group; _ = 1 := heq
-      have s1 := shift6 h.ha2 hL
-      have s2 := shift6 h.hb2 s1
-      exact no_dih h.rot_abc.swap_ab (h.graph_eq_rot_abc.trans h.rot_abc.graph_eq_swap_ab) s2
-    · -- 5: b c b c b c = v^3
-      exact hv3 (by calc v * v * v = b * (c * (b * (c * (b * c)))) := by rw [hv]; group; _ = 1 := heq)
-    · -- 6: c b c b c a -> shift c -> b c b c a c
-      have hL : c * b * c * b * c * a = 1 := by calc c * b * c * b * c * a = c * (b * (c * (b * (c * a)))) := by group; _ = 1 := heq
+    · have hL : a * b * c * b * c * b = 1 := by calc a * b * c * b * c * b = a * (b * (c * (b * (c * b)))) := by group; _ = 1 := heq
+      exact no_dih h.rot_abc.swap_ab (h.graph_eq_rot_abc.trans h.rot_abc.graph_eq_swap_ab) (shift6 h.hb2 (shift6 h.ha2 hL))
+    · exact hv3 (by calc v * v * v = b * (c * (b * (c * (b * c)))) := by rw [hv]; group; _ = 1 := heq)
+    · have hL : c * b * c * b * c * a = 1 := by calc c * b * c * b * c * a = c * (b * (c * (b * (c * a)))) := by group; _ = 1 := heq
       exact no_dih h.rot_abc h.graph_eq_rot_abc (shift6 h.hc2 hL)
-    · -- 7: b c b c a b -> ends b..b -> c b c a
-      have h4' : c * b * c * a = 1 := cancel_ends h.hb2 (by calc b * (c * b * c * a) * b = b * (c * (b * (c * (a * b)))) := by group; _ = 1 := heq)
+    · have h4' : c * b * c * a = 1 := cancel_ends h.hb2 (by calc b * (c * b * c * a) * b = b * (c * (b * (c * (a * b)))) := by group; _ = 1 := heq)
       exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hbc.symm h.hbc h.hac.symm h.hac h4')
-    · -- 8: c b c a b a = (cb)(ca)(ba) = v⁻¹ * (v⁻¹*u⁻¹) * u⁻¹ = ((uv)^2)⁻¹
-      have : (u * v) * (u * v) = 1 := by
+    · have : (u * v) * (u * v) = 1 := by
         have hval : v⁻¹ * (v⁻¹ * u⁻¹) * u⁻¹ = 1 := by
           calc v⁻¹ * (v⁻¹ * u⁻¹) * u⁻¹ = (c * b) * (c * a) * (b * a) := by rw [hcb, hca, hba]
             _ = c * (b * (c * (a * (b * a)))) := by group
@@ -893,36 +882,29 @@ private lemma gen_dihedral_g3_c16 (h : ThreeInvol a b c)
           _ = u * (u * (v * v)) := by group
           _ = 1 := hinv
       exact huv2 this
-    · -- 9: b c a b a b -> ends b..b -> c a b a
-      have h4' : c * a * b * a = 1 := cancel_ends h.hb2 (by calc b * (c * a * b * a) * b = b * (c * (a * (b * (a * b)))) := by group; _ = 1 := heq)
+    · have h4' : c * a * b * a = 1 := cancel_ends h.hb2 (by calc b * (c * a * b * a) * b = b * (c * (a * (b * (a * b)))) := by group; _ = 1 := heq)
       exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hac.symm h.hab h.hab.symm h.hac h4')
-    · -- 10: c a b a b c -> ends c..c -> a b a b
-      have h4' : a * b * a * b = 1 := cancel_ends h.hc2 (by calc c * (a * b * a * b) * c = c * (a * (b * (a * (b * c)))) := by group; _ = 1 := heq)
+    · have h4' : a * b * a * b = 1 := cancel_ends h.hc2 (by calc c * (a * b * a * b) * c = c * (a * (b * (a * (b * c)))) := by group; _ = 1 := heq)
       exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hab h.hab.symm h.hab h.hab.symm h4')
-    · -- 11: a b a b c a -> ends a..a -> b a b c
-      have h4' : b * a * b * c = 1 := cancel_ends h.ha2 (by calc a * (b * a * b * c) * a = a * (b * (a * (b * (c * a)))) := by group; _ = 1 := heq)
+    · have h4' : b * a * b * c = 1 := cancel_ends h.ha2 (by calc a * (b * a * b * c) * a = a * (b * (a * (b * (c * a)))) := by group; _ = 1 := heq)
       exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hab.symm h.hab h.hbc h.hbc.symm h4')
-    · -- 12: b a b c a c = (ba)(bc)(ac) = u⁻¹ * v * (u*v) = v^2
-      have : v * v = 1 := by
+    · have : v * v = 1 := by
         calc v * v = u⁻¹ * (u * v) * v := by group
           _ = u⁻¹ * (v * u) * v := by rw [hcomm]
           _ = (b * a) * (b * c) * (a * c) := by rw [hba, ← hv, hac]; group
           _ = b * (a * (b * (c * (a * c)))) := by group
           _ = 1 := heq
       exact hv2 this
-    · -- 13: a b c a c b = (ab)(ca)(cb) = u * (v⁻¹*u⁻¹) * v⁻¹ = v⁻²
-      have : v⁻¹ * v⁻¹ = 1 := by
+    · have : v⁻¹ * v⁻¹ = 1 := by
         calc v⁻¹ * v⁻¹ = u * (u⁻¹ * v⁻¹) * v⁻¹ := by group
           _ = u * (v⁻¹ * u⁻¹) * v⁻¹ := by rw [hcomm_inv3]
           _ = (a * b) * (c * a) * (c * b) := by rw [← hu, hca, hcb]
           _ = a * (b * (c * (a * (c * b)))) := by group
           _ = 1 := heq
       exact hno_v2_inv this
-    · -- 14: b c a c b c -> shift b,c,a,c -> b c b c a c
-      have hL : b * c * a * c * b * c = 1 := by calc b * c * a * c * b * c = b * (c * (a * (c * (b * c)))) := by group; _ = 1 := heq
+    · have hL : b * c * a * c * b * c = 1 := by calc b * c * a * c * b * c = b * (c * (a * (c * (b * c)))) := by group; _ = 1 := heq
       exact no_dih h.rot_abc h.graph_eq_rot_abc (shift6 h.hc2 (shift6 h.ha2 (shift6 h.hc2 (shift6 h.hb2 hL))))
-    · -- 15: c a c b c a -> shift c,a,c,b,c -> a c a c b c
-      have hL : c * a * c * b * c * a = 1 := by calc c * a * c * b * c * a = c * (a * (c * (b * (c * a)))) := by group; _ = 1 := heq
+    · have hL : c * a * c * b * c * a = 1 := by calc c * a * c * b * c * a = c * (a * (c * (b * (c * a)))) := by group; _ = 1 := heq
       exact no_dih h.swap_bc h.graph_eq_swap_bc (shift6 h.hc2 (shift6 h.hb2 (shift6 h.hc2 (shift6 h.ha2 (shift6 h.hc2 hL)))))
   · intro i hi
     apply h.gen_dihedral_no_odd_word hcomm h4
@@ -1054,23 +1036,473 @@ theorem three_invol_metabelian_no_c7_of_no_c4_c8 (h : ThreeInvol a b c) (hmeta :
   refine ⟨?_, ?_, ?_⟩
   · intro h7
     have hc : c = a * b * a * b * a * b := by
-      calc c = (a * b * a * b * a * b * c) * (a * b * a * b * a * b)⁻¹ * c := by
-            rw [h7, one_mul]
-            -- Direct 2-step calc:
-            have : c = (a * b * a * b * a * b) * (c * c) := by
-              rw [h.hc2, mul_one]
-              -- Wait: multiply h7 on the right by c!
-              have h1 := congrArg (· * c) h7
-              calc c = 1 * c := (one_mul c).symm
-                _ = (a * b * a * b * a * b * c) * c := by rw [h7]
-                _ = a * b * a * b * a * b * (c * c) := by group
-                _ = a * b * a * b * a * b := by rw [h.hc2, mul_one]
-            exact absurd rfl (by trivial)
-      _ = a * b * a * b * a * b := by trivial
-    sorry
-  · sorry
-  · sorry
+      calc c = 1 * c := (one_mul c).symm
+        _ = (a * b * a * b * a * b * c) * c := by rw [h7]
+        _ = a * b * a * b * a * b * (c * c) := by group
+        _ = a * b * a * b * a * b := by rw [h.hc2, mul_one]
+    have hab6 : (a * b * a * b * a * b) * (a * b * a * b * a * b) = 1 := by rw [← hc, h.hc2]
+    have hinv3 : b * a * b * a * b * a = a * b * a * b * a * b := by
+      have hinv : (a * b * a * b * a * b)⁻¹ = b * a * b * a * b * a := by
+        simp [mul_inv_rev, h.inv_a, h.inv_b, mul_assoc]
+      rw [← hinv]; exact (eq_inv_of_mul_eq_one_left hab6).symm
+    have hacac : a * c * a * c = 1 := by
+      have haca : a * c * a = c := by
+        rw [hc]
+        calc a * (a * b * a * b * a * b) * a = (a * a) * b * a * b * a * b * a := by group
+          _ = b * a * b * a * b * a := by rw [h.ha2, one_mul]
+          _ = a * b * a * b * a * b := hinv3
+      calc a * c * a * c = c * c := by rw [haca]
+        _ = 1 := h.hc2
+    exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hac h.hac.symm h.hac h.hac.symm hacac)
+  · intro h7
+    have hb : b = a * b * c * a * b * c := by
+      calc b = 1 * b := (one_mul b).symm
+        _ = (a * b * c * a * b * c * b) * b := by rw [h7]
+        _ = a * b * c * a * b * c * (b * b) := by group
+        _ = a * b * c * a * b * c := by rw [h.hb2, mul_one]
+    have hb_mem : b ∈ derivedSubgroup G := hb ▸ h.abcabc_mem_derived
+    rw [h.graph_eq_swap_ab] at h4 h8
+    exact h.swap_ab.not_mem_derived_a hmeta h4 h8 hb_mem
+  · intro h7
+    have hcbc : c * b * c = b * a * b * a := by
+      have h1 := congrArg (fun x => (b * a * b * a) * x) h7
+      simp only [mul_one] at h1
+      have hL : b * a * b * a * (a * b * a * b * c * b * c) = c * b * c := by
+        calc b * a * b * a * (a * b * a * b * c * b * c)
+            = b * a * b * (a * a) * b * a * b * c * b * c := by group
+          _ = b * a * (b * b) * a * b * c * b * c := by rw [h.ha2]; group
+          _ = b * (a * a) * b * c * b * c := by rw [h.hb2]; group
+          _ = (b * b) * c * b * c := by rw [h.ha2]; group
+          _ = c * b * c := by rw [h.hb2, one_mul]
+      rw [hL] at h1; exact h1
+    have hb_eq : b = c * (b * a * b * a) * c⁻¹ := by
+      rw [← hcbc, h.inv_c]
+      calc b = (c * c) * b * (c * c) := by rw [h.hc2, one_mul, mul_one]
+        _ = c * (c * b * c) * c := by group
+    have hbaba : b * a * b * a ∈ derivedSubgroup G := by
+      simpa [h.inv_a, h.inv_b, mul_assoc] using comm_mem_derived b a
+    have hb_mem : b ∈ derivedSubgroup G := hb_eq ▸ conj_mem_derived hbaba c
+    rw [h.graph_eq_swap_ab] at h4 h8
+    exact h.swap_ab.not_mem_derived_a hmeta h4 h8 hb_mem
+
+private lemma w1_c16 (h : ThreeInvol a b c) (hmeta : IsMetabelian G)
+    (h4 : ¬ HasSimpleCycleOfLength h.graph 4)
+    (h8 : ¬ HasSimpleCycleOfLength h.graph 8)
+    (hno_abc2 : a * b * c * a * b * c ≠ 1)
+    (hno_abcbac : a * b * c * b * a * c ≠ 1) :
+    HasSimpleCycleOfLength h.graph 16 := by
+  have no_c5 : ∀ {p q r : G} (hpqr : ThreeInvol p q r),
+      h.graph = hpqr.graph → p * q * p * q * r ≠ 1 := by
+    intro p q r hpqr hgeq; rw [hgeq] at h4 h8; exact hpqr.three_invol_no_c5_of_no_c4_c8 h4 h8
+  have no_dih : ∀ {p q r : G} (hpqr : ThreeInvol p q r),
+      h.graph = hpqr.graph → p * q * p * q * r * q ≠ 1 := by
+    intro p q r hpqr hgeq heq; rw [hgeq] at h4 h8
+    rcases hpqr.three_invol_dihedral_len6_forces_c4_or_c8 heq with hc4 | hc8
+    · exact h4 hc4
+    · exact h8 hc8
+  have no_c7 : ∀ {p q r : G} (hpqr : ThreeInvol p q r),
+      h.graph = hpqr.graph →
+      p * q * p * q * p * q * r ≠ 1 ∧ p * q * r * p * q * r * q ≠ 1 ∧ p * q * p * q * r * q * r ≠ 1 := by
+    intro p q r hpqr hgeq; rw [hgeq] at h4 h8
+    exact hpqr.three_invol_metabelian_no_c7_of_no_c4_c8 hmeta h4 h8
+  let W1 : List G := [a, b, a, b, c, a, b, c, b, a, b, a, c, b, a, c]
+  have hW1_mem : ∀ x ∈ W1, x ∈ ({a, b, c} : Set G) := by
+    intro x hx; simp only [W1, List.mem_cons, List.not_mem_nil, or_false] at hx
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
+  apply h.c16_of_len16 h4 h8 W1 rfl hW1_mem
+  · intro i hi; interval_cases i <;> simp [W1, h.hab, h.hab.symm, h.hac, h.hac.symm, h.hbc, h.hbc.symm]
+  · exact h.three_invol_metabelian_w1_eq_one hmeta
+  · -- hno5: all 16 cyclic length-5 subwords of W1
+    intro i hi
+    interval_cases i <;> (dsimp [W1]; simp only [List.prod_cons, List.prod_nil, mul_one]; intro heq)
+    · -- 0: ababc
+      exact no_c5 h rfl (by calc a * b * a * b * c = a * (b * (a * (b * c))) := by group; _ = 1 := heq)
+    · -- 1: babca -> shift b,a,b,c -> ababc
+      have hL : b * a * b * c * a = 1 := by calc b * a * b * c * a = b * (a * (b * (c * a))) := by group; _ = 1 := heq
+      exact no_c5 h rfl (shift5 h.hc2 (shift5 h.hb2 (shift5 h.ha2 (shift5 h.hb2 hL))))
+    · -- 2: abcab -> shift a,b,c -> ababc
+      have hL : a * b * c * a * b = 1 := by calc a * b * c * a * b = a * (b * (c * (a * b))) := by group; _ = 1 := heq
+      exact no_c5 h rfl (shift5 h.hc2 (shift5 h.hb2 (shift5 h.ha2 hL)))
+    · -- 3: bcabc -> shift b,c,a -> bcbca (rot_abc)
+      have hL : b * c * a * b * c = 1 := by calc b * c * a * b * c = b * (c * (a * (b * c))) := by group; _ = 1 := heq
+      exact no_c5 h.rot_abc h.graph_eq_rot_abc (shift5 h.ha2 (shift5 h.hc2 (shift5 h.hb2 hL)))
+    · -- 4: cabcb -> shift c,a -> bcbca? Wait: cabcb -> shift c -> abcbc -> shift a -> bcbca!
+      have hL : c * a * b * c * b = 1 := by calc c * a * b * c * b = c * (a * (b * (c * b))) := by group; _ = 1 := heq
+      exact no_c5 h.rot_abc h.graph_eq_rot_abc (shift5 h.ha2 (shift5 h.hc2 hL))
+    · -- 5: abcba -> ends a..a -> bcb = 1 -> c = 1
+      have h3 : b * c * b = 1 := cancel_ends h.ha2 (by calc a * (b * c * b) * a = a * (b * (c * (b * a))) := by group; _ = 1 := heq)
+      exact h.hc1 (cancel_ends h.hb2 h3)
+    · -- 6: bcbab -> ends b..b -> cba = 1
+      have h3 : c * b * a = 1 := cancel_ends h.hb2 (by calc b * (c * b * a) * b = b * (c * (b * (a * b))) := by group; _ = 1 := heq)
+      exact h.no_len3_of_no_c4 h4 (by simp) (by simp) (by simp) h.hbc.symm h.hab.symm h3
+    · -- 7: cbaba -> shift c -> babac
+      have hL : c * b * a * b * a = 1 := by calc c * b * a * b * a = c * (b * (a * (b * a))) := by group; _ = 1 := heq
+      exact no_c5 h.swap_ab h.graph_eq_swap_ab (shift5 h.hc2 hL)
+    · -- 8: babac
+      exact no_c5 h.swap_ab h.graph_eq_swap_ab (by calc b * a * b * a * c = b * (a * (b * (a * c))) := by group; _ = 1 := heq)
+    · -- 9: abacb -> shift a,b,a,c -> babac
+      have hL : a * b * a * c * b = 1 := by calc a * b * a * c * b = a * (b * (a * (c * b))) := by group; _ = 1 := heq
+      exact no_c5 h.swap_ab h.graph_eq_swap_ab (shift5 h.hc2 (shift5 h.ha2 (shift5 h.hb2 (shift5 h.ha2 hL))))
+    · -- 10: bacba -> shift b,a,c -> babac
+      have hL : b * a * c * b * a = 1 := by calc b * a * c * b * a = b * (a * (c * (b * a))) := by group; _ = 1 := heq
+      exact no_c5 h.swap_ab h.graph_eq_swap_ab (shift5 h.hc2 (shift5 h.ha2 (shift5 h.hb2 hL)))
+    · -- 11: acbac -> shift a,c,b -> acacb (swap_bc)
+      have hL : a * c * b * a * c = 1 := by calc a * c * b * a * c = a * (c * (b * (a * c))) := by group; _ = 1 := heq
+      exact no_c5 h.swap_bc h.graph_eq_swap_bc (shift5 h.hb2 (shift5 h.hc2 (shift5 h.ha2 hL)))
+    · -- 12: cbaca -> shift c,b -> acacb
+      have hL : c * b * a * c * a = 1 := by calc c * b * a * c * a = c * (b * (a * (c * a))) := by group; _ = 1 := heq
+      exact no_c5 h.swap_bc h.graph_eq_swap_bc (shift5 h.hb2 (shift5 h.hc2 hL))
+    · -- 13: bacab -> ends b..b -> aca = 1 -> c = 1
+      have h3 : a * c * a = 1 := cancel_ends h.hb2 (by calc b * (a * c * a) * b = b * (a * (c * (a * b))) := by group; _ = 1 := heq)
+      exact h.hc1 (cancel_ends h.ha2 h3)
+    · -- 14: acaba -> ends a..a -> cab = 1
+      have h3 : c * a * b = 1 := cancel_ends h.ha2 (by calc a * (c * a * b) * a = a * (c * (a * (b * a))) := by group; _ = 1 := heq)
+      exact h.no_len3_of_no_c4 h4 (by simp) (by simp) (by simp) h.hac.symm h.hab h3
+    · -- 15: cabab -> shift c -> ababc
+      have hL : c * a * b * a * b = 1 := by calc c * a * b * a * b = c * (a * (b * (a * b))) := by group; _ = 1 := heq
+      exact no_c5 h rfl (shift5 h.hc2 hL)
+  · -- hno6: all 16 cyclic length-6 subwords of W1
+    intro i hi
+    interval_cases i <;> (dsimp [W1]; simp only [List.prod_cons, List.prod_nil, mul_one]; intro heq)
+    · -- 0: ababca -> ends a..a -> babc (C_4)
+      have h4' : b * a * b * c = 1 := cancel_ends h.ha2 (by calc a * (b * a * b * c) * a = a * (b * (a * (b * (c * a)))) := by group; _ = 1 := heq)
+      exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hab.symm h.hab h.hbc h.hbc.symm h4')
+    · -- 1: babcab -> ends b..b -> abca -> ends a..a -> bc = 1
+      have h4' : a * b * c * a = 1 := cancel_ends h.hb2 (by calc b * (a * b * c * a) * b = b * (a * (b * (c * (a * b)))) := by group; _ = 1 := heq)
+      exact h.mul_ne_one_of_mem (by simp) (by simp) h.hbc (cancel_ends h.ha2 (by calc a * (b * c) * a = a * b * c * a := by group; _ = 1 := h4'))
+    · -- 2: abcabc
+      exact hno_abc2 (by calc a * b * c * a * b * c = a * (b * (c * (a * (b * c)))) := by group; _ = 1 := heq)
+    · -- 3: bcabcb -> ends b..b -> cabc -> ends c..c -> ab = 1
+      have h4' : c * a * b * c = 1 := cancel_ends h.hb2 (by calc b * (c * a * b * c) * b = b * (c * (a * (b * (c * b)))) := by group; _ = 1 := heq)
+      exact h.mul_ne_one_of_mem (by simp) (by simp) h.hab (cancel_ends h.hc2 (by calc c * (a * b) * c = c * a * b * c := by group; _ = 1 := h4'))
+    · -- 4: cabcba -> shift c -> abcbac
+      have hL : c * a * b * c * b * a = 1 := by calc c * a * b * c * b * a = c * (a * (b * (c * (b * a)))) := by group; _ = 1 := heq
+      exact hno_abcbac (shift6 h.hc2 hL)
+    · -- 5: abcbab -> shift a, b -> cbabab -> inv -> bababc -> shift b -> ababcb
+      have hL : a * b * c * b * a * b = 1 := by calc a * b * c * b * a * b = a * (b * (c * (b * (a * b)))) := by group; _ = 1 := heq
+      have s2 := shift6 h.hb2 (shift6 h.ha2 hL)
+      have s3 : b * a * b * a * b * c = 1 := by
+        have hinv : (c * b * a * b * a * b)⁻¹ = b * a * b * a * b * c := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        rw [← hinv, s2, inv_one]
+      exact no_dih h rfl (shift6 h.hb2 s3)
+    · -- 6: bcbaba -> shift b -> cbabab -> inv -> bababc -> shift b -> ababcb
+      have hL : b * c * b * a * b * a = 1 := by calc b * c * b * a * b * a = b * (c * (b * (a * (b * a)))) := by group; _ = 1 := heq
+      have s1 := shift6 h.hb2 hL
+      have s2 : b * a * b * a * b * c = 1 := by
+        have hinv : (c * b * a * b * a * b)⁻¹ = b * a * b * a * b * c := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        rw [← hinv, s1, inv_one]
+      exact no_dih h rfl (shift6 h.hb2 s2)
+    · -- 7: cbabac -> ends c..c -> baba (C_4)
+      have h4' : b * a * b * a = 1 := cancel_ends h.hc2 (by calc c * (b * a * b * a) * c = c * (b * (a * (b * (a * c)))) := by group; _ = 1 := heq)
+      exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hab.symm h.hab h.hab.symm h.hab h4')
+    · -- 8: babacb -> ends b..b -> abac (C_4)
+      have h4' : a * b * a * c = 1 := cancel_ends h.hb2 (by calc b * (a * b * a * c) * b = b * (a * (b * (a * (c * b)))) := by group; _ = 1 := heq)
+      exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hab h.hab.symm h.hac h.hac.symm h4')
+    · -- 9: abacba -> ends a..a -> bacb -> ends b..b -> ac = 1
+      have h4' : b * a * c * b = 1 := cancel_ends h.ha2 (by calc a * (b * a * c * b) * a = a * (b * (a * (c * (b * a)))) := by group; _ = 1 := heq)
+      exact h.mul_ne_one_of_mem (by simp) (by simp) h.hac (cancel_ends h.hb2 (by calc b * (a * c) * b = b * a * c * b := by group; _ = 1 := h4'))
+    · -- 10: bacbac -> inv -> cabcab -> shift c -> abcabc
+      have hL : b * a * c * b * a * c = 1 := by calc b * a * c * b * a * c = b * (a * (c * (b * (a * c)))) := by group; _ = 1 := heq
+      have h1 : c * a * b * c * a * b = 1 := by
+        have hinv : (b * a * c * b * a * c)⁻¹ = c * a * b * c * a * b := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        rw [← hinv, hL, inv_one]
+      exact hno_abc2 (shift6 h.hc2 h1)
+    · -- 11: acbaca -> ends a..a -> cbac -> ends c..c -> ba = 1
+      have h4' : c * b * a * c = 1 := cancel_ends h.ha2 (by calc a * (c * b * a * c) * a = a * (c * (b * (a * (c * a)))) := by group; _ = 1 := heq)
+      exact h.mul_ne_one_of_mem (by simp) (by simp) h.hab.symm (cancel_ends h.hc2 (by calc c * (b * a) * c = c * b * a * c := by group; _ = 1 := h4'))
+    · -- 12: cbacab -> shift c, b, a, c -> abcbac
+      have hL : c * b * a * c * a * b = 1 := by calc c * b * a * c * a * b = c * (b * (a * (c * (a * b)))) := by group; _ = 1 := heq
+      exact hno_abcbac (shift6 h.hc2 (shift6 h.ha2 (shift6 h.hb2 (shift6 h.hc2 hL))))
+    · -- 13: bacaba -> shift b, a, c, a -> babaca (swap_ab)
+      have hL : b * a * c * a * b * a = 1 := by calc b * a * c * a * b * a = b * (a * (c * (a * (b * a)))) := by group; _ = 1 := heq
+      exact no_dih h.swap_ab h.graph_eq_swap_ab (shift6 h.ha2 (shift6 h.hc2 (shift6 h.ha2 (shift6 h.hb2 hL))))
+    · -- 14: acabab -> shift a, c, a -> babaca (swap_ab)
+      have hL : a * c * a * b * a * b = 1 := by calc a * c * a * b * a * b = a * (c * (a * (b * (a * b)))) := by group; _ = 1 := heq
+      exact no_dih h.swap_ab h.graph_eq_swap_ab (shift6 h.ha2 (shift6 h.hc2 (shift6 h.ha2 hL)))
+    · -- 15: cababc -> ends c..c -> abab (C_4)
+      have h4' : a * b * a * b = 1 := cancel_ends h.hc2 (by calc c * (a * b * a * b) * c = c * (a * (b * (a * (b * c)))) := by group; _ = 1 := heq)
+      exact h4 (h.c4_of_len4 (by simp) (by simp) (by simp) (by simp) h.hab h.hab.symm h.hab h.hab.symm h4')
+  · -- hno7: all 16 cyclic length-7 subwords of W1
+    intro i hi
+    interval_cases i <;> (dsimp [W1]; simp only [List.prod_cons, List.prod_nil, mul_one]; intro heq)
+    · -- 0: ababcab -> shift a,b,a,b,c -> abababc
+      have hL : a * b * a * b * c * a * b = 1 := by calc a * b * a * b * c * a * b = a * (b * (a * (b * (c * (a * b))))) := by group; _ = 1 := heq
+      exact (no_c7 h rfl).1 (shift7 h.hc2 (shift7 h.hb2 (shift7 h.ha2 (shift7 h.hb2 (shift7 h.ha2 hL)))))
+    · -- 1: babcabc -> shift b -> abcabcb
+      have hL : b * a * b * c * a * b * c = 1 := by calc b * a * b * c * a * b * c = b * (a * (b * (c * (a * (b * c))))) := by group; _ = 1 := heq
+      exact (no_c7 h rfl).2.1 (shift7 h.hb2 hL)
+    · -- 2: abcabcb
+      exact (no_c7 h rfl).2.1 (by calc a * b * c * a * b * c * b = a * (b * (c * (a * (b * (c * b))))) := by group; _ = 1 := heq)
+    · -- 3: bcabcba -> b = abcbac = [a*b, c] ∈ [G, G]
+      have hb : b = a * b * c * b * a * c := by
+        have hinv : (c * a * b * c * b * a)⁻¹ = a * b * c * b * a * c := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        rw [← hinv]
+        exact eq_inv_of_mul_eq_one_left (by calc b * (c * a * b * c * b * a) = b * (c * (a * (b * (c * (b * a))))) := by group; _ = 1 := heq)
+      have hb_mem : b ∈ derivedSubgroup G := by
+        have hcomm : (a * b) * c * (a * b)⁻¹ * c⁻¹ ∈ derivedSubgroup G := comm_mem_derived (a * b) c
+        rw [hb]; simpa [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc] using hcomm
+      rw [h.graph_eq_swap_ab] at h4 h8
+      exact h.swap_ab.not_mem_derived_a hmeta h4 h8 hb_mem
+    · -- 4: cabcbab -> b = abcbac = [a*b, c] ∈ [G, G]
+      have hb : b = a * b * c * b * a * c := by
+        have hinv : (c * a * b * c * b * a)⁻¹ = a * b * c * b * a * c := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        rw [← hinv]
+        exact eq_inv_of_mul_eq_one_right (by calc (c * a * b * c * b * a) * b = c * (a * (b * (c * (b * (a * b))))) := by group; _ = 1 := heq)
+      have hb_mem : b ∈ derivedSubgroup G := by
+        have hcomm : (a * b) * c * (a * b)⁻¹ * c⁻¹ ∈ derivedSubgroup G := comm_mem_derived (a * b) c
+        rw [hb]; simpa [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc] using hcomm
+      rw [h.graph_eq_swap_ab] at h4 h8
+      exact h.swap_ab.not_mem_derived_a hmeta h4 h8 hb_mem
+    · -- 5: abcbaba -> ends a..a -> bcbab -> ends b..b -> cba = 1
+      have h5' : b * c * b * a * b = 1 := cancel_ends h.ha2 (by calc a * (b * c * b * a * b) * a = a * (b * (c * (b * (a * (b * a))))) := by group; _ = 1 := heq)
+      exact h.no_len3_of_no_c4 h4 (by simp) (by simp) (by simp) h.hbc.symm h.hab.symm
+        (cancel_ends h.hb2 (by calc b * (c * b * a) * b = b * c * b * a * b := by group; _ = 1 := h5'))
+    · -- 6: bcbabac -> shift b, c -> babacbc -> b ∈ [G, G]
+      have hL : b * c * b * a * b * a * c = 1 := by calc b * c * b * a * b * a * c = b * (c * (b * (a * (b * (a * c))))) := by group; _ = 1 := heq
+      have s2 := shift7 h.hc2 (shift7 h.hb2 hL)
+      have hcbc : c * b * c = a * b * a * b := by
+        have hinv : (b * a * b * a)⁻¹ = a * b * a * b := by simp [mul_inv_rev, h.inv_a, h.inv_b, mul_assoc]
+        rw [← hinv]; exact eq_inv_of_mul_eq_one_right (by calc (b * a * b * a) * (c * b * c) = b * a * b * a * c * b * c := by group; _ = 1 := s2)
+      have hb_eq : b = c * (a * b * a * b) * c⁻¹ := by
+        rw [← hcbc, h.inv_c]; calc b = (c * c) * b * (c * c) := by rw [h.hc2, one_mul, mul_one]
+          _ = c * (c * b * c) * c := by group
+      have habab : a * b * a * b ∈ derivedSubgroup G := by simpa [h.inv_a, h.inv_b, mul_assoc] using comm_mem_derived a b
+      rw [h.graph_eq_swap_ab] at h4 h8
+      exact h.swap_ab.not_mem_derived_a hmeta h4 h8 (hb_eq ▸ conj_mem_derived habab c)
+    · -- 7: cbabacb -> shift c -> babacbc -> b ∈ [G, G]
+      have hL : c * b * a * b * a * c * b = 1 := by calc c * b * a * b * a * c * b = c * (b * (a * (b * (a * (c * b))))) := by group; _ = 1 := heq
+      have s1 := shift7 h.hc2 hL
+      have hcbc : c * b * c = a * b * a * b := by
+        have hinv : (b * a * b * a)⁻¹ = a * b * a * b := by simp [mul_inv_rev, h.inv_a, h.inv_b, mul_assoc]
+        rw [← hinv]; exact eq_inv_of_mul_eq_one_right (by calc (b * a * b * a) * (c * b * c) = b * a * b * a * c * b * c := by group; _ = 1 := s1)
+      have hb_eq : b = c * (a * b * a * b) * c⁻¹ := by
+        rw [← hcbc, h.inv_c]; calc b = (c * c) * b * (c * c) := by rw [h.hc2, one_mul, mul_one]
+          _ = c * (c * b * c) * c := by group
+      have habab : a * b * a * b ∈ derivedSubgroup G := by simpa [h.inv_a, h.inv_b, mul_assoc] using comm_mem_derived a b
+      rw [h.graph_eq_swap_ab] at h4 h8
+      exact h.swap_ab.not_mem_derived_a hmeta h4 h8 (hb_eq ▸ conj_mem_derived habab c)
+    · -- 8: babacba -> shift b,a,b,a,c -> bababac (swap_ab)
+      have hL : b * a * b * a * c * b * a = 1 := by calc b * a * b * a * c * b * a = b * (a * (b * (a * (c * (b * a))))) := by group; _ = 1 := heq
+      exact (no_c7 h.swap_ab h.graph_eq_swap_ab).1 (shift7 h.hc2 (shift7 h.ha2 (shift7 h.hb2 (shift7 h.ha2 (shift7 h.hb2 hL)))))
+    · -- 9: abacbac -> a = cabcab ∈ [G, G]
+      have ha : a = c * a * b * c * a * b := by
+        have hinv : (b * a * c * b * a * c)⁻¹ = c * a * b * c * a * b := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        rw [← hinv]
+        exact eq_inv_of_mul_eq_one_left (by calc a * (b * a * c * b * a * c) = a * (b * (a * (c * (b * (a * c))))) := by group; _ = 1 := heq)
+      exact h.not_mem_derived_a hmeta h4 h8 (ha ▸ h.rot_abc.rot_abc.abcabc_mem_derived)
+    · -- 10: bacbaca -> a = cabcab ∈ [G, G]
+      have ha : a = c * a * b * c * a * b := by
+        have hinv : (b * a * c * b * a * c)⁻¹ = c * a * b * c * a * b := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        rw [← hinv]
+        exact eq_inv_of_mul_eq_one_right (by calc (b * a * c * b * a * c) * a = b * (a * (c * (b * (a * (c * a))))) := by group; _ = 1 := heq)
+      exact h.not_mem_derived_a hmeta h4 h8 (ha ▸ h.rot_abc.rot_abc.abcabc_mem_derived)
+    · -- 11: acbacab -> a = bacabc = [b*a, c] ∈ [G, G]
+      have ha : a = b * a * c * a * b * c := by
+        have hinv : (c * b * a * c * a * b)⁻¹ = b * a * c * a * b * c := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        rw [← hinv]
+        exact eq_inv_of_mul_eq_one_left (by calc a * (c * b * a * c * a * b) = a * (c * (b * (a * (c * (a * b))))) := by group; _ = 1 := heq)
+      have ha_mem : a ∈ derivedSubgroup G := by
+        have hcomm : (b * a) * c * (b * a)⁻¹ * c⁻¹ ∈ derivedSubgroup G := comm_mem_derived (b * a) c
+        rw [ha]; simpa [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc] using hcomm
+      exact h.not_mem_derived_a hmeta h4 h8 ha_mem
+    · -- 12: cbacaba -> a = bacabc = [b*a, c] ∈ [G, G]
+      have ha : a = b * a * c * a * b * c := by
+        have hinv : (c * b * a * c * a * b)⁻¹ = b * a * c * a * b * c := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        rw [← hinv]
+        exact eq_inv_of_mul_eq_one_right (by calc (c * b * a * c * a * b) * a = c * (b * (a * (c * (a * (b * a))))) := by group; _ = 1 := heq)
+      have ha_mem : a ∈ derivedSubgroup G := by
+        have hcomm : (b * a) * c * (b * a)⁻¹ * c⁻¹ ∈ derivedSubgroup G := comm_mem_derived (b * a) c
+        rw [ha]; simpa [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc] using hcomm
+      exact h.not_mem_derived_a hmeta h4 h8 ha_mem
+    · -- 13: bacabab -> ends b..b -> acaba -> ends a..a -> cab = 1
+      have h5' : a * c * a * b * a = 1 := cancel_ends h.hb2 (by calc b * (a * c * a * b * a) * b = b * (a * (c * (a * (b * (a * b))))) := by group; _ = 1 := heq)
+      exact h.no_len3_of_no_c4 h4 (by simp) (by simp) (by simp) h.hac.symm h.hab
+        (cancel_ends h.ha2 (by calc a * (c * a * b) * a = a * c * a * b * a := by group; _ = 1 := h5'))
+    · -- 14: acababc -> shift a, c -> ababcac -> a ∈ [G, G]
+      have hL : a * c * a * b * a * b * c = 1 := by calc a * c * a * b * a * b * c = a * (c * (a * (b * (a * (b * c))))) := by group; _ = 1 := heq
+      have s2 := shift7 h.hc2 (shift7 h.ha2 hL)
+      have hcac : c * a * c = b * a * b * a := by
+        have hinv : (a * b * a * b)⁻¹ = b * a * b * a := by simp [mul_inv_rev, h.inv_a, h.inv_b, mul_assoc]
+        rw [← hinv]; exact eq_inv_of_mul_eq_one_right (by calc (a * b * a * b) * (c * a * c) = a * b * a * b * c * a * c := by group; _ = 1 := s2)
+      have ha_eq : a = c * (b * a * b * a) * c⁻¹ := by
+        rw [← hcac, h.inv_c]; calc a = (c * c) * a * (c * c) := by rw [h.hc2, one_mul, mul_one]
+          _ = c * (c * a * c) * c := by group
+      have hbaba : b * a * b * a ∈ derivedSubgroup G := by simpa [h.inv_a, h.inv_b, mul_assoc] using comm_mem_derived b a
+      exact h.not_mem_derived_a hmeta h4 h8 (ha_eq ▸ conj_mem_derived hbaba c)
+    · -- 15: cababca -> shift c -> ababcac -> a ∈ [G, G]
+      have hL : c * a * b * a * b * c * a = 1 := by calc c * a * b * a * b * c * a = c * (a * (b * (a * (b * (c * a))))) := by group; _ = 1 := heq
+      have s1 := shift7 h.hc2 hL
+      have hcac : c * a * c = b * a * b * a := by
+        have hinv : (a * b * a * b)⁻¹ = b * a * b * a := by simp [mul_inv_rev, h.inv_a, h.inv_b, mul_assoc]
+        rw [← hinv]; exact eq_inv_of_mul_eq_one_right (by calc (a * b * a * b) * (c * a * c) = a * b * a * b * c * a * c := by group; _ = 1 := s1)
+      have ha_eq : a = c * (b * a * b * a) * c⁻¹ := by
+        rw [← hcac, h.inv_c]; calc a = (c * c) * a * (c * c) := by rw [h.hc2, one_mul, mul_one]
+          _ = c * (c * a * c) * c := by group
+      have hbaba : b * a * b * a ∈ derivedSubgroup G := by simpa [h.inv_a, h.inv_b, mul_assoc] using comm_mem_derived b a
+      exact h.not_mem_derived_a hmeta h4 h8 (ha_eq ▸ conj_mem_derived hbaba c)
+
+/-- CROWN JEWEL THEOREM 9: For EVERY metabelian group `G` (finite OR infinite, ZERO girth assumption!)
+and EVERY 3-involution generating set `S = {a, b, c}`, `Cay(G, S)` contains a simple `C_4`, `C_8`, or `C_16`! -/
+theorem all_three_involution_metabelian_cayley_c4_c8_or_c16
+    (h : ThreeInvol a b c) (hmeta : IsMetabelian G) :
+    HasSimpleCycleOfLength h.graph 4 ∨ HasSimpleCycleOfLength h.graph 8 ∨ HasSimpleCycleOfLength h.graph 16 := by
+  by_cases h4 : HasSimpleCycleOfLength h.graph 4
+  · exact Or.inl h4
+  by_cases h8 : HasSimpleCycleOfLength h.graph 8
+  · exact Or.inr (Or.inl h8)
+  by_cases habc2 : a * b * c * a * b * c = 1
+  · exact h.three_invol_gen_dihedral_c4_c8_or_c16 habc2
+  by_cases habcbac : a * b * c * b * a * c = 1
+  · by_cases habacbc : a * b * a * c * b * c = 1
+    · rcases h.three_invol_two_len6_forces_c4_or_c8 habcbac habacbc with hc4 | hc8
+      · exact Or.inl hc4
+      · exact Or.inr (Or.inl hc8)
+    · right; right
+      have hno_acb2 : a * c * b * a * c * b ≠ 1 := by
+        intro h1; apply habc2
+        have hinv : (a * c * b * a * c * b)⁻¹ = b * c * a * b * c * a := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        have h2 : b * c * a * b * c * a = 1 := by rw [← hinv, h1, inv_one]
+        exact shift6 h.hc2 (shift6 h.hb2 h2)
+      have hno_acbcab : a * c * b * c * a * b ≠ 1 := by
+        intro h1; apply habacbc
+        have s2 := shift6 h.hc2 (shift6 h.ha2 h1)
+        have hinv : (b * c * a * b * a * c)⁻¹ = c * a * b * a * c * b := by
+          simp [mul_inv_rev, h.inv_a, h.inv_b, h.inv_c, mul_assoc]
+        have s3 : c * a * b * a * c * b = 1 := by rw [← hinv, s2, inv_one]
+        exact shift6 h.hc2 s3
+      rw [h.graph_eq_swap_bc] at h4 h8 ⊢
+      exact h.swap_bc.w1_c16 hmeta h4 h8 hno_acb2 hno_acbcab
+  · exact Or.inr (Or.inr (h.w1_c16 hmeta h4 h8 habc2 habcbac))
+
+/-- CROWN JEWEL COROLLARY 10: Every 3-involution cubic Cayley graph of ANY metabelian group
+(finite or infinite, arbitrary girth) unconditionally satisfies the Erdős–Gyárfás Conjecture! -/
+theorem all_three_involution_metabelian_cayley_erdos_gyarfas
+    (h : ThreeInvol a b c) (hmeta : IsMetabelian G) :
+    HasPowerOfTwoCycle h.graph := by
+  rcases h.all_three_involution_metabelian_cayley_c4_c8_or_c16 hmeta with h4 | h8 | h16
+  · exact hasPow2_of_c4 h4
+  · exact hasPow2_of_c8 h8
+  · exact hasPow2_of_c16 h16
 
 end ThreeInvol
+
+/-! ## Section 6: Type I (1-Involution) & Type III (Degree-4) Metabelian Theorems -/
+
+/-- Theorem 11 (Type I, ANY group G): The length-6 relation `a⁻¹*b*a⁻¹*b*a*b = 1` with `b^2 = 1`
+forces `a^2 = 1` (impossible for non-involution `a`). -/
+theorem type1_ab_abab_impossible {G : Type*} [Group G] {a b : G}
+    (hb2 : b * b = 1) (hrel : a⁻¹ * b * a⁻¹ * b * a * b = 1) : a * a = 1 := by
+  have hba : b * a⁻¹ * b = a * b * a⁻¹ := by
+    have h1 := congrArg (fun x => a * x * b * a⁻¹) hrel
+    simp only [one_mul] at h1
+    have hL : a * (a⁻¹ * b * a⁻¹ * b * a * b) * b * a⁻¹ = b * a⁻¹ * b := by
+      calc a * (a⁻¹ * b * a⁻¹ * b * a * b) * b * a⁻¹
+          = (a * a⁻¹) * b * a⁻¹ * b * a * (b * b) * a⁻¹ := by group
+        _ = b * a⁻¹ * b * (a * a⁻¹) := by rw [mul_inv_cancel, one_mul, hb2]; group
+        _ = b * a⁻¹ * b := by rw [mul_inv_cancel, mul_one]
+    have hR : a * 1 * b * a⁻¹ = a * b * a⁻¹ := by group
+    rw [hL, hR] at h1; exact h1
+  have hsq : (b * a⁻¹ * b) * (b * a⁻¹ * b) = 1 := by
+    rw [hba]
+    calc (a * b * a⁻¹) * (a * b * a⁻¹) = a * b * (a⁻¹ * a) * b * a⁻¹ := by group
+      _ = a * (b * b) * a⁻¹ := by rw [inv_mul_cancel]; group
+      _ = a * a⁻¹ := by rw [hb2, mul_one]
+      _ = 1 := mul_inv_cancel a
+  have ha2inv : a⁻¹ * a⁻¹ = 1 := by
+    have h1 : b * (a⁻¹ * a⁻¹) * b = 1 := by
+      calc b * (a⁻¹ * a⁻¹) * b = b * a⁻¹ * (b * b) * a⁻¹ * b := by rw [hb2]; group
+        _ = (b * a⁻¹ * b) * (b * a⁻¹ * b) := by group
+        _ = 1 := hsq
+    exact cancel_ends hb2 h1
+  have hinv := congrArg Inv.inv ha2inv
+  simpa [mul_inv_rev] using hinv
+
+/-- Theorem 12 (Type I, ANY group G): The length-5 conjugacy relation `a⁻¹*a⁻¹*b*a⁻¹*b = 1`
+with `b^2 = 1` forces `a^3 = 1` AND `a * b = b * a` (`C_4`!). -/
+theorem type1_len5_conjugacy_forces_comm {G : Type*} [Group G] {a b : G}
+    (hb2 : b * b = 1) (hrel : a⁻¹ * a⁻¹ * b * a⁻¹ * b = 1) :
+    a * a * a = 1 ∧ a * b = b * a := by
+  have hbinv : b⁻¹ = b := (eq_inv_of_mul_eq_one_left hb2).symm
+  have hbab : b * a⁻¹ * b = a * a := by
+    have h1 := congrArg (fun x => a * a * x) hrel
+    have hL : a * a * (a⁻¹ * a⁻¹ * b * a⁻¹ * b) = b * a⁻¹ * b := by group
+    rw [hL, mul_one] at h1; exact h1
+  have hba : b * a * b = a⁻¹ * a⁻¹ := by
+    have hinv := congrArg Inv.inv hbab
+    simpa [mul_inv_rev, hbinv, mul_assoc] using hinv
+  have ha3 : a * a * a = 1 := by
+    have h1 : a⁻¹ = a⁻¹ * a⁻¹ * (a⁻¹ * a⁻¹) := by
+      calc a⁻¹ = (b * b) * a⁻¹ * (b * b) := by rw [hb2, one_mul, mul_one]
+        _ = b * (b * a⁻¹ * b) * b := by group
+        _ = b * (a * a) * b := by rw [hbab]
+        _ = (b * a * b) * (b * a * b) := by
+            calc b * (a * a) * b = b * a * (b * b) * a * b := by rw [hb2]; group
+              _ = (b * a * b) * (b * a * b) := by group
+        _ = a⁻¹ * a⁻¹ * (a⁻¹ * a⁻¹) := by rw [hba]
+    have h2 := congrArg (fun x => a * a * a * a * x) h1
+    have hL : a * a * a * a * a⁻¹ = a * a * a := by group
+    have hR : a * a * a * a * (a⁻¹ * a⁻¹ * (a⁻¹ * a⁻¹)) = 1 := by group
+    rw [hL, hR] at h2; exact h2
+  refine ⟨ha3, ?_⟩
+  have ha2_eq : a * a = a⁻¹ := by
+    calc a * a = (a * a * a) * a⁻¹ := by group
+      _ = a⁻¹ := by rw [ha3, one_mul]
+  have hconj : b * a⁻¹ * b = a⁻¹ := hbab.trans ha2_eq
+  have hconj_a : b * a * b = a := by
+    have hinv := congrArg Inv.inv hconj
+    simpa [mul_inv_rev, hbinv, mul_assoc] using hinv
+  calc a * b = (b * a * b) * b := by rw [hconj_a]
+    _ = b * a * (b * b) := by group
+    _ = b * a := by rw [hb2, mul_one]
+
+/-- Theorem 13 (Type I, ANY group G): The length-6 conjugacy relation `a⁻¹*a⁻¹*a⁻¹*b*a*b = 1`
+with `b^2 = 1` forces `a^8 = 1`! -/
+theorem type1_len6_conjugacy_forces_a_pow8 {G : Type*} [Group G] {a b : G}
+    (hb2 : b * b = 1) (hrel : a⁻¹ * a⁻¹ * a⁻¹ * b * a * b = 1) : a ^ 8 = 1 := by
+  have hba : b * a * b = a ^ 3 := by
+    have h1 := congrArg (fun x => a * a * a * x) hrel
+    have hL : a * a * a * (a⁻¹ * a⁻¹ * a⁻¹ * b * a * b) = b * a * b := by group
+    have hR : a * a * a * 1 = a ^ 3 := by simp [pow_succ, mul_assoc]
+    rw [hL, hR] at h1; exact h1
+  have hba3 : b * a ^ 3 * b = (a ^ 3) ^ 3 := by
+    calc b * a ^ 3 * b = (b * a * b) * (b * a * b) * (b * a * b) := by
+          simp only [pow_succ, pow_zero, one_mul]
+          calc b * (a * a * a) * b
+              = b * a * (b * b) * a * (b * b) * a * b := by rw [hb2]; group
+            _ = (b * a * b) * (b * a * b) * (b * a * b) := by group
+      _ = a ^ 3 * a ^ 3 * a ^ 3 := by rw [hba]
+      _ = (a ^ 3) ^ 3 := by simp [pow_succ, mul_assoc]
+  have ha9 : a = a ^ 9 := by
+    calc a = (b * b) * a * (b * b) := by rw [hb2, one_mul, mul_one]
+      _ = b * (b * a * b) * b := by group
+      _ = b * a ^ 3 * b := by rw [hba]
+      _ = (a ^ 3) ^ 3 := hba3
+      _ = a ^ 9 := by rw [← pow_mul]
+  have h1 := congrArg (a⁻¹ * ·) ha9
+  have hL : a⁻¹ * a = 1 := inv_mul_cancel a
+  have hR : a⁻¹ * a ^ 9 = a ^ 8 := by
+    rw [show (9 : ℕ) = 1 + 8 by rfl, pow_add, pow_one, inv_mul_cancel_left]
+  rw [hL, hR] at h1; exact h1.symm
+
+/-- Theorem 14 (Type III, ANY metabelian group G): The cyclically reduced length-16 word
+`(a*b*a⁻¹*b⁻¹) * (a⁻¹*b⁻¹*a*b) * (b*a*b⁻¹*a⁻¹) * (b⁻¹*a⁻¹*b*a)` evaluates to `1`! -/
+theorem type3_metabelian_w16_eq_one {G : Type*} [Group G] (hmeta : IsMetabelian G) (a b : G) :
+    (a * b * a⁻¹ * b⁻¹) * (a⁻¹ * b⁻¹ * a * b) * (b * a * b⁻¹ * a⁻¹) * (b⁻¹ * a⁻¹ * b * a) = 1 := by
+  have h1 : a * b * a⁻¹ * b⁻¹ ∈ derivedSubgroup G := comm_mem_derived a b
+  have h2 : a⁻¹ * b⁻¹ * a * b ∈ derivedSubgroup G := by
+    simpa [inv_inv] using comm_mem_derived a⁻¹ b⁻¹
+  have hcomm := hmeta _ h1 _ h2
+  rw [hcomm]
+  group
 
 end E64Wave10Agent8
