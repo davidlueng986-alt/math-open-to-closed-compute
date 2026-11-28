@@ -320,8 +320,7 @@ theorem cayley_pow2_cycle_of_two_involutions_pow2 {G : Type*} [Group G] {S : Set
           rw [if_neg hi, hmod, if_pos heven, hdiv, pow_succ, mul_assoc]
         · have heq : i.val + 1 = 2 ^ (r + 1) := by omega
           have hdiv : i.val / 2 + 1 = 2 ^ r := by omega
-          dsimp only [v]
-          rw [if_neg hi, heq, Nat.mod_self, if_pos (by decide), Nat.zero_div, pow_zero]
+          simp only [v, hi, ↓reduceIte, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
           rw [mul_assoc, ← pow_succ, hdiv, ← hord, pow_orderOf_eq_one]
   }⟩⟩
 
@@ -563,8 +562,7 @@ theorem normal_two_subgroup_collision {G : Type*} [Group G] (P : Subgroup G)
           rw [if_neg hi, hmod, if_pos heven, hdiv, pow_succ, mul_assoc]
         · have heq : i.val + 1 = 2 ^ (r + 1) := by omega
           have hdiv : i.val / 2 + 1 = 2 ^ r := by omega
-          dsimp only [v]
-          rw [if_neg hi, heq, Nat.mod_self, if_pos (by decide), Nat.zero_div, pow_zero]
+          simp only [v, hi, ↓reduceIte, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
           rw [mul_assoc, show s₁ * s₂⁻¹ = u from rfl, ← pow_succ, hdiv, ← hr, pow_orderOf_eq_one]
   }⟩⟩
 
@@ -616,7 +614,7 @@ theorem normal_two_subgroup_intersection {G : Type*} [Group G] (P : Subgroup G) 
       have hc1 : c ≠ 1 := by
         intro h
         apply hb1
-        have : a⁻¹ * (a * b * a⁻¹) * a = a⁻¹ * 1 * a := by rw [h]
+        have : a⁻¹ * c * a = a⁻¹ * 1 * a := by rw [h]
         simpa [c, mul_assoc] using this
       have hc2 : c * c = 1 := by
         calc (a * b * a⁻¹) * (a * b * a⁻¹)
@@ -758,13 +756,11 @@ theorem normal_two_subgroup_intersection {G : Type*} [Group G] (P : Subgroup G) 
               have hd : (i.val + 1) / 4 = i.val / 4 + 1 := by omega
               dsimp only [v]
               rw [hi, hmod, h4, hd]
-              dsimp only
+              change w ^ (i.val / 4 + 1) = w ^ (i.val / 4) * c * b
               rw [pow_succ, show w = c * b from rfl, mul_assoc]
             · have heq : i.val + 1 = 2 ^ (r + 2) := by omega
               have hd : i.val / 4 + 1 = 2 ^ r := by omega
-              dsimp only [v]
-              rw [hi, heq, Nat.mod_self]
-              simp only [Nat.zero_mod, Nat.zero_div, pow_zero]
+              simp only [v, hi, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
               rw [mul_assoc, show c * b = w from rfl, ← pow_succ, hd, ← hr, pow_orderOf_eq_one]
       }⟩⟩
 
