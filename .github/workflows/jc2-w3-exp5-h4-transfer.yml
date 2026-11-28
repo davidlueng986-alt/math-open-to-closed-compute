@@ -1,0 +1,210 @@
+name: JC2 Wave 3 Exp5 Height-4 Transfer Theorems (Lean 4.36 + Certified F_p Singular)
+
+on:
+  push:
+    branches:
+      - jc2-w3-exp5-h4-transfer
+    paths:
+      - 'jobs/jc2-w3-exp5-h4-transfer/**'
+      - '.github/workflows/jc2-w3-exp5-h4-transfer.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-transfer-all-d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 all-d transfer theorems (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$GITHUB_WORKSPACE/jobs/jc2-w3-exp5-h4-transfer/Height4TransferAllD.lean"
+          echo "LEAN_ALL_D_TRANSFER_VERIFIED_OK"
+
+  singular-d4-d5-d6-all-delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run certified F_32003 (and F_31991) proofs for d=4,5,6 (all delta)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          def write_sing(d, mode, p, filename):
+              # mode in ("orig_all", "tilted_delta1", "orig_delta0")
+              V, delta, m0 = sp.symbols('V delta m0')
+              cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+              ys = [sp.Symbol(f'y{k}') for k in range(3, 2*d + 1)]
+              if mode == "orig_all":
+                  a1 = -delta + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = -delta**2 + 4*V + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 6*delta*a1 + 4*V)
+                      - 3*(a1**4 + 2*delta*a1**3 + 4*V*a1**2 - 8*m0*delta*V**2*a1 + 16*m0*V**3),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)] + ["delta"]
+              elif mode == "tilted_delta1":
+                  a1 = -1 + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = -1 + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 6*a1)
+                      - 3*(a1**4 + 2*a1**3 - 8*m0*V**2*a1),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+              elif mode == "orig_delta0":
+                  a1 = sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = 4*V + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 4*V)
+                      - 3*(a1**4 + 4*V*a1**2 + 16*m0*V**3),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+              eqs = [sp.expand(ode.nth(k)) for k in range(ode.degree() + 1) if ode.nth(k) != 0]
+              vars_str = ", ".join(vlist)
+              eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+              with open(filename, "w") as f:
+                  f.write(f"""int t0 = timer;
+          ring R = {p}, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("CERT d={d} mode={mode} p={p} elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+
+          for d in [4, 5, 6]:
+              write_sing(d, "orig_all", 32003, f"d{d}_orig_all_32003.sing")
+              write_sing(d, "tilted_delta1", 32003, f"d{d}_tilted_d1_32003.sing")
+          write_sing(5, "orig_all", 31991, "d5_orig_all_31991.sing")
+          write_sing(5, "tilted_delta1", 31991, "d5_tilted_d1_31991.sing")
+          write_sing(6, "orig_all", 31991, "d6_orig_all_31991.sing")
+          write_sing(6, "tilted_delta1", 31991, "d6_tilted_d1_31991.sing")
+          PYEOF
+          for f in d4_orig_all_32003.sing d4_tilted_d1_32003.sing \
+                   d5_orig_all_32003.sing d5_tilted_d1_32003.sing \
+                   d5_orig_all_31991.sing d5_tilted_d1_31991.sing \
+                   d6_orig_all_32003.sing d6_tilted_d1_32003.sing \
+                   d6_orig_all_31991.sing d6_tilted_d1_31991.sing; do
+            Singular -q "$f"
+          done
+
+  singular-d7-all-delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run certified F_32003 proof for d=7 (delta=0, tilted delta=1, and all delta)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          def write_sing(d, mode, p, filename):
+              V, delta, m0 = sp.symbols('V delta m0')
+              cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+              ys = [sp.Symbol(f'y{k}') for k in range(3, 2*d + 1)]
+              if mode == "orig_all":
+                  a1 = -delta + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = -delta**2 + 4*V + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 6*delta*a1 + 4*V)
+                      - 3*(a1**4 + 2*delta*a1**3 + 4*V*a1**2 - 8*m0*delta*V**2*a1 + 16*m0*V**3),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)] + ["delta"]
+              elif mode == "tilted_delta1":
+                  a1 = -1 + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = -1 + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 6*a1)
+                      - 3*(a1**4 + 2*a1**3 - 8*m0*V**2*a1),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+              elif mode == "orig_delta0":
+                  a1 = sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = 4*V + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 4*V)
+                      - 3*(a1**4 + 4*V*a1**2 + 16*m0*V**3),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+              eqs = [sp.expand(ode.nth(k)) for k in range(ode.degree() + 1) if ode.nth(k) != 0]
+              vars_str = ", ".join(vlist)
+              eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+              with open(filename, "w") as f:
+                  f.write(f"""int t0 = timer;
+          ring R = {p}, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("CERT d={d} mode={mode} p={p} elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+
+          write_sing(7, "orig_delta0", 32003, "d7_orig_d0_32003.sing")
+          write_sing(7, "tilted_delta1", 32003, "d7_tilted_d1_32003.sing")
+          write_sing(7, "orig_all", 32003, "d7_orig_all_32003.sing")
+          PYEOF
+          Singular -q d7_orig_d0_32003.sing
+          Singular -q d7_tilted_d1_32003.sing
+          Singular -q d7_orig_all_32003.sing
+
+  singular-d8-delta0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run certified F_32003 proof for d=8 (delta=0)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+          d = 8
+          V, m0 = sp.symbols('V m0')
+          cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+          ys = [sp.Symbol(f'y{k}') for k in range(3, 2*d + 1)]
+          a1 = sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+          Y  = 4*V + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+          ode = sp.Poly(
+              Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 4*V)
+              - 3*(a1**4 + 4*V*a1**2 + 16*m0*V**3),
+              V
+          )
+          eqs = [sp.expand(ode.nth(k)) for k in range(ode.degree() + 1) if ode.nth(k) != 0]
+          vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+          vars_str = ", ".join(vlist)
+          eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+          with open("d8_orig_d0_32003.sing", "w") as f:
+              f.write(f"""int t0 = timer;
+          ring R = 32003, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("CERT d=8 mode=orig_delta0 p=32003 elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+          PYEOF
+          Singular -q d8_orig_d0_32003.sing
