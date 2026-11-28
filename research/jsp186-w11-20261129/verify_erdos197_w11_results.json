@@ -1,0 +1,91 @@
+{
+  "c3_scales_audited": 63,
+  "all_residues_pairs_audited": 983,
+  "cpsat_shifted_c3_unsat_range": [
+    30,
+    45
+  ],
+  "sliver_excision_M40_D29_30": {
+    "0": {
+      "L": 40,
+      "forced_pairs": 29,
+      "status": "INFEASIBLE"
+    },
+    "1": {
+      "L": 39,
+      "forced_pairs": 27,
+      "status": "INFEASIBLE"
+    },
+    "2": {
+      "L": 38,
+      "forced_pairs": 25,
+      "status": "INFEASIBLE"
+    },
+    "3": {
+      "L": 37,
+      "forced_pairs": 23,
+      "status": "INFEASIBLE"
+    },
+    "4": {
+      "L": 36,
+      "forced_pairs": 21,
+      "status": "INFEASIBLE"
+    },
+    "5": {
+      "L": 35,
+      "forced_pairs": 19,
+      "status": "INFEASIBLE"
+    },
+    "6": {
+      "L": 34,
+      "forced_pairs": 17,
+      "status": "INFEASIBLE"
+    },
+    "7": {
+      "L": 33,
+      "forced_pairs": 15,
+      "status": "INFEASIBLE"
+    },
+    "8": {
+      "L": 32,
+      "forced_pairs": 13,
+      "status": "INFEASIBLE"
+    },
+    "9": {
+      "L": 31,
+      "forced_pairs": 11,
+      "status": "INFEASIBLE"
+    },
+    "10": {
+      "L": 30,
+      "forced_pairs": 9,
+      "status": "INFEASIBLE"
+    },
+    "11": {
+      "L": 29,
+      "forced_pairs": 7,
+      "status": "INFEASIBLE"
+    },
+    "12": {
+      "L": 28,
+      "forced_pairs": 5,
+      "status": "OPTIMAL"
+    },
+    "13": {
+      "L": 27,
+      "forced_pairs": 3,
+      "status": "OPTIMAL"
+    },
+    "14": {
+      "L": 26,
+      "forced_pairs": 1,
+      "status": "OPTIMAL"
+    },
+    "15": {
+      "L": 25,
+      "forced_pairs": 0,
+      "status": "OPTIMAL"
+    }
+  },
+  "elapsed_sec": 69.2
+}
