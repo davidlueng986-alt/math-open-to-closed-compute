@@ -223,7 +223,7 @@ theorem second_order_monomial_parity (r : ℤ) (h : r % 4 = 0 ∨ r % 4 = 3) :
     omega
   · obtain ⟨k, rfl⟩ : ∃ k : ℤ, r = 4 * k + 3 := ⟨r / 4, by omega⟩
     have hnum : 4 * (4 * k + 3) ^ 3 + (4 * k + 3) ^ 2 - 7 * (4 * k + 3) + 2 =
-        2 * (128 * k ^ 3 + 296 * k ^ 2 + 226 * k + 49) := by ring
+        2 * (128 * k ^ 3 + 296 * k ^ 2 + 214 * k + 49) := by ring
     rw [hnum, Int.mul_ediv_cancel_left _ (by decide : (2 : ℤ) ≠ 0)]
     omega
 
