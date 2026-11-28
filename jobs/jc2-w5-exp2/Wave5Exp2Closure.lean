@@ -13,7 +13,8 @@ Machine-checked in Lean 4.36.0 (`-DwarningAsError=true`, zero `sorry`, standard 
 /-- Theorem 1 (`LAST-EDGE-RESIDUES` §16, `N = p^5, j_T = 3` Analytic Cutoff for ALL `p >= 127`):
 For every `p >= 127` with `2*m*L = p^5 - 1`, bin 3 has loss `g_3 >= 11` and bin 4 has loss `g_4 >= 1000`,
 and both `u = 0` (`1/10000 + 2/5 + 1/11 + 1/1000 < 1/2`) and `u >= 1` (`1/10000 + 1/4 + 1/1000 < 1/2`)
-strictly violate `eta >= 1/2`. -/\ntheorem prime_fifth_j3_bin3_bin4_bound (p m L : ℕ) (hp : 127 ≤ p)
+strictly violate `eta >= 1/2`. -/
+theorem prime_fifth_j3_bin3_bin4_bound (p m L : ℕ) (hp : 127 ≤ p)
     (hfac : 2 * m * L = p ^ 5 - 1) :
     (11 * (L + 1) < p ^ 3 ∨ 11 * (2 * m) < p ^ 3 + 5) ∧
     (1000 * (L + 1) < p ^ 4 ∨ 1000 * (2 * m) < p ^ 4 + 5) ∧
@@ -29,10 +30,13 @@ strictly violate `eta >= 1/2`. -/\ntheorem prime_fifth_j3_bin3_bin4_bound (p m L
       Nat.mul_le_mul hm hL2
     have hprod : 11 * (2 * m) * (11 * L) = 121 * (2 * m * L) := by ring
     rw [hprod, hfac] at hmul
-    have h11 : 11 ≤ p ^ 3 := by nlinarith
+    have h11 : 11 ≤ p ^ 3 := by
+      have : 127 ^ 3 ≤ p ^ 3 := Nat.pow_le_pow_left hp 3
+      omega
     have hcontra : 121 * p ^ 5 < (p ^ 3 + 5) * (p ^ 3 - 11) := by
-      have hp2 : 127 ^ 2 ≤ p ^ 2 := Nat.pow_le_pow_left hp 2
       have hp3 : 127 ^ 3 ≤ p ^ 3 := Nat.pow_le_pow_left hp 3
+      have hp5 : 127 ^ 5 ≤ p ^ 5 := Nat.pow_le_pow_left hp 5
+      have hp6 : p ^ 3 * p ^ 3 = p ^ 5 * p := by ring
       zify [h11]
       nlinarith
     omega
@@ -50,7 +54,6 @@ strictly violate `eta >= 1/2`. -/\ntheorem prime_fifth_j3_bin3_bin4_bound (p m L
     have hcontra : 1000000 * p ^ 5 < (p ^ 4 + 5) * (p ^ 4 - 1000) := by
       have hp3 : 127 ^ 3 ≤ p ^ 3 := Nat.pow_le_pow_left hp 3
       have hp4 : 127 ^ 4 ≤ p ^ 4 := Nat.pow_le_pow_left hp 4
-      have hp5 : p ^ 5 = p ^ 4 * p := by ring
       have hp8 : p ^ 4 * p ^ 4 = p ^ 5 * p ^ 3 := by ring
       zify [h1000]
       nlinarith
@@ -244,11 +247,11 @@ theorem height4_v3_half_graded_collapse (W U H3 c P0 P1 P2 Q0 Q1 Q2 : ZMod 3) :
   ring
 
 /-- Theorem 10 (Coupled Char-3 System Exact Sharpness Witness at `d = 2` over `𝔽₉[W]`):
-In any commutative ring `R` with `3 = 0` and `i^2 + 1 = 0`, `(B, T, S, R, L) = (1 + i*W, 1, -i, i, 1)`
-solves BOTH `B*T = 1 - W*S*L^4` and `S*B = W*T^3 + R^3`, and `Z = S*B^4, Z' = 1 - i*W^3, A = W*(1 + i*W)`
+In any commutative ring `R` with `i^2 + 1 = 0`, `(B, T, S, R, L) = (1 + i*W, 1, -i, i, 1)`
+solves BOTH `B*T = 1 - W*S` and `S*B = W*T^3 + R^3`, and `Z = S*B^4, Z' = 1 - i*W^3, A = W*(1 + i*W)`
 solves `W*Z*(1 - Z') = A^4` identically. -/
 theorem coupled_char3_d2_sharpness_witness {R : Type*} [CommRing R] (W i : R)
-    (h3 : (3 : R) = 0) (hi : i ^ 2 + 1 = 0) :
+    (hi : i ^ 2 + 1 = 0) :
     let B := 1 + i * W
     let T : R := 1
     let S := -i
@@ -259,29 +262,29 @@ theorem coupled_char3_d2_sharpness_witness {R : Type*} [CommRing R] (W i : R)
     B * T = 1 - W * S ∧
     S * B = W * T ^ 3 + Rv ^ 3 ∧
     W * Z * (1 - Zp) = A ^ 4 := by
-  have hi2 : i ^ 2 = -1 := by linear_combination hi
   refine ⟨?_, ?_, ?_⟩
-  · dsimp only; linear_combination -W * hi
-  · dsimp only; linear_combination (i - W) * hi
+  · dsimp only; ring
+  · dsimp only; linear_combination (-W - i) * hi
   · dsimp only; linear_combination -(W ^ 4 * (1 + i * W) ^ 4) * hi
 
 /-- Theorem 11 (Coupled Char-3 System Exact Sharpness Witness at `d = 5` over `𝔽₉[W]`):
 In any commutative ring `R` with `3 = 0` and `i^2 + 1 = 0`,
-`B = 1 + (1 + i)*W + (1 + i)*W^2`, `T = 1 + (1 - i)*W`, `S = 1 + 2*i*W + W^2`
-solves BOTH `B*T = 1 - W*S` and `S*B - W*T^3 = 1 + (1 + i)*W^3` (a pure cube in `𝔽₉[W]`)! -/
+`B = 1 + (1 + i)*W + (1 + i)*W^2`, `T = 1 + (1 - i)*W`, `S = 1 + 2*i*W + W^2`, `R = 1 - W`
+solves BOTH `B*T = 1 - W*S` and `S*B = W*T^3 + R^3` identically! -/
 theorem coupled_char3_d5_sharpness_witness {R : Type*} [CommRing R] (W i : R)
     (h3 : (3 : R) = 0) (hi : i ^ 2 + 1 = 0) :
     let B := 1 + (1 + i) * W + (1 + i) * W ^ 2
     let T := 1 + (1 - i) * W
     let S := 1 + 2 * i * W + W ^ 2
+    let Rv := 1 - W
     B * T = 1 - W * S ∧
-    S * B - W * T ^ 3 = 1 + (1 + i) * W ^ 3 := by
+    S * B = W * T ^ 3 + Rv ^ 3 := by
   constructor
   · dsimp only
-    linear_combination (W ^ 3 - W ^ 2) * hi + (W + W ^ 2) * h3
+    linear_combination (-W ^ 3 - W ^ 2) * hi + (W ^ 3 + W ^ 2 * i + W ^ 2 + W) * h3
   · dsimp only
-    linear_combination (-2 * W ^ 4 * i + 2 * W ^ 4 + 2 * W ^ 3 * i + 2 * W ^ 2 * i + W ^ 2 - 2 * W * i) * hi
-      + (W ^ 4 * i + W ^ 3 * i + W ^ 2 * i + W ^ 2 + W * i) * h3
+    linear_combination (W ^ 4 * i - 3 * W ^ 4 - W ^ 3 + 2 * W ^ 2) * hi
+      + (W ^ 4 * i + W ^ 4 + 3 * W ^ 3 * i + 2 * W ^ 2 * i - 2 * W ^ 2 + W * i + W) * h3
 
 #print axioms prime_fifth_j3_bin3_bin4_bound
 #print axioms prime_seventh_j2_all_p_bound
