@@ -1,0 +1,19 @@
+name: Collatz Explorer 4 Disproof & Obstructions Verification
+
+on:
+  push:
+    branches:
+      - collatz-explorer4-obstructions
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Lean 4 (elan)
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.16.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run Lean 4 + Python exact verification
+        run: bash jobs/collatz-explorer4-obstructions/verify.sh
