@@ -1,0 +1,25 @@
+name: JC2 All-Degree LND, Weyl & Dixmier Verification (Wave 10)
+
+on:
+  push:
+    branches:
+      - ci/jc2-alldeg-weyl-w10-20261129
+    paths:
+      - 'jobs/jc2-alldeg-weyl-w10-20261129/**'
+      - '.github/workflows/jc2-alldeg-weyl-w10-20261129.yml'
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LEAN_FILE="$GITHUB_WORKSPACE/jobs/jc2-alldeg-weyl-w10-20261129/JC2AllDegreeLNDWeyl.lean"
+          cd /opt/mathlib4
+          lake env lean -DwarningAsError=true "$LEAN_FILE"
+          echo "=== GREEN: JC2AllDegreeLNDWeyl.lean ==="
