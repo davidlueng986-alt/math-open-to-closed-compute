@@ -437,6 +437,7 @@ theorem core_in_L_leaf_completion [Fintype V] [DecidableEq V] [Fintype W] [Decid
       have hU_lt : U.card < m := by
         have h1 : (insert w U).card ≤ Fintype.card V := Finset.card_le_univ _
         rw [Finset.card_insert_of_notMem (hw_not_U : w ∉ U)] at h1
+        dsimp only [U] at h1 ⊢
         omega
       have hfp_in_used : f ⟨p, hpU⟩ ∈ used :=
         Finset.mem_image.mpr ⟨⟨p, hpU⟩, Finset.mem_attach U _, rfl⟩
