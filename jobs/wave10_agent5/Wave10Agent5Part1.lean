@@ -149,8 +149,8 @@ theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
         have hidx : (⟨((i.val + t.val) % L + 1) % L, Nat.mod_lt _ (by omega)⟩ : Fin L) =
             ⟨(i.val + minA w) % L, Nat.mod_lt _ (by omega)⟩ := Fin.ext hmod
         rw [hidx] at hadj
-        have hf0 : f ⟨0, by omega⟩ = w.val i := by
-          dsimp only [f]; congr 1; exact Fin.ext (by dsimp; rw [Nat.add_zero, Nat.mod_eq_of_lt i.isLt])
+        have hf0 : f ⟨0, by omega⟩ = w.val i :=
+          congrArg w.val (Fin.ext (by simp [Nat.mod_eq_of_lt i.isLt]))
         rw [hf0, hwi]
         exact hadj
     by_contra hltg
@@ -218,12 +218,12 @@ theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
           (k.val + L - (Classical.choose (hminA_spec w).2.2).val) = k.val + L := by omega
       rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
     split_ifs with hda
-    · congr 1; exact Fin.ext hk_eq
+    · exact congrArg w.val (Fin.ext hk_eq)
     · have hsum : (Classical.choose (hminA_spec w).2.2).val + minA w +
           ((k.val + L - (Classical.choose (hminA_spec w).2.2).val) % L - minA w) =
           (Classical.choose (hminA_spec w).2.2).val +
           (k.val + L - (Classical.choose (hminA_spec w).2.2).val) % L := by omega
-      congr 1; exact Fin.ext (by dsimp; rw [hsum, hk_eq])
+      exact congrArg w.val (Fin.ext (by rw [hsum, hk_eq]))
   have hsplit_inj : Function.Injective splitMap := by
     intro u w huw
     apply Subtype.ext
