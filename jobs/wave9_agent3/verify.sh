@@ -56,18 +56,24 @@ LEAN_PATH="$WORK_DIR:$(lake env printenv LEAN_PATH)" \
   lake env lean --root="$WORK_DIR" -DwarningAsError=true \
   "$WORK_DIR/Wave9Agent3Audit.lean" | tee "$OUT_DIR/axioms_raw.txt"
 
-echo "=== Checking Axiom Purity & Forbidden Tokens ==="
+echo "=== Checking Axiom Purity & Forbidden Tokens (code only) ==="
 if grep -E "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler" "$OUT_DIR/axioms_raw.txt"; then
   echo "FAIL: Forbidden axiom detected!"
   exit 1
 fi
-if grep -rnE "\bsorry\b|\badmit\b|\bnative_decide\b|\baxiom\b" \
-    "$SCRIPT_DIR/Wave9Agent3Core.lean" \
-    "$SCRIPT_DIR/Wave9Agent3Metabelian.lean" \
-    "$SCRIPT_DIR/Wave9Agent3Covers.lean"; then
-  echo "FAIL: Forbidden token in Lean source!"
-  exit 1
-fi
+
+python3 - "$SCRIPT_DIR/Wave9Agent3Core.lean" \
+          "$SCRIPT_DIR/Wave9Agent3Metabelian.lean" \
+          "$SCRIPT_DIR/Wave9Agent3Covers.lean" << 'PYEOF'
+import re, sys
+for path in sys.argv[1:]:
+    s = open(path).read()
+    s = re.sub(r"/-.*?-/", "", s, flags=re.S)
+    s = re.sub(r"--[^\n]*", "", s)
+    m = re.search(r"\b(sorry|admit|native_decide|axiom)\b", s)
+    assert m is None, f"Forbidden token '{m.group(0)}' in {path}"
+print("PASS: Zero forbidden tokens in Lean code.")
+PYEOF
 
 python3 - "$OUT_DIR/axioms_raw.txt" "$OUT_DIR/lean_axiom_audit.json" << 'PYEOF'
 import json, re, sys
