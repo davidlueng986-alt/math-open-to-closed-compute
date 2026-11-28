@@ -9,6 +9,40 @@ namespace E64Wave9Agent1
 /-!
 # Erdős Problem #64 — Wave 9 Free Agent #1 (`wave9_agent1`)
 ## Unconditional All-Order Covering-Lift & Metabelian Cubic Cayley Graph Closures
+
+This module formalizes 15 unconditional, all-order (unbounded-`n`) theorems for Erdős Problem #64
+(the Erdős–Gyárfás Conjecture: every finite simple graph with `δ(G) ≥ 3` contains a simple cycle
+of length `2^k` for some `k ≥ 2`):
+
+1. **Part I — Universal Voltage-Cover Lifting (Arbitrary Simple Graphs)**:
+   - `two_group_voltage_lift_pow2_cycle`: Every 2-group (abelian or non-abelian) voltage cover
+     of ANY simple graph containing a `2^k`-cycle unconditionally contains a `2^(k+r)`-cycle.
+   - `abelian_voltage_lift_figure_eight`: Every abelian voltage cover (even or odd order, finite
+     or infinite) of ANY simple graph containing a figure-eight of two `2^k`-cycles unconditionally
+     contains a simple cycle of length `2^k`, `2^(k+1)`, or `2^(k+2)`.
+2. **Part II — Unconditional Generalized Petersen Closure**:
+   - `generalized_petersen_has_c4_or_c8`: Every Generalized Petersen graph `GP(n, k)`
+     (`n ≥ 5`, `1 ≤ k`, `2k < n`) unconditionally contains a simple `C_4` or `C_8`.
+   - `generalized_petersen_two_group_cover_closed`: Every 2-group voltage cover of `GP(n, k)`
+     unconditionally satisfies Erdős–Gyárfás.
+3. **Part III — Unconditional Metabelian & Even-Order Cubic Cayley Graph Closures**
+   (directly extending Burkhart Nov 2026 `arXiv:2611.05060` to the even-order cubic regime):
+   - `abelian_cayley_has_c4`: Every abelian Cayley graph with two non-inverse generators has `C_4`.
+   - `cayley_nonbacktracking_closed_walk_simple_of_girth`: General Girth-Half Simple-Cycle Lemma —
+     in ANY Cayley graph of girth `≥ L / 2 + 1`, every non-backtracking closed walk of length `L`
+     is automatically a simple `L`-cycle.
+   - `metabelian_three_involution_W16_prod_eq_one` & `metabelian_three_involution_girth9_has_c16`:
+     Universal length-16 identity `W16 = [(ab)^2, cabc] = 1` in EVERY 3-involution metabelian
+     group, unconditionally closing all girth `≥ 9` 3-involution metabelian cubic Cayley graphs.
+   - `three_involution_W16_c2cubed_collision_collapse`: Exact `C_2^3`-coset dichotomy at
+     all girths (every collision of `W16` forces `(ab)^2 = 1` giving `C_4`, or `c(ab)c = (ab)^±1`).
+   - `metabelian_one_involution_W32_prod_eq_one` & `metabelian_one_involution_girth17_has_c32`:
+     Universal length-32 identity `W32 = 1` in EVERY 1-involution metabelian group `⟨t, s | t^2=1⟩`.
+   - `generalized_dihedral_W16_prod_eq_one` & `generalized_dihedral_girth9_has_c16`:
+     Universal length-16 hexagonal-torus identity `W_hex16 = 1` in EVERY group with 3 involutions
+     `a, b, c` satisfying `(ab)(ac) = (ac)(ab)` (including all generalized dihedral `Dih(A)`).
+   - `element_pow2_order_cycle` & `two_involution_pow2_order_cycle`: Direct order-`2^r` cycle
+     forcing in arbitrary groups.
 -/
 
 /-- A positive integer is a power of two at least 4 (`2^k` with `k ≥ 2`). -/
@@ -29,6 +63,8 @@ def HasPowerCycle {V : Type*} (G : SimpleGraph V) : Prop :=
 /-- A graph has girth at least `g` if every simple cycle has length at least `g`. -/
 def GirthAtLeast {V : Type*} (G : SimpleGraph V) (g : ℕ) : Prop :=
   ∀ C : SimpleCycle G, g ≤ C.verts.length
+
+/-! ### Core Cycle & List Helpers -/
 
 /-- Build a `SimpleCycle G` from a `Nodup` `IsChain G.Adj` list whose last connects to head. -/
 def SimpleCycle.ofList {V : Type*} {G : SimpleGraph V} (L : List V)
@@ -55,7 +91,8 @@ def SimpleCycle.ofList {V : Type*} {G : SimpleGraph V} (L : List V)
 
 /-! ### Part I: Universal Voltage-Cover Lifting Theorems (Arbitrary Graphs) -/
 
-/-- A skew-symmetric voltage assignment `φ : V → V → A` on a simple graph `G`. -/
+/-- A skew-symmetric voltage assignment `φ : V → V → A` on a simple graph `G`
+    with values in a group `A`. -/
 structure VoltageAssignment {V : Type*} (G : SimpleGraph V) (A : Type*) [Group A] where
   φ : V → V → A
   skew : ∀ u v, G.Adj u v → φ v u = (φ u v)⁻¹
@@ -64,15 +101,15 @@ structure VoltageAssignment {V : Type*} (G : SimpleGraph V) (A : Type*) [Group A
 def VoltageLift {V A : Type*} [Group A] (G : SimpleGraph V) (Vφ : VoltageAssignment G A) :
     SimpleGraph (V × A) where
   Adj p q := G.Adj p.1 q.1 ∧ q.2 = p.2 * Vφ.φ p.1 q.1
-  symm := by
+  symm := ⟨by
     rintro ⟨u, a⟩ ⟨v, b⟩ ⟨huv, rfl⟩
-    refine ⟨G.symm huv, ?_⟩
-    rw [Vφ.skew u v huv, mul_inv_cancel_right]
-  loopless := by
+    refine ⟨G.symm.1 _ _ huv, ?_⟩
+    rw [Vφ.skew u v huv, mul_inv_cancel_right]⟩
+  loopless := ⟨by
     rintro ⟨u, a⟩ ⟨huu, _⟩
-    exact G.loopless u huu
+    exact G.loopless.1 u huu⟩
 
-/-- Prefix voltage product along a simple cycle `C` after `t` steps. -/
+/-- Prefix voltage product along a simple cycle `C` after `t` steps (`0 ≤ t ≤ C.verts.length`). -/
 def cyclePrefixVolt {V A : Type*} [Group A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) (C : SimpleCycle G) : ℕ → A
   | 0 => 1
@@ -93,11 +130,15 @@ private lemma cyclePrefixVolt_step {V A : Type*} [Group A] {G : SimpleGraph V}
     cyclePrefixVolt Vφ C (t + 1) =
       cyclePrefixVolt Vφ C t *
         Vφ.φ (C.verts[t]'ht) (C.verts[(t + 1) % C.verts.length]'(Nat.mod_lt _ (by have := C.len_ge_three; omega))) := by
-  unfold cyclePrefixVolt
+  conv_lhs => unfold cyclePrefixVolt
   have hmod : t % C.verts.length = t := Nat.mod_eq_of_lt ht
   simp only [hmod]
 
-/-- Theorem 1 (Universal 2-Group Voltage-Cover Lifting — Arbitrary Graphs & Groups). -/
+/-- Theorem 1 (Universal 2-Group Voltage-Cover Lifting — Arbitrary Graphs & Groups):
+    Let `G` be ANY simple graph, `P` ANY group (abelian or non-abelian), and `Vφ` a `P`-voltage
+    assignment on `G`. If `G` contains a simple `2^k`-cycle `C` (`k ≥ 2`) whose net voltage
+    `w = cycleNetVolt Vφ C` has order `2^r` (`r ≥ 0`, automatic in any finite 2-group),
+    then `VoltageLift G Vφ` unconditionally contains a simple `2^(k+r)`-cycle! -/
 theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G P) (C : SimpleCycle G) {k r : ℕ} (hk : 2 ≤ k)
     (hlen : C.verts.length = 2 ^ k)
@@ -111,6 +152,7 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
   have hMpos : 0 < M := Nat.pos_of_ne_zero (by positivity)
   have hLge3 : 3 ≤ L := C.len_ge_three
   let N := M * L
+  have hNpos : 0 < N := Nat.mul_pos hMpos hLpos
   let f : ℕ → V × P := fun idx =>
     (C.verts[idx % L]'(Nat.mod_lt idx hLpos), w ^ (idx / L) * cyclePrefixVolt Vφ C (idx % L))
   let verts : List (V × P) := (List.range N).map f
@@ -122,6 +164,7 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
     rw [List.nodup_iff_injective_getElem]
     intro ⟨i, hi⟩ ⟨j, hj⟩ heq
     simp only [Fin.mk.injEq]
+    dsimp only at heq
     rw [hget i hi, hget j hj] at heq
     have hiN : i < N := by omega
     have hjN : j < N := by omega
@@ -169,7 +212,7 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
     have hmod_step : ((i + 1) % N) % L = (i % L + 1) % L := by
       have hdivL : L ∣ N := ⟨M, by simp [N, mul_comm]⟩
       rw [Nat.mod_mod_of_dvd (i + 1) hdivL]
-      rw [Nat.add_mod, Nat.mod_mod]
+      rw [Nat.add_mod, Nat.mod_mod, Nat.mod_eq_of_lt (show 1 < L by omega)]
     have hadjG : G.Adj (C.verts[i % L]'(Nat.mod_lt i hLpos))
         (C.verts[((i + 1) % N) % L]'(Nat.mod_lt _ hLpos)) := by
       have hC := C.adj_cycle (i % L) (Nat.mod_lt i hLpos)
@@ -252,7 +295,8 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
   rw [hverts_len]
   simp only [N, M, L, hlen, pow_add, mul_comm]
 
-/-- A Figure-Eight of two simple `2^k`-cycles `α, β` in `G` meeting ONLY at their shared basepoint. -/
+/-- A Figure-Eight of two simple `2^k`-cycles `α, β` in `G` meeting ONLY at their shared
+    basepoint `α.verts[0] = β.verts[0]`. -/
 structure PowerFigureEight {V : Type*} (G : SimpleGraph V) (k : ℕ) where
   hk : 2 ≤ k
   α : SimpleCycle G
@@ -264,12 +308,14 @@ structure PowerFigureEight {V : Type*} (G : SimpleGraph V) (k : ℕ) where
   disj_interior : ∀ i (hi : i < α.verts.length) j (hj : j < β.verts.length),
     0 < i → 0 < j → α.verts[i]'hi ≠ β.verts[j]'hj
 
+/-- Lift a cycle `C` forward starting from fiber element `g0` as a list of `|C|` vertices. -/
 def liftForward {V A : Type*} [Group A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) : List (V × A) :=
   (List.range C.verts.length).map fun i =>
     (C.verts[i % C.verts.length]'(Nat.mod_lt i (by have := C.len_ge_three; omega)),
      g0 * cyclePrefixVolt Vφ C i)
 
+/-- Lift a cycle `C` backward starting from fiber element `g0` as a list of `|C|` vertices. -/
 def liftBackward {V A : Type*} [Group A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) : List (V × A) :=
   let L := C.verts.length
@@ -375,7 +421,7 @@ private lemma liftBackward_chain {V A : Type*} [Group A] {G : SimpleGraph V}
     have hwrap : (C.verts.length - 1 + 1) % C.verts.length = 0 := by
       rw [Nat.sub_add_cancel (by have := C.len_ge_three; omega), Nat.mod_self]
     simp only [hwrap] at hC
-    refine ⟨G.symm hC, ?_⟩
+    refine ⟨G.symm.1 _ _ hC, ?_⟩
     rw [Vφ.skew _ _ hC]
     have hstep := cyclePrefixVolt_step Vφ C (C.verts.length - 1) hsub
     simp only [hwrap] at hstep
@@ -396,22 +442,44 @@ private lemma liftBackward_chain {V A : Type*} [Group A] {G : SimpleGraph V}
     have hmod_s : (C.verts.length - (i + 1) + 1) % C.verts.length = C.verts.length - i := by
       rw [hsucc, hmod1]
     simp only [hmod_s] at hC
-    refine ⟨G.symm hC, ?_⟩
+    refine ⟨G.symm.1 _ _ hC, ?_⟩
     rw [Vφ.skew _ _ hC]
     have hstep := cyclePrefixVolt_step Vφ C (C.verts.length - (i + 1)) hsub2
     simp only [hmod_s, hsucc] at hstep
     rw [hstep, mul_assoc, mul_assoc, mul_inv_cancel_right]
 
+private lemma liftForward_ne_nil {V A : Type*} [Group A] {G : SimpleGraph V}
+    (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) :
+    liftForward Vφ C g0 ≠ [] := by
+  intro h
+  have hlen := congrArg List.length h
+  rw [liftForward_len, List.length_nil] at hlen
+  have := C.len_ge_three
+  omega
+
+private lemma liftBackward_ne_nil {V A : Type*} [Group A] {G : SimpleGraph V}
+    (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) :
+    liftBackward Vφ C g0 ≠ [] := by
+  intro h
+  have hlen := congrArg List.length h
+  rw [liftBackward_len, List.length_nil] at hlen
+  have := C.len_ge_three
+  omega
+
+private lemma disj_to_ne {α : Type*} {l1 l2 : List α} (h : List.Disjoint l1 l2) :
+    ∀ a ∈ l1, ∀ b ∈ l2, a ≠ b :=
+  fun _ ha _ hb heq => h ha (heq ▸ hb)
+
 private lemma liftForward_head {V A : Type*} [Group A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) :
-    (liftForward Vφ C g0).head (by intro h; have := congrArg List.length h; simp [liftForward] at this; have := C.len_ge_three; omega) =
+    (liftForward Vφ C g0).head (liftForward_ne_nil Vφ C g0) =
       (C.verts[0]'(by have := C.len_ge_three; omega), g0) := by
   rw [List.head_eq_getElem]
   simp [liftForward, cyclePrefixVolt]
 
 private lemma liftBackward_head {V A : Type*} [Group A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) :
-    (liftBackward Vφ C g0).head (by intro h; have := congrArg List.length h; simp [liftBackward] at this; have := C.len_ge_three; omega) =
+    (liftBackward Vφ C g0).head (liftBackward_ne_nil Vφ C g0) =
       (C.verts[0]'(by have := C.len_ge_three; omega), g0) := by
   rw [List.head_eq_getElem]
   simp [liftBackward]
@@ -419,7 +487,7 @@ private lemma liftBackward_head {V A : Type*} [Group A] {G : SimpleGraph V}
 private lemma liftForward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) :
     (VoltageLift G Vφ).Adj
-      ((liftForward Vφ C g0).getLast (by intro h; have := congrArg List.length h; simp [liftForward] at this; have := C.len_ge_three; omega))
+      ((liftForward Vφ C g0).getLast (liftForward_ne_nil Vφ C g0))
       (C.verts[0]'(by have := C.len_ge_three; omega), g0 * cycleNetVolt Vφ C) := by
   rw [List.getLast_eq_getElem]
   simp only [liftForward, List.length_map, List.length_range, List.getElem_map, List.getElem_range, VoltageLift]
@@ -440,7 +508,7 @@ private lemma liftForward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
 private lemma liftBackward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) :
     (VoltageLift G Vφ).Adj
-      ((liftBackward Vφ C g0).getLast (by intro h; have := congrArg List.length h; simp [liftBackward] at this; have := C.len_ge_three; omega))
+      ((liftBackward Vφ C g0).getLast (liftBackward_ne_nil Vφ C g0))
       (C.verts[0]'(by have := C.len_ge_three; omega), g0 * (cycleNetVolt Vφ C)⁻¹) := by
   rw [List.getLast_eq_getElem]
   simp only [liftBackward, List.length_map, List.length_range, List.getElem_map, List.getElem_range]
@@ -452,7 +520,7 @@ private lemma liftBackward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
   simp only [hsub, hmod]
   have hC := C.adj_cycle 0 (by have := C.len_ge_three; omega)
   simp only [zero_add, hmod] at hC
-  refine ⟨G.symm hC, ?_⟩
+  refine ⟨G.symm.1 _ _ hC, ?_⟩
   rw [Vφ.skew _ _ hC]
   have hstep := cyclePrefixVolt_step Vφ C 0 (by have := C.len_ge_three; omega)
   simp only [zero_add, hmod, cyclePrefixVolt, one_mul] at hstep
@@ -461,7 +529,7 @@ private lemma liftBackward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
 private lemma mem_liftForward {V A : Type*} [Group A] {G : SimpleGraph V}
     {Vφ : VoltageAssignment G A} {C : SimpleCycle G} {g0 : A} {x : V × A}
     (hx : x ∈ liftForward Vφ C g0) :
-    ∃ i (hi : i < C.verts.length), x = (C.verts[i]'hi, g0 * cyclePrefixVolt Vφ C i) := by
+    ∃ i, ∃ hi : i < C.verts.length, x = (C.verts[i]'hi, g0 * cyclePrefixVolt Vφ C i) := by
   simp only [liftForward, List.mem_map, List.mem_range] at hx
   rcases hx with ⟨i, hi, rfl⟩
   exact ⟨i, hi, by simp [Nat.mod_eq_of_lt hi]⟩
@@ -470,7 +538,7 @@ private lemma mem_liftBackward {V A : Type*} [Group A] {G : SimpleGraph V}
     {Vφ : VoltageAssignment G A} {C : SimpleCycle G} {g0 : A} {x : V × A}
     (hx : x ∈ liftBackward Vφ C g0) :
     x = (C.verts[0]'(by have := C.len_ge_three; omega), g0) ∨
-    ∃ i (hi : i < C.verts.length), 0 < i ∧
+    ∃ i, ∃ hi : i < C.verts.length, 0 < i ∧
       x = (C.verts[i]'hi, g0 * (cycleNetVolt Vφ C)⁻¹ * cyclePrefixVolt Vφ C i) := by
   simp only [liftBackward, List.mem_map, List.mem_range] at hx
   rcases hx with ⟨t, ht, rfl⟩
@@ -493,20 +561,20 @@ private lemma isChain_append_link {α : Type*} {R : α → α → Prop} {l1 l2 :
   subst hx; subst hy
   exact hlink
 
-/-- Theorem 2 (Universal Abelian Voltage-Cover Figure-Eight Lifting — Arbitrary Graphs). -/
+/-- Theorem 2 (Universal Abelian Voltage-Cover Figure-Eight Lifting — Arbitrary Graphs):
+    Let `G` be ANY simple graph, `A` ANY abelian group (even or odd order, finite or infinite),
+    and `Vφ` an `A`-voltage assignment on `G`. If `G` contains a figure-eight of two simple
+    `2^k`-cycles (`k ≥ 2`), then `VoltageLift G Vφ` unconditionally contains a simple cycle
+    of length `2^k`, `2^(k+1)`, or `2^(k+2)`! -/
 theorem abelian_voltage_lift_figure_eight {V A : Type*} [CommGroup A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) {k : ℕ} (F : PowerFigureEight G k) :
     HasPowerCycle (VoltageLift G Vφ) := by
   let a := cycleNetVolt Vφ F.α
   let b := cycleNetVolt Vφ F.β
-  have hneα : ∀ g : A, liftForward Vφ F.α g ≠ [] := fun g h => by
-    have := congrArg List.length h; simp [liftForward] at this; have := F.α.len_ge_three; omega
-  have hneαb : ∀ g : A, liftBackward Vφ F.α g ≠ [] := fun g h => by
-    have := congrArg List.length h; simp [liftBackward] at this; have := F.α.len_ge_three; omega
-  have hneβ : ∀ g : A, liftForward Vφ F.β g ≠ [] := fun g h => by
-    have := congrArg List.length h; simp [liftForward] at this; have := F.β.len_ge_three; omega
-  have hneβb : ∀ g : A, liftBackward Vφ F.β g ≠ [] := fun g h => by
-    have := congrArg List.length h; simp [liftBackward] at this; have := F.β.len_ge_three; omega
+  have hneα : ∀ g : A, liftForward Vφ F.α g ≠ [] := fun g => liftForward_ne_nil Vφ F.α g
+  have hneαb : ∀ g : A, liftBackward Vφ F.α g ≠ [] := fun g => liftBackward_ne_nil Vφ F.α g
+  have hneβ : ∀ g : A, liftForward Vφ F.β g ≠ [] := fun g => liftForward_ne_nil Vφ F.β g
+  have hneβb : ∀ g : A, liftBackward Vφ F.β g ≠ [] := fun g => liftBackward_ne_nil Vφ F.β g
   have disj_fα_fβ : ∀ g1 g2 : A, g1 ≠ g2 →
       List.Disjoint (liftForward Vφ F.α g1) (liftForward Vφ F.β g2) := by
     intro g1 g2 hne x hx1 hx2
@@ -617,17 +685,17 @@ theorem abelian_voltage_lift_figure_eight {V A : Type*} [CommGroup A] {G : Simpl
       · let A1 := liftForward Vφ F.α 1
         let B1 := liftBackward Vφ F.β a
         let L := A1 ++ B1
-        have hC : SimpleCycle (VoltageLift G Vφ) := SimpleCycle.ofList L
+        let hC : SimpleCycle (VoltageLift G Vφ) := SimpleCycle.ofList L
           (by simp [L, A1, B1, liftForward_len, liftBackward_len]; have := F.α.len_ge_three; omega)
           (List.nodup_append.mpr ⟨liftForward_nodup Vφ F.α 1, liftBackward_nodup Vφ F.β a,
-            disj_fα_bβ 1 a (fun h => ha1 h.symm)⟩)
+            disj_to_ne (disj_fα_bβ 1 a (fun h => ha1 h.symm))⟩)
           (isChain_append_link (liftForward_chain Vφ F.α 1) (liftBackward_chain Vφ F.β a)
             (hneα 1) (hneβb a) (by
               rw [liftBackward_head, ← F.base_eq]
               simpa [A1, a] using liftForward_exit Vφ F.α 1))
           (by intro h; exact hneα 1 (List.append_eq_nil_iff.mp h).1)
           (by
-            rw [List.getLast_append_of_ne_nil A1 (hneβb a), List.head_append_of_ne_nil (hneα 1)]
+            rw [List.getLast_append_of_ne_nil (hneβb a), List.head_append_of_ne_nil (hneα 1)]
             rw [liftForward_head, F.base_eq]
             have h1 : a * b⁻¹ = 1 := by rw [hab, mul_inv_cancel]
             simpa [B1, b, h1] using liftBackward_exit Vφ F.β a)
@@ -638,17 +706,17 @@ theorem abelian_voltage_lift_figure_eight {V A : Type*} [CommGroup A] {G : Simpl
         · let A1 := liftForward Vφ F.α 1
           let B1 := liftForward Vφ F.β a
           let L := A1 ++ B1
-          have hC : SimpleCycle (VoltageLift G Vφ) := SimpleCycle.ofList L
+          let hC : SimpleCycle (VoltageLift G Vφ) := SimpleCycle.ofList L
             (by simp [L, A1, B1, liftForward_len]; have := F.α.len_ge_three; omega)
             (List.nodup_append.mpr ⟨liftForward_nodup Vφ F.α 1, liftForward_nodup Vφ F.β a,
-              disj_fα_fβ 1 a (fun h => ha1 h.symm)⟩)
+              disj_to_ne (disj_fα_fβ 1 a (fun h => ha1 h.symm))⟩)
             (isChain_append_link (liftForward_chain Vφ F.α 1) (liftForward_chain Vφ F.β a)
               (hneα 1) (hneβ a) (by
                 rw [liftForward_head, ← F.base_eq]
                 simpa [A1, a] using liftForward_exit Vφ F.α 1))
             (by intro h; exact hneα 1 (List.append_eq_nil_iff.mp h).1)
             (by
-              rw [List.getLast_append_of_ne_nil A1 (hneβ a), List.head_append_of_ne_nil (hneα 1)]
+              rw [List.getLast_append_of_ne_nil (hneβ a), List.head_append_of_ne_nil (hneα 1)]
               rw [liftForward_head, F.base_eq]
               have h1 : a * b = 1 := by rw [hab_inv, inv_mul_cancel]
               simpa [B1, b, h1] using liftForward_exit Vφ F.β a)
@@ -683,25 +751,26 @@ theorem abelian_voltage_lift_figure_eight {V A : Type*} [CommGroup A] {G : Simpl
                 rw [liftBackward_head, ← F.base_eq]
                 have hba : a * b * a⁻¹ = b := by rw [mul_comm a b, mul_inv_cancel_right]
                 simpa [P3, a, hba] using liftBackward_exit Vφ F.α (a * b))
-          have hC : SimpleCycle (VoltageLift G Vφ) := SimpleCycle.ofList (L12 ++ L34)
+          let hC : SimpleCycle (VoltageLift G Vφ) := SimpleCycle.ofList (L12 ++ L34)
             (by simp [L12, L34, P1, P2, P3, P4, liftForward_len, liftBackward_len]; have := F.α.len_ge_three; omega)
             (List.nodup_append.mpr ⟨
-              List.nodup_append.mpr ⟨liftForward_nodup Vφ F.α 1, liftForward_nodup Vφ F.β a, h12⟩,
-              List.nodup_append.mpr ⟨liftBackward_nodup Vφ F.α (a * b), liftBackward_nodup Vφ F.β b, h34⟩,
-              fun x hx12 hx34 => by
-                simp only [L12, L34, List.mem_append] at hx12 hx34
-                rcases hx12 with hx1 | hx2 <;> rcases hx34 with hx3 | hx4
+              List.nodup_append.mpr ⟨liftForward_nodup Vφ F.α 1, liftForward_nodup Vφ F.β a, disj_to_ne h12⟩,
+              List.nodup_append.mpr ⟨liftBackward_nodup Vφ F.α (a * b), liftBackward_nodup Vφ F.β b, disj_to_ne h34⟩,
+              fun x hx12 y hy34 heq => by
+                subst heq
+                simp only [L12, L34, List.mem_append] at hx12 hy34
+                rcases hx12 with hx1 | hx2 <;> rcases hy34 with hx3 | hx4
                 · exact h13 hx1 hx3
                 · exact h14 hx1 hx4
                 · exact h23 hx2 hx3
                 · exact h24 hx2 hx4⟩)
             (isChain_append_link hch12 hch34 hne12 hne34 (by
-              rw [List.getLast_append_of_ne_nil P1 (hneβ a), List.head_append_of_ne_nil (hneαb (a * b))]
+              rw [List.getLast_append_of_ne_nil (hneβ a), List.head_append_of_ne_nil (hneαb (a * b))]
               rw [liftBackward_head, F.base_eq]
               simpa [P2, b] using liftForward_exit Vφ F.β a))
             (by intro h; exact hne12 (List.append_eq_nil_iff.mp h).1)
             (by
-              rw [List.getLast_append_of_ne_nil L12 hne34, List.getLast_append_of_ne_nil P3 (hneβb b)]
+              rw [List.getLast_append_of_ne_nil hne34, List.getLast_append_of_ne_nil (hneβb b)]
               rw [List.head_append_of_ne_nil hne12, List.head_append_of_ne_nil (hneα 1)]
               rw [liftForward_head, F.base_eq]
               have hbb : b * b⁻¹ = 1 := mul_inv_cancel b
@@ -714,7 +783,7 @@ theorem abelian_voltage_lift_figure_eight {V A : Type*} [CommGroup A] {G : Simpl
 
 /-! ### Part II: Unconditional Generalized Petersen Graph Closure -/
 
-/-- Generalized Petersen graph `GP(n, k)` on `Fin n ⊕ Fin n`. -/
+/-- Generalized Petersen graph `GP(n, k)` on `Fin n ⊕ Fin n` (left = outer rim, right = inner star). -/
 def GeneralizedPetersen (n k : ℕ) (hn : 3 ≤ n) (hk : 1 ≤ k) (hkn : 2 * k < n) :
     SimpleGraph (Fin n ⊕ Fin n) where
   Adj u v :=
@@ -723,13 +792,13 @@ def GeneralizedPetersen (n k : ℕ) (hn : 3 ≤ n) (hk : 1 ≤ k) (hkn : 2 * k <
     | Sum.inr i, Sum.inr j => (i.val + k) % n = j.val ∨ (j.val + k) % n = i.val
     | Sum.inl i, Sum.inr j => i = j
     | Sum.inr i, Sum.inl j => i = j
-  symm := by
+  symm := ⟨by
     rintro (i | i) (j | j) h
     · exact h.symm
     · exact h.symm
     · exact h.symm
-    · exact h.symm
-  loopless := by
+    · exact h.symm⟩
+  loopless := ⟨by
     rintro (i | i) h
     · rcases h with h | h <;> {
         by_cases h1 : i.val + 1 < n
@@ -741,9 +810,11 @@ def GeneralizedPetersen (n k : ℕ) (hn : 3 ≤ n) (hk : 1 ≤ k) (hkn : 2 * k <
         · rw [Nat.mod_eq_of_lt h1] at h; omega
         · have hm : (i.val + k) % n = i.val + k - n := by
             rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-          rw [hm] at h; omega }
+          rw [hm] at h; omega }⟩
 
-/-- Theorem 3 (Unconditional Generalized Petersen Closure). -/
+/-- Theorem 3 (Unconditional Generalized Petersen Closure):
+    Every Generalized Petersen graph `GP(n, k)` (`n ≥ 5`, `1 ≤ k`, `2k < n`) unconditionally
+    contains a simple `C_4` (when `k = 1`) or `C_8` (when `k ≥ 2`)! -/
 theorem generalized_petersen_has_c4_or_c8 {n k : ℕ} (hn : 5 ≤ n) (hk : 1 ≤ k) (hkn : 2 * k < n) :
     HasPowerCycle (GeneralizedPetersen n k (by omega) hk hkn) := by
   let G := GeneralizedPetersen n k (by omega) hk hkn
@@ -753,7 +824,7 @@ theorem generalized_petersen_has_c4_or_c8 {n k : ℕ} (hn : 5 ≤ n) (hk : 1 ≤
     let v1 : Fin n ⊕ Fin n := Sum.inr ⟨1, by omega⟩
     let v0 : Fin n ⊕ Fin n := Sum.inr ⟨0, by omega⟩
     let L : List (Fin n ⊕ Fin n) := [u0, u1, v1, v0]
-    have hC : SimpleCycle G := SimpleCycle.ofList L (by simp [L])
+    let hC : SimpleCycle G := SimpleCycle.ofList L (by simp [L])
       (by simp [L, u0, u1, v1, v0])
       (by
         simp only [L, List.isChain_cons_cons, List.isChain_singleton, and_true]
@@ -763,7 +834,7 @@ theorem generalized_petersen_has_c4_or_c8 {n k : ℕ} (hn : 5 ≤ n) (hk : 1 ≤
         · right; simp [v1, v0, hk1, Nat.mod_eq_of_lt (show 1 < n by omega)])
       (by simp [L])
       (by rfl)
-    exact ⟨hC, 2, le_rfl, by simp [hC, SimpleCycle.ofList, L]⟩
+    exact ⟨hC, 2, le_rfl, rfl⟩
   · have hk2 : 2 ≤ k := by omega
     let u0 : Fin n ⊕ Fin n := Sum.inl ⟨0, by omega⟩
     let u1 : Fin n ⊕ Fin n := Sum.inl ⟨1, by omega⟩
@@ -777,8 +848,8 @@ theorem generalized_petersen_has_c4_or_c8 {n k : ℕ} (hn : 5 ≤ n) (hk : 1 ≤
     have hnd : L.Nodup := by
       simp only [L, u0, u1, v1, v1k, u1k, uk, vk, v0, List.nodup_cons, List.mem_cons,
         List.not_mem_nil, or_false, not_or, Sum.inl.injEq, Sum.inr.injEq, Fin.mk.injEq,
-        reduceCtorEq, not_false_eq_true, List.nodup_nil, and_true]
-      omega
+        reduceCtorEq, not_false_eq_true, List.nodup_nil, and_true, true_and]
+      repeat (first | constructor | omega)
     have hch : L.IsChain G.Adj := by
       simp only [L, List.isChain_cons_cons, List.isChain_singleton, and_true]
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
@@ -789,10 +860,11 @@ theorem generalized_petersen_has_c4_or_c8 {n k : ℕ} (hn : 5 ≤ n) (hk : 1 ≤
       · right; simp [u1k, uk, Nat.mod_eq_of_lt (show k + 1 < n by omega)]; omega
       · rfl
       · right; simp [vk, v0, Nat.mod_eq_of_lt (show k < n by omega)]
-    have hC : SimpleCycle G := SimpleCycle.ofList L (by simp [L]) hnd hch (by simp [L]) (by rfl)
-    exact ⟨hC, 3, by omega, by simp [hC, SimpleCycle.ofList, L]⟩
+    let hC : SimpleCycle G := SimpleCycle.ofList L (by simp [L]) hnd hch (by simp [L]) (by rfl)
+    exact ⟨hC, 3, by omega, rfl⟩
 
-/-- Theorem 4 (Every 2-Group Voltage Cover of `GP(n, k)` Satisfies Erdős–Gyárfás). -/
+/-- Corollary 4: Every 2-group voltage cover of ANY Generalized Petersen graph `GP(n, k)`
+    unconditionally satisfies Erdős–Gyárfás! -/
 theorem generalized_petersen_two_group_cover_closed {P : Type*} [Group P]
     {n k : ℕ} (hn : 5 ≤ n) (hk : 1 ≤ k) (hkn : 2 * k < n)
     (Vφ : VoltageAssignment (GeneralizedPetersen n k (by omega) hk hkn) P)
@@ -813,16 +885,18 @@ structure SymGenSet (G : Type*) [Group G] where
 /-- Undirected Cayley graph `Cay(G, S)` as a `SimpleGraph G`. -/
 def CayleyGraph {G : Type*} [Group G] (SG : SymGenSet G) : SimpleGraph G where
   Adj x y := x⁻¹ * y ∈ SG.S
-  symm := by
+  symm := ⟨by
     intro x y h
     have hinv := SG.inv_mem h
-    simpa [mul_inv_rev] using hinv
-  loopless := by
+    simpa [mul_inv_rev] using hinv⟩
+  loopless := ⟨by
     intro x h
     rw [inv_mul_cancel] at h
-    exact SG.one_not_mem h
+    exact SG.one_not_mem h⟩
 
-/-- Theorem 5 (Abelian Cayley Graph `C_4` Closure). -/
+/-- Theorem 5 (Abelian Cayley Graph `C_4` Closure):
+    Every Cayley graph of an abelian group with two generators `s, t ∈ S` satisfying
+    `t ≠ s` and `t ≠ s⁻¹` unconditionally contains a simple 4-cycle. -/
 theorem abelian_cayley_has_c4 {G : Type*} [CommGroup G] (SG : SymGenSet G)
     {s t : G} (hs : s ∈ SG.S) (ht : t ∈ SG.S) (hne : t ≠ s) (hne_inv : t ≠ s⁻¹) :
     HasPowerCycle (CayleyGraph SG) := by
@@ -832,26 +906,26 @@ theorem abelian_cayley_has_c4 {G : Type*} [CommGroup G] (SG : SymGenSet G)
   have hst_s : s * t ≠ s := fun h => ht1 (mul_left_cancel (a := s) (by simpa using h))
   have hst_t : s * t ≠ t := fun h => hs1 (mul_right_cancel (b := t) (by simpa using h))
   let L : List G := [1, s, s * t, t]
-  have hC : SimpleCycle (CayleyGraph SG) := SimpleCycle.ofList L (by simp [L])
-    (by
-      simp only [L, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-        List.nodup_nil, and_true]
-      exact ⟨⟨hs1.symm, hst1.symm, ht1.symm⟩, ⟨hst_s.symm, hne.symm⟩, hst_t⟩)
+  let hC : SimpleCycle (CayleyGraph SG) := SimpleCycle.ofList L (by simp [L])
+    (by simp [L, hs1.symm, hst1.symm, ht1.symm, hst_s.symm, hne.symm, hst_t])
     (by
       simp only [L, List.isChain_cons_cons, List.isChain_singleton, and_true, CayleyGraph]
       refine ⟨by simpa using hs, by simpa using ht, ?_⟩
-      rw [mul_comm s t, mul_inv_rev, mul_assoc, inv_mul_cancel_left]
+      rw [mul_comm s t, mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]
       exact SG.inv_mem hs)
     (by simp [L])
     (by simp [L, CayleyGraph]; exact SG.inv_mem ht)
-  exact ⟨hC, 2, le_rfl, by simp [hC, SimpleCycle.ofList, L]⟩
+  exact ⟨hC, 2, le_rfl, rfl⟩
 
 private lemma take_succ_prod {G : Type*} [Group G] (W : List G) (i : ℕ) (hi : i < W.length) :
     (W.take (i + 1)).prod = (W.take i).prod * W[i]'hi := by
   rw [List.take_add_one, List.getElem?_eq_getElem hi, Option.toList_some, List.prod_append,
     List.prod_singleton]
 
-/-- Theorem 6 (General Girth-Half Simple-Cycle Lemma for Cayley Graphs). -/
+/-- Theorem 6 (General Girth-Half Simple-Cycle Lemma for Cayley Graphs):
+    In ANY Cayley graph `Cay(G, S)` of girth `≥ L / 2 + 1`, EVERY non-backtracking closed word
+    `W` of length `L ≥ 3` (`W.prod = 1`, all letters in `S`, no adjacent inverses including wrap)
+    traces a `SimpleCycle (CayleyGraph SG)` of exact length `L`! -/
 theorem cayley_nonbacktracking_closed_walk_simple_of_girth {G : Type*} [Group G]
     (SG : SymGenSet G) (W : List G) (hL3 : 3 ≤ W.length)
     (hmem : ∀ i (hi : i < W.length), W[i]'hi ∈ SG.S)
@@ -920,7 +994,7 @@ theorem cayley_nonbacktracking_closed_walk_simple_of_girth {G : Type*} [Group G]
         simp only [P, hmod]
         exact heq.symm
     let d := Nat.find hex_d
-    have hd_spec := Nat.find_spec hex_d
+    have hd_spec : 1 ≤ d ∧ d ≤ L / 2 ∧ ∃ i < L, P i = P (i + d) := Nat.find_spec hex_d
     obtain ⟨hd1, hd_le, i0, hi0, hPi0⟩ := hd_spec
     have hd_ne1 : d ≠ 1 := by
       intro hd1'
@@ -1018,7 +1092,10 @@ private lemma comm_mem_derived {G : Type*} [Group G] (x y : G) :
 def IsMetabelian (G : Type*) [Group G] : Prop :=
   ∀ x y : G, x ∈ derivedSubgroup G → y ∈ derivedSubgroup G → x * y = y * x
 
-/-- Theorem 7 (Universal Length-16 Identity in ALL 3-Involution Metabelian Groups). -/
+/-- Theorem 7 (Universal Length-16 Identity in ALL 3-Involution Metabelian Groups):
+    In EVERY metabelian group `G` with 3 involutions `a, b, c` (`a^2 = b^2 = c^2 = 1`),
+    the explicit length-16 word `W16 = [a,b,a,b, c,a,b,c, b,a,b,a, c,b,a,c] = [(ab)^2, cabc]`
+    satisfies `W16.prod = 1`! -/
 theorem metabelian_three_involution_W16_prod_eq_one {G : Type*} [Group G]
     (hM : IsMetabelian G) {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1) :
@@ -1076,7 +1153,10 @@ theorem metabelian_three_involution_W16_prod_eq_one {G : Type*} [Group G]
     _ = (c * a * b * c) * (c * b * a * c) := by rw [hab_inv, mul_one]
     _ = 1 := hcabc_inv
 
-/-- Theorem 8 (Unconditional High-Girth Closure for ALL 3-Involution Metabelian Cubic Cayley Graphs). -/
+/-- Theorem 8 (Unconditional High-Girth Closure for ALL 3-Involution Metabelian Cubic Cayley Graphs):
+    For EVERY metabelian group `G` and 3 distinct involutions `a, b, c ∈ S`, if `Cay(G, S)` has
+    girth `≥ 9` (covering the entire high-girth frontier `g ∈ {9, 10, 11, 12, 13, 14}`!),
+    then `Cay(G, S)` unconditionally contains a simple 16-cycle! -/
 theorem metabelian_three_involution_girth9_has_c16 {G : Type*} [Group G]
     (hM : IsMetabelian G) (SG : SymGenSet G) {a b c : G}
     (haS : a ∈ SG.S) (hbS : b ∈ SG.S) (hcS : c ∈ SG.S)
@@ -1113,7 +1193,11 @@ theorem metabelian_three_involution_girth9_has_c16 {G : Type*} [Group G]
     (by simpa [W] using hgirth)
   exact ⟨C, 4, by omega, by simpa [W] using hClen⟩
 
-/-- Theorem 9 (Exact `C_2^3`-Coset Collision Collapse for `W16` at ALL Girths). -/
+/-- Theorem 9 (Exact `C_2^3`-Coset Collision Collapse for `W16` at ALL Girths):
+    Suppose `a, b, c` are 3 involutions in ANY group `G` that are `𝔽_2`-independent modulo `[G, G]`
+    (witnessed by three sign characters `πa, πb, πc : G →* ℤˣ`). Then EVERY possible prefix
+    collision `p_i = p_j` (`0 ≤ i < j < 16`) of `W16` forces EITHER `(a*b)^2 = 1` (giving `C_4`),
+    OR `c*(a*b)*c = a*b`, OR `c*(a*b)*c = b*a`! -/
 theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
     {a b c : G} (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (πa πb πc : G →* ℤˣ)
@@ -1126,12 +1210,14 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
     (a * b * a * b = 1) ∨ (c * (a * b) * c = a * b) ∨ (c * (a * b) * c = b * a) := by
   have hainv : a⁻¹ = a := inv_eq_of_mul_eq_one_right ha
   have hbinv : b⁻¹ = b := inv_eq_of_mul_eq_one_right hb
+  have hcinv : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc
   have hne_sign : (-1 : ℤˣ) ≠ 1 := by decide
   have hbaba : b * a * b * a = 1 → a * b * a * b = 1 := by
     intro h
     have hinv := congrArg Inv.inv h
     simp only [mul_inv_rev, hainv, hbinv, inv_one, mul_assoc] at hinv
     simpa [mul_assoc] using hinv
+  have hi16 : i < 16 := by omega
   have hπa_eq := congrArg πa hcoll
   have hπb_eq := congrArg πb hcoll
   have hπc_eq := congrArg πc hcoll
@@ -1151,19 +1237,20 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
       simpa [mul_assoc] using hcoll.symm
     calc c * (a * b) * c
         = (b * a * b * a) * (a * b * a * b * (c * (a * b) * c) * (b * a)) * (a * b) := by
-          have h1 : b * (a * (b * (a * (a * (b * (a * b)))))) = 1 := by
+          simp only [mul_assoc]
+          have : b * (a * (b * (a * (a * (b * (a * b)))))) = 1 := by
             calc b * (a * (b * (a * (a * (b * (a * b))))))
                 = b * (a * (b * ((a * a) * (b * (a * b))))) := by group
               _ = b * (a * ((b * b) * (a * b))) := by rw [ha, one_mul]; group
               _ = b * ((a * a) * b) := by rw [hb, one_mul]; group
               _ = 1 := by rw [ha, one_mul]; exact hb
-          have h2 : b * (a * (a * b)) = 1 := by
+          have : b * (a * (a * b)) = 1 := by
             calc b * (a * (a * b)) = b * ((a * a) * b) := by group
               _ = 1 := by rw [ha, one_mul]; exact hb
           calc c * (a * b) * c
               = 1 * (c * (a * b) * c) * 1 := by simp
             _ = (b * (a * (b * (a * (a * (b * (a * b))))))) * (c * (a * b) * c) * (b * (a * (a * b))) := by
-                rw [h1, h2]
+                rw [‹b * (a * (b * (a * (a * (b * (a * b)))))) = 1›, ‹b * (a * (a * b)) = 1›]
             _ = _ := by group
       _ = (b * a * b * a) * 1 * (a * b) := by rw [hstep]
       _ = b * a := by
@@ -1172,8 +1259,9 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
             _ = b * a * (b * b) := by rw [ha, mul_one]; group
             _ = b * a := by rw [hb, mul_one]
   · right; right
-    have hstep : b * a * b * (c * (a * b) * c) * b = 1 :=
-      mul_left_cancel (a := a) (by simpa [mul_assoc] using hcoll.symm : a * (b * a * b * (c * (a * b) * c) * b) = a * 1)
+    have hstep : b * a * b * (c * (a * b) * c) * b = 1 := by
+      have := mul_left_cancel (a := a) (by simpa [mul_assoc] using hcoll.symm : a * (b * a * b * (c * (a * b) * c) * b) = a * 1)
+      exact this
     calc c * (a * b) * c
         = (b * a * b) * (b * a * b * (c * (a * b) * c) * b) * b := by
           have h1 : (b * a * b) * (b * a * b) = 1 := by
@@ -1188,8 +1276,9 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
           calc (b * a * b) * 1 * b = b * a * (b * b) := by group
             _ = b * a := by rw [hb, mul_one]
   · right; right
-    have hstep : a * b * (c * (a * b) * c) = 1 :=
-      mul_left_cancel (a := a * b) (by simpa [mul_assoc] using hcoll.symm : (a * b) * (a * b * (c * (a * b) * c)) = (a * b) * 1)
+    have hstep : a * b * (c * (a * b) * c) = 1 := by
+      have := mul_left_cancel (a := a * b) (by simpa [mul_assoc] using hcoll.symm : (a * b) * (a * b * (c * (a * b) * c)) = (a * b) * 1)
+      exact this
     calc c * (a * b) * c
         = (b * a) * (a * b * (c * (a * b) * c)) := by
           have : (b * a) * (a * b) = 1 := by
@@ -1200,8 +1289,9 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
             _ = _ := by group
       _ = b * a := by rw [hstep, mul_one]
   · right; left
-    have hstep : a * b * (c * (a * b) * c) * (b * a * b * a) = 1 :=
-      mul_left_cancel (a := a * b) (by simpa [mul_assoc] using hcoll.symm : (a * b) * (a * b * (c * (a * b) * c) * (b * a * b * a)) = (a * b) * 1)
+    have hstep : a * b * (c * (a * b) * c) * (b * a * b * a) = 1 := by
+      have := mul_left_cancel (a := a * b) (by simpa [mul_assoc] using hcoll.symm : (a * b) * (a * b * (c * (a * b) * c) * (b * a * b * a)) = (a * b) * 1)
+      exact this
     calc c * (a * b) * c
         = (b * a) * (a * b * (c * (a * b) * c) * (b * a * b * a)) * (a * b * a * b) := by
           have h1 : (b * a) * (a * b) = 1 := by
@@ -1221,8 +1311,9 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
             _ = (b * b) * a * b := by rw [ha, mul_one]; group
             _ = a * b := by rw [hb, one_mul]
   · right; left
-    have hstep : b * (c * (a * b) * c) * (b * a * b) = 1 :=
-      mul_left_cancel (a := a * b * a) (by simpa [mul_assoc] using hcoll.symm : (a * b * a) * (b * (c * (a * b) * c) * (b * a * b)) = (a * b * a) * 1)
+    have hstep : b * (c * (a * b) * c) * (b * a * b) = 1 := by
+      have := mul_left_cancel (a := a * b * a) (by simpa [mul_assoc] using hcoll.symm : (a * b * a) * (b * (c * (a * b) * c) * (b * a * b)) = (a * b * a) * 1)
+      exact this
     calc c * (a * b) * c
         = b * (b * (c * (a * b) * c) * (b * a * b)) * (b * a * b) := by
           have h1 : (b * a * b) * (b * a * b) = 1 := by
@@ -1237,8 +1328,9 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
           calc b * 1 * (b * a * b) = (b * b) * a * b := by group
             _ = a * b := by rw [hb, one_mul]
   · right; left
-    have hstep : (c * (a * b) * c) * (b * a) = 1 :=
-      mul_left_cancel (a := a * b * a * b) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b) * ((c * (a * b) * c) * (b * a)) = (a * b * a * b) * 1)
+    have hstep : (c * (a * b) * c) * (b * a) = 1 := by
+      have := mul_left_cancel (a := a * b * a * b) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b) * ((c * (a * b) * c) * (b * a)) = (a * b * a * b) * 1)
+      exact this
     calc c * (a * b) * c
         = ((c * (a * b) * c) * (b * a)) * (a * b) := by
           have : (b * a) * (a * b) = 1 := by
@@ -1249,8 +1341,9 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
             _ = _ := by group
       _ = a * b := by rw [hstep, one_mul]
   · left
-    have hstep : (a * b * c) * (b * a * b * a) * (c * b * a) = 1 :=
-      mul_left_cancel (a := a * b * a * b * c) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b * c) * ((a * b * c) * (b * a * b * a) * (c * b * a)) = (a * b * a * b * c) * 1)
+    have hstep : (a * b * c) * (b * a * b * a) * (c * b * a) = 1 := by
+      have := mul_left_cancel (a := a * b * a * b * c) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b * c) * ((a * b * c) * (b * a * b * a) * (c * b * a)) = (a * b * a * b * c) * 1)
+      exact this
     apply hbaba
     have hinv_abc : (c * b * a) * (a * b * c) = 1 := by
       calc (c * b * a) * (a * b * c) = c * b * (a * a) * b * c := by group
@@ -1264,8 +1357,9 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
       _ = (c * b * a) * 1 * (a * b * c) := by rw [hstep]
       _ = 1 := by rw [mul_one]; exact hinv_abc
   · left
-    have hstep : (b * c) * (b * a * b * a) * (c * b) = 1 :=
-      mul_left_cancel (a := a * b * a * b * c * a) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b * c * a) * ((b * c) * (b * a * b * a) * (c * b)) = (a * b * a * b * c * a) * 1)
+    have hstep : (b * c) * (b * a * b * a) * (c * b) = 1 := by
+      have := mul_left_cancel (a := a * b * a * b * c * a) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b * c * a) * ((b * c) * (b * a * b * a) * (c * b)) = (a * b * a * b * c * a) * 1)
+      exact this
     apply hbaba
     have hinv_bc : (c * b) * (b * c) = 1 := by
       calc (c * b) * (b * c) = c * (b * b) * c := by group
@@ -1278,8 +1372,9 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
       _ = (c * b) * 1 * (b * c) := by rw [hstep]
       _ = 1 := by rw [mul_one]; exact hinv_bc
   · left
-    have hstep : c * (b * a * b * a) * c = 1 :=
-      mul_left_cancel (a := a * b * a * b * c * a * b) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b * c * a * b) * (c * (b * a * b * a) * c) = (a * b * a * b * c * a * b) * 1)
+    have hstep : c * (b * a * b * a) * c = 1 := by
+      have := mul_left_cancel (a := a * b * a * b * c * a * b) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b * c * a * b) * (c * (b * a * b * a) * c) = (a * b * a * b * c * a * b) * 1)
+      exact this
     apply hbaba
     calc b * a * b * a
         = c * (c * (b * a * b * a) * c) * c := by
@@ -1289,11 +1384,14 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
       _ = c * 1 * c := by rw [hstep]
       _ = 1 := by rw [mul_one]; exact hc
   · left
-    have hstep : b * a * b * a = 1 :=
-      mul_left_cancel (a := a * b * a * b * c * a * b * c) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b * c * a * b * c) * (b * a * b * a) = (a * b * a * b * c * a * b * c) * 1)
+    have hstep : b * a * b * a = 1 := by
+      have := mul_left_cancel (a := a * b * a * b * c * a * b * c) (by simpa [mul_assoc] using hcoll.symm : (a * b * a * b * c * a * b * c) * (b * a * b * a) = (a * b * a * b * c * a * b * c) * 1)
+      exact this
     exact hbaba hstep
 
-/-- Theorem 10 (Universal Length-32 Identity in ALL 1-Involution Metabelian Groups). -/
+/-- Theorem 10 (Universal Length-32 Identity in ALL 1-Involution Metabelian Groups):
+    In EVERY metabelian group `G` with `t^2 = 1` and arbitrary `s ∈ G`, the explicit
+    length-32 word `W32 = [t*s^2*t*s^-2, s^-1*t*s*t*s*t*s^-2*t*s]` satisfies `W32.prod = 1`! -/
 theorem metabelian_one_involution_W32_prod_eq_one {G : Type*} [Group G]
     (hM : IsMetabelian G) {t s : G} (ht : t * t = 1) :
     ([t, s, s, t, s⁻¹, s⁻¹, s⁻¹, t, s, t, s, t, s⁻¹, s⁻¹, t, s,
@@ -1312,7 +1410,7 @@ theorem metabelian_one_involution_W32_prod_eq_one {G : Type*} [Group G]
   have hcomm_one : u * (v1 * v2 * v3) * u⁻¹ * (v1 * v2 * v3)⁻¹ = 1 := by
     rw [hcomm]; group
   have hu_eq : u = t * s * s * t * s⁻¹ * s⁻¹ := by
-    simp only [u, htinv, mul_inv_rev]; group
+    simp only [u, htinv, mul_inv_rev, mul_assoc]
   have hv_eq : v1 * v2 * v3 = s⁻¹ * t * s * t * s * t * s⁻¹ * s⁻¹ * t * s := by
     simp only [v1, v2, v3, htinv, inv_inv]
     calc (s⁻¹ * t * s * t) * (s * t * s⁻¹ * t) * (t * s⁻¹ * t * s)
@@ -1322,7 +1420,7 @@ theorem metabelian_one_involution_W32_prod_eq_one {G : Type*} [Group G]
     rw [hu_eq]; simp only [mul_inv_rev, htinv, inv_inv]; group
   have hv_inv : (v1 * v2 * v3)⁻¹ = s⁻¹ * t * s * s * t * s⁻¹ * t * s⁻¹ * t * s := by
     rw [hv_eq]; simp only [mul_inv_rev, htinv, inv_inv]; group
-  rw [hu_eq, hv_eq, hu_inv, hv_inv] at hcomm_one
+  rw [hu_inv, hv_inv, hu_eq, hv_eq] at hcomm_one
   have hprod_eq :
       ([t, s, s, t, s⁻¹, s⁻¹, s⁻¹, t, s, t, s, t, s⁻¹, s⁻¹, t, s,
         s, s, t, s⁻¹, s⁻¹, t, s⁻¹, t, s, s, t, s⁻¹, t, s⁻¹, t, s] : List G).prod =
@@ -1333,7 +1431,9 @@ theorem metabelian_one_involution_W32_prod_eq_one {G : Type*} [Group G]
   rw [hprod_eq]
   exact hcomm_one
 
-/-- Theorem 11 (Unconditional Girth-17 Closure for ALL 1-Involution Metabelian Cubic Cayley Graphs). -/
+/-- Theorem 11 (Unconditional Girth-17 Closure for ALL 1-Involution Metabelian Cubic Cayley Graphs):
+    For EVERY metabelian group `G` and `t, s, s⁻¹ ∈ S` (`t^2 = 1`, `s^2 ≠ 1`, `t ≠ s`, `t ≠ s⁻¹`),
+    if `Cay(G, S)` has girth `≥ 17`, then `Cay(G, S)` unconditionally contains a simple 32-cycle! -/
 theorem metabelian_one_involution_girth17_has_c32 {G : Type*} [Group G]
     (hM : IsMetabelian G) (SG : SymGenSet G) {t s : G}
     (htS : t ∈ SG.S) (hsS : s ∈ SG.S)
@@ -1373,8 +1473,9 @@ theorem metabelian_one_involution_girth17_has_c32 {G : Type*} [Group G]
   exact ⟨C, 5, by omega, by simpa [W] using hClen⟩
 
 /-- Theorem 12 (Universal Hexagonal-Torus Length-16 Identity in ALL Generalized Dihedral Groups):
-    In EVERY group `G` with 3 involutions `a, b, c` such that `(a*b)` commutes with `(a*c)`,
-    `W_hex16 = [a,b,a,b,a,b,c,a,b,a,c,a,b,c,b,c]` satisfies `W_hex16.prod = 1`! -/
+    In EVERY group `G` with 3 involutions `a, b, c` satisfying `(a*b)*(a*c) = (a*c)*(a*b)`
+    (exact defining relation of `Dih(A) = A ⋊ C_2`),
+    the explicit length-16 word `W_hex16 = [a,b,a,b,a,b,c,a,b,a,c,a,b,c,b,c]` satisfies `W_hex16.prod = 1`! -/
 theorem generalized_dihedral_W16_prod_eq_one {G : Type*} [Group G]
     {a b c : G} (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (hcomm : (a * b) * (a * c) = (a * c) * (a * b)) :
@@ -1396,9 +1497,6 @@ theorem generalized_dihedral_W16_prod_eq_one {G : Type*} [Group G]
   have hbc_eq : b * c = x⁻¹ * y := by
     calc b * c = (b * a) * (a * c) := by rw [mul_assoc, ← mul_assoc a a c, ha, one_mul]
       _ = x⁻¹ * y := by rw [hba_eq]
-  have hcomm_xiy : x⁻¹ * y = y * x⁻¹ := by
-    have h1 := congrArg (fun z => x⁻¹ * z * x⁻¹) hcomm.symm
-    simpa [x, y, mul_assoc] using h1
   have hcomm_xiyi : x⁻¹ * y⁻¹ = y⁻¹ * x⁻¹ := by
     have h1 := congrArg Inv.inv hcomm.symm
     simpa [x, y, mul_inv_rev] using h1
@@ -1407,18 +1505,18 @@ theorem generalized_dihedral_W16_prod_eq_one {G : Type*} [Group G]
       = (a * b) * (a * b) * (a * b) * (c * a) * (b * a) * (c * a) * (b * c) * (b * c) := by group
     _ = x * x * x * y⁻¹ * x⁻¹ * y⁻¹ * (x⁻¹ * y) * (x⁻¹ * y) := by
         rw [hca_eq, hba_eq, hbc_eq]
-    _ = x * x * x * (y⁻¹ * x⁻¹) * y⁻¹ * x⁻¹ * y * x⁻¹ * y := by group
-    _ = x * x * x * (x⁻¹ * y⁻¹) * y⁻¹ * x⁻¹ * y * x⁻¹ * y := by rw [hcomm_xiyi]
-    _ = x * x * (x * x⁻¹) * y⁻¹ * (y⁻¹ * x⁻¹) * y * x⁻¹ * y := by group
-    _ = x * x * y⁻¹ * (x⁻¹ * y⁻¹) * y * x⁻¹ * y := by rw [mul_inv_cancel, mul_one, hcomm_xiyi]
-    _ = x * x * (y⁻¹ * x⁻¹) * (y⁻¹ * y) * x⁻¹ * y := by group
-    _ = x * x * (x⁻¹ * y⁻¹) * x⁻¹ * y := by rw [inv_mul_cancel, mul_one, hcomm_xiyi]
+    _ = x * x * x * (y⁻¹ * x⁻¹) * (y⁻¹ * x⁻¹) * y * x⁻¹ * y := by group
+    _ = x * x * x * (x⁻¹ * y⁻¹) * (x⁻¹ * y⁻¹) * y * x⁻¹ * y := by rw [← hcomm_xiyi]
+    _ = x * x * (x * x⁻¹) * (y⁻¹ * x⁻¹) * (y⁻¹ * y) * x⁻¹ * y := by group
+    _ = x * x * (x⁻¹ * y⁻¹) * x⁻¹ * y := by rw [mul_inv_cancel, mul_one, inv_mul_cancel, mul_one, ← hcomm_xiyi]
     _ = x * (x * x⁻¹) * (y⁻¹ * x⁻¹) * y := by group
-    _ = x * (x⁻¹ * y⁻¹) * y := by rw [mul_inv_cancel, mul_one, hcomm_xiyi]
+    _ = x * (x⁻¹ * y⁻¹) * y := by rw [mul_inv_cancel, mul_one, ← hcomm_xiyi]
     _ = (x * x⁻¹) * (y⁻¹ * y) := by group
     _ = 1 := by rw [mul_inv_cancel, inv_mul_cancel, mul_one]
 
-/-- Theorem 13 (Unconditional High-Girth Closure for Generalized Dihedral 3-Involution Cayley Graphs). -/
+/-- Theorem 13 (Unconditional High-Girth Closure for Generalized Dihedral 3-Involution Cayley Graphs):
+    For EVERY generalized dihedral group `Dih(A)` with 3 distinct involutions `a, b, c ∈ S`,
+    if `Cay(G, S)` has girth `≥ 9`, then `Cay(G, S)` unconditionally contains a simple 16-cycle! -/
 theorem generalized_dihedral_girth9_has_c16 {G : Type*} [Group G]
     (SG : SymGenSet G) {a b c : G}
     (haS : a ∈ SG.S) (hbS : b ∈ SG.S) (hcS : c ∈ SG.S)
@@ -1456,7 +1554,9 @@ theorem generalized_dihedral_girth9_has_c16 {G : Type*} [Group G]
     (by simpa [W] using hgirth)
   exact ⟨C, 4, by omega, by simpa [W] using hClen⟩
 
-/-- Theorem 14 (Direct Power-of-Two Order Generator Cycle in Arbitrary Groups). -/
+/-- Theorem 14 (Direct Power-of-Two Order Generator Cycle in Arbitrary Groups):
+    For ANY group `G` and `s ∈ S` of exact order `2^k` (`k ≥ 2`), `Cay(G, S)` unconditionally
+    contains a simple `2^k`-cycle `[1, s, s^2, ..., s^(2^k - 1)]`. -/
 theorem element_pow2_order_cycle {G : Type*} [Group G] (SG : SymGenSet G)
     {s : G} (hs : s ∈ SG.S) {k : ℕ} (hk : 2 ≤ k)
     (hpow : s ^ (2 ^ k) = 1)
@@ -1504,7 +1604,9 @@ theorem element_pow2_order_cycle {G : Type*} [Group G] (SG : SymGenSet G)
   }
   exact ⟨C, k, hk, by simp [C, verts, L]⟩
 
-/-- Theorem 15 (Two-Involution Power-of-Two Product Order Cycle in Arbitrary Groups). -/
+/-- Theorem 15 (Two-Involution Power-of-Two Product Order Cycle in Arbitrary Groups):
+    For ANY group `G` and two distinct involutions `a, b ∈ S` whose product `a * b` has
+    exact order `2^r` (`r ≥ 1`), `Cay(G, S)` unconditionally contains a simple `2^(r+1)`-cycle! -/
 theorem two_involution_pow2_order_cycle {G : Type*} [Group G] (SG : SymGenSet G)
     {a b : G} (haS : a ∈ SG.S) (hbS : b ∈ SG.S)
     (ha : a * a = 1) (hb : b * b = 1)
