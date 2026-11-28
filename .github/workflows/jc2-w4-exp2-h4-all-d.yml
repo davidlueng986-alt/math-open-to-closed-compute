@@ -1,0 +1,61 @@
+name: JC2 Wave 4 Exp2 Height-4 All-d Lean 4.36 + Transfer Certificates (d=7 all delta, d=8)
+
+on:
+  push:
+    branches:
+      - jc2-w4-exp2-h4-all-d
+    paths:
+      - 'jobs/jc2-w4-exp2-h4-all-d/**'
+      - '.github/workflows/jc2-w4-exp2-h4-all-d.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-w4-all-d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 Wave 4 all-d theorems (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$GITHUB_WORKSPACE/jobs/jc2-w4-exp2-h4-all-d/Height4Wave4AllD.lean"
+          echo "LEAN_W4_EXP2_ALL_D_VERIFIED_OK"
+
+  msolve-d7-all-delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+          msolve -h | head -n 5
+      - name: Sanity check d=5 orig_all + Certify d=7 (orig_delta0, tilted_delta1, orig_all) over F_32003 and F_31991
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp2-h4-all-d/run_h4_transfer_msolve.py --d 5 --modes orig_all tilted_delta1 --primes 32003 --threads 4 --timeout 60
+          python3 jobs/jc2-w4-exp2-h4-all-d/run_h4_transfer_msolve.py --d 7 --modes orig_delta0 tilted_delta1 orig_all --primes 32003 31991 --threads 4 --timeout 700
+
+  msolve-d8-delta0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+          msolve -h | head -n 5
+      - name: Certify d=8 (orig_delta0 over F_32003 and F_31991, plus tilted_delta1 over F_32003)
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp2-h4-all-d/run_h4_transfer_msolve.py --d 8 --modes orig_delta0 --primes 32003 31991 --threads 4 --timeout 700
+          python3 jobs/jc2-w4-exp2-h4-all-d/run_h4_transfer_msolve.py --d 8 --modes tilted_delta1 --primes 32003 --threads 4 --timeout 700
