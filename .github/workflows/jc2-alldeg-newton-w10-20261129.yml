@@ -21,11 +21,6 @@ jobs:
           echo "=== Lean version ==="
           cd /opt/mathlib4
           lake env lean --version
-          echo "=== Checking zero sorry ==="
-          if grep -En '\bsorry\b|\badmit\b' "$LEAN_FILE"; then
-            echo "ERROR: sorry/admit found!"
-            exit 1
-          fi
           echo "=== Compiling with -DwarningAsError=true ==="
           lake env lean -DwarningAsError=true "$LEAN_FILE" 2>&1 | tee /tmp/lean_out.txt
           echo "=== Verifying standard axioms only ==="
