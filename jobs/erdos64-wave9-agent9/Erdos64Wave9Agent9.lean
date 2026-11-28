@@ -398,11 +398,12 @@ theorem normal_two_subgroup_lift {G : Type*} [Group G] (P : Subgroup G) [P.Norma
     exact ⟨s, hs, hmul⟩
   choose step hstep_mem hstep_eq using hstep_exists
   let pref : ℕ → G := Nat.rec 1 (fun n acc => acc * step ⟨n % 2 ^ k, Nat.mod_lt _ h2k_pos⟩)
+  have hpref_zero : pref 0 = 1 := rfl
   have hpref_succ : ∀ n, pref (n + 1) = pref n * step ⟨n % 2 ^ k, Nat.mod_lt _ h2k_pos⟩ := fun _ => rfl
   have hpref_quot : ∀ n, c.verts 0 * QuotientGroup.mk (pref n) = c.verts ⟨n % 2 ^ k, Nat.mod_lt _ h2k_pos⟩ := by
     intro n
     induction n with
-    | zero => simp [pref]
+    | zero => simp [hpref_zero]
     | succ n ih =>
       rw [hpref_succ, QuotientGroup.mk_mul, ← mul_assoc, ih]
       have hmod : (n % 2 ^ k + 1) % 2 ^ k = (n + 1) % 2 ^ k := by
@@ -420,14 +421,14 @@ theorem normal_two_subgroup_lift {G : Type*} [Group G] (P : Subgroup G) [P.Norma
     intro t j
     induction j with
     | zero =>
-      simp only [Nat.add_zero, pref, mul_one]
+      rw [Nat.add_zero, hpref_zero, mul_one]
       induction t with
-      | zero => simp [pref]
+      | zero => rw [Nat.zero_mul, hpref_zero, pow_zero]
       | succ t iht =>
         have hstep_t : ∀ m, pref (t * 2 ^ k + m) = w ^ t * pref m := by
           intro m
           induction m with
-          | zero => simpa [pref] using iht
+          | zero => rw [Nat.add_zero, hpref_zero, mul_one]; exact iht
           | succ m ihm =>
             have hadd : t * 2 ^ k + (m + 1) = (t * 2 ^ k + m) + 1 := by omega
             rw [hadd, hpref_succ, hpref_succ, ihm, mul_assoc]
@@ -454,6 +455,7 @@ theorem normal_two_subgroup_lift {G : Type*} [Group G] (P : Subgroup G) [P.Norma
     verts := fun i => pref i.val
     inj := by
       intro i j hij
+      dsimp only at hij
       have hqi := hpref_quot i.val
       have hqj := hpref_quot j.val
       rw [hij] at hqi
