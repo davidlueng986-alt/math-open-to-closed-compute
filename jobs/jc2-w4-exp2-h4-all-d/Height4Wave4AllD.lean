@@ -163,8 +163,7 @@ theorem char3_minimal_witness_deg8 (w : Polynomial (ZMod 3)) :
       + (1 - w ^ 2 - w ^ 6 + w ^ 8) ^ 2 - (1 - w ^ 2 - w ^ 6 + w ^ 8))
     = w ^ 2 * (w - w ^ 3) ^ 4 := by
   have h3 : (3 : Polynomial (ZMod 3)) = 0 := by
-    have h0 : (3 : ZMod 3) = 0 := by decide
-    rw [← Polynomial.C_eq_natCast, h0, map_zero]
+    simpa using congrArg Polynomial.C (by decide : (3 : ZMod 3) = 0)
   linear_combination
     (w ^ 2 - w ^ 4 + 2 * w ^ 6 - 5 * w ^ 8 + 2 * w ^ 10 - w ^ 12 + 5 * w ^ 14 - 3 * w ^ 16) * h3
 
