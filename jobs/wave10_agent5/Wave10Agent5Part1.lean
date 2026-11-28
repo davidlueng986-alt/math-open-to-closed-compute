@@ -1,0 +1,256 @@
+import Mathlib
+
+/-!
+# Wave 10 Agent 5 (Part 1) — Combinatorial Non-Simple Walk Subtraction (Shattering `L < 2g`)
+-/
+
+open scoped BigOperators
+
+namespace E64Wave10Agent5
+
+/-- A simple cycle of length `n ≥ 3` in a simple graph `G`. -/
+def HasSimpleCycle {V : Type*} (G : SimpleGraph V) (n : ℕ) : Prop :=
+  3 ≤ n ∧ ∃ f : Fin n → V, Function.Injective f ∧
+    ∀ i : Fin n, G.Adj (f i) (f ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩)
+
+/-- A graph satisfies the Erdős–Gyárfás conclusion if it has a simple `2^k`-cycle for some `k ≥ 2`. -/
+def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
+  ∃ k : ℕ, 2 ≤ k ∧ HasSimpleCycle G (2 ^ k)
+
+/-- `G` has girth at least `g` if it contains no simple cycle of length `m` with `3 ≤ m < g`. -/
+def HasGirthAtLeast {V : Type*} (G : SimpleGraph V) (g : ℕ) : Prop :=
+  ∀ m : ℕ, 3 ≤ m → m < g → ¬ HasSimpleCycle G m
+
+/-- A non-backtracking walk of length `k` from `u` to `v` in `G`. -/
+abbrev NBWalk {V : Type*} (G : SimpleGraph V) (k : ℕ) (u v : V) : Type _ :=
+  { w : Fin (k + 1) → V //
+      w 0 = u ∧
+      w (Fin.last k) = v ∧
+      (∀ i : Fin k, G.Adj (w i.castSucc) (w i.succ)) ∧
+      (∀ i : Fin (k - 1), w ⟨i.val, by omega⟩ ≠ w ⟨i.val + 2, by omega⟩) }
+
+/-- A tailless non-backtracking closed walk of length `L ≥ 3` in `G`. -/
+abbrev TaillessNBClosedWalk {V : Type*} (G : SimpleGraph V) (L : ℕ) (hL : 3 ≤ L) : Type _ :=
+  { w : Fin L → V //
+      (∀ i : Fin L, G.Adj (w i) (w ⟨(i.val + 1) % L, Nat.mod_lt _ (by omega)⟩)) ∧
+      (∀ i : Fin L, w i ≠ w ⟨(i.val + 2) % L, Nat.mod_lt _ (by omega)⟩) }
+
+section CombinatorialCounts
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+noncomputable instance instFintypeNBWalk (k : ℕ) (u v : V) : Fintype (NBWalk G k u v) := by
+  classical exact Subtype.fintype _
+
+noncomputable instance instFintypeTailless (L : ℕ) (hL : 3 ≤ L) :
+    Fintype (TaillessNBClosedWalk G L hL) := by
+  classical exact Subtype.fintype _
+
+/-- Number of non-backtracking walks of length `k` from `u` to `v`. -/
+noncomputable def nbCount (k : ℕ) (u v : V) : ℕ :=
+  Fintype.card (NBWalk G k u v)
+
+/-- Number of tailless non-backtracking closed walks of length `L ≥ 3`. -/
+noncomputable def taillessCount (L : ℕ) (hL : 3 ≤ L) : ℕ :=
+  Fintype.card (TaillessNBClosedWalk G L hL)
+
+/-- **THEOREM 1 (Combinatorial Non-Simple Walk Subtraction — Shattering `L < 2g`)**:
+In ANY finite simple graph `G` with girth ≥ `g` (`3 ≤ g`) and ANY `4 ≤ L`:
+if `taillessCount G L > L * ∑ a ∈ Icc g (L/2), ∑ v, nbCount G a v v * nbCount G (L - a) v v`,
+then `G` contains a simple cycle of length `L`. -/
+theorem tailless_nb_gt_nonsimple_implies_simple_cycle {g L : ℕ}
+    (hg : 3 ≤ g) (hL : 4 ≤ L) (hgirth : HasGirthAtLeast G g)
+    (hgt : L * ∑ a ∈ Finset.Icc g (L / 2), ∑ v : V, nbCount G a v v * nbCount G (L - a) v v
+      < taillessCount G L (by omega)) :
+    HasSimpleCycle G L := by
+  classical
+  by_contra hno
+  have hnoninj : ∀ w : TaillessNBClosedWalk G L (by omega), ¬ Function.Injective w.val := by
+    intro w hinj
+    exact hno ⟨by omega, w.val, hinj, w.property.1⟩
+  have hex_rep : ∀ w : TaillessNBClosedWalk G L (by omega),
+      ∃ a : ℕ, 1 ≤ a ∧ a ≤ L / 2 ∧
+        ∃ i : Fin L, w.val i = w.val ⟨(i.val + a) % L, Nat.mod_lt _ (by omega)⟩ := by
+    intro w
+    have hni := hnoninj w
+    rw [Function.Injective] at hni
+    push_neg at hni
+    rcases hni with ⟨p, q, hpq, hne⟩
+    have hval_ne : p.val ≠ q.val := fun h => hne (Fin.ext h)
+    by_cases hlt : p.val < q.val
+    · by_cases hhalf : q.val - p.val ≤ L / 2
+      · refine ⟨q.val - p.val, by omega, hhalf, p, ?_⟩
+        have hmod : (p.val + (q.val - p.val)) % L = q.val := by
+          rw [Nat.add_sub_of_le (le_of_lt hlt), Nat.mod_eq_of_lt q.isLt]
+        simpa [hmod] using hpq
+      · refine ⟨L - (q.val - p.val), by omega, by omega, q, ?_⟩
+        have hmod : (q.val + (L - (q.val - p.val))) % L = p.val := by
+          have : q.val + (L - (q.val - p.val)) = p.val + L := by omega
+          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt p.isLt]
+        simpa [hmod] using hpq.symm
+    · have hgt' : q.val < p.val := by omega
+      by_cases hhalf : p.val - q.val ≤ L / 2
+      · refine ⟨p.val - q.val, by omega, hhalf, q, ?_⟩
+        have hmod : (q.val + (p.val - q.val)) % L = p.val := by
+          rw [Nat.add_sub_of_le (le_of_lt hgt'), Nat.mod_eq_of_lt p.isLt]
+        simpa [hmod] using hpq.symm
+      · refine ⟨L - (p.val - q.val), by omega, by omega, p, ?_⟩
+        have hmod : (p.val + (L - (p.val - q.val))) % L = q.val := by
+          have : p.val + (L - (p.val - q.val)) = q.val + L := by omega
+          rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt q.isLt]
+        simpa [hmod] using hpq
+  let minA (w : TaillessNBClosedWalk G L (by omega)) : ℕ := Nat.find (hex_rep w)
+  have hminA_spec : ∀ w, 1 ≤ minA w ∧ minA w ≤ L / 2 ∧
+      ∃ i : Fin L, w.val i = w.val ⟨(i.val + minA w) % L, Nat.mod_lt _ (by omega)⟩ :=
+    fun w => Nat.find_spec (hex_rep w)
+  have hminA_ge_g : ∀ w, g ≤ minA w := by
+    intro w
+    rcases hminA_spec w with ⟨ha1, ha_half, i, hwi⟩
+    have ha3 : 3 ≤ minA w := by
+      by_contra hlt3
+      have h12 : minA w = 1 ∨ minA w = 2 := by omega
+      rcases h12 with h1 | h2
+      · rw [h1] at hwi
+        exact G.ne_of_adj (w.property.1 i) hwi
+      · rw [h2] at hwi
+        exact w.property.2 i hwi
+    let f : Fin (minA w) → V := fun t => w.val ⟨(i.val + t.val) % L, Nat.mod_lt _ (by omega)⟩
+    have hf_inj : Function.Injective f := by
+      intro s t hst
+      by_contra hne
+      have hval_ne : s.val ≠ t.val := fun h => hne (Fin.ext h)
+      wlog hlt : s.val < t.val generalizing s t
+      · exact this t s hst.symm (Ne.symm hne) (by omega) (by omega)
+      have hd_pos : 1 ≤ t.val - s.val := by omega
+      have hd_lt : t.val - s.val < minA w := by omega
+      have hd_half : t.val - s.val ≤ L / 2 := by omega
+      have hbad : ∃ j : Fin L, w.val j = w.val ⟨(j.val + (t.val - s.val)) % L, Nat.mod_lt _ (by omega)⟩ := by
+        refine ⟨⟨(i.val + s.val) % L, Nat.mod_lt _ (by omega)⟩, ?_⟩
+        have hmod : ((i.val + s.val) % L + (t.val - s.val)) % L = (i.val + t.val) % L := by
+          rw [Nat.mod_add_mod]; congr 1; omega
+        simpa [f, hmod] using hst
+      exact Nat.find_min (hex_rep w) hd_lt ⟨hd_pos, hd_half, hbad⟩
+    have hf_adj : ∀ t : Fin (minA w), G.Adj (f t) (f ⟨(t.val + 1) % minA w, Nat.mod_lt _ (by omega)⟩) := by
+      intro t
+      by_cases hlast : t.val + 1 < minA w
+      · rw [Nat.mod_eq_of_lt hlast]
+        have hmod : ((i.val + t.val) % L + 1) % L = (i.val + (t.val + 1)) % L := by
+          rw [Nat.mod_add_mod, Nat.add_assoc]
+        simpa [f, hmod] using w.property.1 ⟨(i.val + t.val) % L, Nat.mod_lt _ (by omega)⟩
+      · have hteq : t.val + 1 = minA w := by omega
+        rw [hteq, Nat.mod_self]
+        have hmod : ((i.val + t.val) % L + 1) % L = (i.val + minA w) % L := by
+          rw [Nat.mod_add_mod, Nat.add_assoc, hteq]
+        have hadj := w.property.1 ⟨(i.val + t.val) % L, Nat.mod_lt _ (by omega)⟩
+        simp only [hmod] at hadj
+        have hf0 : f ⟨0, by omega⟩ = w.val i := by
+          simp [f, Nat.mod_eq_of_lt i.isLt]
+        rw [hf0, hwi]
+        exact hadj
+    by_contra hltg
+    exact hgirth (minA w) ha3 (by omega) ⟨ha3, f, hf_inj, hf_adj⟩
+  let Target := (i : Fin L) × (a : Finset.Icc g (L / 2)) × (v : V) ×
+      NBWalk G a.val v v × NBWalk G (L - a.val) v v
+  let splitMap (w : TaillessNBClosedWalk G L (by omega)) : Target :=
+    let a := minA w
+    have ha_mem : a ∈ Finset.Icc g (L / 2) := Finset.mem_Icc.mpr ⟨hminA_ge_g w, (hminA_spec w).2.1⟩
+    let i := Classical.choose (hminA_spec w).2.2
+    have hwi : w.val i = w.val ⟨(i.val + a) % L, Nat.mod_lt _ (by omega)⟩ :=
+      Classical.choose_spec (hminA_spec w).2.2
+    let v := w.val i
+    let w1 : NBWalk G a v v :=
+      ⟨fun t => w.val ⟨(i.val + t.val) % L, Nat.mod_lt _ (by omega)⟩, by
+        refine ⟨?_, ?_, ?_, ?_⟩
+        · simp [v, Nat.mod_eq_of_lt i.isLt]
+        · simpa [v] using hwi.symm
+        · intro t
+          have hmod : ((i.val + t.val) % L + 1) % L = (i.val + (t.val + 1)) % L := by
+            rw [Nat.mod_add_mod, Nat.add_assoc]
+          simpa [hmod] using w.property.1 ⟨(i.val + t.val) % L, Nat.mod_lt _ (by omega)⟩
+        · intro t
+          have hmod : ((i.val + t.val) % L + 2) % L = (i.val + (t.val + 2)) % L := by
+            rw [Nat.mod_add_mod, Nat.add_assoc]
+          simpa [hmod] using w.property.2 ⟨(i.val + t.val) % L, Nat.mod_lt _ (by omega)⟩⟩
+    let w2 : NBWalk G (L - a) v v :=
+      ⟨fun s => w.val ⟨(i.val + a + s.val) % L, Nat.mod_lt _ (by omega)⟩, by
+        refine ⟨?_, ?_, ?_, ?_⟩
+        · simpa [v] using hwi.symm
+        · have hmod : (i.val + a + (L - a)) % L = i.val := by
+            have ha_le : a ≤ L := by have := (hminA_spec w).2.1; omega
+            have : i.val + a + (L - a) = i.val + L := by omega
+            rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt i.isLt]
+          simp [v, hmod]
+        · intro s
+          have hmod : ((i.val + a + s.val) % L + 1) % L = (i.val + a + (s.val + 1)) % L := by
+            rw [Nat.mod_add_mod, Nat.add_assoc]
+          simpa [hmod] using w.property.1 ⟨(i.val + a + s.val) % L, Nat.mod_lt _ (by omega)⟩
+        · intro s
+          have hmod : ((i.val + a + s.val) % L + 2) % L = (i.val + a + (s.val + 2)) % L := by
+            rw [Nat.mod_add_mod, Nat.add_assoc]
+          simpa [hmod] using w.property.2 ⟨(i.val + a + s.val) % L, Nat.mod_lt _ (by omega)⟩⟩
+    ⟨i, ⟨a, ha_mem⟩, v, w1, w2⟩
+  have hsplit_inj : Function.Injective splitMap := by
+    intro u w huw
+    apply Subtype.ext
+    funext k
+    have hi_eq : (splitMap u).1 = (splitMap w).1 := congrArg Sigma.fst huw
+    let i := (splitMap u).1
+    let a := (splitMap u).2.1.val
+    have ha_le : a ≤ L := by have := (Finset.mem_Icc.mp (splitMap u).2.1.property).2; omega
+    have hrest : (splitMap u).2 = (splitMap w).2 := by cases huw; rfl
+    have ha_eq : (splitMap u).2.1 = (splitMap w).2.1 := congrArg Sigma.fst hrest
+    let d := (k.val + L - i.val) % L
+    have hd_lt : d < L := Nat.mod_lt _ (by omega)
+    have hk_eq : (i.val + d) % L = k.val := by
+      have : (i.val + (k.val + L - i.val) % L) % L = (i.val + (k.val + L - i.val)) % L := by
+        rw [Nat.add_mod_mod]
+      rw [this]
+      have h1 : i.val + (k.val + L - i.val) = k.val + L := by omega
+      rw [h1, Nat.add_mod_right, Nat.mod_eq_of_lt k.isLt]
+    by_cases hda : d ≤ a
+    · have h1 : (splitMap u).2.2.2.1.val ⟨d, by omega⟩ = u.val k := by
+        change u.val ⟨(i.val + d) % L, _⟩ = u.val k
+        congr 1; exact Fin.ext hk_eq
+      have h2 : (splitMap w).2.2.2.1.val ⟨d, by rw [← congrArg Subtype.val ha_eq]; omega⟩ = w.val k := by
+        change w.val ⟨((splitMap w).1.val + d) % L, _⟩ = w.val k
+        rw [← hi_eq]; congr 1; exact Fin.ext hk_eq
+      rw [← h1, ← h2]
+      cases huw; rfl
+    · have hda' : d - a ≤ L - a := by omega
+      have h1 : (splitMap u).2.2.2.2.val ⟨d - a, by omega⟩ = u.val k := by
+        change u.val ⟨(i.val + a + (d - a)) % L, _⟩ = u.val k
+        have hsum : i.val + a + (d - a) = i.val + d := by omega
+        congr 1; exact Fin.ext (by rw [hsum, hk_eq])
+      have h2 : (splitMap w).2.2.2.2.val ⟨d - a, by rw [← congrArg Subtype.val ha_eq]; omega⟩ = w.val k := by
+        change w.val ⟨((splitMap w).1.val + (splitMap w).2.1.val + (d - a)) % L, _⟩ = w.val k
+        rw [← hi_eq, ← congrArg Subtype.val ha_eq]
+        have hsum : i.val + a + (d - a) = i.val + d := by omega
+        congr 1; exact Fin.ext (by rw [hsum, hk_eq])
+      rw [← h1, ← h2]
+      cases huw; rfl
+  have hcard : taillessCount G L (by omega) ≤ Fintype.card Target :=
+    Fintype.card_le_of_injective splitMap hsplit_inj
+  have htarget_card : Fintype.card Target =
+      L * ∑ a ∈ Finset.Icc g (L / 2), ∑ v : V, nbCount G a v v * nbCount G (L - a) v v := by
+    simp only [Target, Fintype.card_sigma, Fintype.card_prod, nbCount, Finset.sum_const,
+      Finset.card_univ, Fintype.card_fin, smul_eq_mul, Finset.univ_eq_attach]
+    congr 1
+    exact Finset.sum_attach (Finset.Icc g (L / 2))
+      (fun a => ∑ v : V, Fintype.card (NBWalk G a v v) * Fintype.card (NBWalk G (L - a) v v))
+  omega
+
+/-- **COROLLARY 2**: If the non-simple walk subtraction inequality holds for `L = 2^k` (`k ≥ 2`),
+then `G` satisfies the Erdős–Gyárfás Conjecture (`HasPow2Cycle G`). -/
+theorem tailless_nb_gt_nonsimple_implies_pow2 {g k : ℕ}
+    (hg : 3 ≤ g) (hk : 2 ≤ k) (hgirth : HasGirthAtLeast G g)
+    (hgt : 2 ^ k * ∑ a ∈ Finset.Icc g (2 ^ k / 2), ∑ v : V, nbCount G a v v * nbCount G (2 ^ k - a) v v
+      < taillessCount G (2 ^ k) (by
+          have : 4 ≤ 2 ^ k := le_trans (by decide) (Nat.pow_le_pow_right (by omega) hk)
+          omega)) :
+    HasPow2Cycle G := by
+  have h4 : 4 ≤ 2 ^ k := le_trans (by decide) (Nat.pow_le_pow_right (by omega) hk)
+  exact ⟨k, hk, tailless_nb_gt_nonsimple_implies_simple_cycle G hg h4 hgirth hgt⟩
+
+end CombinatorialCounts
+
+end E64Wave10Agent5
