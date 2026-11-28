@@ -130,22 +130,21 @@ theorem low_tail_monoid_excludes_2d_minus_1 (d m : ℕ) (hd : 2 ≤ d) (hm : 3 *
 /-- 8. Corollary 4 (Binomial `B = V^d + c_m V^m`): For ALL `d ≥ 2` and `2 ≤ m < d`,
     if `(d - m) ∤ (d - 1)` and `(d - m) ∤ (2*d - 1)`, then `2*d - 1 ∉ ⟨d - m, d⟩`. -/
 theorem binomial_monoid_excludes_2d_minus_1 (d m a b : ℕ)
-    (hd : 2 ≤ d) (_hm : 2 ≤ m) (hmd : m < d)
+    (hd : 2 ≤ d) (_hm : 2 ≤ m) (_hmd : m < d)
     (hnd1 : ¬ ((d - m) ∣ (d - 1)))
     (hnd2 : ¬ ((d - m) ∣ (2 * d - 1))) :
     a * (d - m) + b * d ≠ 2 * d - 1 := by
   intro heq
   have hb : b = 0 ∨ b = 1 := by
-    by_contra h
-    push_neg at h
-    have hb2 : 2 ≤ b := by omega
-    have : 2 * d ≤ b * d := Nat.mul_le_mul_right d hb2
-    omega
+    rcases Nat.lt_or_ge b 2 with hlt | hge
+    · omega
+    · have : 2 * d ≤ b * d := Nat.mul_le_mul_right d hge
+      omega
   rcases hb with rfl | rfl
   · simp only [zero_mul, add_zero] at heq
     exact hnd2 ⟨a, by rw [← heq, mul_comm]⟩
   · simp only [one_mul] at heq
-    exact hnd1 ⟨a, by omega⟩
+    exact hnd1 ⟨a, by rw [mul_comm]; omega⟩
 
 /-- 9. All-d 2-adic leading coefficient parity: `4*d - 3` is odd for every integer `d`,
     fixing the 2-adic Newton polygon of `16*(4d-3)*x^2 + 24*x - 3 = 0` to slope 2 (`v_2(x_{2d}) = -2`). -/
