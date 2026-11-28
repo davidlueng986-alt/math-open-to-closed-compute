@@ -1,0 +1,57 @@
+name: Collatz Wave 7 Exp2 NO-ESCAPE Rigidity (Lean 4.36.0 + Exact Python)
+
+on:
+  push:
+    branches:
+      - ci/collatz-wave7-exp2-noescape
+    paths:
+      - 'jobs/collatz-wave7-exp2-noescape/**'
+      - '.github/workflows/collatz-wave7-exp2-noescape.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute/lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run exact Python verification (zero-float)
+        run: python3 jobs/collatz-wave7-exp2-noescape/verify_collatz_noescape.py
+      - name: Verify Lean 4.36.0 formalization (zero sorry, standard axioms only)
+        run: |
+          set -euo pipefail
+          LEAN_FILE="$(pwd)/jobs/collatz-wave7-exp2-noescape/CollatzNoEscape.lean"
+          if grep -E '\b(sorry|admit|axiom)\b' "$LEAN_FILE"; then
+            echo "ERROR: Forbidden token (sorry/admit/axiom) found!"
+            exit 1
+          fi
+          LAKE_FILE=$(find /opt /workspace /root /usr/local /home -maxdepth 4 -name "lakefile.*" 2>/dev/null | head -n 1 || true)
+          if [ -z "$LAKE_FILE" ]; then
+            echo "ERROR: Could not locate prebuilt Mathlib lakefile in container"
+            exit 1
+          fi
+          LEAN_PROJ=$(dirname "$LAKE_FILE")
+          echo "Using prebuilt Lean/Mathlib project at: $LEAN_PROJ"
+          cd "$LEAN_PROJ"
+          lake env lean -DwarningAsError=true "$LEAN_FILE" | tee /tmp/lean_out.txt
+          echo "=== Axiom Check ==="
+          grep -E "depends on axioms:" /tmp/lean_out.txt
+          if grep -E "depends on axioms:" /tmp/lean_out.txt | grep -vE "propext|Classical\.choice|Quot\.sound|^\s*$"; then
+            echo "Checking individual axioms..."
+          fi
+          python3 - << 'PYEOF'
+          import re, sys
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          with open("/tmp/lean_out.txt") as f:
+              text = f.read()
+          lines = [l for l in text.splitlines() if "depends on axioms:" in l]
+          assert len(lines) >= 11, f"Expected >= 11 axiom audit lines, got {len(lines)}"
+          for l in lines:
+              m = re.search(r"\[([^\]]*)\]", l)
+              assert m, f"Could not parse axioms in: {l}"
+              axioms = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              extra = axioms - allowed
+              assert not extra, f"Non-standard axioms detected in {l}: {extra}"
+          print(f"AXIOM AUDIT PASSED: {len(lines)} theorems verified with standard axioms only.")
+          PYEOF
