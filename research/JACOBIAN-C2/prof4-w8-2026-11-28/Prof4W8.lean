@@ -52,6 +52,10 @@ private lemma derivative_comp_X_cube {K : Type*} [Field K] [CharZero K] (f : K[X
   rw [derivative_comp]
   simp [derivative_pow, derivative_X]
 
+private lemma comp_ofNat_X_cube {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    ((n : K[X])).comp (X ^ 3) = (n : K[X]) := by
+  rw [show (n : K[X]) = C (n : K) by simp, C_comp]
+
 /-- Exact `ℤ/3ℤ`-symmetric pullback reduction of the normalized Wronskian system:
 any `(6, 9, 5)` normalized Wronskian solution `(P, g₁, A₁, C₁, H₁, r₁)` pulls back under `t = X³`
 via `p = P(X³)`, `g_t = X g₁(X³)`, `A_t = X A₁(X³)`, `C_t = X C₁(X³)`, `H_t = X² H₁(X³)`,
@@ -74,10 +78,13 @@ theorem pullback_wronskian_reduction {K : Type*} [Field K] [CharZero K]
       2 * Ht * derivative Ct - Ct * derivative Ht =
         4 * At * (derivative At * r - At * derivative r) := by
   intro t p gt At Ct Ht r
+  have h2c : (2 : K[X]).comp (X ^ 3) = 2 := by simpa using comp_ofNat_X_cube (K := K) 2
+  have h4c : (4 : K[X]).comp (X ^ 3) = 4 := by simpa using comp_ofNat_X_cube (K := K) 4
+  have h6c : (6 : K[X]).comp (X ^ 3) = 6 := by simpa using comp_ofNat_X_cube (K := K) 6
   refine ⟨?_, ?_, ?_⟩
   · dsimp [p, gt, At, t]
     rw [derivative_comp_X_cube, hP']
-    simp only [mul_comp, ofNat_comp]
+    simp only [mul_comp, h6c]
     ring
   · dsimp [p, At, Ct, Ht, t]
     have hcomp := congrArg (fun f : K[X] => f.comp (X ^ 3)) hC1
@@ -88,14 +95,14 @@ theorem pullback_wronskian_reduction {K : Type*} [Field K] [CharZero K]
       _ = C ε * (X ^ 2 * H1.comp (X ^ 3)) := by ring
   · dsimp [At, Ct, Ht, r, t]
     have hcomp := congrArg (fun f : K[X] => f.comp (X ^ 3)) hW1
-    simp only [sub_comp, mul_comp, ofNat_comp] at hcomp
+    simp only [sub_comp, mul_comp, h2c, h4c] at hcomp
     have hdC : derivative (X * C1.comp (X ^ 3)) =
         C1.comp (X ^ 3) + X * ((derivative C1).comp (X ^ 3) * (3 * X ^ 2)) := by
       rw [derivative_mul, derivative_X, one_mul, derivative_comp_X_cube]
     have hdH : derivative (X ^ 2 * H1.comp (X ^ 3)) =
         2 * X * H1.comp (X ^ 3) + X ^ 2 * ((derivative H1).comp (X ^ 3) * (3 * X ^ 2)) := by
       rw [derivative_mul, derivative_pow, derivative_X, derivative_comp_X_cube]
-      ring
+      simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
     have hdA : derivative (X * A1.comp (X ^ 3)) =
         A1.comp (X ^ 3) + X * ((derivative A1).comp (X ^ 3) * (3 * X ^ 2)) := by
       rw [derivative_mul, derivative_X, one_mul, derivative_comp_X_cube]
@@ -161,7 +168,7 @@ theorem cubic_phase_g2_elim {K : Type*} [Field K] [CharZero K] (g2 n3 r2 r3 : K)
     g2 = -7 * n3 / 3 + 11 * r2 / 3 + 119 * r3 ^ 2 / 96 := by
   constructor
   · intro h
-    linear_combination -(5824 / (41 * 96) : K) * h
+    linear_combination -(5824 / 3936 : K) * h
   · intro h
     rw [h]; ring
 
@@ -192,8 +199,13 @@ theorem small_partner_6_9_5_alpha_nonconstant {K : Type*} [Field K] [CharZero K]
   have h64 : (64 : K) * r1 ^ 2 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 2 hr1)
   have h64' : (64 : K) * r1' ^ 2 ≠ 0 := mul_ne_zero (by norm_num) (pow_ne_zero 2 hr1')
   have hcross : (8 * r1 ^ 2 - 3) * (64 * r1' ^ 2) = (8 * r1' ^ 2 - 3) * (64 * r1 ^ 2) := by
-    field_simp [h64, h64'] at heq
-    linear_combination heq
+    calc (8 * r1 ^ 2 - 3) * (64 * r1' ^ 2)
+        = ((8 * r1 ^ 2 - 3) / (64 * r1 ^ 2)) * (64 * r1 ^ 2) * (64 * r1' ^ 2) := by
+            rw [div_mul_cancel₀ _ h64]
+      _ = ((8 * r1' ^ 2 - 3) / (64 * r1' ^ 2)) * (64 * r1' ^ 2) * (64 * r1 ^ 2) := by
+            rw [heq]; ring
+      _ = (8 * r1' ^ 2 - 3) * (64 * r1 ^ 2) := by
+            rw [div_mul_cancel₀ _ h64']
   have hdiff : (192 : K) * (r1 ^ 2 - r1' ^ 2) = 0 := by
     linear_combination hcross
   have hsub : r1 ^ 2 - r1' ^ 2 = 0 :=

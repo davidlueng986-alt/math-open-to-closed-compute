@@ -56,12 +56,12 @@ jobs:
         run: |
           cert="$GITHUB_WORKSPACE/proof/research/JACOBIAN-C2/prof4-w8-2026-11-28/Prof4W8.lean"
           ! grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$cert"
-          out=$(lake env lean -DwarningAsError=true "$cert" 2>&1)
-          echo "$out"
-          echo "$out" | grep -q "JACOBIAN_C2.Prof4W8.pullback_wronskian_reduction"
-          echo "$out" | grep -q "JACOBIAN_C2.Prof4W8.pullback_elim9_hyperbola"
-          echo "$out" | grep -q "JACOBIAN_C2.Prof4W8.cubic_phase_n4_elim"
-          echo "$out" | grep -q "JACOBIAN_C2.Prof4W8.cubic_phase_g2_elim"
-          echo "$out" | grep -q "JACOBIAN_C2.Prof4W8.deg4_r3_r2_n3_r0_zero_impossible"
-          echo "$out" | grep -q "JACOBIAN_C2.Prof4W8.deg4_r3_r2_n3_r0_zero_forces_term_res_zero"
-          ! echo "$out" | grep -E "depends on axioms:" | grep -vE "^'.*' depends on axioms: \[(propext|Classical\.choice|Quot\.sound|, )+\]$"
+          set -o pipefail
+          lake env lean -DwarningAsError=true "$cert" 2>&1 | tee lean.out
+          grep -q "JACOBIAN_C2.Prof4W8.pullback_wronskian_reduction" lean.out
+          grep -q "JACOBIAN_C2.Prof4W8.pullback_elim9_hyperbola" lean.out
+          grep -q "JACOBIAN_C2.Prof4W8.cubic_phase_n4_elim" lean.out
+          grep -q "JACOBIAN_C2.Prof4W8.cubic_phase_g2_elim" lean.out
+          grep -q "JACOBIAN_C2.Prof4W8.deg4_r3_r2_n3_r0_zero_impossible" lean.out
+          grep -q "JACOBIAN_C2.Prof4W8.deg4_r3_r2_n3_r0_zero_forces_term_res_zero" lean.out
+          ! grep -E "depends on axioms:" lean.out | grep -vE "^'.*' depends on axioms: \[(propext|Classical\.choice|Quot\.sound|, )+\]$"
