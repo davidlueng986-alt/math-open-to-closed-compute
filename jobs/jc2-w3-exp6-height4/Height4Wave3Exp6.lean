@@ -126,7 +126,8 @@ theorem sharpened_2adic_bound (d k : ℤ) (lam : ℚ)
   · have hmul : (4 * (k : ℚ) - 1) * ((1 : ℚ) / (2 * (d : ℚ) - 1)) ≤ (4 * (k : ℚ) - 1) * lam :=
       mul_le_mul_of_nonneg_left hlam (le_of_lt h4k)
     have hdiv : (4 * (k : ℚ) - 1) / (2 * (2 * (d : ℚ) - 1)) =
-        ((4 * (k : ℚ) - 1) * ((1 : ℚ) / (2 * (d : ℚ) - 1))) / 2 := by ring
+        ((4 * (k : ℚ) - 1) * ((1 : ℚ) / (2 * (d : ℚ) - 1))) / 2 := by
+      field_simp
     linarith
   · have hpos : (0 : ℚ) < (4 * (k : ℚ) - 1) / (2 * (2 * (d : ℚ) - 1)) :=
       div_pos h4k (by linarith)
@@ -141,13 +142,13 @@ theorem mod2_rigidity_polynomial_core {K : Type*} [Field K] [CharP K 2]
     H = 0 ∧ Q = 0 ∧ u = 0 := by
   have htwoK : (2 : K) = 0 := CharP.cast_eq_zero K 2
   have htwo : (2 : K[X]) = 0 := by
-    rw [show (2 : K[X]) = C (2 : K) from by simp, htwoK, map_zero]
+    rw [← one_add_one_eq_two, ← map_one C, ← map_add, one_add_one_eq_two, htwoK, map_zero]
   set R : K[X] := H + P * Q
   have hR2 : R ^ 2 = H := by
     have hsq : R ^ 2 = H ^ 2 + P ^ 2 * Q ^ 2 := by
       dsimp [R]
       linear_combination (H * (P * Q)) * htwo
-    linear_combination hsq - h1 + H * htwo
+    linear_combination hsq - h1 + H ^ 2 * htwo
   have hPQ : P * Q = R ^ 2 + R := by
     dsimp [R]
     linear_combination -hR2 - H * htwo
@@ -173,7 +174,6 @@ theorem mod2_rigidity_polynomial_core {K : Type*} [Field K] [CharP K 2]
       rw [hc0, map_zero] at hQC
       exact hQne hQC
     have hQ2ne : Q ^ 2 ≠ 0 := pow_ne_zero 2 hQne
-    have hP2ne : P ^ 2 ≠ 0 := pow_ne_zero 2 hPne
     have hdeg_XQ2 : (X * Q ^ 2).natDegree = 1 + 2 * Q.natDegree := by
       rw [natDegree_mul X_ne_zero hQ2ne, natDegree_X, natDegree_pow]
     have hdeg_P2 : (P ^ 2).natDegree = 2 * P.natDegree := natDegree_pow P 2
