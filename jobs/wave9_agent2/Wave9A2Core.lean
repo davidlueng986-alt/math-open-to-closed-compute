@@ -218,7 +218,7 @@ theorem abelian_normal_intersection_external_c4_or_c8
       · exact absurd (hij ▸ N.one_mem) hbN
       · have h : b = a⁻¹ := by simpa [mul_assoc] using congr_arg (· * a⁻¹) hij.symm
         exact absurd (h ▸ N.inv_mem haN) hbN
-      · exact absurd (inv_eq_one.mp hij.symm) ha1
+      · exact absurd hij ha1
       · exact absurd (hij.symm ▸ N.one_mem) hbN
       · have h : a = 1 := by simpa using (congr_arg (b⁻¹ * ·) hij).symm
         exact absurd h ha1
@@ -229,7 +229,7 @@ theorem abelian_normal_intersection_external_c4_or_c8
         exact absurd h ha1
       · have h : b = a⁻¹ * a⁻¹ := by simpa [mul_assoc] using congr_arg (· * a⁻¹) hij
         exact absurd (h ▸ N.mul_mem (N.inv_mem haN) (N.inv_mem haN)) hbN
-      · exact absurd (inv_eq_one.mp hij) ha1
+      · exact absurd hij ha1
       · exact absurd (hij.symm ▸ N.inv_mem haN) hbN
       · have h : b = a⁻¹ * a⁻¹ := by simpa [mul_assoc] using congr_arg (· * a⁻¹) hij.symm
         exact absurd (h ▸ N.mul_mem (N.inv_mem haN) (N.inv_mem haN)) hbN
@@ -288,7 +288,7 @@ theorem abelian_normal_intersection_external_c4_or_c8
     · simp [hsi, hsj] at hij
       exact absurd hij.symm (hcoset _ (hgN _) _ (hgN _))
     · simp [hsi, hsj] at hij
-      exact hpair_inj i j (hg_inj (mul_right_cancel hij)) (by rw [hsi, hsj])
+      exact hpair_inj i j (hg_inj hij) (by rw [hsi, hsj])
   · intro i
     fin_cases i <;> simp [f]
     · exact hb
@@ -296,7 +296,8 @@ theorem abelian_normal_intersection_external_c4_or_c8
       rw [heq]; exact ha
     · exact hbi
     · exact ha
-    · exact hb
+    · have heq : a⁻¹ * c⁻¹ * (c * a * b) = b := by group
+      rw [heq]; exact hb
     · have heq : b⁻¹ * (a⁻¹ * c⁻¹) * (a * b) = a⁻¹ := by
         have hstep : (c * a * b) * a⁻¹ = a * b := by
           calc (c * a * b) * a⁻¹ = c * a * (b * a⁻¹ * b⁻¹) * b := by group
@@ -355,13 +356,13 @@ theorem normal_elem2_same_coset_c4
   apply cayley_cycle_of_seq h1 (by omega) f
   · intro i j hij
     fin_cases i <;> fin_cases j <;> simp [f] at hij ⊢
-    · exact absurd (inv_eq_one.mp hij.symm) hx1
+    · exact absurd hij hx1
     · exact absurd (inv_mul_eq_one.mp hij.symm) hxy
-    · exact absurd (inv_eq_one.mp hij.symm) hy1
-    · exact absurd (inv_eq_one.mp hij) hx1
+    · exact absurd hij hy1
+    · exact absurd hij hx1
     · have h : y = 1 := by simpa using (congr_arg (x * ·) hij).symm
       exact absurd h hy1
-    · exact absurd (inv_inj.mp hij) hxy
+    · exact absurd hij hxy
     · exact absurd (inv_mul_eq_one.mp hij) hxy
     · have h : y = 1 := by simpa using (congr_arg (x * ·) hij.symm).symm
       exact absurd h hy1
@@ -373,8 +374,8 @@ theorem normal_elem2_same_coset_c4
       have hyN : y ∈ N := N.inv_mem_iff.mp hyiN
       rw [hN2 y hyN] at hx_eq_y2
       exact absurd hx_eq_y2 hx1
-    · exact absurd (inv_eq_one.mp hij) hy1
-    · exact absurd (inv_inj.mp hij.symm) hxy
+    · exact absurd hij hy1
+    · exact absurd hij.symm hxy
     · have h : x⁻¹ * y * y = 1 := by simpa [mul_assoc] using congr_arg (· * y) hij.symm
       have hx_eq_y2 : x = y * y := by simpa [mul_assoc] using (congr_arg (x * ·) h).symm
       have hyiN : y⁻¹ ∈ N := by
@@ -426,7 +427,7 @@ theorem normal_elem2_lift_cycle
     | succ k ih =>
       rw [hp_succ, QuotientGroup.mk_mul, ih, hstep_q ⟨k % L, Nat.mod_lt _ (by omega)⟩]
       have hfin : (⟨(k % L + 1) % L, Nat.mod_lt _ (by omega)⟩ : Fin L) =
-          ⟨(k + 1) % L, Nat.mod_lt _ (by omega)⟩ := Fin.ext (by rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod])
+          ⟨(k + 1) % L, Nat.mod_lt _ (by omega)⟩ := Fin.ext (by dsimp; rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod])
       rw [hfin, mul_assoc, mul_inv_cancel_left]
   set w : Γ := p L with hw_def
   have hwN : w ∈ N := by
@@ -442,9 +443,9 @@ theorem normal_elem2_lift_cycle
     | succ k ih =>
       rw [← Nat.add_assoc, hp_succ, ih, hp_succ, mul_assoc]
       have hfin : (⟨(L + k) % L, Nat.mod_lt _ (by omega)⟩ : Fin L) =
-          ⟨k % L, Nat.mod_lt _ (by omega)⟩ := Fin.ext (by simp [Nat.add_mod])
+          ⟨k % L, Nat.mod_lt _ (by omega)⟩ := Fin.ext (by simp)
       rw [hfin]
-  by_cases hw1 : w = 1
+  rcases Classical.em (w = 1) with hw1 | hw1
   · left
     let f : Fin L → Γ := fun i => p i.val
     apply cayley_cycle_of_seq h1 hL f
