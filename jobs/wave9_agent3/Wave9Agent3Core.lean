@@ -50,9 +50,9 @@ lemma isCycle_of_length_ge_three_nodup {V : Type*} {G : SimpleGraph V} {u : V}
         simp only [Walk.edges_cons, List.mem_cons] at hmem
         rcases hmem with heq | hmem_r
         · rw [Sym2.eq_iff] at heq
-          rcases heq with ⟨huv, _⟩ | ⟨_, hwu⟩
+          rcases heq with ⟨huv, _⟩ | ⟨huw, _⟩
           · exact G.ne_of_adj h huv
-          · subst hwu
+          · subst huw
             have hnodup_q : (v :: u :: r.support.tail).Nodup := by
               simpa [Walk.support_cons] using hnodup
             cases r with
@@ -67,7 +67,7 @@ lemma isCycle_of_length_ge_three_nodup {V : Type*} {G : SimpleGraph V} {u : V}
                 have := r'.end_mem_support
                 simpa [Walk.support_cons] using this
               exact (List.nodup_cons.mp hnodup_u).1 hu_end
-        · have hv_mem_r : v ∈ r.support := Walk.fst_mem_support_of_mem_edges r hmem_r
+        · have hv_mem_r : v ∈ r.support := Walk.snd_mem_support_of_mem_edges r hmem_r
           have hnodup_q : (v :: r.support).Nodup := by
             simpa [Walk.support_cons] using hnodup
           exact (List.nodup_cons.mp hnodup_q).1 hv_mem_r
@@ -150,16 +150,16 @@ lemma wordWalk_length {G : Type*} [Group G] {S : Set G}
     (g : G) (ws : List G) (hws : ∀ s ∈ ws, s ∈ S) :
     (wordWalk hS_symm hS_one g ws hws).length = ws.length := by
   induction ws generalizing g with
-  | nil => simp [wordWalk]
-  | cons s ts ih => simp [wordWalk, ih]
+  | nil => simp [wordWalk, Walk.length_copy]
+  | cons s ts ih => simp [wordWalk, Walk.length_copy, ih]
 
 lemma wordWalk_support {G : Type*} [Group G] {S : Set G}
     (hS_symm : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : G) ∉ S)
     (g : G) (ws : List G) (hws : ∀ s ∈ ws, s ∈ S) :
     (wordWalk hS_symm hS_one g ws hws).support = prefixProds g ws := by
   induction ws generalizing g with
-  | nil => simp [wordWalk, prefixProds]
-  | cons s ts ih => simp [wordWalk, prefixProds, ih]
+  | nil => simp [wordWalk, prefixProds, Walk.support_copy]
+  | cons s ts ih => simp [wordWalk, prefixProds, Walk.support_copy, ih]
 
 /-- Any word `ws` in `S` with `ws.prod = 1`, `ws.length ≥ 3`, and `Nodup` tail of `prefixProds 1 ws`
 produces a simple cycle of length `ws.length` in `CayleyGraph G S`. -/
@@ -207,7 +207,7 @@ lemma hasPower_of_c4_word {G : Type*} [Group G] {S : Set G}
   · intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
     rcases hx with rfl | rfl | rfl | rfl <;> assumption
   · rfl
-  · simp; exact hprod
+  · simpa [mul_assoc] using hprod
   · simp only [prefixProds, one_mul, List.tail_cons, List.nodup_cons, List.mem_cons,
       List.not_mem_nil, or_false, not_or, List.nodup_nil, not_false_eq_true, and_true]
     refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
