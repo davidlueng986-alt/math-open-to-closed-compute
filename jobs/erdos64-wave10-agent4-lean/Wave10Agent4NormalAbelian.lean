@@ -102,9 +102,11 @@ lemma cayley_c4_of_verts {G : Type*} [Group G] {S : Set G}
     HasSimpleCycle (cayleyGraph G S hS_one hS_symm) 4 := by
   refine ⟨by omega, ![v₀, v₁, v₂, v₃], ?_, ?_⟩
   · intro i j hij
-    fin_cases i <;> fin_cases j <;> dsimp at hij ⊢
+    by_cases h_eq : i = j
+    · exact h_eq
+    fin_cases i <;> fin_cases j <;> dsimp at hij h_eq ⊢
     all_goals first
-      | exact rfl
+      | exact absurd rfl h_eq
       | exact absurd hij h01ne | exact absurd hij.symm h01ne
       | exact absurd hij h02ne | exact absurd hij.symm h02ne
       | exact absurd hij h03ne | exact absurd hij.symm h03ne
@@ -202,9 +204,11 @@ theorem normal_abelian_intersect_c4_or_c8 {G : Type*} [Group G]
           exact coset_sep_left hAn (hrep_sep _ _ hne) (heA i) (heA j) hij
         rw [hc] at hij
         have he : eId i = eId j := mul_right_cancel hij
-        fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he ⊢
+        by_cases h_eq : i = j
+        · exact h_eq
+        fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he h_eq ⊢
         all_goals first
-          | exact rfl
+          | exact absurd rfl h_eq
           | exact absurd hc (by decide)
           | exact absurd he ha_ne1 | exact absurd he.symm ha_ne1
           | exact absurd he ha'_ne1 | exact absurd he.symm ha'_ne1
@@ -212,12 +216,8 @@ theorem normal_abelian_intersect_c4_or_c8 {G : Type*} [Group G]
           | exact absurd he h1 | exact absurd he.symm h1
           | (exfalso; have : a * 1 = a * a' := by simpa using he
              exact ha'_ne1 (mul_left_cancel this).symm)
-          | (exfalso; have : a * a' = a * 1 := by simpa using he
-             exact ha'_ne1 (mul_left_cancel this))
           | (exfalso; have : 1 * a' = a * a' := by simpa using he
              exact ha_ne1 (mul_right_cancel this).symm)
-          | (exfalso; have : a * a' = 1 * a' := by simpa using he
-             exact ha_ne1 (mul_right_cancel this))
       · intro i
         fin_cases i <;> dsimp [f]
         · exact ⟨a, haS, by group⟩
@@ -271,7 +271,6 @@ theorem normal_abelian_same_coset_nonsquare_c4_or_c8 {G : Type*} [Group G]
   have hs₂i_eq : s₂⁻¹ = y * s₁⁻¹ := by simp [hy_def]
   by_cases h1 : x = y
   · left
-    -- s₁ * s₂⁻¹ = s₂⁻¹ * s₁ => 1 -> s₁ -> x -> s₂⁻¹ -> 1 is a C_4
     refine cayley_c4_of_verts 1 s₁ x s₂⁻¹
       ⟨s₁, hs₁, by group⟩
       ⟨s₂⁻¹, hs₂i, rfl⟩
@@ -285,7 +284,6 @@ theorem normal_abelian_same_coset_nonsquare_c4_or_c8 {G : Type*} [Group G]
       (by rw [hs₂i_eq]; simpa using coset_sep_left hAn h_1_s1i hxA hyA)
   · by_cases h2 : x = y⁻¹
     · left
-      -- s₁ * s₂⁻¹ = s₁⁻¹ * s₂ => s₁² = s₂² => 1 -> s₁ -> s₁² -> s₂ -> 1 is a C_4
       have hsq : s₁ * s₁ = s₂ * s₂ := by
         have h' : s₁ * s₂⁻¹ = s₁⁻¹ * s₂ := by simpa [hx_def, hy_def] using h2
         calc s₁ * s₁ = s₁ * (s₁ * s₂⁻¹) * s₂ := by group
@@ -343,9 +341,11 @@ theorem normal_abelian_same_coset_nonsquare_c4_or_c8 {G : Type*} [Group G]
           exact coset_sep_left hAn (hrep_sep _ _ hne) (heA i) (heA j) hij
         rw [hc] at hij
         have he : eId i = eId j := mul_right_cancel hij
-        fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he ⊢
+        by_cases h_eq : i = j
+        · exact h_eq
+        fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he h_eq ⊢
         all_goals first
-          | exact rfl
+          | exact absurd rfl h_eq
           | exact absurd hc (by decide)
           | exact absurd he hx_ne1 | exact absurd he.symm hx_ne1
           | exact absurd he hy_ne1 | exact absurd he.symm hy_ne1
@@ -397,7 +397,6 @@ theorem normal_abelian_typeI_general_c16 {G : Type*} [Group G]
     calc t * a⁻¹ = t * (x⁻¹ * a) := by rw [ha_inv]
       _ = (t * x⁻¹) * a := by group
       _ = y⁻¹ * (t * a) := by rw [htxi, mul_assoc]
-  -- 4-coset separation using hAn
   have h_1_a : (1 : G)⁻¹ * a ∉ A := by simpa using haA
   have h_1_t : (1 : G)⁻¹ * t ∉ A := by simpa using htA
   have h_1_ta : (1 : G)⁻¹ * (t * a) ∉ A := by
@@ -415,14 +414,12 @@ theorem normal_abelian_typeI_general_c16 {G : Type*} [Group G]
     have h1 : t = a * (a⁻¹ * (t * a)) * a⁻¹ := by group
     exact htA (h1 ▸ hAn.conj_mem _ h a)
   have h_t_ta : t⁻¹ * (t * a) ∉ A := by simpa using haA
-  -- Define the 16 vertices explicitly as (A-element) * (coset rep in {1, a, t, t*a})
   let f : Fin 16 → G := ![
     1, a, x, x * a,
     x * x, x * x * t, x * x * (t * a), x * x * y * t,
     x * x * y, x * y * a, x * y, y * a,
     y, y * t, t * a, t
   ]
-  -- Map each index to (coset_id : Fin 4, elem_id : Fin 6)
   let cId : Fin 16 → Fin 4 := ![0, 1, 0, 1, 0, 2, 3, 2, 0, 1, 0, 1, 0, 2, 3, 2]
   let eId : Fin 16 → Fin 6 := ![0, 0, 1, 1, 2, 2, 2, 5, 5, 4, 4, 3, 3, 3, 0, 0]
   let rep : Fin 4 → G := ![1, a, t, t * a]
@@ -452,8 +449,10 @@ theorem normal_abelian_typeI_general_c16 {G : Type*} [Group G]
       exact coset_sep_left hAn (hrep_sep _ _ hne) (helA (eId i)) (helA (eId j)) hij
     rw [hc] at hij
     have he : eId i = eId j := hdist (mul_right_cancel hij)
-    fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he ⊢
-    all_goals first | exact rfl | exact absurd hc (by decide) | exact absurd he (by decide)
+    by_cases h_eq : i = j
+    · exact h_eq
+    fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he h_eq ⊢
+    all_goals first | exact absurd rfl h_eq | exact absurd hc (by decide) | exact absurd he (by decide)
   · intro i
     fin_cases i <;> dsimp [f]
     · exact ⟨a, haS, by group⟩
@@ -529,8 +528,7 @@ theorem normal_abelian_typeI_sq_c8 {G : Type*} [Group G]
       | exact h_a_ta | exact symm_not _ _ h_a_ta
       | exact h_t_ta | exact symm_not _ _ h_t_ta
   rcases hrel with hpos | hneg
-  · -- t * x * t⁻¹ = x^2 => 1 -> t -> t*a -> x^2*t -> x^2 -> x*a -> x -> a -> 1
-    have htx : t * x = x * x * t := by
+  · have htx : t * x = x * x * t := by
       calc t * x = (t * x * t⁻¹) * t := by group
         _ = x * x * t := by rw [hpos]
     let f : Fin 8 → G := ![1, t, t * a, x * x * t, x * x, x * a, x, a]
@@ -546,18 +544,17 @@ theorem normal_abelian_typeI_sq_c8 {G : Type*} [Group G]
         exact coset_sep_left hAn (hrep_sep _ _ hne) (heA i) (heA j) hij
       rw [hc] at hij
       have he : eId i = eId j := mul_right_cancel hij
-      fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he ⊢
+      by_cases h_eq : i = j
+      · exact h_eq
+      fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he h_eq ⊢
       all_goals first
-        | exact rfl
+        | exact absurd rfl h_eq
         | exact absurd hc (by decide)
         | exact absurd he hx_ne1 | exact absurd he.symm hx_ne1
         | exact absurd he hx2_ne1 | exact absurd he.symm hx2_ne1
         | (exfalso; exact hx_ne1 (by
             have : x * x = x * 1 := by simpa using he
             exact mul_left_cancel this))
-        | (exfalso; exact hx_ne1 (by
-            have : x * 1 = x * x := by simpa using he
-            exact (mul_left_cancel this).symm))
     · intro i
       fin_cases i <;> dsimp [f]
       · exact ⟨t, htS, by group⟩
@@ -569,8 +566,7 @@ theorem normal_abelian_typeI_sq_c8 {G : Type*} [Group G]
       · exact ⟨a⁻¹, haiS, by group⟩
       · exact ⟨a⁻¹, haiS, by simp [hx_def]⟩
       · exact ⟨a⁻¹, haiS, by group⟩
-  · -- t * x * t⁻¹ = x^-2 => 1 -> t -> t*a -> x^-2*t -> x^-2 -> x^-1*a^-1 -> x^-1 -> a^-1 -> 1
-    have htx : t * x = (x * x)⁻¹ * t := by
+  · have htx : t * x = (x * x)⁻¹ * t := by
       calc t * x = (t * x * t⁻¹) * t := by group
         _ = (x * x)⁻¹ * t := by rw [hneg]
     have hx2iA : (x * x)⁻¹ ∈ A := A.inv_mem hx2A
@@ -592,17 +588,16 @@ theorem normal_abelian_typeI_sq_c8 {G : Type*} [Group G]
         exact coset_sep_left hAn (hrep_sep _ _ hne) (heA i) (heA j) hij
       rw [hc] at hij
       have he : eId i = eId j := mul_right_cancel hij
-      fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he ⊢
+      by_cases h_eq : i = j
+      · exact h_eq
+      fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he h_eq ⊢
       all_goals first
-        | exact rfl
+        | exact absurd rfl h_eq
         | exact absurd hc (by decide)
         | exact absurd he hxi_ne1 | exact absurd he.symm hxi_ne1
         | exact absurd he hx2i_ne1 | exact absurd he.symm hx2i_ne1
         | (exfalso; apply hx_ne1; calc x = (x * x) * x⁻¹ := by group
             _ = (x * x) * (x * x)⁻¹ := by rw [← he]
-            _ = 1 := by group)
-        | (exfalso; apply hx_ne1; calc x = (x * x) * x⁻¹ := by group
-            _ = (x * x) * (x * x)⁻¹ := by rw [he]
             _ = 1 := by group)
     · intro i
       fin_cases i <;> dsimp [f]
@@ -697,7 +692,6 @@ theorem normal_abelian_typeI_inv_order3_c8 {G : Type*} [Group G]
       | exact h_a_t | exact symm_not _ _ h_a_t
       | exact h_a_ta | exact symm_not _ _ h_a_ta
       | exact h_t_ta | exact symm_not _ _ h_t_ta
-  -- Vertices: 1, a, x, x*a, x^2, x^2*t (= t*x), t*a, t
   let f : Fin 8 → G := ![1, a, x, x * a, x * x, x * x * t, t * a, t]
   let cId : Fin 8 → Fin 4 := ![0, 1, 0, 1, 0, 2, 3, 2]
   let eId : Fin 8 → G := ![1, 1, x, x, x * x, x * x, 1, 1]
@@ -711,16 +705,16 @@ theorem normal_abelian_typeI_inv_order3_c8 {G : Type*} [Group G]
       exact coset_sep_left hAn (hrep_sep _ _ hne) (heA i) (heA j) hij
     rw [hc] at hij
     have he : eId i = eId j := mul_right_cancel hij
-    fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he ⊢
+    by_cases h_eq : i = j
+    · exact h_eq
+    fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he h_eq ⊢
     all_goals first
-      | exact rfl
+      | exact absurd rfl h_eq
       | exact absurd hc (by decide)
       | exact absurd he ha2_ne1 | exact absurd he.symm ha2_ne1
       | exact absurd he hx2_ne1 | exact absurd he.symm hx2_ne1
       | (exfalso; have : x * x = x * 1 := by simpa using he
          exact ha2_ne1 (mul_left_cancel this))
-      | (exfalso; have : x * 1 = x * x := by simpa using he
-         exact ha2_ne1 (mul_left_cancel this).symm)
   · intro i
     fin_cases i <;> dsimp [f]
     · exact ⟨a, haS, by group⟩
@@ -799,7 +793,8 @@ theorem normal_abelian_typeI_inv_m2_c4_or_c8 {G : Type*} [Group G]
       (by simpa using coset_sep_left hAn (symm_not _ _ h_t_at) A.one_mem A.one_mem)
   · right
     have hata : a * t * a = z * t := by
-      calc a * t * a = ((a * t) * (a * t)) * t := by rw [mul_assoc, mul_assoc, ht2, mul_one]
+      calc a * t * a = a * t * a * (t * t) := by rw [ht2, mul_one]
+        _ = ((a * t) * (a * t)) * t := by group
         _ = z * t := by rw [hat2]
     let f : Fin 8 → G := ![1, a, a * t, z * t, z, z * a, z * (a * t), t]
     let cId : Fin 8 → Fin 4 := ![0, 1, 2, 3, 0, 1, 2, 3]
@@ -814,8 +809,10 @@ theorem normal_abelian_typeI_inv_m2_c4_or_c8 {G : Type*} [Group G]
         exact coset_sep_left hAn (hrep_sep _ _ hne) (heA i) (heA j) hij
       rw [hc] at hij
       have he : eId i = eId j := mul_right_cancel hij
-      fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he ⊢
-      all_goals first | exact rfl | exact absurd hc (by decide) | exact absurd he hz1 | exact absurd he.symm hz1
+      by_cases h_eq : i = j
+      · exact h_eq
+      fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he h_eq ⊢
+      all_goals first | exact absurd rfl h_eq | exact absurd hc (by decide) | exact absurd he hz1 | exact absurd he.symm hz1
     · intro i
       fin_cases i <;> dsimp [f]
       · exact ⟨a, haS, by group⟩
@@ -830,6 +827,7 @@ theorem normal_abelian_typeI_inv_m2_c4_or_c8 {G : Type*} [Group G]
                               _ = z * (a * t) * a := by group⟩
       · exact ⟨t, htS, by simpa using ht2.symm⟩
 
+set_option maxHeartbeats 400000 in
 /-- Case 2c-I (Universal Inversion Word `W_16^inv`):
     Given `t^2 = 1` and `t a^2 t = a^-2`, the length-16 word `a^6 t a^3 t a^-2 t a t`
     ALWAYS evaluates to `1` in ANY group, and forms a simple `C_16` whenever the 6 dihedral cosets
@@ -894,11 +892,13 @@ theorem normal_abelian_typeI_inv_w16 {G : Type*} [Group G]
       · exact ha2 (by simpa using hneg_eq 1 h)
       · exact ha4 (hneg_eq 2 h)
       · exact ha6 (hneg_eq 3 h)
-    fin_cases i <;> fin_cases j <;> dsimp [cId, kId] at hc hk ⊢
+    by_cases h_eq : i = j
+    · exact h_eq
+    fin_cases i <;> fin_cases j <;> dsimp [cId, kId] at hc hk h_eq ⊢
     all_goals first
-      | exact rfl
+      | exact absurd rfl h_eq
       | exact absurd hc (by decide)
-      | (exfalso; exact hpow_ne _ (by decide) (by norm_num at hk; exact hk))
+      | exact absurd hk (hpow_ne _ (by decide))
   · intro i
     fin_cases i <;> dsimp [f, rep, cId, kId]
     · exact ⟨a, haS, by simp⟩
@@ -1030,8 +1030,10 @@ theorem normal_abelian_typeII_general_c16 {G : Type*} [Group G]
       exact coset_sep_left hAn (hrep_sep _ _ hne) (helA (eId i)) (helA (eId j)) hij
     rw [hc] at hij
     have he : eId i = eId j := hdist (mul_right_cancel hij)
-    fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he ⊢
-    all_goals first | exact rfl | exact absurd hc (by decide) | exact absurd he (by decide)
+    by_cases h_eq : i = j
+    · exact h_eq
+    fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he h_eq ⊢
+    all_goals first | exact absurd rfl h_eq | exact absurd hc (by decide) | exact absurd he (by decide)
   · intro i
     fin_cases i <;> dsimp [f, el, rep, cId, eId]
     · exact ⟨s₁, hs₁, by group⟩
@@ -1127,7 +1129,6 @@ theorem normal_abelian_typeII_comm_order3_c8 {G : Type*} [Group G]
       | exact h_s1_t | exact symm_not _ _ h_s1_t
       | exact h_s1_ts1 | exact symm_not _ _ h_s1_ts1
       | exact h_t_ts1 | exact symm_not _ _ h_t_ts1
-  -- Word: s1, s2, s1, s2, t, s1, s2, t => 1, s1, u, u*s1, u^2, u^2*t, u^2*t*s1, t
   let f : Fin 8 → G := ![1, s₁, u, u * s₁, u * u, u * u * t, u * u * (t * s₁), t]
   let cId : Fin 8 → Fin 4 := ![0, 1, 0, 1, 0, 2, 3, 2]
   let eId : Fin 8 → G := ![1, 1, u, u, u * u, u * u, u * u, 1]
@@ -1141,16 +1142,16 @@ theorem normal_abelian_typeII_comm_order3_c8 {G : Type*} [Group G]
       exact coset_sep_left hAn (hrep_sep _ _ hne) (heA i) (heA j) hij
     rw [hc] at hij
     have he : eId i = eId j := mul_right_cancel hij
-    fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he ⊢
+    by_cases h_eq : i = j
+    · exact h_eq
+    fin_cases i <;> fin_cases j <;> dsimp [cId, eId] at hc he h_eq ⊢
     all_goals first
-      | exact rfl
+      | exact absurd rfl h_eq
       | exact absurd hc (by decide)
       | exact absurd he hu_ne1 | exact absurd he.symm hu_ne1
       | exact absurd he hu2_ne1 | exact absurd he.symm hu2_ne1
       | (exfalso; have : u * u = u * 1 := by simpa using he
          exact hu_ne1 (mul_left_cancel this))
-      | (exfalso; have : u * 1 = u * u := by simpa using he
-         exact hu_ne1 (mul_left_cancel this).symm)
   · intro i
     fin_cases i <;> dsimp [f]
     · exact ⟨s₁, hs₁, by group⟩
@@ -1166,6 +1167,7 @@ theorem normal_abelian_typeII_comm_order3_c8 {G : Type*} [Group G]
           _ = u * u * (t * s₁) * s₂ := by simp [hu_def, mul_assoc]⟩
     · exact ⟨t, htS, by simpa using ht2.symm⟩
 
+set_option maxHeartbeats 400000 in
 /-- Case 2c-II (Universal Commuting-Involution Word `W_16^II`):
     Given `s₁² = s₂² = t² = 1` and `t (s₁ s₂) t = s₁ s₂`, the length-16 word
     `(s₁ s₂)^3 t s₂ s₁ s₂ t s₁ s₂ t s₁ t` ALWAYS evaluates to `1` in ANY group, and forms a
@@ -1240,13 +1242,14 @@ theorem normal_abelian_typeII_comm_w16 {G : Type*} [Group G]
       · exact hu1 (by simpa using hneg_eq 1 h)
       · exact hu2 (hneg_eq 2 h)
       · exact hu3 (hneg_eq 3 h)
-    fin_cases i <;> fin_cases j <;> dsimp [cId, kId] at hc hk ⊢
+    by_cases h_eq : i = j
+    · exact h_eq
+    fin_cases i <;> fin_cases j <;> dsimp [cId, kId] at hc hk h_eq ⊢
     all_goals first
-      | exact rfl
+      | exact absurd rfl h_eq
       | exact absurd hc (by decide)
-      | (exfalso; exact hpow_ne _ (by decide) (by norm_num at hk; exact hk))
+      | exact absurd hk (hpow_ne _ (by decide))
   · intro i
-    -- Word: 1, 2, 1, 2, 1, 2, t, 2, 1, 2, t, 1, 2, t, 1, t
     fin_cases i <;> dsimp [f, rep, cId, kId]
     · exact ⟨s₁, hs₁, by simp⟩
     · exact ⟨s₂, hs₂, by simp [hu_def]⟩
