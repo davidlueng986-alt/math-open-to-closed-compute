@@ -1,101 +1,85 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(pwd)"
-SRC_FILE="${ROOT_DIR}/jobs/wave9_agent2/Erdos64Wave9Agent2.lean"
-OUT_DIR="${ROOT_DIR}/out"
-mkdir -p "${OUT_DIR}"
+REPO_ROOT="$(pwd)"
+SRC="$REPO_ROOT/jobs/wave9_agent2/Erdos64Wave9Agent2.lean"
+OUT_DIR="$REPO_ROOT/out"
+mkdir -p "$OUT_DIR"
 
 lean --version
-LAKE_DIR="/opt/mathlib4"
-echo "Detected LAKE_DIR=${LAKE_DIR}"
 
-TMP_DIR="$(mktemp -d)"
-trap 'rm -rf "${TMP_DIR}"' EXIT
+if [ -d "/opt/mathlib4" ]; then
+  LAKE_DIR="/opt/mathlib4"
+elif [ -d "/root/mathlib4" ]; then
+  LAKE_DIR="/root/mathlib4"
+else
+  echo "ERROR: Cannot find Mathlib4 Lake directory" >&2
+  exit 1
+fi
+echo "Detected LAKE_DIR=$LAKE_DIR"
 
-cp "${SRC_FILE}" "${TMP_DIR}/Erdos64Wave9Agent2.lean"
+# Static hygiene check: forbid sorry, admit, native_decide, axiom
+if grep -nE '(^|[^A-Za-z0-9_])(sorry|admit|native_decide)([^A-Za-z0-9_]|$)' "$SRC" | grep -vE '^\s*(--|/-)'; then
+  echo "ERROR: Forbidden token (sorry/admit/native_decide) found in $SRC" >&2
+  exit 1
+fi
 
-# Build .olean with -DwarningAsError=true
+cp "$SRC" "$LAKE_DIR/Erdos64Wave9Agent2.lean"
+
+cat > "$LAKE_DIR/AuditWave9Agent2.lean" << 'EOF'
+import Erdos64Wave9Agent2
+
+#print axioms E64Wave9Agent2.abelian_normal_intersection_external_c4_or_c8
+#print axioms E64Wave9Agent2.abelian_normal_intersection_c4_or_c8
+#print axioms E64Wave9Agent2.normal_elem2_same_coset_c4
+#print axioms E64Wave9Agent2.normal_elem2_lift_cycle
+#print axioms E64Wave9Agent2.normal_elem2_eg_lift
+#print axioms E64Wave9Agent2.abelian_bicayley_zero_c4_c8_c16
+#print axioms E64Wave9Agent2.abelian_bicayley_c4_c8_c16
+#print axioms E64Wave9Agent2.index2_abelian_cayley_c4_c8_c16
+#print axioms E64Wave9Agent2.klein_by_z2_bipartite_c4_c8_c16
+#print axioms E64Wave9Agent2.three_involutions_prod_sq_one_c4_c8_c16
+#print axioms E64Wave9Agent2.metabelian_subcase4b_c4_c8_c16
+#print axioms E64Wave9Agent2.metabelian_bipartite_main_c4_c8_c16
+#print axioms E64Wave9Agent2.metabelian_three_involutions_c4_c8_c16
+#print axioms E64Wave9Agent2.metabelian_three_involutions_eg
+#print axioms E64Wave9Agent2.elem2_by_metabelian_three_involutions_eg
+EOF
+
 (
-  cd "${LAKE_DIR}"
-  LEAN_PATH="${TMP_DIR}:$(lake env printenv LEAN_PATH)" \
-    lake env lean -DwarningAsError=true -o "${TMP_DIR}/Erdos64Wave9Agent2.olean" \
-    "${TMP_DIR}/Erdos64Wave9Agent2.lean"
+  cd "$LAKE_DIR"
+  lake env lean -DwarningAsError=true -o "$LAKE_DIR/Erdos64Wave9Agent2.olean" "$LAKE_DIR/Erdos64Wave9Agent2.lean"
+  LEAN_PATH="$LAKE_DIR:$(lake env printenv LEAN_PATH)" lake env lean "$LAKE_DIR/AuditWave9Agent2.lean" | tee "$OUT_DIR/axioms.txt"
 )
 
-# Audit axioms on all 15 main theorems
-THEOREMS=(
-  "E64Wave9Agent2.abelian_normal_intersection_external_c4_or_c8"
-  "E64Wave9Agent2.abelian_normal_intersection_c4_or_c8"
-  "E64Wave9Agent2.normal_elem2_same_coset_c4"
-  "E64Wave9Agent2.normal_elem2_lift_cycle"
-  "E64Wave9Agent2.normal_elem2_eg_lift"
-  "E64Wave9Agent2.abelian_bicayley_zero_c4_c8_c16"
-  "E64Wave9Agent2.abelian_bicayley_c4_c8_c16"
-  "E64Wave9Agent2.index2_abelian_cayley_c4_c8_c16"
-  "E64Wave9Agent2.klein_by_z2_bipartite_c4_c8_c16"
-  "E64Wave9Agent2.three_involutions_prod_sq_one_c4_c8_c16"
-  "E64Wave9Agent2.metabelian_subcase4b_c4_c8_c16"
-  "E64Wave9Agent2.metabelian_bipartite_main_c4_c8_c16"
-  "E64Wave9Agent2.metabelian_three_involutions_c4_c8_c16"
-  "E64Wave9Agent2.metabelian_three_involutions_eg"
-  "E64Wave9Agent2.elem2_by_metabelian_three_involutions_eg"
-)
-
-AUDIT_FILE="${TMP_DIR}/Audit.lean"
-{
-  echo "import Erdos64Wave9Agent2"
-  for thm in "${THEOREMS[@]}"; do
-    echo "#print axioms ${thm}"
-  done
-} > "${AUDIT_FILE}"
-
-AXIOM_OUT="${OUT_DIR}/axioms.txt"
-(
-  cd "${LAKE_DIR}"
-  LEAN_PATH="${TMP_DIR}:$(lake env printenv LEAN_PATH)" \
-    lake env lean -DwarningAsError=true "${AUDIT_FILE}"
-) | tee "${AXIOM_OUT}"
-
-python3 - "${AXIOM_OUT}" "${SRC_FILE}" "${OUT_DIR}/lean_verification.json" << 'PYEOF'
+python3 - "$SRC" "$OUT_DIR/axioms.txt" "$OUT_DIR/verification.json" << 'PYEOF'
 import hashlib, json, re, sys
 
-axiom_file, src_file, out_json = sys.argv[1], sys.argv[2], sys.argv[3]
-text = open(axiom_file).read()
-src_sha = hashlib.sha256(open(src_file, "rb").read()).hexdigest()
+src_path, ax_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]
+sha256 = hashlib.sha256(open(src_path, "rb").read()).hexdigest()
+text = open(ax_path, "r", encoding="utf-8").read()
 
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 axioms = {}
-# Parse both "'Name' depends on axioms: [...]" (possibly multiline) and "'Name' does not depend on any axioms"
-for m in re.finditer(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", text, re.S):
-    name = m.group(1)
-    axs = [a.strip() for a in m.group(2).split(",") if a.strip()]
-    axioms[name] = sorted(axs)
-for m in re.finditer(r"'([^']+)'\s+does not depend on any axioms", text):
-    axioms[m.group(1)] = []
-
-bad = []
-for name, axs in axioms.items():
-    for a in axs:
-        if a not in allowed:
-            bad.append((name, a))
-
-if bad:
-    print(f"ERROR: Forbidden axioms detected: {bad}", file=sys.stderr)
-    sys.exit(1)
+for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text, re.S):
+    thm = m.group(1)
+    ax_list = [a.strip() for a in m.group(2).split(",") if a.strip()]
+    bad = [a for a in ax_list if a not in allowed]
+    if bad:
+        raise SystemExit(f"ERROR: Disallowed axioms for {thm}: {bad}")
+    axioms[thm] = sorted(ax_list)
 
 if len(axioms) != 15:
-    print(f"ERROR: Expected 15 audited theorems, got {len(axioms)}", file=sys.stderr)
-    sys.exit(1)
+    raise SystemExit(f"ERROR: Expected 15 audited theorems, got {len(axioms)}")
 
 report = {
     "status": "PASS",
     "module": "Erdos64Wave9Agent2",
     "theorem_count": len(axioms),
     "axioms": axioms,
-    "source_sha256": {"Erdos64Wave9Agent2.lean": src_sha},
+    "source_sha256": {"Erdos64Wave9Agent2.lean": sha256},
 }
-with open(out_json, "w") as f:
+with open(out_path, "w", encoding="utf-8") as f:
     json.dump(report, f, indent=2)
 print(json.dumps(report, indent=2))
 PYEOF
