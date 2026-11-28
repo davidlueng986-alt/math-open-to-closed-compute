@@ -8,9 +8,8 @@
 
 using namespace std;
 
-// Exact check: does prime p divide C(n, j)?
-// By Kummer's theorem, p does NOT divide C(n, j) iff every base-p digit of j <= base-p digit of n.
-static inline bool no_carry_base_p(uint32_t n, uint32_t j, uint32_t p) {
+// Exact check: does prime p NOT divide C(n, j)?
+static inline bool no_carry_base_p(uint64_t n, uint64_t j, uint64_t p) {
     while (j > 0) {
         if ((j % p) > (n % p)) return false;
         j /= p;
@@ -19,14 +18,32 @@ static inline bool no_carry_base_p(uint32_t n, uint32_t j, uint32_t p) {
     return true;
 }
 
-// Exact check: does prime p divide C(n, i)?
-// Returns true iff p | C(n, i), i.e., there is at least one carry when subtracting i from n in base p.
-static inline bool p_divides_binom(uint32_t n, uint32_t i, uint32_t p) {
+static inline bool p_divides_binom(uint64_t n, uint64_t i, uint64_t p) {
     return !no_carry_base_p(n, i, p);
 }
 
+// Compute R'(x, i): product of prime powers p^e || x with p >= i,
+// EXCEPT if p == i and e == 1 (excluded because v_i(C(n, i)) could be 0).
+static inline uint32_t rough_part_prime_exact(uint32_t x, uint32_t i, const vector<uint32_t>& spf) {
+    uint32_t res = 1;
+    while (x > 1) {
+        uint32_t p = spf[x];
+        uint32_t pe = 1;
+        uint32_t e = 0;
+        while (x % p == 0) {
+            x /= p;
+            pe *= p;
+            e++;
+        }
+        if (p > i || (p == i && e >= 2)) {
+            res *= pe;
+        }
+    }
+    return res;
+}
+
 int main(int argc, char** argv) {
-    uint32_t N_MAX = 50000000;
+    uint32_t N_MAX = 100000000;
     if (argc >= 2) {
         N_MAX = static_cast<uint32_t>(stoul(argv[1]));
     }
@@ -51,26 +68,23 @@ int main(int argc, char** argv) {
          << " ms. Launching OpenMP search with " << omp_get_max_threads() << " threads..." << endl;
 
     atomic<uint64_t> total_pairs_checked(0);
-    atomic<uint64_t> total_j_checked(0);
+    atomic<uint64_t> total_k_survived(0);
     atomic<uint64_t> counterexamples_found(0);
 
     #pragma omp parallel
     {
         uint64_t local_pairs = 0;
-        uint64_t local_j = 0;
+        uint64_t local_k = 0;
         vector<uint32_t> primes_in_block;
         vector<uint32_t> active_primes;
         primes_in_block.reserve(128);
         active_primes.reserve(128);
 
-        #pragma omp for schedule(dynamic, 4096)
+        #pragma omp for schedule(dynamic, 8192)
         for (uint32_t n = 8; n <= N_MAX; ++n) {
             uint32_t half_n = n >> 1;
             primes_in_block.clear();
 
-            // Factor n, n-1, n-2, ... stopping as soon as any factor > half_n
-            // Because if p > floor(n/2) divides (n - k), then for all i >= k + 1:
-            // p > floor(n/2) >= j > i => p | C(n, i) and p nmid C(j, i) => p | C(n, j).
             for (uint32_t k = 0; k < half_n; ++k) {
                 uint32_t m = n - k;
                 bool has_large_prime = false;
@@ -87,76 +101,61 @@ int main(int argc, char** argv) {
                 if (has_large_prime) break;
 
                 uint32_t i = k + 1;
-                if (i < 3) continue; // i = 1, 2 are proved unconditionally (gcd > 1)
+                if (i < 3) continue; // i = 1, 2 proved unconditionally
 
                 local_pairs++;
 
-                // Deduplicate primes_in_block >= i that actually divide C(n, i)
-                // Note: every prime p > i in primes_in_block automatically divides C(n, i).
-                // For p == i (if i is prime), we check p_divides_binom(n, i, p).
+                // Exact Legendre-Kummer obstruction:
+                // R0 | j => j = t * R0, 1 <= t <= M/2 where M = n / R0
+                // R1 | t * (M - t) <= (M/2)^2
+                uint32_t R0 = rough_part_prime_exact(n, i, spf);
+                if (R0 > half_n) continue;
+                uint32_t M = n / R0;
+                uint32_t half_M = M >> 1;
+                uint32_t R1 = rough_part_prime_exact(n - 1, i, spf);
+                if ((uint64_t)R1 > (uint64_t)half_M * half_M) continue;
+
+                // Collect active primes p >= i dividing C(n, i)
                 active_primes.clear();
-                uint32_t max_p = 0;
                 for (uint32_t p : primes_in_block) {
                     if (p < i) continue;
                     if (p == i && !p_divides_binom(n, i, p)) continue;
                     active_primes.push_back(p);
-                    if (p > max_p) max_p = p;
                 }
-                // Deduplicate active_primes
                 sort(active_primes.begin(), active_primes.end(), greater<uint32_t>());
                 active_primes.erase(unique(active_primes.begin(), active_primes.end()), active_primes.end());
 
-                if (active_primes.empty()) {
-                    // Impossible by Sylvester-Schur, but flag if ever encountered
-                    #pragma omp critical
-                    {
-                        cout << "ANOMALY (empty active_primes): n=" << n << " i=" << i << endl;
-                    }
-                    counterexamples_found++;
-                    continue;
-                }
-
-                // Every valid counterexample j must satisfy max_p <= j <= half_n
-                // AND (j % max_p) <= (n % max_p).
-                uint32_t p0 = active_primes[0]; // == max_p
-                uint32_t r0 = n % p0;
-                uint32_t start_q = 1; // since j >= p0 > i (or j > i if p0 == i)
-                uint32_t max_q = half_n / p0;
-
-                for (uint32_t q = start_q; q <= max_q; ++q) {
-                    uint32_t base_j = q * p0;
-                    uint32_t r_lim = min(r0, half_n - base_j);
-                    for (uint32_t r = 0; r <= r_lim; ++r) {
-                        uint32_t j = base_j + r;
-                        if (j <= i) continue;
-                        local_j++;
-                        bool ok = true;
-                        for (uint32_t p : active_primes) {
-                            if (!no_carry_base_p(n, j, p)) {
-                                ok = false;
-                                break;
-                            }
+                for (uint32_t t = 1; t <= half_M; ++t) {
+                    if (((uint64_t)t * (M - t)) % R1 != 0) continue;
+                    uint32_t j = t * R0;
+                    if (j <= i) continue;
+                    local_k++;
+                    bool ok = true;
+                    for (uint32_t p : active_primes) {
+                        if (!no_carry_base_p(n, j, p)) {
+                            ok = false;
+                            break;
                         }
-                        if (ok) {
-                            counterexamples_found++;
-                            #pragma omp critical
-                            {
-                                cout << "COUNTEREXAMPLE FOUND: n=" << n
-                                     << " i=" << i << " j=" << j << endl;
-                            }
+                    }
+                    if (ok) {
+                        counterexamples_found++;
+                        #pragma omp critical
+                        {
+                            cout << "COUNTEREXAMPLE FOUND: n=" << n
+                                 << " i=" << i << " j=" << j << endl;
                         }
                     }
                 }
             }
         }
         total_pairs_checked += local_pairs;
-        total_j_checked += local_j;
+        total_k_survived += local_k;
     }
 
     auto t2 = chrono::steady_clock::now();
-    cout << "DONE! N_MAX=" << N_MAX
+    cout << "EXHAUSTIVE DONE! N_MAX=" << N_MAX
          << " | pairs(n,i) checked=" << total_pairs_checked.load()
-         << " | candidate j checked=" << total_j_checked.load()
+         << " | (t,j) survived R0/R1=" << total_k_survived.load()
          << " | counterexamples=" << counterexamples_found.load()
          << " | search_ms=" << chrono::duration_cast<chrono::milliseconds>(t2 - t1).count()
          << endl;

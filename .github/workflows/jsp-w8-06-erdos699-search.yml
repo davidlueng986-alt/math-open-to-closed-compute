@@ -7,6 +7,7 @@ on:
     paths:
       - '.github/workflows/jsp-w8-06-erdos699-search.yml'
       - 'jobs/jsp-w8-06/search_699_omp.cpp'
+      - 'jobs/jsp-w8-06/search_699_i3_1e12.cpp'
   workflow_dispatch:
 
 jobs:
@@ -22,7 +23,11 @@ jobs:
           cat .github/workflows/erdos64-wave9-agent9-lean.yml
           echo "=== FormalConjectures/ErdosProblems/699.lean ==="
           curl -fsSL https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/699.lean || true
-      - name: Compile and run OpenMP exhaustive search for Erdos 699 up to N=50,000,000
+      - name: Compile and run OpenMP exhaustive search for Erdos 699 up to N=100,000,000
         run: |
           g++ -O3 -fopenmp -march=native jobs/jsp-w8-06/search_699_omp.cpp -o /tmp/search_699_omp
-          /tmp/search_699_omp 50000000
+          /tmp/search_699_omp 100000000
+      - name: Compile and run OpenMP exhaustive i=3 search for Erdos 699 up to N=10^12
+        run: |
+          g++ -O3 -fopenmp -march=native jobs/jsp-w8-06/search_699_i3_1e12.cpp -o /tmp/search_699_i3_1e12
+          /tmp/search_699_i3_1e12
