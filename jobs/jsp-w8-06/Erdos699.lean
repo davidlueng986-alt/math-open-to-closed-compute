@@ -156,15 +156,15 @@ lemma pow_factorization_choose_le {p n i : ℕ} (hp : p.Prime) (hn : 1 ≤ n) (h
     rw [Nat.factorization_def _ hp]
     have hpos_c : n.choose i ≠ 0 := (Nat.choose_pos hin).ne'
     have hfac := Nat.choose_mul_factorial_mul_factorial hin
-    have hvn := padicValNat_factorial (p := p) (b := Nat.log p n + 1) (n := n) (Nat.lt_succ_self _)
-    have hvi := padicValNat_factorial (p := p) (b := Nat.log p n + 1) (n := i)
+    have hvn := multiplicity_factorial (p := p) (b := Nat.log p n + 1) (n := n) (Nat.lt_succ_self _)
+    have hvi := multiplicity_factorial (p := p) (b := Nat.log p n + 1) (n := i)
       (Nat.lt_succ_of_le (Nat.log_mono_right hin))
-    have hvni := padicValNat_factorial (p := p) (b := Nat.log p n + 1) (n := n - i)
+    have hvni := multiplicity_factorial (p := p) (b := Nat.log p n + 1) (n := n - i)
       (Nat.lt_succ_of_le (Nat.log_mono_right (Nat.sub_le n i)))
-    have hadd : padicValNat p (n !) =
-        padicValNat p (n.choose i) + padicValNat p (i !) + padicValNat p ((n - i) !) := by
-      rw [← hfac, padicValNat.mul (Nat.mul_ne_zero hpos_c (Nat.factorial_ne_zero i)) (Nat.factorial_ne_zero _),
-          padicValNat.mul hpos_c (Nat.factorial_ne_zero i)]
+    have hadd : multiplicity p (n !) =
+        multiplicity p (n.choose i) + multiplicity p (i !) + multiplicity p ((n - i) !) := by
+      rw [← hfac, Nat.multiplicity_mul (Nat.mul_ne_zero hpos_c (Nat.factorial_ne_zero i)) (Nat.factorial_ne_zero _),
+          Nat.multiplicity_mul hpos_c (Nat.factorial_ne_zero i)]
     have hterm : ∀ k ∈ Finset.Ico 1 (Nat.log p n + 1),
         n / p ^ k ≤ i / p ^ k + (n - i) / p ^ k + 1 := by
       intro k _
@@ -241,15 +241,14 @@ theorem erdos_699_prime_counting_bound {n i j : ℕ}
     rw [eq_prod_primeFactors_pow hg_pos.ne']
     have h1 : ∏ p ∈ g.primeFactors, p ^ g.factorization p ≤ ∏ _p ∈ g.primeFactors, n := by
       apply Finset.prod_le_prod
-      · intro _ _; exact Nat.zero_le _
-      · intro p hp
-        have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
-        have hfac_le : g.factorization p ≤ (n.choose i).factorization p := by
-          exact (Nat.factorization_le_iff_dvd hg_pos.ne' (Nat.choose_pos (by omega)).ne').mpr
-            (Nat.gcd_dvd_left _ _) p
-        calc p ^ g.factorization p ≤ p ^ (n.choose i).factorization p :=
-              Nat.pow_le_pow_right hp_prime.pos hfac_le
-          _ ≤ n := pow_factorization_choose_le hp_prime (by omega) (by omega)
+      intro p hp
+      have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
+      have hfac_le : g.factorization p ≤ (n.choose i).factorization p := by
+        exact (Nat.factorization_le_iff_dvd hg_pos.ne' (Nat.choose_pos (by omega)).ne').mpr
+          (Nat.gcd_dvd_left _ _) p
+      calc p ^ g.factorization p ≤ p ^ (n.choose i).factorization p :=
+            Nat.pow_le_pow_right hp_prime.pos hfac_le
+        _ ≤ n := pow_factorization_choose_le hp_prime (by omega) (by omega)
     have hcard : ((Finset.range i).filter Nat.Prime).card = Nat.primeCounting (i - 1) := by
       rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range,
           show i - 1 + 1 = i by omega]
@@ -424,15 +423,15 @@ lemma prime_dvd_choose_of_div_gt {p n j e : ℕ} (hp : p.Prime) (he : 1 ≤ e) (
   have he_lt : e < Nat.log p n + 1 := by
     have : e ≤ Nat.log p n := Nat.le_log_of_pow_le hp.one_lt hpe_le
     omega
-  have hvn := padicValNat_factorial (p := p) (b := Nat.log p n + 1) (n := n) (Nat.lt_succ_self _)
-  have hvj := padicValNat_factorial (p := p) (b := Nat.log p n + 1) (n := j)
+  have hvn := multiplicity_factorial (p := p) (b := Nat.log p n + 1) (n := n) (Nat.lt_succ_self _)
+  have hvj := multiplicity_factorial (p := p) (b := Nat.log p n + 1) (n := j)
     (Nat.lt_succ_of_le (Nat.log_mono_right hjn))
-  have hvnj := padicValNat_factorial (p := p) (b := Nat.log p n + 1) (n := n - j)
+  have hvnj := multiplicity_factorial (p := p) (b := Nat.log p n + 1) (n := n - j)
     (Nat.lt_succ_of_le (Nat.log_mono_right (Nat.sub_le n j)))
-  have hadd : padicValNat p (n !) =
-      padicValNat p (n.choose j) + padicValNat p (j !) + padicValNat p ((n - j) !) := by
-    rw [← hfac, padicValNat.mul (Nat.mul_ne_zero hpos_c (Nat.factorial_ne_zero j)) (Nat.factorial_ne_zero _),
-        padicValNat.mul hpos_c (Nat.factorial_ne_zero j)]
+  have hadd : multiplicity p (n !) =
+      multiplicity p (n.choose j) + multiplicity p (j !) + multiplicity p ((n - j) !) := by
+    rw [← hfac, Nat.multiplicity_mul (Nat.mul_ne_zero hpos_c (Nat.factorial_ne_zero j)) (Nat.factorial_ne_zero _),
+        Nat.multiplicity_mul hpos_c (Nat.factorial_ne_zero j)]
   have hterm : ∀ k ∈ Finset.Ico 1 (Nat.log p n + 1), j / p ^ k + (n - j) / p ^ k ≤ n / p ^ k := by
     intro k _
     have hpk : 0 < p ^ k := pow_pos hp.pos k
