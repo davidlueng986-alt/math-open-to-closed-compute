@@ -53,12 +53,6 @@ theorem scale_invariance_identity {R : Type*} [CommRing R]
                     - W * A ^ 2 * (Ut' + A * A' - 1)
                     - 2 * W * Ut * (Ut' + A * A')) := by
   subst hV ha1 hU hU'
-  have h1 : pi1 * (4 * (pi1 * W) * (piA * A) ^ 3 * a1') =
-      4 * pi1 * W * piA ^ 3 * A ^ 3 * (pi1 * a1') := by ring
-  have h2 : pi1 * (4 * (pi1 * W) * (4 * pi1 * Ut) * (piA * A) * a1') =
-      16 * pi1 ^ 2 * W * Ut * piA * A * (pi1 * a1') := by ring
-  have h3 : pi1 * (4 * u2 * (pi1 * W) ^ 3) =
-      4 * pi1 ^ 3 * W ^ 3 * (pi1 * u2) := by ring
   linear_combination
     (-4 * pi1 * W * piA ^ 3 * A ^ 3 - 16 * pi1 ^ 2 * W * Ut * piA * A) * ha1'
     + (4 * pi1 ^ 3 * W ^ 3) * hu2
@@ -156,7 +150,7 @@ theorem mod2_rigidity_polynomial_core {K : Type*} [Field K] [CharP K 2]
     linear_combination hsq - h1 + H * htwo
   have hPQ : P * Q = R ^ 2 + R := by
     dsimp [R]
-    linear_combination -hR2 + H * htwo
+    linear_combination -hR2 - H * htwo
   have hR_zero : R = 0 := by
     by_contra hRne
     have hnot_PQ : P * Q ≠ 0 := by
@@ -164,21 +158,21 @@ theorem mod2_rigidity_polynomial_core {K : Type*} [Field K] [CharP K 2]
       have hRR : R * (R + 1) = 0 := by linear_combination -hPQ + hPQ0
       rcases mul_eq_zero.mp hRR with h0 | h1'
       · exact hRne h0
-      · have hR1 : R = 1 := by linear_combination h1' + (1 : K[X]) * htwo
+      · have hR1 : R = 1 := by linear_combination h1' - (1 : K[X]) * htwo
         have hH1 : H = 1 := by rw [← hR2, hR1, one_pow]
-        have hev : (1 : K) = 0 := by
-          simpa [hH1] using hH0
-        exact one_ne_zero hev
+        simp [hH1] at hH0
     have hQne : Q ≠ 0 := right_ne_zero_of_mul hnot_PQ
     have hPne : P ≠ 0 := left_ne_zero_of_mul hnot_PQ
     have hQdeg : 1 ≤ Q.natDegree := by
       by_contra hlt
       have hQ0deg : Q.natDegree = 0 := by omega
       have hQC : Q = C (Q.coeff 0) := eq_C_of_natDegree_eq_zero hQ0deg
-      have hc0 : Q.coeff 0 = 0 := by simpa [hQC] using hQ0
-      exact hQne (by simp [hQC, hc0])
+      have hc0 : Q.coeff 0 = 0 := by
+        rw [← coeff_zero_eq_eval_zero] at hQ0
+        exact hQ0
+      rw [hc0, map_zero] at hQC
+      exact hQne hQC
     have hQ2ne : Q ^ 2 ≠ 0 := pow_ne_zero 2 hQne
-    have hXQ2ne : X * Q ^ 2 ≠ 0 := mul_ne_zero X_ne_zero hQ2ne
     have hP2ne : P ^ 2 ≠ 0 := pow_ne_zero 2 hPne
     have hdeg_XQ2 : (X * Q ^ 2).natDegree = 1 + 2 * Q.natDegree := by
       rw [natDegree_mul X_ne_zero hQ2ne, natDegree_X, natDegree_pow]
@@ -192,7 +186,7 @@ theorem mod2_rigidity_polynomial_core {K : Type*} [Field K] [CharP K 2]
       rw [natDegree_add_eq_left_of_natDegree_lt hlt, hdeg_XQ2]
     have hne_sum : P ^ 2 + X * Q ^ 2 ≠ 0 := by
       intro hzero
-      have heq : P ^ 2 = X * Q ^ 2 := by linear_combination hzero + (X * Q ^ 2) * htwo
+      have heq : P ^ 2 = X * Q ^ 2 := by linear_combination hzero - (X * Q ^ 2) * htwo
       have hdegeq := congr_arg natDegree heq
       rw [hdeg_P2, hdeg_XQ2] at hdegeq
       omega
@@ -227,7 +221,8 @@ theorem mod2_rigidity_polynomial_core {K : Type*} [Field K] [CharP K 2]
     simpa [hQ0] using hev
   have hQ_zero : Q = 0 := by
     have hQ2z : Q ^ 2 = 0 := by simpa [hu_zero] using hQu_zero
-    exact pow_eq_zero hQ2z
+    by_contra hQne
+    exact pow_ne_zero 2 hQne hQ2z
   exact ⟨hH_zero, hQ_zero, hu_zero⟩
 
 end Height4Wave3Exp6
