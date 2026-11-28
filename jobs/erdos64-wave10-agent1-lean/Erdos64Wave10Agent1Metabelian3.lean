@@ -21,9 +21,9 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
   have hxinv : x⁻¹ = b * a := by show (a * b)⁻¹ = b * a; rw [mul_inv_rev, hainv, hbinv]
   have hyinv : y⁻¹ = c * a := by show (a * c)⁻¹ = c * a; rw [mul_inv_rev, hainv, hcinv]
   have hyxy : y⁻¹ * x * y = x⁻¹ := by
-    have h1 : (c * a) * (a * b) * (a * c) = c * b * a * c := by
-      calc (c * a) * (a * b) * (a * c) = c * (a * a) * b * a * c := by group
-        _ = c * b * a * c := by rw [ha, mul_one]
+    have h1 : (c * a) * (a * b) * (a * c) = c * (b * a) * c := by
+      calc (c * a) * (a * b) * (a * c) = c * (a * a) * (b * a) * c := by group
+        _ = c * (b * a) * c := by rw [ha, mul_one]
     have h2 : c * (b * a) * c = b * a := by
       have := congrArg Inv.inv hc_comm
       simp only [mul_inv_rev, hainv, hbinv, hcinv, mul_assoc] at this
@@ -148,10 +148,10 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
       rcases ih with h1 | h1
       · left; exact H.inv_mem h1
       · right
-        have : g⁻¹ * y⁻¹ = (y * (g * y⁻¹)⁻¹ * y⁻¹) * (y * y)⁻¹ := by group
+        have : g⁻¹ * y⁻¹ = (y * y)⁻¹ * (y * (g * y⁻¹)⁻¹ * y⁻¹) := by group
         rw [this]
-        exact H.mul_mem (hHnormK y (Subgroup.subset_closure (by simp)) _ (H.inv_mem h1))
-          (H.inv_mem (Subgroup.subset_closure (by simp)))
+        exact H.mul_mem (H.inv_mem (Subgroup.subset_closure (by simp)))
+          (hHnormK y (Subgroup.subset_closure (by simp)) _ (H.inv_mem h1))
   by_cases haK : a ∈ K
   · have hbK : b ∈ K := by
       have : a * x = b := by simp only [x]; rw [← mul_assoc, ha, one_mul]
@@ -204,9 +204,9 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
         have hodd_y : ∀ (i : ℤ) (j : ℤ), j % 2 = 1 → x ^ i * y ^ j ≠ 1 := by
           intro i j hj hEq
           have hyj_comm : y ^ j * x * (y ^ j)⁻¹ = x⁻¹ := by
-            have hdiv := Int.ediv_add_emod j 2; rw [hj] at hdiv
+            have hdiv : j = 2 * (j / 2) + 1 := by omega
             have h1 : y ^ j = (y * y) ^ (j / 2) * y := by
-              calc y ^ j = y ^ (2 * (j / 2) + 1) := by rw [hdiv]
+              calc y ^ j = y ^ (2 * (j / 2) + 1) := by rw [← hdiv]
                 _ = y ^ (2 * (j / 2)) * y := by rw [zpow_add_one]
                 _ = (y ^ (2 : ℤ)) ^ (j / 2) * y := by rw [zpow_mul]
                 _ = (y * y) ^ (j / 2) * y := by rw [zpow_two, sq]
@@ -240,7 +240,7 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
           have h2 : x ^ (-i) * y ^ s = 1 := by
             calc x ^ (-i) * y ^ s = (y * x ^ i * y⁻¹) * (y * y ^ s * y⁻¹) := by
                    rw [hyxi]; congr 1
-                   rcases hs with rfl | rfl <;> simp [zpow_two, zpow_neg, sq] <;> group
+                   rcases hs with rfl | rfl <;> simp [zpow_neg, sq] <;> group
               _ = y * (x ^ i * y ^ s) * y⁻¹ := by group
               _ = 1 := hconj
           have h3 : x ^ i = x ^ (-i) := by
@@ -278,60 +278,59 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
                     = x * x * (c * x) := by simp only [x]; group
                   _ = (x * x * x) * c := by rw [hcx]; group
                   _ = y⁻¹ * a := by rw [hx3, one_mul, hc_eq]
+              have hp0 : (W8.take 0).prod = x ^ (0 : ℤ) * y ^ (0 : ℤ) := by simp [W8]
+              have hp1 : (W8.take 1).prod = (x ^ (0 : ℤ) * y ^ (0 : ℤ)) * a := by simp [W8]
+              have hp2 : (W8.take 2).prod = x ^ (1 : ℤ) * y ^ (0 : ℤ) := by simp [W8, x]
+              have hp3 : (W8.take 3).prod = (x ^ (1 : ℤ) * y ^ (0 : ℤ)) * a := by simp [W8, x, mul_assoc]
+              have hp4 : (W8.take 4).prod = x ^ (2 : ℤ) * y ^ (0 : ℤ) := by simp [W8, x, zpow_two, sq, mul_assoc]
+              have hp5' : (W8.take 5).prod = (x ^ (2 : ℤ) * y ^ (-1 : ℤ)) * a := by
+                simp only [W8, List.take, List.prod_cons, List.prod_nil, mul_one]; rw [hp5]; simp [zpow_two, sq]
+              have hp6' : (W8.take 6).prod = x ^ (2 : ℤ) * y ^ (-1 : ℤ) := by
+                simp only [W8, List.take, List.prod_cons, List.prod_nil, mul_one]; rw [hp6]; simp [zpow_two, sq]
+              have hp7' : (W8.take 7).prod = (x ^ (0 : ℤ) * y ^ (-1 : ℤ)) * a := by
+                simp only [W8, List.take, List.prod_cons, List.prod_nil, mul_one]; rw [hp7]; simp
+              have hxy_ne : ∀ (i1 j1 i2 j2 : ℤ), (i1, j1) ≠ (i2, j2) →
+                  (-2 ≤ i1 - i2 ∧ i1 - i2 ≤ 2) → (j1 - j2 = -1 ∨ j1 - j2 = 0 ∨ j1 - j2 = 1) →
+                  x ^ i1 * y ^ j1 ≠ x ^ i2 * y ^ j2 := fun i1 j1 i2 j2 hne hi hj hEq => by
+                have h1 : x ^ (i1 - i2) * y ^ (j1 - j2) = 1 := by
+                  calc x ^ (i1 - i2) * y ^ (j1 - j2)
+                      = (x ^ (-i2) * x ^ i1) * (y ^ j1 * y ^ (-j2)) := by
+                          rw [← zpow_add, ← zpow_add]; congr 2 <;> omega
+                    _ = x ^ (-i2) * (x ^ i1 * y ^ j1) * y ^ (-j2) := by group
+                    _ = x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2) := by rw [hEq]
+                    _ = (x ^ (-i2) * x ^ i2) * (y ^ j2 * y ^ (-j2)) := by group
+                    _ = 1 := by simp
+                rcases hj with h | h | h
+                · exact hodd_y (i1 - i2) (j1 - j2) (by omega) h1
+                · rw [h, zpow_zero, mul_one] at h1
+                  have hne_i : i1 - i2 ≠ 0 := fun hi0 => hne (Prod.ext (by omega) (by omega))
+                  have hcases : i1 - i2 = -2 ∨ i1 - i2 = -1 ∨ i1 - i2 = 1 ∨ i1 - i2 = 2 := by omega
+                  rcases hcases with hi' | hi' | hi' | hi'
+                  · rw [hi', show (-2 : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg, zpow_natCast, inv_eq_one, sq] at h1
+                    exact hx2 h1
+                  · rw [hi'] at h1; exact hx1 (by simpa using h1)
+                  · rw [hi'] at h1; exact hx1 (by simpa using h1)
+                  · rw [hi', zpow_two, sq] at h1; exact hx2 h1
+                · exact hodd_y (i1 - i2) (j1 - j2) (by omega) h1
+              have hK_xy : ∀ i j : ℤ, x ^ i * y ^ j ∈ K := fun i j =>
+                K.mul_mem (K.zpow_mem hx_mem i) (K.zpow_mem hy_mem j)
               have hj8 : j < 8 := by simpa [W8] using hj
               have hi8 : i < 8 := by omega
-              interval_cases i <;> interval_cases j <;>
-                simp only [W8, List.take, List.prod_cons, List.prod_nil, mul_one] at hcoll
+              interval_cases i <;> interval_cases j
               all_goals
-                try rw [hp5] at hcoll
-                try rw [hp6] at hcoll
-                try rw [hp7] at hcoll
+                try rw [hp0] at hcoll
+                try rw [hp1] at hcoll
+                try rw [hp2] at hcoll
+                try rw [hp3] at hcoll
+                try rw [hp4] at hcoll
+                try rw [hp5'] at hcoll
+                try rw [hp6'] at hcoll
+                try rw [hp7'] at hcoll
                 first
-                | exact hdisj_K _ _ K.one_mem K.one_mem (by simpa using hcoll)
-                | exact hdisj_K _ _ K.one_mem hx_mem (by simpa [x, mul_assoc] using hcoll)
-                | exact hdisj_K _ _ K.one_mem (K.mul_mem (K.mul_mem hx_mem hx_mem) (K.inv_mem hy_mem)) hcoll
-                | exact hdisj_K _ _ K.one_mem (K.inv_mem hy_mem) hcoll
-                | exact hdisj_K _ _ hx_mem K.one_mem (by simpa [x, mul_assoc] using hcoll.symm)
-                | exact hdisj_K _ _ hx_mem hx_mem (by simpa [x, mul_assoc] using hcoll)
-                | exact hdisj_K _ _ hx_mem (K.mul_mem (K.mul_mem hx_mem hx_mem) (K.inv_mem hy_mem)) (by simpa [x, mul_assoc] using hcoll)
-                | exact hdisj_K _ _ hx_mem (K.inv_mem hy_mem) (by simpa [x, mul_assoc] using hcoll)
-                | exact hdisj_K _ _ (K.mul_mem hx_mem hx_mem) K.one_mem (by simpa [x, mul_assoc] using hcoll.symm)
-                | exact hdisj_K _ _ (K.mul_mem hx_mem hx_mem) hx_mem (by simpa [x, mul_assoc] using hcoll.symm)
-                | exact hdisj_K _ _ (K.mul_mem hx_mem hx_mem) (K.mul_mem (K.mul_mem hx_mem hx_mem) (K.inv_mem hy_mem)) (by simpa [x, mul_assoc] using hcoll)
-                | exact hdisj_K _ _ (K.mul_mem hx_mem hx_mem) (K.inv_mem hy_mem) (by simpa [x, mul_assoc] using hcoll)
-                | exact hdisj_K _ _ (K.mul_mem (K.mul_mem hx_mem hx_mem) (K.inv_mem hy_mem)) K.one_mem (by simpa [x, mul_assoc] using hcoll.symm)
-                | exact hdisj_K _ _ (K.mul_mem (K.mul_mem hx_mem hx_mem) (K.inv_mem hy_mem)) hx_mem (by simpa [x, mul_assoc] using hcoll.symm)
-                | exact hdisj_K _ _ (K.mul_mem (K.mul_mem hx_mem hx_mem) (K.inv_mem hy_mem)) (K.mul_mem (K.mul_mem hx_mem hx_mem) (K.inv_mem hy_mem)) hcoll.symm
-                | exact hdisj_K _ _ (K.mul_mem (K.mul_mem hx_mem hx_mem) (K.inv_mem hy_mem)) (K.inv_mem hy_mem) hcoll
-                | exact hx1 (by simpa [x] using hcoll.symm)
-                | exact hx2 (by simpa [x, mul_assoc] using hcoll.symm)
-                | exact hodd_y 2 (-1) (by omega) (by simpa [zpow_two, sq] using hcoll.symm)
-                | exact hx1 (mul_right_cancel (b := a) (by simpa [x, mul_assoc] using hcoll.symm))
-                | exact hodd_y 2 (-1) (by omega) (by
-                    have := mul_right_cancel (b := a) (by simpa using hcoll.symm : x * x * y⁻¹ * a = 1 * a)
-                    simpa [zpow_two, sq] using this)
-                | exact hodd_y 0 (-1) (by omega) (by
-                    have := mul_right_cancel (b := a) (by simpa using hcoll.symm : y⁻¹ * a = 1 * a)
-                    simpa using this)
-                | exact hx1 (mul_left_cancel (a := x) (by simpa [x, mul_assoc] using hcoll.symm))
-                | exact hodd_y 1 (-1) (by omega) (by
-                    have : x * (x * y⁻¹) = x * 1 := by simpa [x, mul_assoc] using hcoll.symm
-                    simpa using mul_left_cancel this)
-                | exact hodd_y 1 (-1) (by omega) (by
-                    have h1 : x * a = x * x * y⁻¹ * a := by simpa [x, mul_assoc] using hcoll
-                    have h2 : x = x * (x * y⁻¹) := by simpa [mul_assoc] using mul_right_cancel h1
-                    simpa using (mul_left_cancel (a := x) (by simpa using h2.symm)))
-                | exact hodd_y (-1) (-1) (by omega) (by
-                    have h1 : x * a = y⁻¹ * a := by simpa [x, mul_assoc] using hcoll
-                    have h2 : x = y⁻¹ := mul_right_cancel h1
-                    have : x⁻¹ * y⁻¹ = 1 := by rw [← h2, inv_mul_cancel]
-                    simpa using this)
-                | exact hodd_y 0 (-1) (by omega) (by
-                    have h1 : x * x = x * x * y⁻¹ := by simpa [x, mul_assoc] using hcoll
-                    simpa using (mul_left_cancel (a := x * x) (by simpa using h1.symm)))
-                | exact hx2 (by
-                    have h1 : x * x * y⁻¹ = y⁻¹ := mul_right_cancel hcoll
-                    exact mul_right_cancel (b := y⁻¹) (by simpa using h1)))
+                | exact hdisj_K _ _ (hK_xy _ _) (hK_xy _ _) hcoll
+                | exact hdisj_K _ _ (hK_xy _ _) (hK_xy _ _) hcoll.symm
+                | exact hxy_ne _ _ _ _ (by decide) (by omega) (by omega) hcoll
+                | exact hxy_ne _ _ _ _ (by decide) (by omega) (by omega) (mul_right_cancel hcoll))
           exact ⟨C, 3, by omega, by simpa [W8] using hClen⟩
         · have hx_mem : x ∈ K := Subgroup.subset_closure (by simp)
           have hy_mem : y ∈ K := Subgroup.subset_closure (by simp)
@@ -359,37 +358,39 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
             intro ⟨i1, j1⟩ ⟨i2, j2⟩ hne hi hj hij2 hEq
             have h1 := hfK_eq (i1, j1) (i2, j2) hEq
             have hd2 : j1 - j2 = -2 ∨ j1 - j2 = -1 ∨ j1 - j2 = 0 ∨ j1 - j2 = 1 ∨ j1 - j2 = 2 := by omega
+            have hneg_pow : ∀ (g : G) (n : ℕ), g ^ (-(n : ℤ)) = 1 → g ^ n = 1 := fun g n hg => by
+              rw [zpow_neg, zpow_natCast, inv_eq_one] at hg; exact hg
             rcases hd2 with h | h | h | h | h
             · have hi2 := hij2 (Or.inr h)
               have h2i := heven_y2 (i1 - i2) (j1 - j2) (Or.inr h) h1
               have hcases : i1 - i2 = -2 ∨ i1 - i2 = -1 ∨ i1 - i2 = 0 ∨ i1 - i2 = 1 ∨ i1 - i2 = 2 := by omega
               rcases hcases with hi' | hi' | hi' | hi' | hi'
-              · exact hx4 (by rw [hi'] at h2i; simpa using inv_eq_one.mp (by simpa [show (2 * (-2) : ℤ) = -((4 : ℕ) : ℤ) by rfl, zpow_neg] using h2i))
-              · exact hx2 (by rw [hi'] at h2i; simpa [sq] using inv_eq_one.mp (by simpa [show (2 * (-1) : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg] using h2i))
-              · exact hy_sq (by rw [hi', h] at h1; simpa [sq] using inv_eq_one.mp (by simpa [show (-2 : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg] using h1))
+              · exact hx4 (hneg_pow x 4 (by rwa [hi'] at h2i))
+              · exact hx2 (by simpa [sq] using hneg_pow x 2 (by rwa [hi'] at h2i))
+              · exact hy_sq (by rw [hi', h, zpow_zero, one_mul] at h1; simpa [sq] using hneg_pow y 2 h1)
               · exact hx2 (by rw [hi'] at h2i; simpa [zpow_two, sq] using h2i)
-              · exact hx4 (by rw [hi'] at h2i; simpa [show (2 * 2 : ℤ) = ((4 : ℕ) : ℤ) by rfl] using h2i)
+              · exact hx4 (by rw [hi', show (2 * 2 : ℤ) = ((4 : ℕ) : ℤ) by rfl, zpow_natCast] at h2i; exact h2i)
             · exact hodd_y (i1 - i2) (j1 - j2) (by omega) h1
             · rw [h, zpow_zero, mul_one] at h1
               have hne_i : i1 - i2 ≠ 0 := fun hi0 => hne (Prod.ext (by omega) (by omega))
               have hcases : i1 - i2 = -3 ∨ i1 - i2 = -2 ∨ i1 - i2 = -1 ∨ i1 - i2 = 1 ∨ i1 - i2 = 2 ∨ i1 - i2 = 3 := by omega
               rcases hcases with hi' | hi' | hi' | hi' | hi' | hi'
-              · exact hx3 (by rw [hi'] at h1; have := inv_eq_one.mp (by simpa [show (-3 : ℤ) = -((3 : ℕ) : ℤ) by rfl, zpow_neg] using h1); simpa [pow_succ, sq] using this)
-              · exact hx2 (by rw [hi'] at h1; have := inv_eq_one.mp (by simpa [show (-2 : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg] using h1); simpa [sq] using this)
+              · exact hx3 (by simpa [pow_succ, sq] using hneg_pow x 3 (by rwa [hi'] at h1))
+              · exact hx2 (by simpa [sq] using hneg_pow x 2 (by rwa [hi'] at h1))
               · exact hx1 (by rw [hi'] at h1; simpa using h1)
               · exact hx1 (by rw [hi'] at h1; simpa using h1)
               · exact hx2 (by rw [hi'] at h1; simpa [zpow_two, sq] using h1)
-              · exact hx3 (by rw [hi'] at h1; simpa [show (3 : ℤ) = ((3 : ℕ) : ℤ) by rfl, pow_succ, sq] using h1)
+              · rw [hi', show (3 : ℤ) = 2 + 1 by rfl, zpow_add_one, zpow_two, sq] at h1; exact hx3 h1
             · exact hodd_y (i1 - i2) (j1 - j2) (by omega) h1
             · have hi2 := hij2 (Or.inl h)
               have h2i := heven_y2 (i1 - i2) (j1 - j2) (Or.inl h) h1
               have hcases : i1 - i2 = -2 ∨ i1 - i2 = -1 ∨ i1 - i2 = 0 ∨ i1 - i2 = 1 ∨ i1 - i2 = 2 := by omega
               rcases hcases with hi' | hi' | hi' | hi' | hi'
-              · exact hx4 (by rw [hi'] at h2i; simpa using inv_eq_one.mp (by simpa [show (2 * (-2) : ℤ) = -((4 : ℕ) : ℤ) by rfl, zpow_neg] using h2i))
-              · exact hx2 (by rw [hi'] at h2i; simpa [sq] using inv_eq_one.mp (by simpa [show (2 * (-1) : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg] using h2i))
-              · exact hy_sq (by rw [hi', h] at h1; simpa [zpow_two, sq] using h1)
+              · exact hx4 (hneg_pow x 4 (by rwa [hi'] at h2i))
+              · exact hx2 (by simpa [sq] using hneg_pow x 2 (by rwa [hi'] at h2i))
+              · exact hy_sq (by rw [hi', h, zpow_zero, one_mul, zpow_two, sq] at h1; exact h1)
               · exact hx2 (by rw [hi'] at h2i; simpa [zpow_two, sq] using h2i)
-              · exact hx4 (by rw [hi'] at h2i; simpa [show (2 * 2 : ℤ) = ((4 : ℕ) : ℤ) by rfl] using h2i)
+              · exact hx4 (by rw [hi', show (2 * 2 : ℤ) = ((4 : ℕ) : ℤ) by rfl, zpow_natCast] at h2i; exact h2i)
           let L16 : List G := [
             fK (0,0), fK (0,0) * a, fK (1,0), fK (1,0) * a,
             fK (2,0), fK (2,0) * a, fK (3,0), fK (3,-1) * a,
@@ -423,9 +424,9 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
               (CayleyGraph SG).Adj (fK (i, j) * a) (fK (i + 1, j)) := fun i j hj => by
             show (fK (i, j) * a)⁻¹ * fK (i + 1, j) ∈ SG.S
             have hyj_x : y ^ j * x = x * y ^ j := by
-              have hdiv := Int.ediv_add_emod j 2; rw [hj, add_zero] at hdiv
+              have hdiv : j = 2 * (j / 2) := by omega
               have : y ^ j = (y * y) ^ (j / 2) := by
-                calc y ^ j = y ^ (2 * (j / 2)) := by rw [hdiv]
+                calc y ^ j = y ^ (2 * (j / 2)) := by rw [← hdiv]
                   _ = (y ^ (2 : ℤ)) ^ (j / 2) := zpow_mul y 2 (j / 2)
                   _ = (y * y) ^ (j / 2) := by rw [zpow_two, sq]
               rw [this]; exact hHcomm _ _ (H.zpow_mem (Subgroup.subset_closure (by simp)) (j / 2))
@@ -444,9 +445,9 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
               (CayleyGraph SG).Adj (fK (i, j) * a) (fK (i - 1, j)) := fun i j hj => by
             show (fK (i, j) * a)⁻¹ * fK (i - 1, j) ∈ SG.S
             have hyj_x : y ^ j * x = x⁻¹ * y ^ j := by
-              have hdiv := Int.ediv_add_emod j 2; rw [hj] at hdiv
+              have hdiv : j = 2 * (j / 2) + 1 := by omega
               have h1 : y ^ j = (y * y) ^ (j / 2) * y := by
-                calc y ^ j = y ^ (2 * (j / 2) + 1) := by rw [hdiv]
+                calc y ^ j = y ^ (2 * (j / 2) + 1) := by rw [← hdiv]
                   _ = (y ^ (2 : ℤ)) ^ (j / 2) * y := by rw [zpow_add_one, zpow_mul]
                   _ = (y * y) ^ (j / 2) * y := by rw [zpow_two, sq]
               rw [h1, mul_assoc, hyx, ← mul_assoc]
@@ -548,6 +549,7 @@ private lemma metabelian_W16_prod_eq_one {G : Type*} [Group G] (hM : IsMetabelia
     _ = (c * a * b * c) * (c * b * a * c) := by rw [hab_inv, mul_one]
     _ = 1 := hcabc_inv
 
+/-- Helper: Any word in `{a, b, c}` equals its canonical abelianized product `a^pa * b^pb * c^pc` mod `[G, G]`. -/
 /-- Core helper for Theorem 12: Closes any 3-involution metabelian triple whenever
     `a, b, c, a*c, b*c ∉ derivedSubgroup G`. -/
 private lemma metabelian_3inv_core {G : Type*} [Group G]
@@ -604,7 +606,8 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
         simp only [mul_inv_rev, hainv, hbinv, mul_assoc]
       rw [hEq]
       calc a * ((a * b) * (a * b) * (a * b))
-          = (a * ((a * b) * (a * b) * (a * b)) * a) * a := by rw [mul_assoc, ha, mul_one]
+          = a * ((a * b) * (a * b) * (a * b)) * (a * a) := by rw [ha, mul_one]
+        _ = (a * ((a * b) * (a * b) * (a * b)) * a) * a := by group
         _ = ((a * b) * (a * b) * (a * b)) * a := by rw [h1, h2, hinv]
     · have hinv : ((b * a) * (b * a) * (b * a))⁻¹ = (b * a) * (b * a) * (b * a) := by rw [← hEq]; exact hcinv
       have h1 : a * ((b * a) * (b * a) * (b * a)) * a = (a * b) * (a * b) * (a * b) := by
@@ -615,7 +618,8 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
         simp only [mul_inv_rev, hainv, hbinv, mul_assoc]
       rw [hEq]
       calc a * ((b * a) * (b * a) * (b * a))
-          = (a * ((b * a) * (b * a) * (b * a)) * a) * a := by rw [mul_assoc, ha, mul_one]
+          = a * ((b * a) * (b * a) * (b * a)) * (a * a) := by rw [ha, mul_one]
+        _ = (a * ((b * a) * (b * a) * (b * a)) * a) * a := by group
         _ = ((b * a) * (b * a) * (b * a)) * a := by rw [h1, h2, hinv]
   have hbaab : (b * a) * (a * b) = 1 := by
     calc (b * a) * (a * b) = b * (a * a) * b := by group
@@ -669,9 +673,9 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
   · obtain ⟨C, hClen⟩ := cayley_cycle_of_word SG W16 (by simp [W16])
       (fun i hi => by have : i < 16 := hi; interval_cases i <;> assumption) hW16prod hnd
     exact ⟨C, 4, by omega, by simpa [W16] using hClen⟩
-  · push_neg at hnd
+  · push Not at hnd
     obtain ⟨i, j, hij, hj, hcoll⟩ := hnd
-    haveI hAnormal : A.Normal := ⟨fun x hx g => derivedSubgroup_normal g x hx⟩
+    have hAnormal : A.Normal := ⟨fun x hx g => derivedSubgroup_normal g x hx⟩
     let Q := G ⧸ A
     let π : G →* Q := QuotientGroup.mk' A
     have hQcomm : ∀ u v : G, π u * π v = π v * π u := fun u v => by
@@ -679,8 +683,8 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
       apply QuotientGroup.eq.mpr
       have : (u * v)⁻¹ * (v * u) = v⁻¹ * (u⁻¹ * v * u * v⁻¹) * v := by group
       rw [this]
-      exact derivedSubgroup_normal v⁻¹ _ (comm_mem_derived u⁻¹ v)
-    letI : CommGroup Q := { (inferInstance : Group Q) with
+      simpa using derivedSubgroup_normal v⁻¹ _ (comm_mem_derived u⁻¹ v)
+    let : CommGroup Q := { (inferInstance : Group Q) with
       mul_comm := fun x y => by
         obtain ⟨u, rfl⟩ := QuotientGroup.mk'_surjective A x
         obtain ⟨v, rfl⟩ := QuotientGroup.mk'_surjective A y
@@ -694,8 +698,8 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
     have hpa1 : pa ≠ 1 := fun h => haA ((QuotientGroup.eq_one_iff a).mp h)
     have hpb1 : pb ≠ 1 := fun h => hbA ((QuotientGroup.eq_one_iff b).mp h)
     have hpc1 : pc ≠ 1 := fun h => hcA ((QuotientGroup.eq_one_iff c).mp h)
-    have hpac1 : pa * pc ≠ 1 := fun h => hacA ((QuotientGroup.eq_one_iff (a * c)).mp (by rwa [map_mul]))
-    have hpbc1 : pb * pc ≠ 1 := fun h => hbcA ((QuotientGroup.eq_one_iff (b * c)).mp (by rwa [map_mul]))
+    have hpac1 : pa * pc ≠ 1 := fun h => hacA ((QuotientGroup.eq_one_iff (a * c)).mp (by change π (a * c) = 1; rwa [map_mul]))
+    have hpbc1 : pb * pc ≠ 1 := fun h => hbcA ((QuotientGroup.eq_one_iff (b * c)).mp (by change π (b * c) = 1; rwa [map_mul]))
     let qval : Bool × Bool × Bool → Q := fun t =>
       (if t.1 then pa else 1) * (if t.2.1 then pb else 1) * (if t.2.2 then pc else 1)
     have hbool_mul : ∀ (x : Q) (b1 b2 : Bool), x * x = 1 →
@@ -866,7 +870,7 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
     rw [hπ_pref i (by omega), hπ_pref j hj] at hπ_eq
     have hi16 : i < 16 := by omega
     interval_cases i <;> interval_cases j <;>
-      simp only [W16, List.drop, List.take, List.prod_cons, List.prod_nil, mul_one, one_mul] at hsub hcomp hπ_eq
+      simp only [W16, List.drop, List.take, List.prod_cons, List.prod_nil, mul_one] at hsub hcomp hπ_eq
     · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hsub hab_ne1
     · exact absurd hπ_eq (hqval_ne _ _ (by decide))
@@ -958,7 +962,7 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
           _ = (b * a) * ((a * b) * c * ((b * a) * (b * a))) * ((a * b) * (a * b)) := by group
           _ = (b * a) * (a * b) * (a * b) := by rw [h1, mul_one]; group
           _ = a * b := by rw [hbaab, one_mul]
-      rw [h2]; exact hc
+      rw [← h2]; exact hc
     · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hπ_eq (hqval_ne _ _ (by decide))
@@ -977,7 +981,7 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
           _ = (b * a) * ((a * b) * c * ((b * a) * (b * a))) * ((a * b) * (a * b)) := by group
           _ = (b * a) * (a * b) * (a * b) := by rw [h1, mul_one]; group
           _ = a * b := by rw [hbaab, one_mul]
-      rw [h2]; exact hc
+      rw [← h2]; exact hc
     · have h1 : c * a * b * c * b * a * b * a = 1 := by
         calc c * a * b * c * b * a * b * a = c * (a * b * c * b * a * b * a * c) * c := by
                calc c * a * b * c * b * a * b * a = c * a * b * c * b * a * b * a * (c * c) := by rw [hc, mul_one]

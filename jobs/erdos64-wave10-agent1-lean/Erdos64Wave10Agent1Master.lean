@@ -147,24 +147,15 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
       rcases ih with h1 | h1
       · left; exact H.inv_mem h1
       · right
-        have : g⁻¹ * y⁻¹ = (y * (g * y⁻¹)⁻¹ * y⁻¹) * (y * y)⁻¹ := by group
+        have : g⁻¹ * y⁻¹ = (y * y)⁻¹ * (y * (g * y⁻¹)⁻¹ * y⁻¹) := by group
         rw [this]
-        exact H.mul_mem (hHnormK y (Subgroup.subset_closure (by simp)) _ (H.inv_mem h1))
-          (H.inv_mem (Subgroup.subset_closure (by simp)))
+        exact H.mul_mem (H.inv_mem (Subgroup.subset_closure (by simp)))
+          (hHnormK y (Subgroup.subset_closure (by simp)) _ (H.inv_mem h1))
   -- Branch A: t ∈ K => s = t * y ∈ K, so either t ∈ H or s ∈ H (both force C_4 or C_8)!
   by_cases htK : t ∈ K
   · have hsK : s ∈ K := by
       have : t * y = s := by simp only [y]; rw [← mul_assoc, ht, one_mul]
       rw [← this]; exact K.mul_mem htK (Subgroup.subset_closure (by simp))
-    -- Note: if t ∈ H, then s * t * s⁻¹ ∈ H commutes with t; if t ∉ H, then s = (t * y⁻¹) * (y * y) ∈ H and t * s * t ∈ H!
-    -- Build the abelian subgroup H' = H as a subgroup of G? Wait: H is normal in K, so we can apply
-    -- Theorems 7/8 directly by lifting to the subgroup K, OR simply note that:
-    --   - If t ∈ H: t and s * t * s⁻¹ ∈ H commute!
-    --   - If t ∉ H: s ∈ H and t * s * t ∈ H commute!
-    -- Even simpler: let H_sub : Subgroup K := H.subgroupOf K!
-    -- Actually, we already know s * t * s⁻¹ ∈ H (if t ∈ H) or t * s * t ∈ H (if s ∈ H)!
-    -- Look at `t ∈ H`: since s * s = x ∈ H, `t` and `s * t * s⁻¹` commute, AND `s ∉ H` (else t*s = s*t => C_4!).
-    -- Even better: `K` is a group, `SG_K : SymGenSet K` has `t, s ∈ SG_K.S`, and `H_K : Subgroup K` IS globally normal in `K`!
     let SG_K : SymGenSet K := {
       S := { u : K | u.val ∈ SG.S }
       one_not_mem := SG.one_not_mem
@@ -223,9 +214,9 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
     have hodd_y : ∀ (i : ℤ) (j : ℤ), j % 2 = 1 → x ^ i * y ^ j ≠ 1 := by
       intro i j hj hEq
       have hyj_comm : y ^ j * x * (y ^ j)⁻¹ = x⁻¹ := by
-        have hdiv := Int.ediv_add_emod j 2; rw [hj] at hdiv
+        have hdiv : j = 2 * (j / 2) + 1 := by omega
         have h1 : y ^ j = (y * y) ^ (j / 2) * y := by
-          calc y ^ j = y ^ (2 * (j / 2) + 1) := by rw [hdiv]
+          calc y ^ j = y ^ (2 * (j / 2) + 1) := by rw [← hdiv]
             _ = y ^ (2 * (j / 2)) * y := by rw [zpow_add_one]
             _ = (y ^ (2 : ℤ)) ^ (j / 2) * y := by rw [zpow_mul]
             _ = (y * y) ^ (j / 2) * y := by rw [zpow_two, sq]
@@ -256,7 +247,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
       have h2 : x ^ (-i) * y ^ r = 1 := by
         calc x ^ (-i) * y ^ r = (y * x ^ i * y⁻¹) * (y * y ^ r * y⁻¹) := by
                rw [hyxi]; congr 1
-               rcases hr with rfl | rfl <;> simp [zpow_two, zpow_neg, sq] <;> group
+               rcases hr with rfl | rfl <;> simp [zpow_neg, sq] <;> group
           _ = y * (x ^ i * y ^ r) * y⁻¹ := by group
           _ = 1 := hconj
       have h3 : x ^ i = x ^ (-i) := by
@@ -291,22 +282,24 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
       intro ⟨i1, j1⟩ ⟨i2, j2⟩ hne hi hj hEq
       have h1 := hfK_eq (i1, j1) (i2, j2) hEq
       have hd2 : j1 - j2 = -3 ∨ j1 - j2 = -2 ∨ j1 - j2 = -1 ∨ j1 - j2 = 0 ∨ j1 - j2 = 1 ∨ j1 - j2 = 2 ∨ j1 - j2 = 3 := by omega
+      have hneg_pow : ∀ (g : G) (n : ℕ), g ^ (-(n : ℤ)) = 1 → g ^ n = 1 := fun g n hg => by
+        rw [zpow_neg, zpow_natCast, inv_eq_one] at hg; exact hg
       rcases hd2 with h | h | h | h | h | h | h
       · exact hodd_y (i1 - i2) (j1 - j2) (by omega) h1
       · have h2i := heven_y2 (i1 - i2) (j1 - j2) (Or.inr h) h1
         have hcases : i1 - i2 = -2 ∨ i1 - i2 = -1 ∨ i1 - i2 = 0 ∨ i1 - i2 = 1 ∨ i1 - i2 = 2 := by omega
         rcases hcases with hi' | hi' | hi' | hi' | hi'
-        · exact hx4 (by rw [hi'] at h2i; simpa using inv_eq_one.mp (by simpa [show (2 * (-2) : ℤ) = -((4 : ℕ) : ℤ) by rfl, zpow_neg] using h2i))
-        · exact hx2 (by rw [hi'] at h2i; simpa [sq] using inv_eq_one.mp (by simpa [show (2 * (-1) : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg] using h2i))
-        · exact hy2 (by rw [hi', h] at h1; simpa [sq] using inv_eq_one.mp (by simpa [show (-2 : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg] using h1))
+        · exact hx4 (hneg_pow x 4 (by rwa [hi'] at h2i))
+        · exact hx2 (by simpa [sq] using hneg_pow x 2 (by rwa [hi'] at h2i))
+        · exact hy2 (by rw [hi', h, zpow_zero, one_mul] at h1; simpa [sq] using hneg_pow y 2 h1)
         · exact hx2 (by rw [hi'] at h2i; simpa [zpow_two, sq] using h2i)
-        · exact hx4 (by rw [hi'] at h2i; simpa [show (2 * 2 : ℤ) = ((4 : ℕ) : ℤ) by rfl] using h2i)
+        · exact hx4 (by rw [hi', show (2 * 2 : ℤ) = ((4 : ℕ) : ℤ) by rfl, zpow_natCast] at h2i; exact h2i)
       · exact hodd_y (i1 - i2) (j1 - j2) (by omega) h1
       · rw [h, zpow_zero, mul_one] at h1
         have hne_i : i1 - i2 ≠ 0 := fun hi0 => hne (Prod.ext (by omega) (by omega))
         have hcases : i1 - i2 = -2 ∨ i1 - i2 = -1 ∨ i1 - i2 = 1 ∨ i1 - i2 = 2 := by omega
         rcases hcases with hi' | hi' | hi' | hi'
-        · exact hx2 (by rw [hi'] at h1; simpa [sq] using inv_eq_one.mp (by simpa [show (-2 : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg] using h1))
+        · exact hx2 (by simpa [sq] using hneg_pow x 2 (by rwa [hi'] at h1))
         · exact hs2 (by rw [hi'] at h1; simpa [x] using h1)
         · exact hs2 (by rw [hi'] at h1; simpa [x] using h1)
         · exact hx2 (by rw [hi'] at h1; simpa [zpow_two, sq] using h1)
@@ -314,11 +307,11 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
       · have h2i := heven_y2 (i1 - i2) (j1 - j2) (Or.inl h) h1
         have hcases : i1 - i2 = -2 ∨ i1 - i2 = -1 ∨ i1 - i2 = 0 ∨ i1 - i2 = 1 ∨ i1 - i2 = 2 := by omega
         rcases hcases with hi' | hi' | hi' | hi' | hi'
-        · exact hx4 (by rw [hi'] at h2i; simpa using inv_eq_one.mp (by simpa [show (2 * (-2) : ℤ) = -((4 : ℕ) : ℤ) by rfl, zpow_neg] using h2i))
-        · exact hx2 (by rw [hi'] at h2i; simpa [sq] using inv_eq_one.mp (by simpa [show (2 * (-1) : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg] using h2i))
-        · exact hy2 (by rw [hi', h] at h1; simpa [zpow_two, sq] using h1)
+        · exact hx4 (hneg_pow x 4 (by rwa [hi'] at h2i))
+        · exact hx2 (by simpa [sq] using hneg_pow x 2 (by rwa [hi'] at h2i))
+        · exact hy2 (by rw [hi', h, zpow_zero, one_mul, zpow_two, sq] at h1; exact h1)
         · exact hx2 (by rw [hi'] at h2i; simpa [zpow_two, sq] using h2i)
-        · exact hx4 (by rw [hi'] at h2i; simpa [show (2 * 2 : ℤ) = ((4 : ℕ) : ℤ) by rfl] using h2i)
+        · exact hx4 (by rw [hi', show (2 * 2 : ℤ) = ((4 : ℕ) : ℤ) by rfl, zpow_natCast] at h2i; exact h2i)
       · exact hodd_y (i1 - i2) (j1 - j2) (by omega) h1
     -- Explicit 16-cycle L16_inv corresponding to W16_inv = tststsstStstssss:
     let L16 : List G := [
@@ -366,17 +359,17 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
       calc s = s * (t * t) := by rw [ht, mul_one]
         _ = (s * s) * (s⁻¹ * t) * t := by group
     have hyj_x_even : ∀ j : ℤ, j % 2 = 0 → y ^ j * x = x * y ^ j := fun j hj => by
-      have hdiv := Int.ediv_add_emod j 2; rw [hj, add_zero] at hdiv
+      have hdiv : j = 2 * (j / 2) := by omega
       have : y ^ j = (y * y) ^ (j / 2) := by
-        calc y ^ j = y ^ (2 * (j / 2)) := by rw [hdiv]
+        calc y ^ j = y ^ (2 * (j / 2)) := by rw [← hdiv]
           _ = (y ^ (2 : ℤ)) ^ (j / 2) := zpow_mul y 2 (j / 2)
           _ = (y * y) ^ (j / 2) := by rw [zpow_two, sq]
       rw [this]; exact hHcomm _ _ (H.zpow_mem (Subgroup.subset_closure (by simp)) (j / 2))
         (Subgroup.subset_closure (by simp))
     have hyj_x_odd : ∀ j : ℤ, j % 2 = 1 → y ^ j * x = x⁻¹ * y ^ j := fun j hj => by
-      have hdiv := Int.ediv_add_emod j 2; rw [hj] at hdiv
+      have hdiv : j = 2 * (j / 2) + 1 := by omega
       have h1 : y ^ j = (y * y) ^ (j / 2) * y := by
-        calc y ^ j = y ^ (2 * (j / 2) + 1) := by rw [hdiv]
+        calc y ^ j = y ^ (2 * (j / 2) + 1) := by rw [← hdiv]
           _ = (y ^ (2 : ℤ)) ^ (j / 2) * y := by rw [zpow_add_one, zpow_mul]
           _ = (y * y) ^ (j / 2) * y := by rw [zpow_two, sq]
       rw [h1, mul_assoc, hyx, ← mul_assoc]
@@ -593,25 +586,6 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
           have := hAnorm t (a⁻¹ * b) (A.mul_mem (A.inv_mem ha) hb)
           rwa [htinv, mul_assoc] at this
         simpa using A.inv_mem this)
-      -- Now build the explicit 16-cycle L16 = [1, s, u, u*s, u^2, u^2*t, u^2*t*s, u^2*v*t,
-      --   u^2*v, u*v*s, u*v, v*s, v, v*t, v*t*s, t]!
-      -- Wait: check steps of W16 = [s, s, s, s, t, s, s, t, s⁻¹, s⁻¹, s⁻¹, s⁻¹, t, s⁻¹, s⁻¹, t]:
-      --  0: 1             (A)
-      --  1: s             (A*s)
-      --  2: u             (A)
-      --  3: u*s           (A*s)
-      --  4: u^2           (A)
-      --  5: u^2*t         (A*t)
-      --  6: u^2*(t*s)     (A*ts)
-      --  7: u^2*v*t       (A*t)   [since u^2*t*s*s = u^2*(t*u*t)*t = u^2*v*t!]
-      --  8: u^2*v         (A)
-      --  9: u*v*s         (A*s)   [since u^2*v*s⁻¹ = u*v*u*s⁻¹ = u*v*s!]
-      -- 10: u*v           (A)
-      -- 11: v*s           (A*s)
-      -- 12: v             (A)
-      -- 13: v*t           (A*t)
-      -- 14: t*s           (A*ts)  [since v*t*s⁻¹ = t*u*s⁻¹ = t*s!]
-      -- 15: t             (A*t)   [since t*s*s⁻¹ = t!]
       let fA : ℤ × ℤ → G := fun p => u ^ p.1 * v ^ p.2
       have hfA_mem : ∀ p : ℤ × ℤ, fA p ∈ A := fun p =>
         A.mul_mem (A.zpow_mem huA p.1) (A.zpow_mem hvA p.2)
@@ -648,7 +622,7 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         · rw [h, zpow_zero, mul_one] at h1
           have hne_i : i1 - i2 ≠ 0 := fun hi0 => hne (Prod.ext (by omega) (by omega))
           rcases hd1 with hi' | hi' | hi' | hi' | hi'
-          · exact hu2 (by rw [hi'] at h1; simpa [sq] using inv_eq_one.mp (by simpa [show (-2 : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg] using h1))
+          · exact hu2 (by rw [hi', show (-2 : ℤ) = -((2 : ℕ) : ℤ) by rfl, zpow_neg, zpow_natCast, inv_eq_one, sq] at h1; exact h1)
           · exact hs2 (by rw [hi'] at h1; simpa [u] using h1)
           · exact absurd hi' hne_i
           · exact hs2 (by rw [hi'] at h1; simpa [u] using h1)
