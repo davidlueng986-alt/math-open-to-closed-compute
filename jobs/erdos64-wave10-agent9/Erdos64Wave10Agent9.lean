@@ -346,10 +346,9 @@ theorem cayley_c4_of_commuting {G : Type*} [Group G] {S : Set G}
 
 /-! ### 4. Helper Lemmas for Length-1, 2, 3, 5, 6, 7 Subword Evaluation -/
 
-private lemma subwordProd_1 {G : Type*} [Group G] {L : ℕ} (hL : 0 < L) (w : Fin L → G) (i : Fin L) :
-    subwordProd hL w i.val 1 = w i := by
+private lemma subwordProd_1 {G : Type*} [Group G] {L : ℕ} (hL : 0 < L) (w : Fin L → G) (i : ℕ) :
+    subwordProd hL w i 1 = w ⟨i % L, Nat.mod_lt _ hL⟩ := by
   rw [subwordProd_succ, subwordProd_zero, one_mul]
-  simp [Nat.mod_eq_of_lt i.isLt]
 
 private lemma subwordProd_2 {G : Type*} [Group G] {L : ℕ} (hL : 0 < L) (w : Fin L → G) (i : ℕ) :
     subwordProd hL w i 2 =
@@ -1022,6 +1021,56 @@ private lemma inv_eq_self_of_mul_self_eq_one {G : Type*} [Group G] {x : G} (hx :
     x⁻¹ = x :=
   (eq_inv_of_mul_eq_one_left hx).symm
 
+private lemma inv_eq_of_mul_right {G : Type*} [Group G] {x y : G} (hy2 : y * y = 1) (h : x * y = 1) :
+    x = y := by
+  calc x = x * (y * y) := by rw [hy2, mul_one]
+    _ = (x * y) * y := by rw [mul_assoc]
+    _ = y := by rw [h, one_mul]
+
+private lemma inv_eq_of_mul_left {G : Type*} [Group G] {x y : G} (hx2 : x * x = 1) (h : x * y = 1) :
+    y = x := by
+  calc y = (x * x) * y := by rw [hx2, one_mul]
+    _ = x * (x * y) := by rw [mul_assoc]
+    _ = x := by rw [h, mul_one]
+
+private lemma inv_conj_eq_one {G : Type*} [Group G] {x y : G} (hx2 : x * x = 1) (h : x * y * x = 1) :
+    y = 1 := by
+  calc y = (x * x) * y * (x * x) := by rw [hx2, one_mul, mul_one]
+    _ = x * (x * y * x) * x := by group
+    _ = 1 := by rw [h, mul_one, hx2]
+
+private lemma inv_conj_eq_one_pair {G : Type*} [Group G] {x y z : G}
+    (hx2 : x * x = 1) (hy2 : y * y = 1) (h : x * y * z * y * x = 1) : z = 1 :=
+  inv_conj_eq_one hy2 (inv_conj_eq_one hx2 (by simpa [mul_assoc] using h))
+
+private lemma inv_cancel_1 {G : Type*} [Group G] {x : G} (hx : x * x = 1) (y : G) :
+    x * (x * y) = y := by
+  rw [← mul_assoc, hx, one_mul]
+
+macro "inv_finish1 " h1:term " using " e:term : tactic =>
+  `(tactic| (
+    have htmp := $e
+    try simp only [mul_assoc] at htmp ⊢
+    repeat (first | rw [$h1] at htmp | rw [inv_cancel_1 $h1] at htmp | rw [one_mul] at htmp | rw [mul_one] at htmp)
+    try simp only [mul_assoc] at htmp ⊢
+    exact htmp))
+
+macro "inv_finish2 " h1:term h2:term " using " e:term : tactic =>
+  `(tactic| (
+    have htmp := $e
+    try simp only [mul_assoc] at htmp ⊢
+    repeat (first | rw [$h1] at htmp | rw [$h2] at htmp | rw [inv_cancel_1 $h1] at htmp | rw [inv_cancel_1 $h2] at htmp | rw [one_mul] at htmp | rw [mul_one] at htmp)
+    try simp only [mul_assoc] at htmp ⊢
+    exact htmp))
+
+macro "inv_finish3 " h1:term h2:term h3:term " using " e:term : tactic =>
+  `(tactic| (
+    have htmp := $e
+    try simp only [mul_assoc] at htmp ⊢
+    repeat (first | rw [$h1] at htmp | rw [$h2] at htmp | rw [$h3] at htmp | rw [inv_cancel_1 $h1] at htmp | rw [inv_cancel_1 $h2] at htmp | rw [inv_cancel_1 $h3] at htmp | rw [one_mul] at htmp | rw [mul_one] at htmp)
+    try simp only [mul_assoc] at htmp ⊢
+    exact htmp))
+
 /-- Theorem 14: Two distinct involutions `a, b ∈ S` with `(a * b)^4 = 1` give `C₄` or `C₈`. -/
 theorem cayley_inv_c4_or_c8_of_pow4 {G : Type*} [Group G]
     {S : Set G} {h1 : (1 : G) ∉ S} {hsym : ∀ s ∈ S, s⁻¹ ∈ S}
@@ -1044,23 +1093,23 @@ theorem cayley_inv_c4_or_c8_of_pow4 {G : Type*} [Group G]
     rcases hd with rfl | rfl | rfl
     · fin_cases i <;> simp [subwordProd_1, w, ha1, hb1]
     · fin_cases i <;> simp only [subwordProd_2, w] <;> intro h
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
     · fin_cases i <;> simp only [subwordProd_3, w] <;> intro h
-      · exact hb1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
-      · exact ha1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hb1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
-      · exact ha1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hb1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
-      · exact ha1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hb1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
-      · exact ha1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this))
+      · exact hb1 (inv_conj_eq_one ha2 h)
+      · exact ha1 (inv_conj_eq_one hb2 h)
+      · exact hb1 (inv_conj_eq_one ha2 h)
+      · exact ha1 (inv_conj_eq_one hb2 h)
+      · exact hb1 (inv_conj_eq_one ha2 h)
+      · exact ha1 (inv_conj_eq_one hb2 h)
+      · exact hb1 (inv_conj_eq_one ha2 h)
+      · exact ha1 (inv_conj_eq_one hb2 h))
 
 /-- Theorem 15: If an involution `a ∈ S` lies in `[G, G]` in a metabelian group
 with another involution `b ∈ S`, then `Cay(G, S)` has `C₄` or `C₈`. -/
@@ -1091,10 +1140,10 @@ private lemma inv_comm_of_abc_eq_one {G : Type*} [Group G] {a b c : G}
     a * b = b * a := by
   have hc_eq : c = b * a := by
     have := congrArg (fun z => b * a * z) h
-    simpa [mul_assoc, ha2, hb2] using this.symm
+    inv_finish2 ha2 hb2 using this.symm
   have hab_eq : a * b = c := by
     have := congrArg (fun z => z * c) h
-    simpa [mul_assoc, hc2] using this
+    inv_finish1 hc2 using this
   exact hab_eq.trans hc_eq
 
 /-- Theorem 16 (Double-Commutation 8-Word Closure):
@@ -1133,26 +1182,26 @@ theorem cayley_inv_c4_or_c8_of_double_comm {G : Type*} [Group G]
     rcases hd with rfl | rfl | rfl
     · fin_cases i <;> simp [subwordProd_1, w, ha1, hb1, hc1]
     · fin_cases i <;> simp only [subwordProd_2, w] <;> intro h
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hbc (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hbc (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hbc (inv_eq_of_mul_left hc2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hbc (inv_eq_of_mul_left hc2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
     · fin_cases i <;> simp only [subwordProd_3, w] <;> intro h
-      · exact hb1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
-      · exact ha1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
+      · exact hb1 (inv_conj_eq_one ha2 h)
+      · exact ha1 (inv_conj_eq_one hb2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 h)
-      · exact hc1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hb1 (by have := congrArg (fun z => c * z * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hc1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
+      · exact hc1 (inv_conj_eq_one hb2 h)
+      · exact hb1 (inv_conj_eq_one hc2 h)
+      · exact hc1 (inv_conj_eq_one hb2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have hinv := congrArg (·⁻¹) h
           simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
             inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv))
-      · exact ha1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this))
+      · exact ha1 (inv_conj_eq_one hb2 h))
 
 /-- Theorem 17 (Dihedral Length-6 Relation Closure):
 If three distinct involutions `a, b, c ∈ S` satisfy `a * b * c * b * a * b = 1`,
@@ -1172,7 +1221,7 @@ theorem cayley_inv_c4_or_c8_of_dihedral_rel {G : Type*} [Group G]
   have hc1 : c ≠ 1 := fun h => h1 (h ▸ hc)
   have hc_eq : c = b * a * b * a * b := by
     have h1' := congrArg (fun z => b * a * z * b * a * b) hrel
-    simpa [mul_assoc, ha2, hb2] using h1'.symm
+    inv_finish2 ha2 hb2 using h1'.symm
   let w : Fin 8 → G := fun i => match i.val with
     | 0 => a | 1 => c | 2 => a | 3 => b | 4 => c | 5 => b | 6 => c | _ => b
   have hwS : ∀ i : Fin 8, w i ∈ S := by
@@ -1204,22 +1253,22 @@ theorem cayley_inv_c4_or_c8_of_dihedral_rel {G : Type*} [Group G]
     rcases hd with rfl | rfl | rfl
     · fin_cases i <;> simp [subwordProd_1, w, ha1, hb1, hc1]
     · fin_cases i <;> simp only [subwordProd_2, w] <;> intro h
-      · exact hac (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hac (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hbc (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hbc (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
+      · exact hac (inv_eq_of_mul_right hc2 h)
+      · exact hac (inv_eq_of_mul_left hc2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hbc (inv_eq_of_mul_left hc2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hbc (inv_eq_of_mul_left hc2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
     · fin_cases i <;> simp only [subwordProd_3, w] <;> intro h
-      · exact hc1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
+      · exact hc1 (inv_conj_eq_one ha2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
-          have := congrArg (fun z => c * z * c) h; simpa [mul_assoc, hc2] using this))
+          have := congrArg (fun z => c * z * c) h; inv_finish1 hc2 using this))
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 h)
-      · exact hc1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hb1 (by have := congrArg (fun z => c * z * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hc1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
+      · exact hc1 (inv_conj_eq_one hb2 h)
+      · exact hb1 (inv_conj_eq_one hc2 h)
+      · exact hc1 (inv_conj_eq_one hb2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have hinv := congrArg (·⁻¹) h
           simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
@@ -1230,7 +1279,7 @@ theorem cayley_inv_c4_or_c8_of_dihedral_rel {G : Type*} [Group G]
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have := congrArg (fun z => c * z * c) h'
-          simpa [mul_assoc, hc2] using this)))
+          inv_finish1 hc2 using this)))
 
 /-- Theorem 18 (Generalized-Dihedral Cube Relation Closure):
 If three distinct involutions `a, b, c ∈ S` satisfy `a * b * c = c * b * a` and
@@ -1281,7 +1330,7 @@ theorem cayley_inv_c4_or_c8_of_cube_rel {G : Type*} [Group G]
         _ = 1 := hb2
     have hcomm_cb_ab : (c * b) * (a * b) = (a * b) * (c * b) := by
       have h1' := congrArg (fun z => (c * b) * z * (c * b)) hxy
-      simpa [mul_assoc, hcb_bc, hbc_cb] using h1'.symm
+      inv_finish2 hb2 hc2 using h1'.symm
     calc a * b * a * b * c * b * a * c
         = (a * b) * (a * b) * (c * b) * (a * c) := by group
       _ = (a * b) * (a * b) * (c * b) * ((a * b) * (b * c)) := by rw [hac_eq]
@@ -1295,19 +1344,19 @@ theorem cayley_inv_c4_or_c8_of_cube_rel {G : Type*} [Group G]
     rcases hd with rfl | rfl | rfl
     · fin_cases i <;> simp [subwordProd_1, w, ha1, hb1, hc1]
     · fin_cases i <;> simp only [subwordProd_2, w] <;> intro h
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hbc (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hac (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hac (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hbc (inv_eq_of_mul_left hc2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hac (inv_eq_of_mul_right hc2 h)
+      · exact hac (inv_eq_of_mul_left hc2 h)
     · fin_cases i <;> simp only [subwordProd_3, w] <;> intro h
-      · exact hb1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
-      · exact ha1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
+      · exact hb1 (inv_conj_eq_one ha2 h)
+      · exact ha1 (inv_conj_eq_one hb2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 h)
-      · exact hc1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
+      · exact hc1 (inv_conj_eq_one hb2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have hinv := congrArg (·⁻¹) h
           simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
@@ -1318,10 +1367,10 @@ theorem cayley_inv_c4_or_c8_of_cube_rel {G : Type*} [Group G]
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have := congrArg (fun z => c * z * c) h'
-          simpa [mul_assoc, hc2] using this))
-      · exact hc1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
+          inv_finish1 hc2 using this))
+      · exact hc1 (inv_conj_eq_one ha2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
-          have := congrArg (fun z => c * z * c) h; simpa [mul_assoc, hc2] using this)))
+          have := congrArg (fun z => c * z * c) h; inv_finish1 hc2 using this)))
 
 /-- Theorem 19 (Generalized-Dihedral 3-Involution Closure — No Metabelian Assumption Needed!):
 If three distinct involutions `a, b, c ∈ S` satisfy `a * b * c = c * b * a`,
@@ -1406,7 +1455,7 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
         _ = 1 := inv_mul_cancel x
     exact hcomm_ab (by
       have := congrArg (fun z => z * b * a) hxx
-      simpa [x, mul_assoc, ha2, hb2] using this)
+      simp only [x] at this; inv_finish2 ha2 hb2 using this)
   have hb_ax : b = a * x := by simp only [x]; rw [← mul_assoc, ha2, one_mul]
   have hc_axy : c = a * (x * y) := by rw [hxy_eq_ac, ← mul_assoc, ha2, one_mul]
   have h_odd_ne_one : ∀ u : G, u ∈ H → a * u ≠ 1 := by
@@ -1463,12 +1512,12 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
     · have : c * s2 * s3 * s4 * s5 * s6 * s7 = a * ((x * y) * ((s2 * s3) * (s4 * s5) * (s6 * s7))) := by rw [hc_axy]; group
       rw [this]; exact h_odd_ne_one _ (H.mul_mem (H.mul_mem hxH hyH) h27)
   have hx2 : x * x ≠ 1 := fun h => hcomm_ab (by
-    have := congrArg (fun z => z * b * a) h; simpa [x, mul_assoc, ha2, hb2] using this)
+    have := congrArg (fun z => z * b * a) h; simp only [x] at this; inv_finish2 ha2 hb2 using this)
   have hy2 : y * y ≠ 1 := fun h => hcomm_bc (by
-    have := congrArg (fun z => z * c * b) h; simpa [y, mul_assoc, hb2, hc2] using this)
+    have := congrArg (fun z => z * c * b) h; simp only [y] at this; inv_finish2 hb2 hc2 using this)
   have hxy2 : (x * y) * (x * y) ≠ 1 := fun h => hcomm_ac (by
     rw [hxy_eq_ac] at h
-    have := congrArg (fun z => z * c * a) h; simpa [mul_assoc, ha2, hc2] using this)
+    have := congrArg (fun z => z * c * a) h; inv_finish2 ha2 hc2 using this)
   have hx_ne_y : x ≠ y := fun h => hno48 (Or.inl (by
     let u : Fin 4 → G := fun k => match k.val with | 0 => a | 1 => b | 2 => c | _ => b
     have hu1 : wordPrefix (by omega : 0 < 4) u 4 = 1 := by
@@ -1482,10 +1531,10 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
       rcases hd with rfl | rfl
       · fin_cases k <;> simp [subwordProd_1, u, ha1, hb1, hc1]
       · fin_cases k <;> simp only [subwordProd_2, u] <;> intro h'
-        · exact hab (by have := congrArg (· * b) h'; simpa [mul_assoc, hb2] using this)
-        · exact hbc (by have := congrArg (· * c) h'; simpa [mul_assoc, hc2] using this)
-        · exact hbc (by have := congrArg (c * ·) h'; simpa [mul_assoc, hc2] using this).symm
-        · exact hab (by have := congrArg (b * ·) h'; simpa [mul_assoc, hb2] using this).symm)))
+        · exact hab (inv_eq_of_mul_right hb2 h')
+        · exact hbc (inv_eq_of_mul_right hc2 h')
+        · exact hbc (inv_eq_of_mul_left hc2 h')
+        · exact hab (inv_eq_of_mul_left hb2 h'))))
   have hxy2_ne1 : x * y * y ≠ 1 := fun h => hno48 (Or.inl (by
     let u : Fin 4 → G := fun k => match k.val with | 0 => a | 1 => c | 2 => b | _ => c
     have hu1 : wordPrefix (by omega : 0 < 4) u 4 = 1 := by
@@ -1497,10 +1546,10 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
       rcases hd with rfl | rfl
       · fin_cases k <;> simp [subwordProd_1, u, ha1, hb1, hc1]
       · fin_cases k <;> simp only [subwordProd_2, u] <;> intro h'
-        · exact hac (by have := congrArg (· * c) h'; simpa [mul_assoc, hc2] using this)
-        · exact hbc (by have := congrArg (c * ·) h'; simpa [mul_assoc, hc2] using this).symm
-        · exact hbc (by have := congrArg (· * c) h'; simpa [mul_assoc, hc2] using this)
-        · exact hac (by have := congrArg (c * ·) h'; simpa [mul_assoc, hc2] using this).symm)))
+        · exact hac (inv_eq_of_mul_right hc2 h')
+        · exact hbc (inv_eq_of_mul_left hc2 h')
+        · exact hbc (inv_eq_of_mul_right hc2 h')
+        · exact hac (inv_eq_of_mul_left hc2 h'))))
   have hx2y_ne1 : x * x * y ≠ 1 := fun h => hno48 (Or.inl (by
     let u : Fin 4 → G := fun k => match k.val with | 0 => a | 1 => b | 2 => a | _ => c
     have hu1 : wordPrefix (by omega : 0 < 4) u 4 = 1 := by
@@ -1512,10 +1561,10 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
       rcases hd with rfl | rfl
       · fin_cases k <;> simp [subwordProd_1, u, ha1, hb1, hc1]
       · fin_cases k <;> simp only [subwordProd_2, u] <;> intro h'
-        · exact hab (by have := congrArg (· * b) h'; simpa [mul_assoc, hb2] using this)
-        · exact hab (by have := congrArg (b * ·) h'; simpa [mul_assoc, hb2] using this).symm
-        · exact hac (by have := congrArg (· * c) h'; simpa [mul_assoc, hc2] using this)
-        · exact hac (by have := congrArg (c * ·) h'; simpa [mul_assoc, hc2] using this).symm)))
+        · exact hab (inv_eq_of_mul_right hb2 h')
+        · exact hab (inv_eq_of_mul_left hb2 h')
+        · exact hac (inv_eq_of_mul_right hc2 h')
+        · exact hac (inv_eq_of_mul_left hc2 h'))))
   have hx3_ne1 : x * x * x ≠ 1 := fun h =>
     hno48 (cayley_inv_c4_or_c8_of_cube_rel ha hb hc hab hac hbc ha2 hb2 hc2 hgd (by simpa [x, mul_assoc] using h))
   have hx_ne_y2 : x ≠ y * y := fun h => hno48 (by
@@ -1536,9 +1585,9 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
     have h1' : a * b * a * b * a * c = 1 := by simpa [mul_assoc, hxy_eq_ac, x] using h
     have hrel : b * a * c * a * b * a = 1 := by
       have h6' := congrArg (fun z => a * z * a) h1'
-      have h7' : b * a * b * a * c * a = 1 := by simpa [mul_assoc, ha2] using h6'
+      have h7' : b * a * b * a * c * a = 1 := by inv_finish1 ha2 using h6'
       have h8' := congrArg (fun z => b * a * z * a * b) h7'
-      simpa [mul_assoc, ha2, hb2] using h8'
+      inv_finish2 ha2 hb2 using h8'
     exact cayley_inv_c4_or_c8_of_dihedral_rel hb ha hc hab.symm hbc hac hb2 ha2 hc2 hrel)
   have hx3y2_ne1 : x * x * x * y * y ≠ 1 := fun h => hno48 (by
     have h1' : a * b * a * c * a * c = 1 := by
@@ -1550,7 +1599,7 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
       simpa [x, mul_assoc] using h
     have hrel : c * a * b * a * c * a = 1 := by
       have h2' := congrArg (fun z => c * z * c) h1'
-      simpa [mul_assoc, hc2] using h2'
+      inv_finish1 hc2 using h2'
     exact cayley_inv_c4_or_c8_of_dihedral_rel hc ha hb hac.symm hbc.symm hab hc2 ha2 hb2 hrel)
   let w : Fin 16 → G := fun i => match i.val with
     | 0 => a | 1 => b | 2 => a | 3 => b | 4 => a | 5 => b | 6 => c | 7 => a
@@ -1588,22 +1637,22 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
     rcases hd with rfl | rfl | rfl | rfl | rfl | rfl
     · fin_cases i <;> simp [subwordProd_1, w, ha1, hb1, hc1]
     · fin_cases i <;> simp only [subwordProd_2, w] <;> intro h
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hac (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hac (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hac (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hbc (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hac (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hac (inv_eq_of_mul_left hc2 h)
+      · exact hac (inv_eq_of_mul_right hc2 h)
+      · exact hac (inv_eq_of_mul_left hc2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hbc (inv_eq_of_mul_left hc2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hac (inv_eq_of_mul_left hc2 h)
     · rw [subwordProd_3]; exact h_odd3 _ _ _ (hw_mem _) (hw_mem _) (hw_mem _)
     · rw [subwordProd_5]; exact h_odd5 _ _ _ _ _ (hw_mem _) (hw_mem _) (hw_mem _) (hw_mem _) (hw_mem _)
     · fin_cases i <;> simp only [subwordProd_6, w] <;> intro h
@@ -1799,10 +1848,10 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
         rw [mul_assoc, ha2, mul_one]; group
       rw [hab3]
       have := congrArg (fun z => a * b * a * b * a * b * z) hba6
-      simpa [mul_assoc, ha2, hb2] using this.symm
+      inv_finish2 ha2 hb2 using this.symm
     rw [← h] at hconj
     have := congrArg (· * a) hconj
-    simpa [mul_assoc, ha2] using this
+    inv_finish1 ha2 using this
   let w : Fin 16 → G := fun i => match i.val with
     | 0 => a | 1 => b | 2 => a | 3 => b
     | 4 => c | 5 => a | 6 => b | 7 => c
@@ -1846,52 +1895,52 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
     rcases hd with rfl | rfl | rfl | rfl | rfl | rfl
     · fin_cases i <;> simp [subwordProd_1, w, ha1, hb1, hc1]
     · fin_cases i <;> simp only [subwordProd_2, w] <;> intro h
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hac (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hbc (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hbc (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hab (by have := congrArg (· * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hac (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hbc (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
-      · exact hab (by have := congrArg (b * ·) h; simpa [mul_assoc, hb2] using this).symm
-      · exact hac (by have := congrArg (· * c) h; simpa [mul_assoc, hc2] using this)
-      · exact hac (by have := congrArg (c * ·) h; simpa [mul_assoc, hc2] using this).symm
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hac (inv_eq_of_mul_left hc2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hbc (inv_eq_of_mul_right hc2 h)
+      · exact hbc (inv_eq_of_mul_left hc2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hab (inv_eq_of_mul_right hb2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hac (inv_eq_of_mul_right hc2 h)
+      · exact hbc (inv_eq_of_mul_left hc2 h)
+      · exact hab (inv_eq_of_mul_left hb2 h)
+      · exact hac (inv_eq_of_mul_right hc2 h)
+      · exact hac (inv_eq_of_mul_left hc2 h)
     · fin_cases i <;> simp only [subwordProd_3, w] <;> intro h
-      · exact hb1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
-      · exact ha1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
+      · exact hb1 (inv_conj_eq_one ha2 h)
+      · exact ha1 (inv_conj_eq_one hb2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
-          have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this))
+          have := congrArg (fun z => a * z * a) h; inv_finish1 ha2 using this))
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
-          have := congrArg (fun z => c * z * c) h; simpa [mul_assoc, hc2] using this))
+          have := congrArg (fun z => c * z * c) h; inv_finish1 hc2 using this))
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 h)
-      · exact hc1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
+      · exact hc1 (inv_conj_eq_one hb2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have hinv := congrArg (·⁻¹) h
           simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
             inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv))
-      · exact ha1 (by have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this)
-      · exact hb1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
+      · exact ha1 (inv_conj_eq_one hb2 h)
+      · exact hb1 (inv_conj_eq_one ha2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have hinv := congrArg (·⁻¹) h
           have h' : c * a * b = 1 := by
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have := congrArg (fun z => c * z * c) h'
-          simpa [mul_assoc, hc2] using this))
+          inv_finish1 hc2 using this))
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have hinv := congrArg (·⁻¹) h
           have h' : b * c * a = 1 := by
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have := congrArg (fun z => a * z * a) h'
-          simpa [mul_assoc, ha2] using this))
+          inv_finish1 ha2 using this))
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have hinv := congrArg (·⁻¹) h
           simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
@@ -1902,10 +1951,10 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have := congrArg (fun z => c * z * c) h'
-          simpa [mul_assoc, hc2] using this))
-      · exact hc1 (by have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this)
+          inv_finish1 hc2 using this))
+      · exact hc1 (inv_conj_eq_one ha2 h)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
-          have := congrArg (fun z => c * z * c) h; simpa [mul_assoc, hc2] using this))
+          have := congrArg (fun z => c * z * c) h; inv_finish1 hc2 using this))
     · fin_cases i <;> simp only [subwordProd_5, w] <;> intro h
       · exact hqc1 (by
           have hq := hmk _ h; simp only [QuotientGroup.mk_mul] at hq
@@ -1934,10 +1983,10 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             _ = 1 := hq)
       · exact hc1 (by
           have h1' := congrArg (fun z => b * a * z * a * b) h
-          simpa [mul_assoc, ha2, hb2] using h1')
+          inv_finish2 ha2 hb2 using h1')
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have h1' := congrArg (fun z => b * z * b) h
-          have h2' : c * b * a = 1 := by simpa [mul_assoc, hb2] using h1'
+          have h2' : c * b * a = 1 := by inv_finish1 hb2 using h1'
           have hinv := congrArg (·⁻¹) h2'
           simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
             inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv))
@@ -1973,12 +2022,12 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             _ = 1 := hq)
       · exact hc1 (by
           have h1' := congrArg (fun z => a * b * z * b * a) h
-          simpa [mul_assoc, ha2, hb2] using h1')
+          inv_finish2 ha2 hb2 using h1')
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have h1' := congrArg (fun z => a * z * a) h
-          have h2' : c * a * b = 1 := by simpa [mul_assoc, ha2] using h1'
+          have h2' : c * a * b = 1 := by inv_finish1 ha2 using h1'
           have := congrArg (fun z => c * z * c) h2'
-          simpa [mul_assoc, hc2] using this))
+          inv_finish1 hc2 using this))
       · exact hqc1 (by
           have hq := hmk _ h; simp only [QuotientGroup.mk_mul] at hq
           calc qc = qc * (qa * qa) * (qb * qb) := by rw [hqa2, hqb2]; simp
@@ -1987,7 +2036,7 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
     · fin_cases i <;> simp only [subwordProd_6, w] <;> intro h
       · exact hno48 (Or.inl (by
           have h4 : b * a * b * c = 1 := by
-            have := congrArg (fun z => a * z * a) h; simpa [mul_assoc, ha2] using this
+            have := congrArg (fun z => a * z * a) h; inv_finish1 ha2 using this
           let u : Fin 4 → G := fun k => match k.val with | 0 => b | 1 => a | 2 => b | _ => c
           have hu1 : wordPrefix (by omega : 0 < 4) u 4 = 1 := by simpa [wordPrefix, u, mul_assoc] using h4
           exact simpleCycle_of_word (by omega : 3 ≤ 4) u (by intro k; fin_cases k <;> simp [u, ha, hb, hc]) hu1 (by
@@ -1996,24 +2045,25 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             rcases hd' with rfl | rfl
             · fin_cases k <;> simp [subwordProd_1, u, ha1, hb1, hc1]
             · fin_cases k <;> simp only [subwordProd_2, u] <;> intro h'
-              · exact hab (by have := congrArg (b * ·) h'; simpa [mul_assoc, hb2] using this).symm
-              · exact hab (by have := congrArg (· * b) h'; simpa [mul_assoc, hb2] using this)
-              · exact hbc (by have := congrArg (· * c) h'; simpa [mul_assoc, hc2] using this)
-              · exact hbc (by have := congrArg (c * ·) h'; simpa [mul_assoc, hc2] using this).symm)))
+              · exact hab (inv_eq_of_mul_left hb2 h')
+              · exact hab (inv_eq_of_mul_right hb2 h')
+              · exact hbc (inv_eq_of_mul_right hc2 h')
+              · exact hbc (inv_eq_of_mul_left hc2 h'))))
       · exact hbc (by
           have h1' := congrArg (fun z => a * b * z * b * a) h
-          have h2' : b * c = 1 := by simpa [mul_assoc, ha2, hb2] using h1'
-          have := congrArg (· * c) h2'; simpa [mul_assoc, hc2] using this)
+          have h2' : b * c = 1 := by inv_finish2 ha2 hb2 using h1'
+          have := congrArg (· * c) h2'; inv_finish1 hc2 using this)
       · exact hgd (by
           have := congrArg (fun z => z * c * b * a) h
-          simpa [mul_assoc, ha2, hb2, hc2] using this)
+          inv_finish3 ha2 hb2 hc2 using this)
       · exact hab (by
           have h1' := congrArg (fun z => c * b * z * b * c) h
-          have h2' : a * b = 1 := by simpa [mul_assoc, hb2, hc2] using h1'
-          have := congrArg (· * b) h2'; simpa [mul_assoc, hb2] using this)
-      · exact hnc (by
+          have h2' : a * b = 1 := by inv_finish2 hb2 hc2 using h1'
+          have := congrArg (· * b) h2'; inv_finish1 hb2 using this)
+      · -- 4: cabcba = 1 => c * a * b = a * b * c (contradicts hnc!)
+        exact hnc (by
           have := congrArg (fun z => z * a * b * c) h
-          simpa [mul_assoc, ha2, hb2, hc2] using this)
+          inv_finish3 ha2 hb2 hc2 using this)
       · exact hno48 (cayley_inv_c4_or_c8_of_dihedral_rel ha hb hc hab hac hbc ha2 hb2 hc2 h)
       · exact hno48 (cayley_inv_c4_or_c8_of_dihedral_rel hb ha hc hab.symm hbc hac hb2 ha2 hc2 (by
           have hinv := congrArg (·⁻¹) h
@@ -2021,15 +2071,15 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have h2' := congrArg (fun z => b * a * z * a * b) h1'
-          simpa [mul_assoc, ha2, hb2] using h2'))
+          inv_finish2 ha2 hb2 using h2'))
       · exact hcomm_ab (by
           have h1' := congrArg (fun z => c * z * c) h
-          have h2' : b * a * b * a = 1 := by simpa [mul_assoc, hc2] using h1'
+          have h2' : b * a * b * a = 1 := by inv_finish1 hc2 using h1'
           have := congrArg (fun z => z * a * b) h2'
-          simpa [mul_assoc, ha2, hb2] using this.symm)
+          inv_finish2 ha2 hb2 using this.symm)
       · exact hno48 (Or.inl (by
           have h4 : a * b * a * c = 1 := by
-            have := congrArg (fun z => b * z * b) h; simpa [mul_assoc, hb2] using this
+            have := congrArg (fun z => b * z * b) h; inv_finish1 hb2 using this
           let u : Fin 4 → G := fun k => match k.val with | 0 => a | 1 => b | 2 => a | _ => c
           have hu1 : wordPrefix (by omega : 0 < 4) u 4 = 1 := by simpa [wordPrefix, u, mul_assoc] using h4
           exact simpleCycle_of_word (by omega : 3 ≤ 4) u (by intro k; fin_cases k <;> simp [u, ha, hb, hc]) hu1 (by
@@ -2038,30 +2088,31 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             rcases hd' with rfl | rfl
             · fin_cases k <;> simp [subwordProd_1, u, ha1, hb1, hc1]
             · fin_cases k <;> simp only [subwordProd_2, u] <;> intro h'
-              · exact hab (by have := congrArg (· * b) h'; simpa [mul_assoc, hb2] using this)
-              · exact hab (by have := congrArg (b * ·) h'; simpa [mul_assoc, hb2] using this).symm
-              · exact hac (by have := congrArg (· * c) h'; simpa [mul_assoc, hc2] using this)
-              · exact hac (by have := congrArg (c * ·) h'; simpa [mul_assoc, hc2] using this).symm)))
+              · exact hab (inv_eq_of_mul_right hb2 h')
+              · exact hab (inv_eq_of_mul_left hb2 h')
+              · exact hac (inv_eq_of_mul_right hc2 h')
+              · exact hac (inv_eq_of_mul_left hc2 h'))))
       · exact hac (by
           have h1' := congrArg (fun z => b * a * z * a * b) h
-          have h2' : a * c = 1 := by simpa [mul_assoc, ha2, hb2] using h1'
-          have := congrArg (· * c) h2'; simpa [mul_assoc, hc2] using this)
+          have h2' : a * c = 1 := by inv_finish2 ha2 hb2 using h1'
+          have := congrArg (· * c) h2'; inv_finish1 hc2 using this)
       · exact hno (gendih_three_involution_erdos_gyarfas hb ha hc hab.symm hbc hac hb2 ha2 hc2 (by
           have := congrArg (fun z => z * c * a * b) h
-          simpa [mul_assoc, ha2, hb2, hc2] using this))
+          inv_finish3 ha2 hb2 hc2 using this))
       · exact hab (by
           have h1' := congrArg (fun z => c * a * z * a * c) h
-          have h2' : b * a = 1 := by simpa [mul_assoc, ha2, hc2] using h1'
-          have := congrArg (· * a) h2'; simpa [mul_assoc, ha2] using this.symm)
-      · exact hnc (by
+          have h2' : b * a = 1 := by inv_finish2 ha2 hc2 using h1'
+          have := congrArg (· * a) h2'; inv_finish1 ha2 using this.symm)
+      · -- 12: cbacab = 1 => c * b * a = b * a * c => c * a * b = a * b * c (contradicts hnc!)
+        exact hnc (by
           have hinv := congrArg (·⁻¹) h
           have h1' : b * a * c * a * b * c = 1 := by
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have h2' := congrArg (fun z => a * b * z * c * b * a) h1'
-          have h3' : c * a * b * c * b * a = 1 := by simpa [mul_assoc, ha2, hb2, hc2] using h2'
+          have h3' : c * a * b * c * b * a = 1 := by inv_finish3 ha2 hb2 hc2 using h2'
           have := congrArg (fun z => z * a * b * c) h3'
-          simpa [mul_assoc, ha2, hb2, hc2] using this)
+          inv_finish3 ha2 hb2 hc2 using this)
       · exact hno48 (cayley_inv_c4_or_c8_of_dihedral_rel hb ha hc hab.symm hbc hac hb2 ha2 hc2 h)
       · exact hno48 (cayley_inv_c4_or_c8_of_dihedral_rel ha hb hc hab hac hbc ha2 hb2 hc2 (by
           have hinv := congrArg (·⁻¹) h
@@ -2069,16 +2120,16 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have h2' := congrArg (fun z => a * b * z * b * a) h1'
-          simpa [mul_assoc, ha2, hb2] using h2'))
+          inv_finish2 ha2 hb2 using h2'))
       · exact hcomm_ab (by
           have h1' := congrArg (fun z => c * z * c) h
-          have h2' : a * b * a * b = 1 := by simpa [mul_assoc, hc2] using h1'
+          have h2' : a * b * a * b = 1 := by inv_finish1 hc2 using h1'
           have := congrArg (fun z => z * b * a) h2'
-          simpa [mul_assoc, ha2, hb2] using this)
+          inv_finish2 ha2 hb2 using this)
     · fin_cases i <;> simp only [subwordProd_7, w] <;> intro h
       · exact hc_ne_ba3 (by
           have := congrArg (fun z => b * a * b * a * z * b * a) h
-          simpa [mul_assoc, ha2, hb2] using this.symm)
+          inv_finish2 ha2 hb2 using this.symm)
       · exact hqb1 (by
           have hq := hmk _ h; simp only [QuotientGroup.mk_mul] at hq
           calc qb = (qa * qa) * (qc * qc) * (qb * qb) * qb := by rw [hqa2, hqb2, hqc2]; simp
@@ -2101,7 +2152,7 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             _ = 1 := hq)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have h1' := congrArg (fun z => b * a * z * a * b) h
-          have h2' : c * b * a = 1 := by simpa [mul_assoc, ha2, hb2] using h1'
+          have h2' : c * b * a = 1 := by inv_finish2 ha2 hb2 using h1'
           have hinv := congrArg (·⁻¹) h2'
           simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
             inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv))
@@ -2121,7 +2172,7 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have := congrArg (fun z => b * a * z * b * a * b * a) h1'
-          simpa [mul_assoc, ha2, hb2] using this.symm)
+          inv_finish2 ha2 hb2 using this.symm)
       · exact hqa1 (by
           have hq := hmk _ h; simp only [QuotientGroup.mk_mul] at hq
           calc qa = (qb * qb) * (qc * qc) * (qa * qa) * qa := by rw [hqa2, hqb2, hqc2]; simp
@@ -2144,9 +2195,9 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             _ = 1 := hq)
       · exact hcomm_ab (inv_comm_of_abc_eq_one ha2 hb2 hc2 (by
           have h1' := congrArg (fun z => a * b * z * b * a) h
-          have h2' : c * a * b = 1 := by simpa [mul_assoc, ha2, hb2] using h1'
+          have h2' : c * a * b = 1 := by inv_finish2 ha2 hb2 using h1'
           have := congrArg (fun z => c * z * c) h2'
-          simpa [mul_assoc, hc2] using this))
+          inv_finish1 hc2 using this))
       · exact hqa1 (by
           have hq := hmk _ h; simp only [QuotientGroup.mk_mul] at hq
           calc qa = (qb * qb) * (qc * qc) * (qa * qa) * qa := by rw [hqa2, hqb2, hqc2]; simp
