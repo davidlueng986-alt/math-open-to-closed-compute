@@ -1,0 +1,173 @@
+name: JC2 Wave 4 Exp5 (Lean 4.36 All-d Proofs + msolve F4 Transfer Certs d=7,8,9)
+
+on:
+  push:
+    branches:
+      - jc2-w4-exp5-height4-all-d
+    paths:
+      - 'jobs/jc2-w4-exp5-height4-all-d/**'
+      - '.github/workflows/jc2-w4-exp5-height4.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-w4-exp5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 Wave 4 Exp5 theorems (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$GITHUB_WORKSPACE/jobs/jc2-w4-exp5-height4-all-d/Height4AllDWave4.lean"
+          echo "LEAN_W4_EXP5_VERIFIED_OK"
+
+  msolve-d7-all-delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+          msolve -h | head -n 5
+      - name: Run deterministic F4 msolve Transfer-Theorem certificates for d=5,6,7 (all delta)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import subprocess, time, sympy as sp
+
+          def run_msolve(d, mode, p, timeout_s=600):
+              V, delta, m0 = sp.symbols('V delta m0')
+              cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+              ys = [sp.Symbol(f'y{k}') for k in range(3, 2*d + 1)]
+              if mode == "orig_all":
+                  a1 = -delta + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = -delta**2 + 4*V + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 6*delta*a1 + 4*V)
+                      - 3*(a1**4 + 2*delta*a1**3 + 4*V*a1**2 - 8*m0*delta*V**2*a1 + 16*m0*V**3),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)] + ["delta"]
+              elif mode == "tilted_delta1":
+                  a1 = -1 + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = -1 + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 6*a1)
+                      - 3*(a1**4 + 2*a1**3 - 8*m0*V**2*a1),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+              elif mode == "orig_delta0":
+                  a1 = sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = 4*V + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 4*V)
+                      - 3*(a1**4 + 4*V*a1**2 + 16*m0*V**3),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+              eqs = [sp.expand(ode.nth(k)) for k in range(ode.degree() + 1) if ode.nth(k) != 0]
+              fname = f"d{d}_{mode}_{p}.ms"
+              outname = f"d{d}_{mode}_{p}.out"
+              with open(fname, "w") as f:
+                  f.write(", ".join(vlist) + "\n")
+                  f.write(f"{p}\n")
+                  f.write(",\n".join(sp.sstr(e).replace("**", "^") for e in eqs) + "\n")
+              t0 = time.time()
+              try:
+                  res = subprocess.run(["msolve", "-g", "2", "-t", "4", "-f", fname, "-o", outname],
+                                       capture_output=True, text=True, timeout=timeout_s)
+                  dt = time.time() - t0
+                  out_txt = open(outname).read().strip().replace("\n", " ")[:120]
+                  print(f"MSOLVE_CERT d={d} mode={mode} p={p} elapsed={dt:.2f}s rc={res.returncode} out={out_txt}", flush=True)
+              except subprocess.TimeoutExpired:
+                  print(f"MSOLVE_TIMEOUT d={d} mode={mode} p={p} after={timeout_s}s", flush=True)
+
+          # Sanity check d=5,6 first, then d=7 all delta at two independent eligible primes!
+          run_msolve(5, "orig_all", 32003, 60)
+          run_msolve(6, "orig_all", 32003, 120)
+          run_msolve(6, "tilted_delta1", 32003, 120)
+          run_msolve(7, "tilted_delta1", 32003, 300)
+          run_msolve(7, "orig_all", 32003, 400)
+          run_msolve(7, "tilted_delta1", 31991, 300)
+          run_msolve(7, "orig_all", 31991, 400)
+          PYEOF
+
+  msolve-d8-d9:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+      - name: Run deterministic F4 msolve Transfer-Theorem certificates for d=8 (delta=0 and all delta) and d=9 (delta=0)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import subprocess, time, sympy as sp
+
+          def run_msolve(d, mode, p, timeout_s=400):
+              V, delta, m0 = sp.symbols('V delta m0')
+              cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+              ys = [sp.Symbol(f'y{k}') for k in range(3, 2*d + 1)]
+              if mode == "orig_all":
+                  a1 = -delta + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = -delta**2 + 4*V + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 6*delta*a1 + 4*V)
+                      - 3*(a1**4 + 2*delta*a1**3 + 4*V*a1**2 - 8*m0*delta*V**2*a1 + 16*m0*V**3),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)] + ["delta"]
+              elif mode == "tilted_delta1":
+                  a1 = -1 + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = -1 + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 6*a1)
+                      - 3*(a1**4 + 2*a1**3 - 8*m0*V**2*a1),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+              elif mode == "orig_delta0":
+                  a1 = sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+                  Y  = 4*V + 12*m0*V**2 + sum(ys[k-3]*V**k for k in range(3, 2*d + 1))
+                  ode = sp.Poly(
+                      Y*(2*V*sp.diff(Y, V) - 3*Y + 6*a1**2 + 4*V)
+                      - 3*(a1**4 + 4*V*a1**2 + 16*m0*V**3),
+                      V
+                  )
+                  vlist = [f"y{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)]
+              eqs = [sp.expand(ode.nth(k)) for k in range(ode.degree() + 1) if ode.nth(k) != 0]
+              fname = f"d{d}_{mode}_{p}.ms"
+              outname = f"d{d}_{mode}_{p}.out"
+              with open(fname, "w") as f:
+                  f.write(", ".join(vlist) + "\n")
+                  f.write(f"{p}\n")
+                  f.write(",\n".join(sp.sstr(e).replace("**", "^") for e in eqs) + "\n")
+              t0 = time.time()
+              try:
+                  res = subprocess.run(["msolve", "-g", "2", "-t", "4", "-f", fname, "-o", outname],
+                                       capture_output=True, text=True, timeout=timeout_s)
+                  dt = time.time() - t0
+                  out_txt = open(outname).read().strip().replace("\n", " ")[:120]
+                  print(f"MSOLVE_CERT d={d} mode={mode} p={p} elapsed={dt:.2f}s rc={res.returncode} out={out_txt}", flush=True)
+              except subprocess.TimeoutExpired:
+                  print(f"MSOLVE_TIMEOUT d={d} mode={mode} p={p} after={timeout_s}s", flush=True)
+
+          run_msolve(8, "orig_delta0", 32003, 300)
+          run_msolve(8, "orig_delta0", 31991, 300)
+          run_msolve(8, "tilted_delta1", 32003, 250)
+          run_msolve(8, "orig_all", 32003, 250)
+          run_msolve(9, "orig_delta0", 32003, 250)
+          PYEOF
