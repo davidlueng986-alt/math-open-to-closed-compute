@@ -414,6 +414,7 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
     simp only [walkOfChain, Walk.edges_cons, List.nodup_cons]
     refine ⟨?_, ?_⟩
     · intro hmem
+      -- `s(a, c)` cannot appear in `(walkOfChain c cs b h.2).edges`
       have ha_not_in_c_cs : a ∉ c :: cs := (List.nodup_cons.mp hnodup).1
       have ha_in_tail : a ∈ c :: (cs ++ [b]) :=
         mem_edges_walkOfChain_endpoints c cs b h.2 s(a, c) hmem a (Sym2.mem_mk_left a c)
@@ -423,10 +424,13 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
         · exact absurd (List.mem_cons_self ..) ha_not_in_c_cs
         · exact absurd (List.mem_cons_of_mem c hcs) ha_not_in_c_cs
         · rfl
+      -- Since `a = b`, `cs` has length ≥ 1, and `s(a, c)` must equal the LAST edge `s(last, a)`
       have hcs_ge1 : 1 ≤ cs.length := by
         have := hge hab
         simp only [List.length_cons] at this
         omega
+      -- Every edge in `walkOfChain c cs a` containing `a` must be the final edge,
+      -- because `a ∉ c :: cs`!
       have hlast : ∀ (u : V) (ds : List V) (hd : ChainAdj G u ds a),
           a ∉ u :: ds → s(a, c) ∈ (walkOfChain u ds a hd).edges →
           (ds = [] ∧ u = c) ∨ c ∈ ds := by
@@ -594,8 +598,8 @@ lemma c7BwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
       simp only [c7BwdInterior, Nat.add_sub_cancel, List.range_zero, List.map_nil, ChainAdj]
       have h1 := hprev start
       have heq : (⟨(start.val + 6) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) =
-          ⟨(start.val + 7 * 1 - 1) % 7, Nat.mod_lt _ (by omega)⟩ := by
-        apply Fin.ext; dsimp; omega
+          ⟨(start.val + 7 * 1 - 1) % 7, Nat.mod_lt _ (by omega)⟩ :=
+        Fin.ext (by omega)
       rwa [heq] at h1
     | succ m' =>
       have hlist : c7BwdInterior B start (m' + 2) =
@@ -672,7 +676,7 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
       unfold c7BwdInterior
       refine congrArg₂ List.cons ?_ (congrArg₂ List.append ?_ ?_)
       · congr 1; apply Fin.ext; dsimp; have := B.pin.isLt; omega
-      · apply List.map_congr_left; intro j _; dsimp; congr 1
+      · apply List.map_congr_left; intro j _; rfl
       · rw [hbwd_end]
     rw [hmap]
     refine List.Nodup.map_on (fun x hx y hy hxy => ?_) List.nodup_range
@@ -721,10 +725,9 @@ structure C7Ring {V : Type*} (G : SimpleGraph V) (r : ℕ) where
       ((blocks ⟨(i.val + 1) % r, Nat.mod_lt _ (by omega)⟩).verts
         (blocks ⟨(i.val + 1) % r, Nat.mod_lt _ (by omega)⟩).pin)
 
-/-- Theorem 18 (General Segment-Ring Simple-Cycle Builder): given `r ≥ 2` pairwise disjoint
-vertex segments `a_i :: seg_i ++ [b_i]` with `ChainAdj G a_i seg_i b_i` and cyclic bridge edges
-`G.Adj b_i a_{i+1}`, concatenating them produces a genuine simple cycle (`p.IsCycle`) of length
-`∑ i, (seg_i).length + 2 * r`. -/
+/-- General ring-of-segments builder: given `r ≥ 2` pairwise disjoint vertex segments
+`a_i :: int_i ++ [b_i]` with `ChainAdj G a_i int_i b_i` and cyclic bridge edges `G.Adj b_i a_{i+1}`,
+concatenating them produces a genuine simple cycle (`p.IsCycle`) of length `∑ i, (int_i.length + 2)`. -/
 theorem segment_ring_realizes_simple_cycle {V : Type*} {G : SimpleGraph V} {r : ℕ} (hr : 2 ≤ r)
     (a b : Fin r → V) (seg : Fin r → List V)
     (hchain : ∀ i : Fin r, ChainAdj G (a i) (seg i) (b i))
@@ -733,6 +736,7 @@ theorem segment_ring_realizes_simple_cycle {V : Type*} {G : SimpleGraph V} {r : 
     (hdisj : ∀ i j : Fin r, i ≠ j →
       ∀ v, v ∈ a i :: (seg i ++ [b i]) → v ∉ a j :: (seg j ++ [b j])) :
     ∃ (v : V) (p : G.Walk v v), p.IsCycle ∧ p.length = ∑ i : Fin r, (seg i).length + 2 * r := by
+  -- Build concatenated interior list for indices `m, m+1, ..., r-1` ending at `a 0`
   have hbuild : ∀ (gap m : ℕ) (hm : m < r), r - 1 - m = gap →
       ∃ rest : List V,
         ChainAdj G (a ⟨m, hm⟩) rest (a ⟨0, by omega⟩) ∧
@@ -815,7 +819,7 @@ theorem segment_ring_realizes_simple_cycle {V : Type*} {G : SimpleGraph V} {r : 
   exact ⟨a ⟨0, by omega⟩, walkOfChain (a ⟨0, by omega⟩) rest (a ⟨0, by omega⟩) hch,
     hcyc, by omega⟩
 
-/-- Theorem 19 (MASTER GRAPH-THEORETIC `C_7`-QUOTIENT THEOREM):
+/-- Theorem 18 (MASTER GRAPH-THEORETIC `C_7`-QUOTIENT THEOREM):
 In ANY finite or infinite `SimpleGraph V`, if `G` contains a `2^k`-ring (`k ≥ 2`) of pairwise
 vertex-disjoint `C_7` blocks whose port-distance counts `(n₁, n₂, n₃)` avoid the exact 3 rigid
 obstruction profiles, then `G` unconditionally contains a simple cycle of length `2^(k+1)` or `2^(k+2)`. -/
@@ -852,9 +856,11 @@ theorem c7_good_pow2_ring_forces_pow2_cycle {V : Type*} {G : SimpleGraph V} {k :
     exact hc
   obtain ⟨x₁, x₂, x₃, hx1, hx2, hx3, hpow2⟩ :=
     c7_pow2_ring_exact_classification k S1.card S2.card S3.card hk hsum_card hnotObs
+  -- Pick subsets `T1 ⊆ S1`, `T2 ⊆ S2`, `T3 ⊆ S3` of cardinalities `x₁, x₂, x₃` to take long arcs
   obtain ⟨T1, hT1_sub, hT1_card⟩ := Finset.exists_subset_card_eq hx1
   obtain ⟨T2, hT2_sub, hT2_card⟩ := Finset.exists_subset_card_eq hx2
   obtain ⟨T3, hT3_sub, hT3_card⟩ := Finset.exists_subset_card_eq hx3
+  -- Extract short/long arcs for each block via Classical.choose
   let arcs := fun i : Fin (2 ^ k) => c7_block_two_arcs (R.blocks i)
   let shortInt := fun i => (arcs i).choose
   let longInt := fun i => (arcs i).choose_spec.choose
@@ -976,7 +982,7 @@ def IndependentDetourSystem.baseLen {V : Type*} {G : SimpleGraph V} {m δ : ℕ}
     (D : IndependentDetourSystem G m δ) : ℕ :=
   (∑ i : Fin m, (D.baseInt i).length) + 2 * m
 
-/-- Theorem 20 (Independent Ear-Detour Realization): For ANY `t ≤ m`, an `IndependentDetourSystem`
+/-- Theorem 19 (Independent Ear-Detour Realization): For ANY `t ≤ m`, an `IndependentDetourSystem`
 in `SimpleGraph V` realizes a genuine simple cycle (`p.IsCycle`) of length `D.baseLen + δ * t`. -/
 theorem independent_detour_realizes_ap {V : Type*} {G : SimpleGraph V} {m δ : ℕ}
     (D : IndependentDetourSystem G m δ) (t : ℕ) (ht : t ≤ m) :
@@ -1010,7 +1016,7 @@ theorem independent_detour_realizes_ap {V : Type*} {G : SimpleGraph V} {m δ : �
   unfold IndependentDetourSystem.baseLen
   omega
 
-/-- Theorem 21 (MASTER GRAPH-THEORETIC EAR-DETOUR DYADIC FORCING THEOREM):
+/-- Theorem 20 (MASTER GRAPH-THEORETIC EAR-DETOUR DYADIC FORCING THEOREM):
 Combining `independent_detour_realizes_ap` with Part A's modular AP forcing:
 any `SimpleGraph V` containing an independent ear-detour system of step `δ ∈ {1, 2, 3, 5}`
 meeting the sharp dyadic span threshold unconditionally contains a `2^k`-cycle (`k ≥ 2`). -/
