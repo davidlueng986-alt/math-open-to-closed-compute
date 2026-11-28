@@ -598,8 +598,8 @@ lemma c7BwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
       simp only [c7BwdInterior, Nat.add_sub_cancel, List.range_zero, List.map_nil, ChainAdj]
       have h1 := hprev start
       have heq : (⟨(start.val + 6) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) =
-          ⟨(start.val + 7 * 1 - 1) % 7, Nat.mod_lt _ (by omega)⟩ :=
-        Fin.ext (by omega)
+          ⟨(start.val + 7 * 1 - 1) % 7, Nat.mod_lt _ (by omega)⟩ := by
+        apply Fin.ext; dsimp
       rwa [heq] at h1
     | succ m' =>
       have hlist : c7BwdInterior B start (m' + 2) =
