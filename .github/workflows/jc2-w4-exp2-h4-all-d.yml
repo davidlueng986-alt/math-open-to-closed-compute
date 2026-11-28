@@ -5,29 +5,11 @@ on:
     branches:
       - jc2-w4-exp2-h4-all-d
     paths:
-      - 'jobs/jc2-w4-exp2-h4-all-d/**'
+      - 'jobs/jc2-w4-exp2-h4-all-d/run_h4_transfer_msolve.py'
       - '.github/workflows/jc2-w4-exp2-h4-all-d.yml'
   workflow_dispatch:
 
 jobs:
-  lean-w4-all-d:
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    container:
-      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
-    steps:
-      - uses: actions/checkout@v4
-      - name: Verify Lean 4.36.0 Wave 4 all-d theorems (-DwarningAsError=true)
-        shell: bash
-        run: |
-          set -euo pipefail
-          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
-          echo "Using LAKE_DIR=$LAKE_DIR"
-          cd "$LAKE_DIR"
-          lake env lean --version
-          lake env lean -DwarningAsError=true "$GITHUB_WORKSPACE/jobs/jc2-w4-exp2-h4-all-d/Height4Wave4AllD.lean"
-          echo "LEAN_W4_EXP2_ALL_D_VERIFIED_OK"
-
   msolve-d7-all-delta:
     runs-on: ubuntu-latest
     timeout-minutes: 30

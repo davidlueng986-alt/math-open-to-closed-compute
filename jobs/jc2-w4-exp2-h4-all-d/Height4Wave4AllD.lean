@@ -155,15 +155,14 @@ theorem char3_cartier_ord0_and_deg_mod3 (e0 e1 k d1 degF0 : ℕ)
   refine ⟨⟨by omega, by omega, by omega⟩, by omega, by omega⟩
 
 /-- Theorem 10 (Exact Minimal Characteristic-3 Witness at `deg(q) = 8`):
-Over `ZMod 3`, `q(w) = 1 - w^2 - w^6 + w^8` and `beta(w) = w - w^3` satisfy
+Over ANY commutative ring `R` of characteristic 3 (`(3 : R) = 0`, e.g., `F_3_bar[w]`),
+`q(w) = 1 - w^2 - w^6 + w^8` and `beta(w) = w - w^3` satisfy
 `-(w * q(w) * q'(w) + q(w)^2 - q(w)) = w^2 * beta(w)^4` identically.
 This proves pure mod-3 reduction alone cannot close `d ≥ 5` without higher-order lifting. -/
-theorem char3_minimal_witness_deg8 (w : Polynomial (ZMod 3)) :
+theorem char3_minimal_witness_deg8 {R : Type*} [CommRing R] (h3 : (3 : R) = 0) (w : R) :
     -(w * (1 - w ^ 2 - w ^ 6 + w ^ 8) * (-2 * w - 6 * w ^ 5 + 8 * w ^ 7)
       + (1 - w ^ 2 - w ^ 6 + w ^ 8) ^ 2 - (1 - w ^ 2 - w ^ 6 + w ^ 8))
     = w ^ 2 * (w - w ^ 3) ^ 4 := by
-  have h3 : (3 : Polynomial (ZMod 3)) = 0 := by
-    simpa using congrArg Polynomial.C (by decide : (3 : ZMod 3) = 0)
   linear_combination
     (w ^ 2 - w ^ 4 + 2 * w ^ 6 - 5 * w ^ 8 + 2 * w ^ 10 - w ^ 12 + 5 * w ^ 14 - 3 * w ^ 16) * h3
 
