@@ -18,11 +18,17 @@ else
 fi
 echo "Detected LAKE_DIR=$LAKE_DIR"
 
-# Static hygiene check: forbid sorry, admit, native_decide, axiom
-if grep -nE '(^|[^A-Za-z0-9_])(sorry|admit|native_decide)([^A-Za-z0-9_]|$)' "$SRC" | grep -vE '^\s*(--|/-)'; then
-  echo "ERROR: Forbidden token (sorry/admit/native_decide) found in $SRC" >&2
-  exit 1
-fi
+# Static hygiene check (stripping Lean comments first): forbid sorry, admit, native_decide
+python3 - "$SRC" << 'PYCHK'
+import re, sys
+s = open(sys.argv[1], "r", encoding="utf-8").read()
+s = re.sub(r'/-.*?-/', '', s, flags=re.S)
+s = re.sub(r'--[^\n]*', '', s)
+bad = re.findall(r'\b(sorry|admit|native_decide)\b', s)
+if bad:
+    raise SystemExit(f"ERROR: Forbidden tokens found in code: {bad}")
+print("Static hygiene check: PASS (zero sorry/admit/native_decide in code)")
+PYCHK
 
 cp "$SRC" "$LAKE_DIR/Erdos64Wave9Agent2.lean"
 
