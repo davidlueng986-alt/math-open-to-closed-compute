@@ -698,7 +698,7 @@ theorem inv3_girthGe6_of_no_c4_c8 {G : Type*} [Group G] {a b c : G}
           | (have h4 := hrot5 _ _ _ _ _ (by assumption) (hrot5 _ _ _ _ _ (by assumption) (hrot5 _ _ _ _ _ (by assumption) (hrot5 _ _ _ _ _ (by assumption) hmul)));
              first | exact h5_abc h4 | exact h5_acb h4 | exact h5_bac h4
                    | exact h5_bca h4 | exact h5_cab h4 | exact h5_cba h4)
-  | _ :: _ :: _ :: _ :: _ :: _ :: _ => simp at hw5
+  | _ :: _ :: _ :: _ :: _ :: _ :: _ => simp at hw5; omega
 
 /-- At `GirthGe6 a b c`, EVERY cyclically reduced length-8 word with `wordProd w = 1`
 is automatically a simple `C_8`. -/
@@ -1162,19 +1162,19 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
   have hba : b ≠ a := hab.symm; have hca : c ≠ a := hac.symm; have hcb : c ≠ b := hbc.symm
   have hv_20 : x ^ (2 : ℤ) * y ^ (0 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, b] (Or.inl rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hab.symm
     · have : wordProd [a, b, a, b] = (a * b) * (a * b) := by simp [wordProd]; group
       rw [this, hab_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_02 : x ^ (0 : ℤ) * y ^ (2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, c, a, c] (Or.inl rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, c, a, c] = (a * c) * (a * c) := by simp [wordProd]; group
       rw [this, hac_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_2m2 : x ^ (2 : ℤ) * y ^ (-2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [c, b, c, b] (Or.inl rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hbc
     · have : wordProd [c, b, c, b] = (c * b) * (c * b) := by simp [wordProd]; group
       rw [this, hcb_p, hmul_xy]; norm_num at hv ⊢; exact hv
@@ -1642,24 +1642,31 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
               u1 ≠ u2 → u2 ≠ u3 → u3 ≠ u4 → u4 ≠ u5 → u5 ≠ u6 →
               z * u1 * u2 * u3 * u4 * u5 * u6 = 1 → False := by
             intro u1 u2 u3 u4 u5 u6 hu1 hu2 hu3 hu4 hu5 hu6 a12 a23 a34 a45 a56 heq
-            rcases hu1 with rfl | rfl <;> rcases hu2 with rfl | rfl <;>
-              first | exact a12 rfl | skip <;>
-              rcases hu3 with rfl | rfl <;> first | exact a23 rfl | skip <;>
-              rcases hu4 with rfl | rfl <;> first | exact a34 rfl | skip <;>
-              rcases hu5 with rfl | rfl <;> first | exact a45 rfl | skip <;>
-              rcases hu6 with rfl | rfl <;> first | exact a56 rfl | skip
-            · exact hkill7 x y z hx hy hz hxy hzx.symm hzy.symm heq
-            · exact hkill7 y x z hy hx hz hxy.symm hzy.symm hzx.symm heq
+            rcases hu1 with h1 | h1
+            · have h2 : u2 = y := hu2.resolve_left (fun h => a12 (h1.trans h.symm))
+              have h3 : u3 = x := hu3.resolve_right (fun h => a23 (h2.trans h.symm))
+              have h4 : u4 = y := hu4.resolve_left (fun h => a34 (h3.trans h.symm))
+              have h5 : u5 = x := hu5.resolve_right (fun h => a45 (h4.trans h.symm))
+              have h6 : u6 = y := hu6.resolve_left (fun h => a56 (h5.trans h.symm))
+              rw [h1, h2, h3, h4, h5, h6] at heq
+              exact hkill7 x y z hx hy hz hxy hzx.symm hzy.symm heq
+            · have h2 : u2 = x := hu2.resolve_right (fun h => a12 (h1.trans h.symm))
+              have h3 : u3 = y := hu3.resolve_left (fun h => a23 (h2.trans h.symm))
+              have h4 : u4 = x := hu4.resolve_right (fun h => a34 (h3.trans h.symm))
+              have h5 : u5 = y := hu5.resolve_left (fun h => a45 (h4.trans h.symm))
+              have h6 : u6 = x := hu6.resolve_right (fun h => a56 (h5.trans h.symm))
+              rw [h1, h2, h3, h4, h5, h6] at heq
+              exact hkill7 y x z hy hx hz hxy.symm hzy.symm hzx.symm heq
           have hsq : ∀ v ∈ [w1, w2, w3, w4, w5, w6, w7], v * v = 1 := by
             intro v hv; rcases hmem v hv with rfl | rfl | rfl <;> assumption
           simp only [List.count_cons, List.count_nil, beq_iff_eq] at hcntz
           by_cases e1 : w1 = z
           · subst e1
             have ne2 : w2 ≠ w1 := h12.symm
-            have ne3 : w3 ≠ w1 := by intro h; subst h; simp_all
-            have ne4 : w4 ≠ w1 := by intro h; subst h; simp_all
-            have ne5 : w5 ≠ w1 := by intro h; subst h; simp_all
-            have ne6 : w6 ≠ w1 := by intro h; subst h; simp_all
+            have ne3 : w3 ≠ w1 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+            have ne4 : w4 ≠ w1 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+            have ne5 : w5 ≠ w1 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+            have ne6 : w6 ≠ w1 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
             have ne7 : w7 ≠ w1 := h17.symm
             exact hbase w2 w3 w4 w5 w6 w7
               (hother w2 (by simp) ne2) (hother w3 (by simp) ne3) (hother w4 (by simp) ne4)
@@ -1668,10 +1675,10 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
           · by_cases e2 : w2 = z
             · subst e2
               have ne1 : w1 ≠ w2 := h12; have ne3 : w3 ≠ w2 := h23.symm
-              have ne4 : w4 ≠ w2 := by intro h; subst h; simp_all
-              have ne5 : w5 ≠ w2 := by intro h; subst h; simp_all
-              have ne6 : w6 ≠ w2 := by intro h; subst h; simp_all
-              have ne7 : w7 ≠ w2 := by intro h; subst h; simp_all
+              have ne4 : w4 ≠ w2 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+              have ne5 : w5 ≠ w2 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+              have ne6 : w6 ≠ w2 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+              have ne7 : w7 ≠ w2 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
               exact hbase w3 w4 w5 w6 w7 w1
                 (hother w3 (by simp) ne3) (hother w4 (by simp) ne4) (hother w5 (by simp) ne5)
                 (hother w6 (by simp) ne6) (hother w7 (by simp) ne7) (hother w1 (by simp) ne1)
@@ -1679,9 +1686,9 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
             · by_cases e3 : w3 = z
               · subst e3
                 have ne1 : w1 ≠ w3 := e1; have ne2 : w2 ≠ w3 := h23; have ne4 : w4 ≠ w3 := h34.symm
-                have ne5 : w5 ≠ w3 := by intro h; subst h; simp_all
-                have ne6 : w6 ≠ w3 := by intro h; subst h; simp_all
-                have ne7 : w7 ≠ w3 := by intro h; subst h; simp_all
+                have ne5 : w5 ≠ w3 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+                have ne6 : w6 ≠ w3 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+                have ne7 : w7 ≠ w3 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
                 exact hbase w4 w5 w6 w7 w1 w2
                   (hother w4 (by simp) ne4) (hother w5 (by simp) ne5) (hother w6 (by simp) ne6)
                   (hother w7 (by simp) ne7) (hother w1 (by simp) ne1) (hother w2 (by simp) ne2)
@@ -1691,8 +1698,8 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
                 · subst e4
                   have ne1 : w1 ≠ w4 := e1; have ne2 : w2 ≠ w4 := e2; have ne3 : w3 ≠ w4 := h34
                   have ne5 : w5 ≠ w4 := h45.symm
-                  have ne6 : w6 ≠ w4 := by intro h; subst h; simp_all
-                  have ne7 : w7 ≠ w4 := by intro h; subst h; simp_all
+                  have ne6 : w6 ≠ w4 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+                  have ne7 : w7 ≠ w4 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
                   exact hbase w5 w6 w7 w1 w2 w3
                     (hother w5 (by simp) ne5) (hother w6 (by simp) ne6) (hother w7 (by simp) ne7)
                     (hother w1 (by simp) ne1) (hother w2 (by simp) ne2) (hother w3 (by simp) ne3)
@@ -1704,7 +1711,7 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
                   · subst e5
                     have ne1 : w1 ≠ w5 := e1; have ne2 : w2 ≠ w5 := e2; have ne3 : w3 ≠ w5 := e3
                     have ne4 : w4 ≠ w5 := h45; have ne6 : w6 ≠ w5 := h56.symm
-                    have ne7 : w7 ≠ w5 := by intro h; subst h; simp_all
+                    have ne7 : w7 ≠ w5 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
                     exact hbase w6 w7 w1 w2 w3 w4
                       (hother w6 (by simp) ne6) (hother w7 (by simp) ne7) (hother w1 (by simp) ne1)
                       (hother w2 (by simp) ne2) (hother w3 (by simp) ne3) (hother w4 (by simp) ne4)
@@ -1726,7 +1733,7 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
                             (hrot7 _ _ _ _ _ _ _ (hsq w3 (by simp))
                               (hrot7 _ _ _ _ _ _ _ (hsq w2 (by simp))
                                 (hrot7 _ _ _ _ _ _ _ (hsq w1 (by simp)) hprod_flat)))))
-                    · have e7 : w7 = z := by simp_all
+                    · have e7 : w7 = z := by by_contra h7; simp only [if_neg e1, if_neg e2, if_neg e3, if_neg e4, if_neg e5, if_neg e6, if_neg h7] at hcntz; omega
                       subst e7
                       exact hbase w1 w2 w3 w4 w5 w6
                         (hother w1 (by simp) e1) (hother w2 (by simp) e2) (hother w3 (by simp) e3)
@@ -2034,8 +2041,7 @@ theorem nilpotent_class3_three_involution_hasPower {G : Type*} [Group G]
           _ = 1 := h)
     -- Use Subgroup.closure_induction on hu and hv
     have hcomm_def : commutator G = Subgroup.closure {g : G | ∃ x y : G, ⁅x, y⁆ = g} := by
-      rw [commutator_eq_closure]
-      congr 1; ext g; simp [commutatorSet]
+      rw [commutator_eq_closure]; rfl
     rw [hcomm_def] at hu hv
     refine Subgroup.closure_induction (p := fun u _ => u * v = v * u) ?_ ?_ ?_ ?_ hu
     · intro g₁ hg₁
