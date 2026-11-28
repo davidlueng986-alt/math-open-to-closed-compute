@@ -353,11 +353,10 @@ theorem fiberChi_le_a1Count :
     have hC : C.chi ≤ 1 := C.chi_le_one
     unfold fiberChi a1Count at *
     by_cases h1 : C.chi = 1
-    · simp only [List.map_cons, List.sum_cons, List.filter_cons, h1, decide_true,
-        List.length_cons]
+    · simp [h1]
       omega
     · have hle0 : C.chi ≤ 0 := by omega
-      simp only [List.map_cons, List.sum_cons, List.filter_cons, decide_eq_false h1]
+      simp [h1]
       omega
 
 /-- Global smooth Keller pencil satisfying the Suzuki–Zaidenberg–Kaliman
@@ -581,6 +580,7 @@ theorem multi_dicritical_witness_exists (N : ℕ) (hN : 3 ≤ N) :
     { gen := F
       hGenSurj := by
         intro e he
+        change e ≤ N - 1
         simp only [F, List.mem_replicate] at he
         omega
       poleDicritDegs := [1]
