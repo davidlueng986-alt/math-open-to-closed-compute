@@ -1,0 +1,36 @@
+name: E64 Wave 9 Agent 7 Dual-Regime Lean 4.36.0 & OpenMP Siege
+
+on:
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify Erdos64Wave9Agent7 in Lean 4.36.0
+        run: bash jobs/wave9_agent7/verify.sh
+      - name: Upload Lean verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave9-agent7-lean
+          path: out/
+
+  openmp-siege:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Compile and run OpenMP C++20 Dual-Regime Audit & Frontier Siege
+        run: |
+          mkdir -p out
+          g++ -O3 -std=c++20 -fopenmp jobs/wave9_agent7/wave9_agent7_siege.cpp -o wave9_agent7_siege
+          ./wave9_agent7_siege 6 | tee out/siege_output.txt
+      - name: Upload OpenMP siege artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave9-agent7-siege
+          path: out/
