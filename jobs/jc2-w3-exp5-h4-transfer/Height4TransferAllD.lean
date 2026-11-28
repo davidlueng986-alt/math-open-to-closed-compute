@@ -10,8 +10,8 @@ Machine-checked in Lean 4.36.0 (`-DwarningAsError=true`, zero `sorry`, standard 
 -/
 
 /-- Theorem 1 (Integral Rescaling Identity):
-Under `Y = 4 * X` and `Yp = 4 * Xp`, the Height-4 ODE over any commutative ring
-with `2` invertible (here `ℚ`) is identical to the denominator-free integral form. -/
+Under `Y = 4 * X` and `Yp = 4 * Xp`, the Height-4 ODE over `ℚ`
+is identical to the denominator-free integral form. -/
 theorem integral_rescaling_identity (V delta m0 a1 X Xp : ℚ) :
     16 * X * (2 * V * Xp - 3 * X + (3 / 2 : ℚ) * a1 ^ 2 + (3 / 2 : ℚ) * delta * a1 + V)
       - 3 * (a1 ^ 4 + 2 * delta * a1 ^ 3 + 4 * V * a1 ^ 2 - 8 * m0 * delta * V ^ 2 * a1 + 16 * m0 * V ^ 3)
@@ -83,8 +83,8 @@ theorem weight_homogeneity_tilted_general_delta {R : Type*} [CommRing R]
       (Y * (2 * W * Yp - 3 * Y + 6 * a1 ^ 2 + 6 * delta * a1)
         - 3 * (a1 ^ 4 + 2 * delta * a1 ^ 3 - 8 * m0 * delta * W ^ 2 * a1)) := by
   dsimp only
-  have h1 : 1 + (2 * d - 1) = 2 * d := by omega
-  have h2 : (2 * d - 2) + 2 = 2 * d := by omega
+  have h1 : 2 * d - 1 + 1 = 2 * d := by omega
+  have h2 : 2 * d - 2 + 2 = 2 * d := by omega
   have hL1 : L * L ^ (2 * d - 1) = L ^ (2 * d) := by
     rw [← pow_succ', h1]
   have hL2 : L ^ (2 * d - 2) * L ^ 2 = L ^ (2 * d) := by
@@ -97,50 +97,68 @@ theorem weight_homogeneity_tilted_general_delta {R : Type*} [CommRing R]
     rw [← pow_add]
     congr 1
     omega
+  have hW : 2 * (L * W) * (L ^ (2 * d - 1) * Yp) = L ^ (2 * d) * (2 * W * Yp) := by
+    calc
+      2 * (L * W) * (L ^ (2 * d - 1) * Yp) = (L * L ^ (2 * d - 1)) * (2 * W * Yp) := by ring
+      _ = L ^ (2 * d) * (2 * W * Yp) := by rw [hL1]
+  have hA2 : (L ^ d * a1) ^ 2 = L ^ (2 * d) * a1 ^ 2 := by
+    calc
+      (L ^ d * a1) ^ 2 = (L ^ d * L ^ d) * a1 ^ 2 := by ring
+      _ = L ^ (2 * d) * a1 ^ 2 := by rw [hL4]
+  have h6Ad : 6 * (L ^ d * delta) * (L ^ d * a1) = L ^ (2 * d) * (6 * delta * a1) := by
+    calc
+      6 * (L ^ d * delta) * (L ^ d * a1) = (L ^ d * L ^ d) * (6 * delta * a1) := by ring
+      _ = L ^ (2 * d) * (6 * delta * a1) := by rw [hL4]
+  have hA4 : (L ^ d * a1) ^ 4 = L ^ (4 * d) * a1 ^ 4 := by
+    calc
+      (L ^ d * a1) ^ 4 = ((L ^ d * L ^ d) * (L ^ d * L ^ d)) * a1 ^ 4 := by ring
+      _ = L ^ (4 * d) * a1 ^ 4 := by rw [hL4, hL3]
+  have hA3 : 2 * (L ^ d * delta) * (L ^ d * a1) ^ 3 = L ^ (4 * d) * (2 * delta * a1 ^ 3) := by
+    calc
+      2 * (L ^ d * delta) * (L ^ d * a1) ^ 3 = ((L ^ d * L ^ d) * (L ^ d * L ^ d)) * (2 * delta * a1 ^ 3) := by ring
+      _ = L ^ (4 * d) * (2 * delta * a1 ^ 3) := by rw [hL4, hL3]
+  have hM : 8 * (L ^ (2 * d - 2) * m0) * (L ^ d * delta) * (L * W) ^ 2 * (L ^ d * a1)
+      = L ^ (4 * d) * (8 * m0 * delta * W ^ 2 * a1) := by
+    calc
+      8 * (L ^ (2 * d - 2) * m0) * (L ^ d * delta) * (L * W) ^ 2 * (L ^ d * a1)
+        = ((L ^ (2 * d - 2) * L ^ 2) * (L ^ d * L ^ d)) * (8 * m0 * delta * W ^ 2 * a1) := by ring
+      _ = L ^ (4 * d) * (8 * m0 * delta * W ^ 2 * a1) := by rw [hL2, hL4, hL3]
+  rw [hW, hA2, h6Ad, hA4, hA3, hM]
   calc
     L ^ (2 * d) * Y *
-        (2 * (L * W) * (L ^ (2 * d - 1) * Yp) - 3 * (L ^ (2 * d) * Y) +
-          6 * (L ^ d * a1) ^ 2 + 6 * (L ^ d * delta) * (L ^ d * a1)) -
-      3 * ((L ^ d * a1) ^ 4 + 2 * (L ^ d * delta) * (L ^ d * a1) ^ 3 -
-        8 * (L ^ (2 * d - 2) * m0) * (L ^ d * delta) * (L * W) ^ 2 * (L ^ d * a1))
+        (L ^ (2 * d) * (2 * W * Yp) - 3 * (L ^ (2 * d) * Y) + 6 * (L ^ (2 * d) * a1 ^ 2) +
+          L ^ (2 * d) * (6 * delta * a1)) -
+      3 * (L ^ (4 * d) * a1 ^ 4 + L ^ (4 * d) * (2 * delta * a1 ^ 3) -
+        L ^ (4 * d) * (8 * m0 * delta * W ^ 2 * a1))
       = (L ^ (2 * d) * L ^ (2 * d)) *
-          (Y * (2 * W * Yp - 3 * Y) + 6 * Y * a1 ^ 2 + 6 * Y * delta * a1)
-        - 3 * ((L ^ d * L ^ d) * (L ^ d * L ^ d) * (a1 ^ 4 + 2 * delta * a1 ^ 3)
-          - 8 * ((L ^ (2 * d - 2) * L ^ 2) * (L ^ d * L ^ d)) * m0 * delta * W ^ 2 * a1) := by
-        have hW : 2 * (L * W) * (L ^ (2 * d - 1) * Yp) = L ^ (2 * d) * (2 * W * Yp) := by
-          calc
-            2 * (L * W) * (L ^ (2 * d - 1) * Yp) = (L * L ^ (2 * d - 1)) * (2 * W * Yp) := by ring
-            _ = L ^ (2 * d) * (2 * W * Yp) := by rw [hL1]
-        have hA2 : (L ^ d * a1) ^ 2 = L ^ (2 * d) * a1 ^ 2 := by
-          calc
-            (L ^ d * a1) ^ 2 = (L ^ d * L ^ d) * a1 ^ 2 := by ring
-            _ = L ^ (2 * d) * a1 ^ 2 := by rw [hL4]
-        have hAd : (L ^ d * delta) * (L ^ d * a1) = L ^ (2 * d) * (delta * a1) := by
-          calc
-            (L ^ d * delta) * (L ^ d * a1) = (L ^ d * L ^ d) * (delta * a1) := by ring
-            _ = L ^ (2 * d) * (delta * a1) := by rw [hL4]
-        rw [hW, hA2, hAd]
-        ring
+          (Y * (2 * W * Yp - 3 * Y + 6 * a1 ^ 2 + 6 * delta * a1)) -
+        L ^ (4 * d) * (3 * (a1 ^ 4 + 2 * delta * a1 ^ 3 - 8 * m0 * delta * W ^ 2 * a1)) := by ring
     _ = L ^ (4 * d) *
-        (Y * (2 * W * Yp - 3 * Y + 6 * a1 ^ 2 + 6 * delta * a1)
-          - 3 * (a1 ^ 4 + 2 * delta * a1 ^ 3 - 8 * m0 * delta * W ^ 2 * a1)) := by
-        rw [hL2, hL4, hL3]
-        ring
+        (Y * (2 * W * Yp - 3 * Y + 6 * a1 ^ 2 + 6 * delta * a1) -
+          3 * (a1 ^ 4 + 2 * delta * a1 ^ 3 - 8 * m0 * delta * W ^ 2 * a1)) := by
+      rw [hL3]
+      ring
 
 /-- Theorem 7 (Prime `p = 4d - 3` Domino Pivots & Final Contradiction):
 For every `d ≥ 2` and every `r` with `2 ≤ r ≤ d - 1`, if `p = 4*d - 3` is prime (so `p ≥ 5`),
 then:
-(i) `0 < 2*r + 2*d - 3 < p` (so `p ∤ (2*r + 2*d - 3)`),
-(ii) `0 < 2*(d - r) < p` (so `p ∤ 2*(d - r)`),
-(iii) `(4*r - 3) - (2*r + 2*d - 3) = -2*(d - r)`,
-(iv) `p ∤ 12` (so the `[V^(2d+1)]` residual `-12 ≡ 0 (mod p)` is impossible). -/
+(i) `p ∤ (2*d - 3)` (forcing `delta ≡ 0 (mod p)` from `[V^0]` of `c^1`),
+(ii) `p ∤ (2*r + 2*d - 3)` (fixing `z_{2r}` uniquely from `c_r^2`),
+(iii) `p ∤ 2*(d - r)` (forcing `z_{2r} ≡ c_r ≡ 0 (mod p)`),
+(iv) `(4*r - 3) - (2*r + 2*d - 3) = -2*(d - r)`,
+(v) `p ∤ 12` (so the `[V^(2d+1)]` residual `-12 ≡ 0 (mod p)` is impossible). -/
 theorem prime_4d3_domino_pivots (d r : ℕ) (hd : 2 ≤ d) (hr1 : 2 ≤ r) (hr2 : r ≤ d - 1)
     (hp : Nat.Prime (4 * d - 3)) :
+    (¬ (4 * d - 3) ∣ (2 * d - 3)) ∧
     (¬ (4 * d - 3) ∣ (2 * r + 2 * d - 3)) ∧
     (¬ (4 * d - 3) ∣ (2 * (d - r))) ∧
     ((4 * r - 3 : ℤ) - (2 * r + 2 * d - 3 : ℤ) = -2 * ((d : ℤ) - (r : ℤ))) ∧
     (¬ (4 * d - 3) ∣ 12) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro hdiv
+    have hpos : 0 < 2 * d - 3 := by omega
+    have hle := Nat.le_of_dvd hpos hdiv
+    omega
   · intro hdiv
     have hpos : 0 < 2 * r + 2 * d - 3 := by omega
     have hle := Nat.le_of_dvd hpos hdiv
@@ -160,14 +178,19 @@ theorem prime_4d3_domino_pivots (d r : ℕ) (hd : 2 ≤ d) (hr1 : 2 ≤ r) (hr2 
     · rw [h] at hp
       norm_num at hp
 
-/-- Theorem 8 (Explicit `p = 32003` Transfer Eligibility for `d = 2..15`):
-`32003` is prime, `32003 > max(3, 2*d)`, and `32003 ∤ (4*d - 3)` for all `2 ≤ d ≤ 15`. -/
-theorem prime_32003_eligible (d : ℕ) (hd1 : 2 ≤ d) (hd2 : d ≤ 15) :
-    Nat.Prime 32003 ∧ 3 < 32003 ∧ 2 * d < 32003 ∧ ¬ (32003 ∣ (4 * d - 3)) := by
-  refine ⟨by norm_num, by decide, by omega, ?_⟩
-  intro hdiv
-  have hpos : 0 < 4 * d - 3 := by omega
-  have hle := Nat.le_of_dvd hpos hdiv
-  omega
+/-- Theorem 8 (Explicit `p = 32003` and `p = 31991` Transfer Eligibility for `d = 2..15`):
+Both primes exceed `max(3, 2*d)` and do not divide `4*d - 3` for all `2 ≤ d ≤ 15`. -/
+theorem primes_32003_31991_eligible (d : ℕ) (hd1 : 2 ≤ d) (hd2 : d ≤ 15) :
+    (Nat.Prime 32003 ∧ 3 < 32003 ∧ 2 * d < 32003 ∧ ¬ (32003 ∣ (4 * d - 3))) ∧
+    (Nat.Prime 31991 ∧ 3 < 31991 ∧ 2 * d < 31991 ∧ ¬ (31991 ∣ (4 * d - 3))) := by
+  refine ⟨⟨by norm_num, by decide, by omega, ?_⟩, ⟨by norm_num, by decide, by omega, ?_⟩⟩
+  · intro hdiv
+    have hpos : 0 < 4 * d - 3 := by omega
+    have hle := Nat.le_of_dvd hpos hdiv
+    omega
+  · intro hdiv
+    have hpos : 0 < 4 * d - 3 := by omega
+    have hle := Nat.le_of_dvd hpos hdiv
+    omega
 
 end Height4TransferAllD
