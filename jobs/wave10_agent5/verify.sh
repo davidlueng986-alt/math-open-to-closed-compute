@@ -6,7 +6,6 @@ SRC_DIR="$(pwd)/jobs/wave10_agent5"
 git config --global --add safe.directory "$(pwd)" || true
 GIT_SHA="${GITHUB_SHA:-$(git rev-parse HEAD || echo unknown)}"
 
-# Auto-detect prebuilt Mathlib lake project directory inside container
 LAKE_DIR=""
 for cand in /opt/lean-project /opt/mathlib-workspace /opt/mathlib /workspace/mathlib /root/mathlib; do
   if [ -f "$cand/lakefile.toml" ] || [ -f "$cand/lakefile.lean" ]; then
@@ -27,7 +26,9 @@ if [ -f "$LAKE_DIR/lake-manifest.json" ]; then
 fi
 echo "MATHLIB_SHA=$MATHLIB_SHA"
 
-cp "$SRC_DIR/Erdos64Wave10Agent5.lean" "$LAKE_DIR/Erdos64Wave10Agent5.lean"
+for mod in Wave10Agent5Part1 Wave10Agent5Part2 Wave10Agent5Part3 Wave10Agent5Part4 Erdos64Wave10Agent5; do
+  cp "$SRC_DIR/${mod}.lean" "$LAKE_DIR/${mod}.lean"
+done
 
 cat > "$LAKE_DIR/AuditWave10Agent5.lean" << 'EOF'
 import Erdos64Wave10Agent5
@@ -58,17 +59,22 @@ import Erdos64Wave10Agent5
 EOF
 
 pushd "$LAKE_DIR" > /dev/null
-lake env lean -DwarningAsError=true -o Erdos64Wave10Agent5.olean Erdos64Wave10Agent5.lean
-LEAN_PATH="$LAKE_DIR:$(lake env printenv LEAN_PATH)" lake env lean -DwarningAsError=true AuditWave10Agent5.lean > /tmp/axioms.txt
+BASE_PATH="$(lake env printenv LEAN_PATH)"
+for mod in Wave10Agent5Part1 Wave10Agent5Part2 Wave10Agent5Part3 Wave10Agent5Part4 Erdos64Wave10Agent5; do
+  echo "=== Building ${mod}.lean ==="
+  LEAN_PATH="$LAKE_DIR:$BASE_PATH" lake env lean -DwarningAsError=true -o "${mod}.olean" "${mod}.lean"
+  echo "=== PASS ${mod}.lean ==="
+done
+LEAN_PATH="$LAKE_DIR:$BASE_PATH" lake env lean -DwarningAsError=true AuditWave10Agent5.lean > /tmp/axioms.txt
 popd > /dev/null
 
 cp /tmp/axioms.txt out/axioms.txt
 cat out/axioms.txt
 
-python3 - "$GIT_SHA" "$LEAN_VER" "$MATHLIB_SHA" "$SRC_DIR/Erdos64Wave10Agent5.lean" << 'PYEOF'
-import hashlib, json, re, sys
+python3 - "$GIT_SHA" "$LEAN_VER" "$MATHLIB_SHA" "$SRC_DIR" << 'PYEOF'
+import hashlib, json, os, re, sys
 
-git_sha, lean_ver, mathlib_sha, src_path = sys.argv[1:5]
+git_sha, lean_ver, mathlib_sha, src_dir = sys.argv[1:5]
 with open("out/axioms.txt") as f:
     text = f.read()
 
@@ -89,8 +95,10 @@ expected = 23
 if len(axioms) != expected:
     raise SystemExit(f"Expected {expected} audited declarations, got {len(axioms)}")
 
-with open(src_path, "rb") as f:
-    sha256 = hashlib.sha256(f.read()).hexdigest()
+hashes = {}
+for fn in ["Wave10Agent5Part1.lean", "Wave10Agent5Part2.lean", "Wave10Agent5Part3.lean", "Wave10Agent5Part4.lean", "Erdos64Wave10Agent5.lean"]:
+    with open(os.path.join(src_dir, fn), "rb") as f:
+        hashes[fn] = hashlib.sha256(f.read()).hexdigest()
 
 report = {
     "status": "PASS",
@@ -100,7 +108,7 @@ report = {
     "lean_version": lean_ver,
     "mathlib_commit": mathlib_sha,
     "axioms": axioms,
-    "source_sha256": {"Erdos64Wave10Agent5.lean": sha256},
+    "source_sha256": hashes,
 }
 with open("out/lean_audit.json", "w") as f:
     json.dump(report, f, indent=2)
