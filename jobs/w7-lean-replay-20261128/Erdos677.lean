@@ -95,6 +95,7 @@ private theorem coprime_gcd_mul_distrib {a b c : Nat} (h : Nat.gcd a b = 1) :
     | inl hc =>
       subst hc
       simp [Nat.gcd_zero_right]
+      exact Nat.dvd_refl _
     | inr hc =>
       obtain ⟨ga, hga_eq⟩ : ∃ ga, ga = Nat.gcd a c := ⟨Nat.gcd a c, rfl⟩
       have hga_pos : 0 < ga := hga_eq ▸ Nat.gcd_pos_of_pos_right a hc

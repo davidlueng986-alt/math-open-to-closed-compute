@@ -1132,7 +1132,8 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
   have hv_pos : 0 < (List.finRange 9).countP (fun u => G.adj v u) := by
     unfold deg at hv; omega
   obtain ⟨a1, _, hva1⟩ := (countP_pos_iff _ _).mp hv_pos
-  have hcn_a1 := (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv a1 hva1).2.1
+  have hcn_a1 : commonNeighbors G v a1 = 1 :=
+    (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv a1 hva1).2.1
   have hcn_a1_pos : 0 < (List.finRange 9).countP (fun z => G.adj v z && G.adj a1 z) := by
     unfold commonNeighbors at hcn_a1; omega
   obtain ⟨b1, _, hb1p⟩ := (countP_pos_iff _ _).mp hcn_a1_pos
@@ -1156,7 +1157,8 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
     rw [← deg] at h1
     omega
   obtain ⟨a2, _, b2, _, hne_a2b2, ha2p, hb2p⟩ :=
-    exists_two_of_countP_ge_two _ (List.finRange 9) (nodup_finRange 9) (by omega : 2 ≤ _)
+    exists_two_of_countP_ge_two (fun x => G.adj v x && (!decide (x = a1) && !decide (x = b1)))
+      (List.finRange 9) (nodup_finRange 9) (by rw [hrem_cnt]; exact Nat.le_refl 2)
   simp only [Bool.and_eq_true, Bool.not_eq_true', decide_eq_false_iff_not] at ha2p hb2p
   have hva2 : G.adj v a2 = true := ha2p.1
   have hvb2 : G.adj v b2 = true := hb2p.1
@@ -1192,7 +1194,8 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
           (countP_pos_iff _ _).mpr ⟨b2, mem_finRange b2, by simp [hvb2, h, hne_b2b1]⟩
         omega
       omega
-  have hcn_b1 := (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv b1 hvb1).2.1
+  have hcn_b1 : commonNeighbors G v b1 = 1 :=
+    (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv b1 hvb1).2.1
   have hnot_b1a2 : G.adj b1 a2 = false := by
     cases h : G.adj b1 a2
     · rfl
@@ -1223,18 +1226,22 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
       omega
   obtain ⟨w1, hw1b, hw1iso⟩ := exists_block_isolated_vertex (k := 3) hk_odd (by omega) G hc4 hmin v a1 hv hva1
   obtain ⟨w2, hw2b, hw2iso⟩ := exists_block_isolated_vertex (k := 3) hk_odd (by omega) G hc4 hmin v b1 hv hvb1
-  have hw1_a2 := (block_isolated_rigidity (k := 3) (by omega) G hc4 hmin v a1 w1 hv hva1 hw1b hw1iso).2
-    a2 hva2 hne_a2a1 hnot_a1a2
-  have hw1_b2 := (block_isolated_rigidity (k := 3) (by omega) G hc4 hmin v a1 w1 hv hva1 hw1b hw1iso).2
-    b2 hvb2 hne_b2a1 hnot_a1b2
-  have hw2_a2 := (block_isolated_rigidity (k := 3) (by omega) G hc4 hmin v b1 w2 hv hvb1 hw2b hw2iso).2
-    a2 hva2 hne_a2b1 hnot_b1a2
-  have hw2_b2 := (block_isolated_rigidity (k := 3) (by omega) G hc4 hmin v b1 w2 hv hvb1 hw2b hw2iso).2
-    b2 hvb2 hne_b2b1 hnot_b1b2
-  obtain ⟨w3, _, hw3p⟩ := (countP_pos_iff _ _).mp (by omega : 0 < _)
-  obtain ⟨w4, _, hw4p⟩ := (countP_pos_iff _ _).mp (by omega : 0 < _)
-  obtain ⟨w3', _, hw3'p⟩ := (countP_pos_iff _ _).mp (by omega : 0 < _)
-  obtain ⟨w4', _, hw4'p⟩ := (countP_pos_iff _ _).mp (by omega : 0 < _)
+  have hw1_a2 : (List.finRange 9).countP (fun x => inBlock G v a2 x && G.adj w1 x) = 1 :=
+    (block_isolated_rigidity (k := 3) (by omega) G hc4 hmin v a1 w1 hv hva1 hw1b hw1iso).2
+      a2 hva2 hne_a2a1 hnot_a1a2
+  have hw1_b2 : (List.finRange 9).countP (fun x => inBlock G v b2 x && G.adj w1 x) = 1 :=
+    (block_isolated_rigidity (k := 3) (by omega) G hc4 hmin v a1 w1 hv hva1 hw1b hw1iso).2
+      b2 hvb2 hne_b2a1 hnot_a1b2
+  have hw2_a2 : (List.finRange 9).countP (fun x => inBlock G v a2 x && G.adj w2 x) = 1 :=
+    (block_isolated_rigidity (k := 3) (by omega) G hc4 hmin v b1 w2 hv hvb1 hw2b hw2iso).2
+      a2 hva2 hne_a2b1 hnot_b1a2
+  have hw2_b2 : (List.finRange 9).countP (fun x => inBlock G v b2 x && G.adj w2 x) = 1 :=
+    (block_isolated_rigidity (k := 3) (by omega) G hc4 hmin v b1 w2 hv hvb1 hw2b hw2iso).2
+      b2 hvb2 hne_b2b1 hnot_b1b2
+  obtain ⟨w3, _, hw3p⟩ := (countP_pos_iff (fun x => inBlock G v a2 x && G.adj w1 x) (List.finRange 9)).mp (by omega)
+  obtain ⟨w4, _, hw4p⟩ := (countP_pos_iff (fun x => inBlock G v b2 x && G.adj w1 x) (List.finRange 9)).mp (by omega)
+  obtain ⟨w3', _, hw3'p⟩ := (countP_pos_iff (fun x => inBlock G v a2 x && G.adj w2 x) (List.finRange 9)).mp (by omega)
+  obtain ⟨w4', _, hw4'p⟩ := (countP_pos_iff (fun x => inBlock G v b2 x && G.adj w2 x) (List.finRange 9)).mp (by omega)
   simp only [Bool.and_eq_true] at hw3p hw4p hw3'p hw4'p
   have hBa2_1 : blockSize G v a2 = 1 := (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv a2 hva2).1
   have hBb2_1 : blockSize G v b2 = 1 := (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv b2 hvb2).1
