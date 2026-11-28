@@ -73,7 +73,7 @@ lemma walkOfNat_support {V : Type*} {G : SimpleGraph V} (f : ℕ → V) :
   | k + 1, i, hadj => by
       simp only [walkOfNat, Walk.support_cons, Walk.support_copy]
       rw [walkOfNat_support]
-      rw [List.range_succ_eq_map, List.map_cons, List.map_map]
+      rw [List.range_succ_eq_map (k + 1), List.map_cons, List.map_map]
       simp only [Nat.add_zero]
       congr 1
       refine List.map_congr_left fun t _ => ?_
@@ -86,7 +86,7 @@ lemma walkOfNat_edges {V : Type*} {G : SimpleGraph V} (f : ℕ → V) :
   | k + 1, i, hadj => by
       simp only [walkOfNat, Walk.edges_cons, Walk.edges_copy]
       rw [walkOfNat_edges]
-      rw [List.range_succ_eq_map, List.map_cons, List.map_map]
+      rw [List.range_succ_eq_map k, List.map_cons, List.map_map]
       simp only [Nat.add_zero]
       congr 1
       refine List.map_congr_left fun t _ => ?_
@@ -522,6 +522,7 @@ lemma reduced3Inv_append {G : Type*} {a b c : G} {u v : List G}
           exact hjoin z y (by simpa using hz) hy
 
 /-- **Universal Girth-≥ 6 Theorem**. -/
+set_option maxHeartbeats 800000 in
 theorem inv3_girthGe6_of_no_c4_c8 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hc1 : c ≠ 1)
@@ -1148,74 +1149,74 @@ theorem inv3_genDih_unconditional_hasPower {G : Type*} [Group G] {a b c : G}
   have hba : b ≠ a := hab.symm; have hca : c ≠ a := hac.symm; have hcb : c ≠ b := hbc.symm
   have hv_20 : x ^ (2 : ℤ) * y ^ (0 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, b] (Or.inl rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hab.symm
     · have : wordProd [a, b, a, b] = (a * b) * (a * b) := by simp [wordProd]; group
       rw [this, hab_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_02 : x ^ (0 : ℤ) * y ^ (2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, c, a, c] (Or.inl rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, c, a, c] = (a * c) * (a * c) := by simp [wordProd]; group
       rw [this, hac_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_2m2 : x ^ (2 : ℤ) * y ^ (-2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [c, b, c, b] (Or.inl rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hbc
     · have : wordProd [c, b, c, b] = (c * b) * (c * b) := by simp [wordProd]; group
       rw [this, hcb_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_2m1 : x ^ (2 : ℤ) * y ^ (-1 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, c, b] (Or.inl rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hab.symm
     · have : wordProd [a, b, c, b] = (a * b) * (c * b) := by simp [wordProd]; group
       rw [this, hab_p, hcb_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_11 : x ^ (1 : ℤ) * y ^ (1 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, c] (Or.inl rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, a, c] = (a * b) * (a * c) := by simp [wordProd]; group
       rw [this, hab_p, hac_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_1m2 : x ^ (1 : ℤ) * y ^ (-2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [c, a, c, b] (Or.inl rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hbc
     · have : wordProd [c, a, c, b] = (c * a) * (c * b) := by simp [wordProd]; group
       rw [this, hca_p, hcb_p, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_12 : x ^ (1 : ℤ) * y ^ (2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, b, a, c, b, c] (Or.inr rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, a, b, a, c, b, c] = (a * b) * (a * b) * (a * c) * (b * c) := by simp [wordProd]; group
       rw [this, hab_p, hac_p, hbc_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_21 : x ^ (2 : ℤ) * y ^ (1 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, c, b, a, c, a, c] (Or.inr rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, c, b, a, c, a, c] = (a * b) * (c * b) * (a * c) * (a * c) := by simp [wordProd]; group
       rw [this, hab_p, hcb_p, hac_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_3m2 : x ^ (3 : ℤ) * y ^ (-2 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, b, c, a, c, b] (Or.inr rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hab.symm
     · have : wordProd [a, b, a, b, c, a, c, b] = (a * b) * (a * b) * (c * a) * (c * b) := by simp [wordProd]; group
       rw [this, hab_p, hca_p, hcb_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_3m1 : x ^ (3 : ℤ) * y ^ (-1 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, c, b, c, b, a, c] (Or.inr rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, c, b, c, b, a, c] = (a * b) * (c * b) * (c * b) * (a * c) := by simp [wordProd]; group
       rw [this, hab_p, hcb_p, hac_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
   have hv_30 : x ^ (3 : ℤ) * y ^ (0 : ℤ) ≠ 1 := fun hv => by
     apply hforb [a, b, a, b, c, b, a, c] (Or.inr rfl)
-    · dsimp only [Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    · dsimp only [Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
     · intro u v hu hv'; simp at hu hv'; subst hu; subst hv'; exact hac.symm
     · have : wordProd [a, b, a, b, c, b, a, c] = (a * b) * (a * b) * (c * b) * (a * c) := by simp [wordProd]; group
       rw [this, hab_p, hcb_p, hac_p, hmul_xy, hmul_xy, hmul_xy]; norm_num at hv ⊢; exact hv
   -- Now apply `inv3_len16_collision_reduces_to_len6` to W_GD = abababcacababcbc!
   let wgd : List G := [a, b, a, b, a, b, c, a, c, a, b, a, b, c, b, c]
   have hwgd_red : Reduced3Inv a b c wgd := by
-    dsimp only [wgd, Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    dsimp only [wgd, Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
   have hwgd_cyc : ∀ u v, wgd.getLast? = some u → wgd.head? = some v → u ≠ v := by
     intro u v hu hv'; simp [wgd] at hu hv'; subst hu; subst hv'; exact hac.symm
   have hwgd_prod : wordProd wgd = 1 := by
@@ -1570,7 +1571,7 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
           have p12 := hpair w1 w2 h12; have p23 := hpair w2 w3 h23
           have p34 := hpair w3 w4 h34; have p45 := hpair w4 w5 h45
           have p56 := hpair w5 w6 h56; have p67 := hpair w6 w7 h67
-          have p71 := hpair w7 w1 h17.symm
+          have p71 := hpair w7 w1 (Ne.symm h17)
           rw [hcnt]; omega
         have hca3 : ca [w1, w2, w3, w4, w5, w6, w7] ≤ 3 := hmax3 a
         have hcb3 : cb [w1, w2, w3, w4, w5, w6, w7] ≤ 3 := hmax3 b
@@ -1612,9 +1613,12 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
           intro z x y hz hx hy hzx hzy hxy hcntz
           have hother : ∀ v ∈ [w1, w2, w3, w4, w5, w6, w7], v ≠ z → v = x ∨ v = y := by
             intro v hv hvz
-            rcases hmem v hv with rfl | rfl | rfl <;>
-              rcases hz with rfl | rfl | rfl <;> rcases hx with rfl | rfl | rfl <;>
-              rcases hy with rfl | rfl | rfl <;> tauto
+            rcases hz with rfl | rfl | rfl <;> rcases hx with rfl | rfl | rfl <;>
+              first | exact absurd rfl hzx | skip <;>
+              rcases hy with rfl | rfl | rfl <;>
+              first | exact absurd rfl hzy | exact absurd rfl hxy | skip <;>
+              rcases hmem v hv with rfl | rfl | rfl <;>
+              first | exact absurd rfl hvz | exact Or.inl rfl | exact Or.inr rfl
           -- Rotate so z is first; remaining 6 elements lie in {x, y} and alternate!
           have h12 := hred.2.1; have h23 := hred.2.2.2.1; have h34 := hred.2.2.2.2.2.1
           have h45 := hred.2.2.2.2.2.2.2.1; have h56 := hred.2.2.2.2.2.2.2.2.2.1
@@ -1744,7 +1748,7 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
   have hno7 := metabelian_inv3_no_len7 hmet ha hb hc ha1 hb1 hc1 hab hac hbc hno4 hno8
   let w : List G := [a, b, a, b, c, a, b, c, b, a, b, a, c, b, a, c]
   have hw_red : Reduced3Inv a b c w := by
-    have hba : b ≠ a := hab.symm; have hca : c ≠ a := hac.symm; have hcb : c ≠ b := hbc.symm; dsimp only [w, Reduced3Inv]; repeat (first | constructor | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption)
+    have hba : b ≠ a := hab.symm; have hca : c ≠ a := hac.symm; have hcb : c ≠ b := hbc.symm; dsimp only [w, Reduced3Inv]; repeat (first | exact Or.inl rfl | exact Or.inr (Or.inl rfl) | exact Or.inr (Or.inr rfl) | assumption | refine ⟨?_, ?_⟩)
   have hw_cyc : ∀ x y, w.getLast? = some x → w.head? = some y → x ≠ y := by
     intro x y hx hy; simp [w] at hx hy; subst hx; subst hy; exact hac.symm
   have hw_prod : wordProd w = 1 := metabelian_w16_eq_one hmet ha hb hc
@@ -1767,6 +1771,7 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
       wordProd u = 1 → False := fun u h1 h5 hr hp => hg6 u h1 h5 hr hp
   have hfrom_bacbac : (b * a * c) * (b * a * c) = 1 → (a * b * c) * (a * b * c) = 1 := by
     intro h
+    -- (b*a*c)*(b*a*c) = 1 => a*(b*a*c*b*a*c)*a = 1 => (a*b*a*c*b*a*c*a) = 1; better:
     -- invert (b*a*c)^2 = 1 => (c*a*b)^2 = 1 => conjugate by c: (a*b*c)^2 = 1!
     have hcab : (c * a * b) * (c * a * b) = 1 := by
       have hi1 : (b * a * c) * (c * a * b) = 1 := by
@@ -1872,9 +1877,10 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
     calc c = (b * a) * (a * b * c * b * a * b) * (b * a * b) := by
             have s1 : (b * a) * (a * b * c * b * a * b) * (b * a * b) =
                 b * (a * a) * b * c * b * a * (b * b) * a * b := by group
-            rw [s1]; simp only [ha, hb, mul_one]
-            have s2 : b * b * c * b * a * a * b = (b * b) * c * b * (a * a) * b := by group
-            rw [s2, hb, ha, one_mul, mul_one, mul_assoc, hb, mul_one]
+            rw [s1]; simp only [ha, hb, mul_one, one_mul]
+            calc c = c * (b * b) := by rw [hb, mul_one]
+              _ = c * (b * (a * a) * b) := by rw [ha, mul_one]
+              _ = c * b * a * a * b := by group
       _ = b * a * b * a * b := by rw [this, mul_one]; group
   · -- i=6: bcbaba -> c = babab!
     exfalso; apply hkill_c_babab
@@ -1936,9 +1942,10 @@ theorem metabelian_w16_collision_dichotomy {G : Type*} [Group G]
     calc c = (a * b) * (b * a * c * a * b * a) * (a * b * a) := by
             have s1 : (a * b) * (b * a * c * a * b * a) * (a * b * a) =
                 a * (b * b) * a * c * a * b * (a * a) * b * a := by group
-            rw [s1]; simp only [hb, ha, mul_one]
-            have s2 : a * a * c * a * b * b * a = (a * a) * c * a * (b * b) * a := by group
-            rw [s2, ha, hb, one_mul, mul_one, mul_assoc, ha, mul_one]
+            rw [s1]; simp only [hb, ha, mul_one, one_mul]
+            calc c = c * (a * a) := by rw [ha, mul_one]
+              _ = c * (a * (b * b) * a) := by rw [hb, mul_one]
+              _ = c * a * b * b * a := by group
       _ = a * b * a * b * a := by rw [this, mul_one]; group
   · -- i=14: acabab -> c = ababa!
     exfalso; apply hkill_c_ababa
@@ -2015,7 +2022,6 @@ theorem nilpotent_class3_three_involution_hasPower {G : Type*} [Group G]
     -- Use Subgroup.closure_induction on hu and hv
     have hcomm_def : commutator G = Subgroup.closure {g : G | ∃ x y : G, ⁅x, y⁆ = g} := by
       rw [commutator_eq_closure]
-      congr 1; ext g; simp [Set.mem_image2]
     rw [hcomm_def] at hu hv
     refine Subgroup.closure_induction (p := fun u _ => u * v = v * u) ?_ ?_ ?_ ?_ hu
     · intro g₁ hg₁
