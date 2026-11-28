@@ -26,7 +26,7 @@ namespace E64Wave9Agent10
    - Unconditional `HasPowerCycle` for `ℓ ∈ {3, 4, 6, 7, 8, 11, 12, 13, 14, 15, 16}` and exact gap proof for `{5, 9, 10}`
 4. **Non-Cayley 3-Bridged Cycle-Pair Closures**:
    - Unconditional `C_4 ∨ C_8` for any graph with `(C_5, C_5)` or `(C_5, C_6)` joined by 3 matching bridges
-5. **Universal Metabelian Group Identities (`L = 16` for 3 involutions, `L = 14` for `{a, a⁻¹, b}`)**:
+5. **Universal Metabelian Group Identities (`L = 16` for 3 involutions, `L = 14, 20, 32` for `{a, a⁻¹, b}`)**:
    - Exact commutator identities holding in every metabelian group (`G'' = 1`)
 -/
 
@@ -104,7 +104,7 @@ def SimpleCycle.ofTwoArcs {V : Type*} {G : SimpleGraph V} (A B : List V)
     (isChain_append_of_link hchA hchB hneA hneB hAB)
     (by intro h; exact hneA (List.append_eq_nil_iff.mp h).1)
     (by
-      rw [List.getLast_append_of_ne_nil hneB, List.head_append_of_ne_nil hneA]
+      rw [List.getLast_append_of_ne_nil _ hneB, List.head_append_of_ne_nil hneA]
       exact hBA)
 
 /-- Cycle builder from an injective function `f : Fin m → V` (`3 ≤ m`) with cyclic adjacency. -/
@@ -338,14 +338,14 @@ theorem cayley_commuting_pair_c4 {Γ : Type*} [Group Γ] {S : Set Γ}
     · exact absurd hij.symm hab1
     · exact absurd hij.symm hb1
     · exact absurd hij ha1
-    · exact absurd hij.symm hb1
+    · exact absurd hij hb1
     · exact absurd hij hab_ne
     · exact absurd hij hab1
     · exact absurd hij hb1
     · exact absurd hij ha1
     · exact absurd hij hb1
     · exact absurd hij.symm hab_ne
-    · exact absurd hij.symm ha1
+    · exact absurd hij ha1
   let C := SimpleCycle.ofFn (G := CayleyGraph Γ S h1 hsym) (m := 4) (by omega) f hinj
     (fun i => by
       fin_cases i
@@ -380,6 +380,7 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
     calc 2 = 2 ^ 1 := by norm_num
       _ ≤ 2 ^ m := Nat.pow_le_pow_right (by omega) hm
   have h4_2m : 2 ^ (m + 2) = 4 * 2 ^ m := by rw [pow_add]; ring
+  -- Key lemma: no power c^r can equal b!
   have hc_pow_ne_b : ∀ r : ℕ, c ^ r ≠ b := by
     intro r hr
     have hcomm_bc : b * c = c * b := by
@@ -423,6 +424,7 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
         have := congrArg (fun t => a⁻¹ * t * a) hconj1
         simpa [mul_assoc] using this
       exact h1 (hb1 ▸ hb)
+  -- Vertex map on Fin (2^(m+2))
   let f : Fin (2 ^ (m + 2)) → Γ := fun i =>
     let r := i.val / 4
     match i.val % 4 with
@@ -430,6 +432,7 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
     | 1 => c ^ r * b
     | 2 => c ^ r * b * a
     | _ => c ^ r * b * a * b
+  -- Membership in N separates {0, 1} from {2, 3}
   have hf_in_N : ∀ i : Fin (2 ^ (m + 2)), (i.val % 4 = 0 ∨ i.val % 4 = 1) → f i ∈ N := by
     intro i h01
     rcases h01 with h0 | h1'
@@ -454,6 +457,7 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
         have := N.mul_mem (N.inv_mem h1') hmem
         simpa [mul_assoc] using this
       exact haN this
+  -- Helper: c^r1 ≠ c^r2 * b for any r1, r2
   have hc_ne_cb : ∀ r1 r2 : ℕ, c ^ r1 ≠ c ^ r2 * b := by
     intro r1 r2 heq
     by_cases hle : r2 ≤ r1
@@ -469,33 +473,35 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
           rw [h1', heq, mul_assoc, mul_inv_cancel, mul_one]
         simpa [hbinv] using h2'
       exact hc_pow_ne_b _ this
+  -- Injectivity of f
   have hinj : Function.Injective f := by
     intro i j hij
     have hi_r : i.val / 4 < 2 ^ m := by omega
     have hj_r : j.val / 4 < 2 ^ m := by omega
     have hmi : i.val % 4 = 0 ∨ i.val % 4 = 1 ∨ i.val % 4 = 2 ∨ i.val % 4 = 3 := by omega
     have hmj : j.val % 4 = 0 ∨ j.val % 4 = 1 ∨ j.val % 4 = 2 ∨ j.val % 4 = 3 := by omega
+    -- Separate {0,1} from {2,3}
     rcases hmi with hi0 | hi1 | hi2 | hi3 <;> rcases hmj with hj0 | hj1 | hj2 | hj3
-    · dsimp [f] at hij; rw [hi0, hj0] at hij; dsimp only at hij
+    · dsimp [f] at hij; rw [hi0, hj0] at hij
       have := pow_inj_fin_orderOf hord hi_r hj_r hij
       exact Fin.ext (by omega)
-    · dsimp [f] at hij; rw [hi0, hj1] at hij; dsimp only at hij
+    · dsimp [f] at hij; rw [hi0, hj1] at hij
       exact absurd hij (hc_ne_cb _ _)
     · exact absurd (hij ▸ hf_in_N i (Or.inl hi0)) (hf_not_N j (Or.inl hj2))
     · exact absurd (hij ▸ hf_in_N i (Or.inl hi0)) (hf_not_N j (Or.inr hj3))
-    · dsimp [f] at hij; rw [hi1, hj0] at hij; dsimp only at hij
+    · dsimp [f] at hij; rw [hi1, hj0] at hij
       exact absurd hij.symm (hc_ne_cb _ _)
-    · dsimp [f] at hij; rw [hi1, hj1] at hij; dsimp only at hij
+    · dsimp [f] at hij; rw [hi1, hj1] at hij
       have := pow_inj_fin_orderOf hord hi_r hj_r (mul_right_cancel hij)
       exact Fin.ext (by omega)
     · exact absurd (hij ▸ hf_in_N i (Or.inr hi1)) (hf_not_N j (Or.inl hj2))
     · exact absurd (hij ▸ hf_in_N i (Or.inr hi1)) (hf_not_N j (Or.inr hj3))
     · exact absurd (hij.symm ▸ hf_in_N j (Or.inl hj0)) (hf_not_N i (Or.inl hi2))
     · exact absurd (hij.symm ▸ hf_in_N j (Or.inr hj1)) (hf_not_N i (Or.inl hi2))
-    · dsimp [f] at hij; rw [hi2, hj2] at hij; dsimp only at hij
+    · dsimp [f] at hij; rw [hi2, hj2] at hij
       have := pow_inj_fin_orderOf hord hi_r hj_r (mul_right_cancel (mul_right_cancel hij))
       exact Fin.ext (by omega)
-    · dsimp [f] at hij; rw [hi2, hj3] at hij; dsimp only at hij
+    · dsimp [f] at hij; rw [hi2, hj3] at hij
       have hred : c ^ (i.val / 4) = c ^ (j.val / 4 + 1) * b := by
         have h1' := congrArg (fun t => t * a⁻¹ * b) hij
         have hL : c ^ (i.val / 4) * b * a * a⁻¹ * b = c ^ (i.val / 4) := by
@@ -506,7 +512,7 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
       exact absurd hred (hc_ne_cb _ _)
     · exact absurd (hij.symm ▸ hf_in_N j (Or.inl hj0)) (hf_not_N i (Or.inr hi3))
     · exact absurd (hij.symm ▸ hf_in_N j (Or.inr hj1)) (hf_not_N i (Or.inr hi3))
-    · dsimp [f] at hij; rw [hi3, hj2] at hij; dsimp only at hij
+    · dsimp [f] at hij; rw [hi3, hj2] at hij
       have hred : c ^ (j.val / 4) = c ^ (i.val / 4 + 1) * b := by
         have h1' := congrArg (fun t => t * a⁻¹ * b) hij.symm
         have hL : c ^ (j.val / 4) * b * a * a⁻¹ * b = c ^ (j.val / 4) := by
@@ -515,10 +521,11 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
           rw [pow_succ c]; simp [hc_def, mul_assoc]
         rw [hL, hR] at h1'; exact h1'
       exact absurd hred (hc_ne_cb _ _)
-    · dsimp [f] at hij; rw [hi3, hj3] at hij; dsimp only at hij
+    · dsimp [f] at hij; rw [hi3, hj3] at hij
       have := pow_inj_fin_orderOf hord hi_r hj_r
         (mul_right_cancel (mul_right_cancel (mul_right_cancel hij)))
       exact Fin.ext (by omega)
+  -- Adjacency around the 2^(m+2)-cycle
   let C := SimpleCycle.ofFn (G := CayleyGraph Γ S h1 hsym) (m := 2 ^ (m + 2)) (by omega) f hinj
     (fun i => by
       show (f i)⁻¹ * f ⟨(i.val + 1) % 2 ^ (m + 2), Nat.mod_lt _ (by omega)⟩ ∈ S
@@ -528,26 +535,25 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
         have hmod : (i.val + 1) % 2 ^ (m + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
         have hm1 : (i.val + 1) % 4 = 1 := by omega
         have hd1 : (i.val + 1) / 4 = i.val / 4 := by omega
-        dsimp [f]; rw [hi0, hmod, hm1, hd1]; dsimp only
+        dsimp [f]; rw [hi0, hmod, hm1, hd1]
         simpa [mul_assoc] using hb
       · have hlt : i.val + 1 < 2 ^ (m + 2) := by omega
         have hmod : (i.val + 1) % 2 ^ (m + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
         have hm2 : (i.val + 1) % 4 = 2 := by omega
         have hd2 : (i.val + 1) / 4 = i.val / 4 := by omega
-        dsimp [f]; rw [hi1, hmod, hm2, hd2]; dsimp only
+        dsimp [f]; rw [hi1, hmod, hm2, hd2]
         simpa [mul_assoc] using ha
       · have hlt : i.val + 1 < 2 ^ (m + 2) := by omega
         have hmod : (i.val + 1) % 2 ^ (m + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
         have hm3 : (i.val + 1) % 4 = 3 := by omega
         have hd3 : (i.val + 1) / 4 = i.val / 4 := by omega
-        dsimp [f]; rw [hi2, hmod, hm3, hd3]; dsimp only
+        dsimp [f]; rw [hi2, hmod, hm3, hd3]
         simpa [mul_assoc] using hb
       · by_cases hlt : i.val + 1 < 2 ^ (m + 2)
         · have hmod : (i.val + 1) % 2 ^ (m + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
           have hm0 : (i.val + 1) % 4 = 0 := by omega
           have hd0 : (i.val + 1) / 4 = i.val / 4 + 1 := by omega
-          dsimp [f]; rw [hi3, hmod, hm0, hd0]; dsimp only
-          rw [pow_succ c]
+          dsimp [f]; rw [hi3, hmod, hm0, hd0, pow_succ c]
           have hstep : (c ^ (i.val / 4) * b * a * b)⁻¹ * (c ^ (i.val / 4) * c) = a⁻¹ := by
             calc (c ^ (i.val / 4) * b * a * b)⁻¹ * (c ^ (i.val / 4) * c)
                 = b * a⁻¹ * b * (c ^ (i.val / 4))⁻¹ * (c ^ (i.val / 4) * (b * a * b * a⁻¹)) := by
@@ -562,7 +568,7 @@ theorem cayley_commutator_pow2_cycle {Γ : Type*} [Group Γ] {S : Set Γ}
         · have hi_eq : i.val + 1 = 2 ^ (m + 2) := by omega
           have hmod : (i.val + 1) % 2 ^ (m + 2) = 0 := by rw [hi_eq, Nat.mod_self]
           have hlast : i.val / 4 + 1 = 2 ^ m := by omega
-          dsimp [f]; rw [hi3, hmod]; dsimp only
+          dsimp [f]; rw [hi3, hmod]
           simp only [Nat.zero_mod, Nat.zero_div, pow_zero, mul_one]
           have hstep : (c ^ (i.val / 4) * b * a * b)⁻¹ = a⁻¹ := by
             apply inv_eq_of_mul_eq_one_right
@@ -580,7 +586,7 @@ private lemma exists_orderOf_pow2_of_card_pow2 {Γ : Type*} [Group Γ] {N : Subg
     ∃ k : ℕ, orderOf g = 2 ^ k := by
   have hdvd : orderOf (⟨g, hg⟩ : N) ∣ 2 ^ e := hcard ▸ orderOf_dvd_card
   obtain ⟨k, _, hk⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdvd
-  exact ⟨k, by rw [← Subgroup.orderOf_coe (⟨g, hg⟩ : N)]; exact hk⟩
+  exact ⟨k, (Subgroup.orderOf_coe (⟨g, hg⟩ : N)).trans hk⟩
 
 /-- Theorem 5 (Normal 2-Subgroup Involution Closure):
     In ANY finite group `Γ` with a normal 2-subgroup `N ◁ Γ` (`|N| = 2^e`),
@@ -699,6 +705,7 @@ theorem cayley_nilpotent_class2_c4_or_c8 {Γ : Type*} [Group Γ] {S : Set Γ}
     · have hxinv : x⁻¹ = x := inv_eq_of_mul_eq_one_right hx2
       have hyinv : y⁻¹ = y := inv_eq_of_mul_eq_one_right hy2
       have h4 : (x * y) ^ 4 = 1 := by
+        -- [x, y] = x*y*x*y is central, so commutes with x; hence [x, y]^2 = [x^2, y] = 1!
         have hcent : (x * y * x * y) * x = x * (x * y * x * y) := by
           simpa [hxinv, hyinv, mul_assoc] using hclass2 x y x
         have h1' : (x * y * x * y) * (x * y * x * y) = 1 := by
@@ -738,6 +745,8 @@ theorem cayley_nilpotent_class2_c4_or_c8 {Γ : Type*} [Group Γ] {S : Set Γ}
           exact h2_ne hxy2
         · omega
         · rfl
+
+      -- Build the explicit 8-cycle from (x*y)^4 = 1
       let f : Fin 8 → Γ := fun i =>
         if i.val % 2 = 0 then (x * y) ^ (i.val / 2) else (x * y) ^ (i.val / 2) * x
       have hne_x : ∀ r : ℕ, (x * y) ^ r ≠ x := by
@@ -805,7 +814,8 @@ theorem cayley_nilpotent_class2_c4_or_c8 {Γ : Type*} [Group Γ] {S : Set Γ}
               rw [mul_assoc, ← pow_succ, h4]
             rw [hst]; exact hy)
       exact Or.inr ⟨C, SimpleCycle.ofFn_length _ _ _ _⟩
-  · by_cases hcomm : a * b = b * a
+  · -- Case 2: S contains {a, a⁻¹, b} with b^2 = 1, a^2 ≠ 1
+    by_cases hcomm : a * b = b * a
     · exact Or.inl (cayley_commuting_pair_c4 h1 hsym ha hb hb2 hab_ne hcomm)
     · set c : Γ := b * a * b * a⁻¹ with hc_def
       have hbinv : b⁻¹ = b := inv_eq_of_mul_eq_one_right hb2
@@ -840,6 +850,7 @@ theorem cayley_nilpotent_class2_c4_or_c8 {Γ : Type*} [Group Γ] {S : Set Γ}
         exact h1 (hb1 ▸ hb)
       have ha1 : a ≠ 1 := fun h => h1 (h ▸ ha)
       have hb1 : b ≠ 1 := fun h => h1 (h ▸ hb)
+
       let f : Fin 8 → Γ := ![1, b, b * a, b * a * b, c, c * b, c * b * a, c * b * a * b]
       have hba1 : b * a ≠ 1 := by
         intro h
@@ -925,18 +936,18 @@ theorem cayley_nilpotent_class2_c4_or_c8 {Γ : Type*} [Group Γ] {S : Set Γ}
         · exact absurd hij.symm hcba_1
         · exact absurd hij.symm hcbab_1
         · exact absurd hij hb1
-        · exact absurd hij.symm ha1
-        · exact absurd hij.symm hba1
+        · exact absurd hij ha1
+        · exact absurd hij hba1
         · exact absurd hij.symm hc_ne_b
-        · exact absurd hij.symm hc_ne1
+        · exact absurd hij hc_ne1
         · exact absurd hij.symm hcba_b
-        · exact absurd hij.symm hcba_1
+        · exact absurd hij hcba_1
         · exact absurd hij hba1
         · exact absurd hij ha1
-        · exact absurd hij.symm hb1
+        · exact absurd hij hb1
         · exact absurd hij hba_c
         · exact absurd hij hba_cb
-        · exact absurd hij.symm hc_ne1
+        · exact absurd hij hc_ne1
         · exact absurd hij.symm hcbab_ba
         · exact absurd hij hbab1
         · exact absurd hij hba1
@@ -944,34 +955,34 @@ theorem cayley_nilpotent_class2_c4_or_c8 {Γ : Type*} [Group Γ] {S : Set Γ}
         · exact absurd hij hbab_c
         · exact absurd hij hba_c
         · exact absurd hij.symm hcba_bab
-        · exact absurd hij.symm hc_ne1
+        · exact absurd hij hc_ne1
         · exact absurd hij hc_ne1
         · exact absurd hij hc_ne_b
         · exact absurd hij.symm hba_c
         · exact absurd hij.symm hbab_c
-        · exact absurd hij.symm hb1
-        · exact absurd hij.symm hba1
-        · exact absurd hij.symm hbab1
+        · exact absurd hij hb1
+        · exact absurd (mul_left_cancel (a := c) (by simpa [mul_assoc] using hij.symm)) hba1
+        · exact absurd (mul_left_cancel (a := c) (by simpa [mul_assoc] using hij.symm)) hbab1
         · exact absurd hij hcb1
         · exact absurd hij hc_ne1
         · exact absurd hij.symm hba_cb
         · exact absurd hij.symm hba_c
         · exact absurd hij hb1
-        · exact absurd hij.symm ha1
-        · exact absurd hij.symm hba1
+        · exact absurd hij ha1
+        · exact absurd (mul_left_cancel (a := c) (by simpa [mul_assoc] using hij.symm)) hba1
         · exact absurd hij hcba_1
         · exact absurd hij hcba_b
         · exact absurd hij hc_ne1
         · exact absurd hij hcba_bab
-        · exact absurd hij hba1
+        · exact absurd (mul_left_cancel (a := c) (by simpa [mul_assoc] using hij)) hba1
         · exact absurd hij ha1
-        · exact absurd hij.symm hb1
+        · exact absurd hij hb1
         · exact absurd hij hcbab_1
         · exact absurd hij hcba_1
         · exact absurd hij hcbab_ba
         · exact absurd hij hc_ne1
-        · exact absurd hij hbab1
-        · exact absurd hij hba1
+        · exact absurd (mul_left_cancel (a := c) (by simpa [mul_assoc] using hij)) hbab1
+        · exact absurd (mul_left_cancel (a := c) (by simpa [mul_assoc] using hij)) hba1
         · exact absurd hij hb1
       let C := SimpleCycle.ofFn (G := CayleyGraph Γ S h1 hsym) (m := 8) (by omega) f hinj
         (fun i => by
@@ -1030,7 +1041,8 @@ theorem abelian_igraph_c4_or_c8 {A : Type*} [AddCommGroup A] (j k : A)
     (hj : j ≠ 0) (hk : k ≠ 0) :
     HasC4OrC8 (AbelianIGraph A j k hj hk) := by
   by_cases hjk : j = k ∨ j = -k
-  · let f : Fin 4 → A × Bool := ![(0, false), (j, false), (j, true), (0, true)]
+  · -- Simple C_4: [(0, false), (j, false), (j, true), (0, true)]
+    let f : Fin 4 → A × Bool := ![(0, false), (j, false), (j, true), (0, true)]
     have hinj : Function.Injective f := by
       intro a b hab
       fin_cases a <;> fin_cases b <;> simp [f] at hab ⊢
@@ -1049,7 +1061,8 @@ theorem abelian_igraph_c4_or_c8 {A : Type*} [AddCommGroup A] (j k : A)
           · left; abel
         · right; right; exact ⟨rfl, by decide⟩)
     exact Or.inl ⟨C, SimpleCycle.ofFn_length _ _ _ _⟩
-  · push Not at hjk
+  · -- Simple C_8: [(0,F), (j,F), (j,T), (j+k,T), (j+k,F), (k,F), (k,T), (0,T)]
+    push Not at hjk
     rcases hjk with ⟨hjk_ne, hjk_neg⟩
     have hsum_ne : j + k ≠ 0 := by
       intro h; exact hjk_neg (eq_neg_of_add_eq_zero_left h)
@@ -1063,9 +1076,9 @@ theorem abelian_igraph_c4_or_c8 {A : Type*} [AddCommGroup A] (j k : A)
       · exact absurd hab.symm hsum_ne
       · exact absurd hab.symm hk
       · exact absurd hab hj
-      · exact absurd hab.symm hk
+      · exact absurd hab hk
       · exact absurd hab hjk_ne
-      · exact absurd hab.symm hk
+      · exact absurd hab hk
       · exact absurd hab hjk_ne
       · exact absurd hab hj
       · exact absurd hab hk
@@ -1076,9 +1089,9 @@ theorem abelian_igraph_c4_or_c8 {A : Type*} [AddCommGroup A] (j k : A)
       · exact absurd hab hj
       · exact absurd hab hk
       · exact absurd hab.symm hjk_ne
-      · exact absurd hab.symm hj
+      · exact absurd hab hj
       · exact absurd hab.symm hjk_ne
-      · exact absurd hab.symm hj
+      · exact absurd hab hj
       · exact absurd hab hk
       · exact absurd hab.symm hj
       · exact absurd hab.symm hsum_ne
@@ -1097,20 +1110,20 @@ theorem abelian_igraph_c4_or_c8 {A : Type*} [AddCommGroup A] (j k : A)
     exact Or.inr ⟨C, SimpleCycle.ofFn_length _ _ _ _⟩
 
 /-- Theorem 9 (Complete Generalized Petersen Graph `GP(n, k)` Closure):
-    For ALL `n ≥ 2` and ALL `k : ZMod n` with `k ≠ 0`, `GP(n, k) = I(ZMod n, 1, k)`
+    For ALL `n ≥ 3` and ALL `k : ZMod n` with `k ≠ 0`, `GP(n, k) = I(ZMod n, 1, k)`
     unconditionally contains a simple `C_4` or `C_8`! -/
 theorem generalized_petersen_c4_or_c8 {n : ℕ} [NeZero n] (hn : 2 ≤ n) (k : ZMod n) (hk : k ≠ 0) :
     HasC4OrC8 (AbelianIGraph (ZMod n) 1 k (by
       intro h1
       have hv : (1 : ZMod n).val = (0 : ZMod n).val := congrArg ZMod.val h1
-      haveI : Fact (1 < n) := ⟨by omega⟩
+      have : Fact (1 < n) := ⟨by omega⟩
       rw [ZMod.val_one, ZMod.val_zero] at hv
       omega) hk) :=
   abelian_igraph_c4_or_c8 (A := ZMod n) 1 k _ hk
 
 /-! ### Part III: Non-Cayley Triangle-Blowup (Truncation) Dyadic Interval Closure & Gaps -/
 
-/-- Dyadic interval closure: if `ℓ ∈ {3, 4, 6, 7, 8, 11..16}`, then `[2ℓ, 3ℓ]` hits `2^k`. -/
+/-- Dyadic interval closure: if `2 * ℓ ≤ 2^k ≤ 3 * ℓ` (`k ≥ 2`), then `[2ℓ, 3ℓ]` hits `2^k`. -/
 theorem truncation_interval_hits_pow2 {ℓ : ℕ}
     (hℓ : ℓ ∈ ({3, 4, 6, 7, 8, 11, 12, 13, 14, 15, 16} : Finset ℕ)) :
     ∃ m : ℕ, 2 * ℓ ≤ m ∧ m ≤ 3 * ℓ ∧ IsPowerOfTwo m := by
@@ -1132,7 +1145,8 @@ theorem truncation_dyadic_gap_obstruction {ℓ : ℕ} (hℓ : ℓ = 5 ∨ ℓ = 
     ∀ m : ℕ, 2 * ℓ ≤ m → m ≤ 3 * ℓ → ¬ IsPowerOfTwo m := by
   intro m hlo hhi ⟨k, hk, hmk⟩
   rcases hℓ with rfl | rfl | rfl
-  · have : k ≤ 3 ∨ 4 ≤ k := by omega
+  · -- m ∈ [10, 15]
+    have : k ≤ 3 ∨ 4 ≤ k := by omega
     rcases this with hk3 | hk4
     · have : 2 ^ k ≤ 8 := by
         calc 2 ^ k ≤ 2 ^ 3 := Nat.pow_le_pow_right (by omega) hk3
@@ -1142,7 +1156,8 @@ theorem truncation_dyadic_gap_obstruction {ℓ : ℕ} (hℓ : ℓ = 5 ∨ ℓ = 
         calc 16 = 2 ^ 4 := by norm_num
           _ ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk4
       omega
-  · have : k ≤ 4 ∨ 5 ≤ k := by omega
+  · -- m ∈ [18, 27]
+    have : k ≤ 4 ∨ 5 ≤ k := by omega
     rcases this with hk4 | hk5
     · have : 2 ^ k ≤ 16 := by
         calc 2 ^ k ≤ 2 ^ 4 := Nat.pow_le_pow_right (by omega) hk4
@@ -1152,7 +1167,8 @@ theorem truncation_dyadic_gap_obstruction {ℓ : ℕ} (hℓ : ℓ = 5 ∨ ℓ = 
         calc 32 = 2 ^ 5 := by norm_num
           _ ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk5
       omega
-  · have : k ≤ 4 ∨ 5 ≤ k := by omega
+  · -- m ∈ [20, 30]
+    have : k ≤ 4 ∨ 5 ≤ k := by omega
     rcases this with hk4 | hk5
     · have : 2 ^ k ≤ 16 := by
         calc 2 ^ k ≤ 2 ^ 4 := Nat.pow_le_pow_right (by omega) hk4
@@ -1163,7 +1179,10 @@ theorem truncation_dyadic_gap_obstruction {ℓ : ℕ} (hℓ : ℓ = 5 ∨ ℓ = 
           _ ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk5
       omega
 
-/-- Triangle-blowup graph `CycleTriangleBlowup C` on `V × Fin 3`. -/
+/-- Triangle-blowup graph `T(H)` on `V × Fin 3` for a cubic-labeled graph `H` where every edge
+    is represented by ports; here formalized cleanly on any `H : SimpleGraph V` with a cycle
+    `C : SimpleCycle H` lifted into `V × Fin 3` (each vertex replaced by a triangle `K_3`,
+    with cycle edge `C[i] — C[i+1]` wired from `(C[i], 1)` to `(C[i+1], 0)`). -/
 def CycleTriangleBlowup {V : Type*} {H : SimpleGraph V} (C : SimpleCycle H) :
     SimpleGraph (V × Fin 3) where
   Adj u v :=
@@ -1187,8 +1206,8 @@ def CycleTriangleBlowup {V : Type*} {H : SimpleGraph V} (C : SimpleCycle H) :
       exact absurd this (by decide)⟩
 
 /-- Theorem 10 (Exact `[2ℓ, 3ℓ]` Realization in Triangle-Blowup `T(H)`):
-    For EVERY `0 ≤ t ≤ ℓ`, taking `t` 3-vertex triangle detours and `ℓ - t` 2-vertex shortcuts
-    along `C` produces a SIMPLE cycle of exact length `2ℓ + t`! -/
+    For EVERY `0 ≤ t ≤ ℓ`, taking `t` 3-vertex triangle detours `(v,0)-(v,2)-(v,1)` and `ℓ - t`
+    2-vertex shortcuts `(v,0)-(v,1)` along `C` produces a SIMPLE cycle of exact length `2ℓ + t`! -/
 theorem truncation_realizes_exact_length {V : Type*} {H : SimpleGraph V}
     (C : SimpleCycle H) (t : ℕ) (ht : t ≤ C.verts.length) :
     ∃ D : SimpleCycle (CycleTriangleBlowup C), D.verts.length = 2 * C.verts.length + t := by
@@ -1294,7 +1313,8 @@ theorem truncation_realizes_exact_length {V : Type*} {H : SimpleGraph V}
           have hmod : (m' - 1 + 1) % C.verts.length = m' := by
             change (m' - 1 + 1) % ℓ = m'
             rw [Nat.sub_add_cancel (by omega), Nat.mod_eq_of_lt (by omega)]
-          exact Prod.ext (by congr 1; exact hmod.symm) rfl
+          dsimp only
+          simp only [hmod]
         · intro hne
           have : (((List.finRange ℓ).take m').flatMap seg ++ seg ⟨m', by omega⟩).head
               (by rw [← hfm]; exact hne) = (((List.finRange ℓ).take m').flatMap seg).head hne_p :=
@@ -1303,7 +1323,7 @@ theorem truncation_realizes_exact_length {V : Type*} {H : SimpleGraph V}
         · intro hne
           have : (((List.finRange ℓ).take m').flatMap seg ++ seg ⟨m', by omega⟩).getLast
               (by rw [← hfm]; exact hne) = (seg ⟨m', by omega⟩).getLast (hseg_ne ⟨m', by omega⟩) :=
-            List.getLast_append_of_ne_nil (hseg_ne ⟨m', by omega⟩)
+            List.getLast_append_of_ne_nil _ (hseg_ne ⟨m', by omega⟩)
           simpa [hfm] using this.trans (hseg_last ⟨m', by omega⟩)
   obtain ⟨hneL, hchL, hhdL, hglL⟩ := hprefix ℓ (by omega) le_rfl
   have htake_all : (List.finRange ℓ).take ℓ = List.finRange ℓ :=
@@ -1316,7 +1336,8 @@ theorem truncation_realizes_exact_length {V : Type*} {H : SimpleGraph V}
     have hmod : (ℓ - 1 + 1) % C.verts.length = 0 := by
       change (ℓ - 1 + 1) % ℓ = 0
       rw [Nat.sub_add_cancel (by omega), Nat.mod_self]
-    exact Prod.ext (by congr 1; exact hmod.symm) rfl
+    dsimp only
+    simp only [hmod]
   exact ⟨SimpleCycle.ofList L (by omega) hnd hchL hneL hwrap, hlen⟩
 
 /-- Theorem 11 (Unconditional Truncation Closure for `ℓ ∈ {3,4,6,7,8,11..16}`):
@@ -1407,6 +1428,9 @@ namespace ThreeBridgedCycles
 
 variable {V : Type*} {G : SimpleGraph V} (T : ThreeBridgedCycles G)
 
+/-- Generic short-short bridge cycle across a pair of matching bridges:
+    given `P` (starting at `u`, last adj `u'`) and `Q` (starting at `v`, last adj `v'`)
+    with bridges `u ~ v` and `u' ~ v'`, constructs a simple cycle of length `|P| + |Q| + 2`. -/
 private def bridgeCycle (P Q : List V) (u' v' : V)
     (hneP : P ≠ []) (hneQ : Q ≠ [])
     (hndP : P.Nodup) (hndQ : Q.Nodup) (hdisjPQ : List.Disjoint P Q)
@@ -1425,27 +1449,29 @@ private def bridgeCycle (P Q : List V) (u' v' : V)
       simp at hw2; subst hw2; subst h; exact hu'P hw1⟩)
     (List.nodup_cons.mpr ⟨by simpa using hv'Q, List.nodup_reverse.mpr hndQ⟩)
     (fun w hX hY => by
-      simp only [X, Y, List.mem_append, List.mem_singleton, List.mem_cons, List.mem_reverse] at hX hY
-      rcases hX with hP | rfl <;> rcases hY with rfl | hQ
-      · exact hv'P hP
+      simp only [X, Y, List.mem_append, List.mem_cons, List.not_mem_nil, or_false, List.mem_reverse] at hX hY
+      rcases hX with hP | hPu' <;> rcases hY with hQv' | hQ
+      · subst hQv'; exact hv'P hP
       · exact hdisjPQ hP hQ
-      · exact hu'v' rfl
-      · exact hu'Q hQ)
+      · exact hu'v' (hPu'.symm.trans hQv')
+      · subst hPu'; exact hu'Q hQ)
     (isChain_append_of_link hchP (List.isChain_singleton _) hneP (by simp) (by simpa using hPu'))
     (by
       change ([v'] ++ Q.reverse).IsChain G.Adj
       exact isChain_append_of_link (List.isChain_singleton _) (isChain_reverse_adj hchQ)
-        (by simp) (by simpa using hneQ) (by simp [head_reverse_eq_getLast hneQ]; exact G.adj_symm hQv'))
-    (by rw [List.getLast_append_of_ne_nil (by simp)]; simpa [Y] using hbr2)
+        (by simp) (List.reverse_ne_nil_iff.mpr hneQ)
+        (by simp [head_reverse_eq_getLast hneQ]; exact G.adj_symm hQv'))
+    (by rw [List.getLast_append_of_ne_nil _ (by simp)]; simp only [List.getLast_singleton, Y, List.head_cons]; exact hbr2)
     (by
       have hglY : Y.getLast (List.cons_ne_nil _ _) = Q.head hneQ := by
         change ([v'] ++ Q.reverse).getLast _ = Q.head hneQ
-        rw [List.getLast_append_of_ne_nil (by simpa using hneQ), getLast_reverse_eq_head hneQ]
+        rw [List.getLast_append_of_ne_nil _ (List.reverse_ne_nil_iff.mpr hneQ), getLast_reverse_eq_head hneQ]
       rw [hglY, List.head_append_of_ne_nil hneP]
       exact G.adj_symm hbr1)
 
+/-- Short-short cycle on arc 1: length `|A1| + |B1| + 2`. -/
 theorem exists_cycle_11 : ∃ C : SimpleCycle G, C.verts.length = T.A1.length + T.B1.length + 2 := by
-  refine ⟨T.bridgeCycle T.A1 T.B1 (T.A2.head T.hneA2) (T.B2.head T.hneB2)
+  refine ⟨bridgeCycle T.A1 T.B1 (T.A2.head T.hneA2) (T.B2.head T.hneB2)
     T.hneA1 T.hneB1 T.hndA1 T.hndB1 T.dAB11
     (fun h => T.dA12 h (List.head_mem T.hneA2))
     (fun h => T.dAB21 (List.head_mem T.hneA2) h)
@@ -1456,8 +1482,9 @@ theorem exists_cycle_11 : ∃ C : SimpleCycle G, C.verts.length = T.A1.length + 
   show ((T.A1 ++ [T.A2.head T.hneA2]) ++ (T.B2.head T.hneB2 :: T.B1.reverse)).length = _
   simp; omega
 
+/-- Short-short cycle on arc 2: length `|A2| + |B2| + 2`. -/
 theorem exists_cycle_22 : ∃ C : SimpleCycle G, C.verts.length = T.A2.length + T.B2.length + 2 := by
-  refine ⟨T.bridgeCycle T.A2 T.B2 (T.A3.head T.hneA3) (T.B3.head T.hneB3)
+  refine ⟨bridgeCycle T.A2 T.B2 (T.A3.head T.hneA3) (T.B3.head T.hneB3)
     T.hneA2 T.hneB2 T.hndA2 T.hndB2 T.dAB22
     (fun h => T.dA23 h (List.head_mem T.hneA3))
     (fun h => T.dAB32 (List.head_mem T.hneA3) h)
@@ -1468,8 +1495,9 @@ theorem exists_cycle_22 : ∃ C : SimpleCycle G, C.verts.length = T.A2.length + 
   show ((T.A2 ++ [T.A3.head T.hneA3]) ++ (T.B3.head T.hneB3 :: T.B2.reverse)).length = _
   simp; omega
 
+/-- Short-short cycle on arc 3: length `|A3| + |B3| + 2`. -/
 theorem exists_cycle_33 : ∃ C : SimpleCycle G, C.verts.length = T.A3.length + T.B3.length + 2 := by
-  refine ⟨T.bridgeCycle T.A3 T.B3 (T.A1.head T.hneA1) (T.B1.head T.hneB1)
+  refine ⟨bridgeCycle T.A3 T.B3 (T.A1.head T.hneA1) (T.B1.head T.hneB1)
     T.hneA3 T.hneB3 T.hndA3 T.hndB3 T.dAB33
     (fun h => T.dA13 (List.head_mem T.hneA1) h)
     (fun h => T.dAB13 (List.head_mem T.hneA1) h)
@@ -1480,6 +1508,7 @@ theorem exists_cycle_33 : ∃ C : SimpleCycle G, C.verts.length = T.A3.length + 
   show ((T.A3 ++ [T.A1.head T.hneA1]) ++ (T.B1.head T.hneB1 :: T.B3.reverse)).length = _
   simp; omega
 
+/-- Long-short cycle on arc 1: `A2 ++ A3` vs `B1`, length `|A2| + |A3| + |B1| + 2`. -/
 theorem exists_cycle_longA1_shortB1 :
     ∃ C : SimpleCycle G, C.verts.length = T.A2.length + T.A3.length + T.B1.length + 2 := by
   let P := T.A2 ++ T.A3
@@ -1500,27 +1529,28 @@ theorem exists_cycle_longA1_shortB1 :
       simp at h2; subst h2; subst heq; exact T.dB12 h1 (List.head_mem T.hneB2)⟩)
     (fun w hX hY => by
       simp only [X, Y, List.mem_append, List.mem_singleton] at hX hY
-      rcases hX with (h2' | h3') | rfl <;> rcases hY with h1' | rfl
+      rcases hX with (h2' | h3') | hA1 <;> rcases hY with h1' | hB2
       · exact T.dAB21 h2' h1'
-      · exact T.dAB22 h2' (List.head_mem T.hneB2)
+      · subst hB2; exact T.dAB22 h2' (List.head_mem T.hneB2)
       · exact T.dAB31 h3' h1'
-      · exact T.dAB32 h3' (List.head_mem T.hneB2)
-      · exact T.dAB11 (List.head_mem T.hneA1) h1'
-      · exact T.dAB12 (List.head_mem T.hneA1) (List.head_mem T.hneB2))
+      · subst hB2; exact T.dAB32 h3' (List.head_mem T.hneB2)
+      · subst hA1; exact T.dAB11 (List.head_mem T.hneA1) h1'
+      · rw [hA1] at hB2; exact T.dAB12 (List.head_mem T.hneA1) (hB2 ▸ List.head_mem T.hneB2))
     (isChain_append_of_link (isChain_append_of_link T.hchA2 T.hchA3 T.hneA2 T.hneA3 T.linkA23)
       (List.isChain_singleton _) hneP (by simp)
-      (by rw [List.getLast_append_of_ne_nil T.hneA3]; simpa using T.linkA31))
+      (by rw [List.getLast_append_of_ne_nil _ T.hneA3]; simpa using T.linkA31))
     (isChain_append_of_link T.hchB1 (List.isChain_singleton _) T.hneB1 (by simp)
       (by simpa using T.linkB12))
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil T.hneB1]
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil T.hneB1]
         simpa using T.br1)
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil hneP,
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil hneP,
             List.head_append_of_ne_nil T.hneA2]
         simpa using G.adj_symm T.br2)
   refine ⟨C, ?_⟩
   show (((T.A2 ++ T.A3) ++ [T.A1.head T.hneA1]) ++ (T.B1 ++ [T.B2.head T.hneB2])).length = _
   simp; omega
 
+/-- Long-short cycle on arc 2: `A3 ++ A1` vs `B2`, length `|A3| + |A1| + |B2| + 2`. -/
 theorem exists_cycle_longA2_shortB2 :
     ∃ C : SimpleCycle G, C.verts.length = T.A3.length + T.A1.length + T.B2.length + 2 := by
   let P := T.A3 ++ T.A1
@@ -1541,27 +1571,28 @@ theorem exists_cycle_longA2_shortB2 :
       simp at h2; subst h2; subst heq; exact T.dB23 h1 (List.head_mem T.hneB3)⟩)
     (fun w hX hY => by
       simp only [X, Y, List.mem_append, List.mem_singleton] at hX hY
-      rcases hX with (h3' | h1') | rfl <;> rcases hY with h2' | rfl
+      rcases hX with (h3' | h1') | hA2 <;> rcases hY with h2' | hB3
       · exact T.dAB32 h3' h2'
-      · exact T.dAB33 h3' (List.head_mem T.hneB3)
+      · subst hB3; exact T.dAB33 h3' (List.head_mem T.hneB3)
       · exact T.dAB12 h1' h2'
-      · exact T.dAB13 h1' (List.head_mem T.hneB3)
-      · exact T.dAB22 (List.head_mem T.hneA2) h2'
-      · exact T.dAB23 (List.head_mem T.hneA2) (List.head_mem T.hneB3))
+      · subst hB3; exact T.dAB13 h1' (List.head_mem T.hneB3)
+      · subst hA2; exact T.dAB22 (List.head_mem T.hneA2) h2'
+      · rw [hA2] at hB3; exact T.dAB23 (List.head_mem T.hneA2) (hB3 ▸ List.head_mem T.hneB3))
     (isChain_append_of_link (isChain_append_of_link T.hchA3 T.hchA1 T.hneA3 T.hneA1 T.linkA31)
       (List.isChain_singleton _) hneP (by simp)
-      (by rw [List.getLast_append_of_ne_nil T.hneA1]; simpa using T.linkA12))
+      (by rw [List.getLast_append_of_ne_nil _ T.hneA1]; simpa using T.linkA12))
     (isChain_append_of_link T.hchB2 (List.isChain_singleton _) T.hneB2 (by simp)
       (by simpa using T.linkB23))
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil T.hneB2]
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil T.hneB2]
         simpa using T.br2)
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil hneP,
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil hneP,
             List.head_append_of_ne_nil T.hneA3]
         simpa using G.adj_symm T.br3)
   refine ⟨C, ?_⟩
   show (((T.A3 ++ T.A1) ++ [T.A2.head T.hneA2]) ++ (T.B2 ++ [T.B3.head T.hneB3])).length = _
   simp; omega
 
+/-- Long-short cycle on arc 3: `A1 ++ A2` vs `B3`, length `|A1| + |A2| + |B3| + 2`. -/
 theorem exists_cycle_longA3_shortB3 :
     ∃ C : SimpleCycle G, C.verts.length = T.A1.length + T.A2.length + T.B3.length + 2 := by
   let P := T.A1 ++ T.A2
@@ -1582,27 +1613,28 @@ theorem exists_cycle_longA3_shortB3 :
       simp at h2; subst h2; subst heq; exact T.dB13 (List.head_mem T.hneB1) h1⟩)
     (fun w hX hY => by
       simp only [X, Y, List.mem_append, List.mem_singleton] at hX hY
-      rcases hX with (h1' | h2') | rfl <;> rcases hY with h3' | rfl
+      rcases hX with (h1' | h2') | hA3 <;> rcases hY with h3' | hB1
       · exact T.dAB13 h1' h3'
-      · exact T.dAB11 h1' (List.head_mem T.hneB1)
+      · subst hB1; exact T.dAB11 h1' (List.head_mem T.hneB1)
       · exact T.dAB23 h2' h3'
-      · exact T.dAB21 h2' (List.head_mem T.hneB1)
-      · exact T.dAB33 (List.head_mem T.hneA3) h3'
-      · exact T.dAB31 (List.head_mem T.hneA3) (List.head_mem T.hneB1))
+      · subst hB1; exact T.dAB21 h2' (List.head_mem T.hneB1)
+      · subst hA3; exact T.dAB33 (List.head_mem T.hneA3) h3'
+      · rw [hA3] at hB1; exact T.dAB31 (List.head_mem T.hneA3) (hB1 ▸ List.head_mem T.hneB1))
     (isChain_append_of_link (isChain_append_of_link T.hchA1 T.hchA2 T.hneA1 T.hneA2 T.linkA12)
       (List.isChain_singleton _) hneP (by simp)
-      (by rw [List.getLast_append_of_ne_nil T.hneA2]; simpa using T.linkA23))
+      (by rw [List.getLast_append_of_ne_nil _ T.hneA2]; simpa using T.linkA23))
     (isChain_append_of_link T.hchB3 (List.isChain_singleton _) T.hneB3 (by simp)
       (by simpa using T.linkB31))
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil T.hneB3]
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil T.hneB3]
         simpa using T.br3)
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil hneP,
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil hneP,
             List.head_append_of_ne_nil T.hneA1]
         simpa using G.adj_symm T.br1)
   refine ⟨C, ?_⟩
   show (((T.A1 ++ T.A2) ++ [T.A3.head T.hneA3]) ++ (T.B3 ++ [T.B1.head T.hneB1])).length = _
   simp; omega
 
+/-- Short-long cycle on arc 1: `A1` vs `B2 ++ B3`, length `|A1| + |B2| + |B3| + 2`. -/
 theorem exists_cycle_shortA1_longB1 :
     ∃ C : SimpleCycle G, C.verts.length = T.A1.length + T.B2.length + T.B3.length + 2 := by
   let Q := T.B2 ++ T.B3
@@ -1623,27 +1655,28 @@ theorem exists_cycle_shortA1_longB1 :
         · exact T.dB13 (List.head_mem T.hneB1) h3'⟩)
     (fun w hX hY => by
       simp only [X, Y, List.mem_append, List.mem_singleton] at hX hY
-      rcases hX with h1' | rfl <;> rcases hY with (h2' | h3') | rfl
+      rcases hX with h1' | hA2 <;> rcases hY with (h2' | h3') | hB1
       · exact T.dAB12 h1' h2'
       · exact T.dAB13 h1' h3'
-      · exact T.dAB11 h1' (List.head_mem T.hneB1)
-      · exact T.dAB22 (List.head_mem T.hneA2) h2'
-      · exact T.dAB23 (List.head_mem T.hneA2) h3'
-      · exact T.dAB21 (List.head_mem T.hneA2) (List.head_mem T.hneB1))
+      · subst hB1; exact T.dAB11 h1' (List.head_mem T.hneB1)
+      · subst hA2; exact T.dAB22 (List.head_mem T.hneA2) h2'
+      · subst hA2; exact T.dAB23 (List.head_mem T.hneA2) h3'
+      · rw [hA2] at hB1; exact T.dAB21 (List.head_mem T.hneA2) (hB1 ▸ List.head_mem T.hneB1))
     (isChain_append_of_link T.hchA1 (List.isChain_singleton _) T.hneA1 (by simp)
       (by simpa using T.linkA12))
     (isChain_append_of_link (isChain_append_of_link T.hchB2 T.hchB3 T.hneB2 T.hneB3 T.linkB23)
       (List.isChain_singleton _) hneQ (by simp)
-      (by rw [List.getLast_append_of_ne_nil T.hneB3]; simpa using T.linkB31))
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil hneQ,
+      (by rw [List.getLast_append_of_ne_nil _ T.hneB3]; simpa using T.linkB31))
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil hneQ,
             List.head_append_of_ne_nil T.hneB2]
         simpa using T.br2)
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil T.hneA1]
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil T.hneA1]
         simpa using G.adj_symm T.br1)
   refine ⟨C, ?_⟩
   show ((T.A1 ++ [T.A2.head T.hneA2]) ++ ((T.B2 ++ T.B3) ++ [T.B1.head T.hneB1])).length = _
   simp; omega
 
+/-- Short-long cycle on arc 2: `A2` vs `B3 ++ B1`, length `|A2| + |B3| + |B1| + 2`. -/
 theorem exists_cycle_shortA2_longB2 :
     ∃ C : SimpleCycle G, C.verts.length = T.A2.length + T.B3.length + T.B1.length + 2 := by
   let Q := T.B3 ++ T.B1
@@ -1664,27 +1697,28 @@ theorem exists_cycle_shortA2_longB2 :
         · exact T.dB12 h1' (List.head_mem T.hneB2)⟩)
     (fun w hX hY => by
       simp only [X, Y, List.mem_append, List.mem_singleton] at hX hY
-      rcases hX with h2' | rfl <;> rcases hY with (h3' | h1') | rfl
+      rcases hX with h2' | hA3 <;> rcases hY with (h3' | h1') | hB2
       · exact T.dAB23 h2' h3'
       · exact T.dAB21 h2' h1'
-      · exact T.dAB22 h2' (List.head_mem T.hneB2)
-      · exact T.dAB33 (List.head_mem T.hneA3) h3'
-      · exact T.dAB31 (List.head_mem T.hneA3) h1'
-      · exact T.dAB32 (List.head_mem T.hneA3) (List.head_mem T.hneB2))
+      · subst hB2; exact T.dAB22 h2' (List.head_mem T.hneB2)
+      · subst hA3; exact T.dAB33 (List.head_mem T.hneA3) h3'
+      · subst hA3; exact T.dAB31 (List.head_mem T.hneA3) h1'
+      · rw [hA3] at hB2; exact T.dAB32 (List.head_mem T.hneA3) (hB2 ▸ List.head_mem T.hneB2))
     (isChain_append_of_link T.hchA2 (List.isChain_singleton _) T.hneA2 (by simp)
       (by simpa using T.linkA23))
     (isChain_append_of_link (isChain_append_of_link T.hchB3 T.hchB1 T.hneB3 T.hneB1 T.linkB31)
       (List.isChain_singleton _) hneQ (by simp)
-      (by rw [List.getLast_append_of_ne_nil T.hneB1]; simpa using T.linkB12))
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil hneQ,
+      (by rw [List.getLast_append_of_ne_nil _ T.hneB1]; simpa using T.linkB12))
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil hneQ,
             List.head_append_of_ne_nil T.hneB3]
         simpa using T.br3)
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil T.hneA2]
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil T.hneA2]
         simpa using G.adj_symm T.br2)
   refine ⟨C, ?_⟩
   show ((T.A2 ++ [T.A3.head T.hneA3]) ++ ((T.B3 ++ T.B1) ++ [T.B2.head T.hneB2])).length = _
   simp; omega
 
+/-- Short-long cycle on arc 3: `A3` vs `B1 ++ B2`, length `|A3| + |B1| + |B2| + 2`. -/
 theorem exists_cycle_shortA3_longB3 :
     ∃ C : SimpleCycle G, C.verts.length = T.A3.length + T.B1.length + T.B2.length + 2 := by
   let Q := T.B1 ++ T.B2
@@ -1705,26 +1739,167 @@ theorem exists_cycle_shortA3_longB3 :
         · exact T.dB23 h2' (List.head_mem T.hneB3)⟩)
     (fun w hX hY => by
       simp only [X, Y, List.mem_append, List.mem_singleton] at hX hY
-      rcases hX with h3' | rfl <;> rcases hY with (h1' | h2') | rfl
+      rcases hX with h3' | hA1 <;> rcases hY with (h1' | h2') | hB3
       · exact T.dAB31 h3' h1'
       · exact T.dAB32 h3' h2'
-      · exact T.dAB33 h3' (List.head_mem T.hneB3)
-      · exact T.dAB11 (List.head_mem T.hneA1) h1'
-      · exact T.dAB12 (List.head_mem T.hneA1) h2'
-      · exact T.dAB13 (List.head_mem T.hneA1) (List.head_mem T.hneB3))
+      · subst hB3; exact T.dAB33 h3' (List.head_mem T.hneB3)
+      · subst hA1; exact T.dAB11 (List.head_mem T.hneA1) h1'
+      · subst hA1; exact T.dAB12 (List.head_mem T.hneA1) h2'
+      · rw [hA1] at hB3; exact T.dAB13 (List.head_mem T.hneA1) (hB3 ▸ List.head_mem T.hneB3))
     (isChain_append_of_link T.hchA3 (List.isChain_singleton _) T.hneA3 (by simp)
       (by simpa using T.linkA31))
     (isChain_append_of_link (isChain_append_of_link T.hchB1 T.hchB2 T.hneB1 T.hneB2 T.linkB12)
       (List.isChain_singleton _) hneQ (by simp)
-      (by rw [List.getLast_append_of_ne_nil T.hneB2]; simpa using T.linkB23))
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil hneQ,
+      (by rw [List.getLast_append_of_ne_nil _ T.hneB2]; simpa using T.linkB23))
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil hneQ,
             List.head_append_of_ne_nil T.hneB1]
         simpa using T.br1)
-    (by rw [List.getLast_append_of_ne_nil (by simp), List.head_append_of_ne_nil T.hneA3]
+    (by rw [List.getLast_append_of_ne_nil _ (by simp), List.head_append_of_ne_nil T.hneA3]
         simpa using G.adj_symm T.br3)
   refine ⟨C, ?_⟩
   show ((T.A3 ++ [T.A1.head T.hneA1]) ++ ((T.B1 ++ T.B2) ++ [T.B3.head T.hneB3])).length = _
   simp; omega
+
+/-- Long-long cycle on arc 1: `A2 ++ A3` vs `B2 ++ B3`, length `|A2| + |A3| + |B2| + |B3| + 2`. -/
+theorem exists_cycle_longA1_longB1 :
+    ∃ C : SimpleCycle G, C.verts.length = T.A2.length + T.A3.length + T.B2.length + T.B3.length + 2 := by
+  let P := T.A2 ++ T.A3
+  let Q := T.B2 ++ T.B3
+  have hneP : P ≠ [] := fun h => T.hneA2 (List.append_eq_nil_iff.mp h).1
+  have hneQ : Q ≠ [] := fun h => T.hneB2 (List.append_eq_nil_iff.mp h).1
+  refine ⟨bridgeCycle P Q (T.A1.head T.hneA1) (T.B1.head T.hneB1) hneP hneQ
+    (List.nodup_append.mpr ⟨T.hndA2, T.hndA3, fun a ha b hb h => T.dA23 ha (h ▸ hb)⟩)
+    (List.nodup_append.mpr ⟨T.hndB2, T.hndB3, fun a ha b hb h => T.dB23 ha (h ▸ hb)⟩)
+    (fun w hP hQ => by
+      simp only [P, Q, List.mem_append] at hP hQ
+      rcases hP with h2 | h3 <;> rcases hQ with k2 | k3
+      · exact T.dAB22 h2 k2
+      · exact T.dAB23 h2 k3
+      · exact T.dAB32 h3 k2
+      · exact T.dAB33 h3 k3)
+    (fun h => by
+      simp only [P, List.mem_append] at h
+      rcases h with h2 | h3
+      · exact T.dA12 (List.head_mem T.hneA1) h2
+      · exact T.dA13 (List.head_mem T.hneA1) h3)
+    (fun h => by
+      simp only [Q, List.mem_append] at h
+      rcases h with k2 | k3
+      · exact T.dAB12 (List.head_mem T.hneA1) k2
+      · exact T.dAB13 (List.head_mem T.hneA1) k3)
+    (fun h => by
+      simp only [P, List.mem_append] at h
+      rcases h with h2 | h3
+      · exact T.dAB21 h2 (List.head_mem T.hneB1)
+      · exact T.dAB31 h3 (List.head_mem T.hneB1))
+    (fun h => by
+      simp only [Q, List.mem_append] at h
+      rcases h with k2 | k3
+      · exact T.dB12 (List.head_mem T.hneB1) k2
+      · exact T.dB13 (List.head_mem T.hneB1) k3)
+    (fun h => T.dAB11 (List.head_mem T.hneA1) (h ▸ List.head_mem T.hneB1))
+    (isChain_append_of_link T.hchA2 T.hchA3 T.hneA2 T.hneA3 T.linkA23)
+    (isChain_append_of_link T.hchB2 T.hchB3 T.hneB2 T.hneB3 T.linkB23)
+    (by dsimp only [P]; rw [List.getLast_append_of_ne_nil _ T.hneA3]; exact T.linkA31)
+    (by dsimp only [Q]; rw [List.getLast_append_of_ne_nil _ T.hneB3]; exact T.linkB31)
+    (by dsimp only [P, Q]; rw [List.head_append_of_ne_nil T.hneA2, List.head_append_of_ne_nil T.hneB2]; exact T.br2)
+    T.br1, ?_⟩
+  show ((P ++ [T.A1.head T.hneA1]) ++ (T.B1.head T.hneB1 :: Q.reverse)).length = _
+  simp [P, Q]; omega
+
+/-- Long-long cycle on arc 2: `A3 ++ A1` vs `B3 ++ B1`, length `|A3| + |A1| + |B3| + |B1| + 2`. -/
+theorem exists_cycle_longA2_longB2 :
+    ∃ C : SimpleCycle G, C.verts.length = T.A3.length + T.A1.length + T.B3.length + T.B1.length + 2 := by
+  let P := T.A3 ++ T.A1
+  let Q := T.B3 ++ T.B1
+  have hneP : P ≠ [] := fun h => T.hneA3 (List.append_eq_nil_iff.mp h).1
+  have hneQ : Q ≠ [] := fun h => T.hneB3 (List.append_eq_nil_iff.mp h).1
+  refine ⟨bridgeCycle P Q (T.A2.head T.hneA2) (T.B2.head T.hneB2) hneP hneQ
+    (List.nodup_append.mpr ⟨T.hndA3, T.hndA1, fun a ha b hb h => T.dA13 hb (h ▸ ha)⟩)
+    (List.nodup_append.mpr ⟨T.hndB3, T.hndB1, fun a ha b hb h => T.dB13 hb (h ▸ ha)⟩)
+    (fun w hP hQ => by
+      simp only [P, Q, List.mem_append] at hP hQ
+      rcases hP with h3 | h1 <;> rcases hQ with k3 | k1
+      · exact T.dAB33 h3 k3
+      · exact T.dAB31 h3 k1
+      · exact T.dAB13 h1 k3
+      · exact T.dAB11 h1 k1)
+    (fun h => by
+      simp only [P, List.mem_append] at h
+      rcases h with h3 | h1
+      · exact T.dA23 (List.head_mem T.hneA2) h3
+      · exact T.dA12 h1 (List.head_mem T.hneA2))
+    (fun h => by
+      simp only [Q, List.mem_append] at h
+      rcases h with k3 | k1
+      · exact T.dAB23 (List.head_mem T.hneA2) k3
+      · exact T.dAB21 (List.head_mem T.hneA2) k1)
+    (fun h => by
+      simp only [P, List.mem_append] at h
+      rcases h with h3 | h1
+      · exact T.dAB32 h3 (List.head_mem T.hneB2)
+      · exact T.dAB12 h1 (List.head_mem T.hneB2))
+    (fun h => by
+      simp only [Q, List.mem_append] at h
+      rcases h with k3 | k1
+      · exact T.dB23 (List.head_mem T.hneB2) k3
+      · exact T.dB12 k1 (List.head_mem T.hneB2))
+    (fun h => T.dAB22 (List.head_mem T.hneA2) (h ▸ List.head_mem T.hneB2))
+    (isChain_append_of_link T.hchA3 T.hchA1 T.hneA3 T.hneA1 T.linkA31)
+    (isChain_append_of_link T.hchB3 T.hchB1 T.hneB3 T.hneB1 T.linkB31)
+    (by dsimp only [P]; rw [List.getLast_append_of_ne_nil _ T.hneA1]; exact T.linkA12)
+    (by dsimp only [Q]; rw [List.getLast_append_of_ne_nil _ T.hneB1]; exact T.linkB12)
+    (by dsimp only [P, Q]; rw [List.head_append_of_ne_nil T.hneA3, List.head_append_of_ne_nil T.hneB3]; exact T.br3)
+    T.br2, ?_⟩
+  show ((P ++ [T.A2.head T.hneA2]) ++ (T.B2.head T.hneB2 :: Q.reverse)).length = _
+  simp [P, Q]; omega
+
+/-- Long-long cycle on arc 3: `A1 ++ A2` vs `B1 ++ B2`, length `|A1| + |A2| + |B1| + |B2| + 2`. -/
+theorem exists_cycle_longA3_longB3 :
+    ∃ C : SimpleCycle G, C.verts.length = T.A1.length + T.A2.length + T.B1.length + T.B2.length + 2 := by
+  let P := T.A1 ++ T.A2
+  let Q := T.B1 ++ T.B2
+  have hneP : P ≠ [] := fun h => T.hneA1 (List.append_eq_nil_iff.mp h).1
+  have hneQ : Q ≠ [] := fun h => T.hneB1 (List.append_eq_nil_iff.mp h).1
+  refine ⟨bridgeCycle P Q (T.A3.head T.hneA3) (T.B3.head T.hneB3) hneP hneQ
+    (List.nodup_append.mpr ⟨T.hndA1, T.hndA2, fun a ha b hb h => T.dA12 ha (h ▸ hb)⟩)
+    (List.nodup_append.mpr ⟨T.hndB1, T.hndB2, fun a ha b hb h => T.dB12 ha (h ▸ hb)⟩)
+    (fun w hP hQ => by
+      simp only [P, Q, List.mem_append] at hP hQ
+      rcases hP with h1 | h2 <;> rcases hQ with k1 | k2
+      · exact T.dAB11 h1 k1
+      · exact T.dAB12 h1 k2
+      · exact T.dAB21 h2 k1
+      · exact T.dAB22 h2 k2)
+    (fun h => by
+      simp only [P, List.mem_append] at h
+      rcases h with h1 | h2
+      · exact T.dA13 h1 (List.head_mem T.hneA3)
+      · exact T.dA23 h2 (List.head_mem T.hneA3))
+    (fun h => by
+      simp only [Q, List.mem_append] at h
+      rcases h with k1 | k2
+      · exact T.dAB31 (List.head_mem T.hneA3) k1
+      · exact T.dAB32 (List.head_mem T.hneA3) k2)
+    (fun h => by
+      simp only [P, List.mem_append] at h
+      rcases h with h1 | h2
+      · exact T.dAB13 h1 (List.head_mem T.hneB3)
+      · exact T.dAB23 h2 (List.head_mem T.hneB3))
+    (fun h => by
+      simp only [Q, List.mem_append] at h
+      rcases h with k1 | k2
+      · exact T.dB13 k1 (List.head_mem T.hneB3)
+      · exact T.dB23 k2 (List.head_mem T.hneB3))
+    (fun h => T.dAB33 (List.head_mem T.hneA3) (h ▸ List.head_mem T.hneB3))
+    (isChain_append_of_link T.hchA1 T.hchA2 T.hneA1 T.hneA2 T.linkA12)
+    (isChain_append_of_link T.hchB1 T.hchB2 T.hneB1 T.hneB2 T.linkB12)
+    (by dsimp only [P]; rw [List.getLast_append_of_ne_nil _ T.hneA2]; exact T.linkA23)
+    (by dsimp only [Q]; rw [List.getLast_append_of_ne_nil _ T.hneB2]; exact T.linkB23)
+    (by dsimp only [P, Q]; rw [List.head_append_of_ne_nil T.hneA1, List.head_append_of_ne_nil T.hneB1]; exact T.br1)
+    T.br3, ?_⟩
+  show ((P ++ [T.A3.head T.hneA3]) ++ (T.B3.head T.hneB3 :: Q.reverse)).length = _
+  simp [P, Q]; omega
 
 end ThreeBridgedCycles
 
@@ -1802,9 +1977,15 @@ theorem three_bridge_c5_c6_c4_or_c8 {V : Type*} {G : SimpleGraph V}
   · obtain ⟨C, hC⟩ := T.exists_cycle_shortA1_longB1; exact Or.inr ⟨C, by omega⟩
   by_cases h11 : T.A2.length + T.B3.length + T.B1.length = 6
   · obtain ⟨C, hC⟩ := T.exists_cycle_shortA2_longB2; exact Or.inr ⟨C, by omega⟩
+  by_cases h12 : T.A3.length + T.B1.length + T.B2.length = 6
   · obtain ⟨C, hC⟩ := T.exists_cycle_shortA3_longB3; exact Or.inr ⟨C, by omega⟩
+  by_cases h13 : T.A2.length + T.A3.length + T.B2.length + T.B3.length = 6
+  · obtain ⟨C, hC⟩ := T.exists_cycle_longA1_longB1; exact Or.inr ⟨C, by omega⟩
+  by_cases h14 : T.A3.length + T.A1.length + T.B3.length + T.B1.length = 6
+  · obtain ⟨C, hC⟩ := T.exists_cycle_longA2_longB2; exact Or.inr ⟨C, by omega⟩
+  · obtain ⟨C, hC⟩ := T.exists_cycle_longA3_longB3; exact Or.inr ⟨C, by omega⟩
 
-/-! ### Part V: Universal Metabelian Group Identities (`L = 16` for 3 Involutions, `L = 14` for `{a, a⁻¹, b}`) -/
+/-! ### Part V: Universal Metabelian Group Identities (`L = 16` for 3 Involutions, `L = 14, 20` for `{a, a⁻¹, b}`) -/
 
 /-- A group `Γ` is metabelian if all commutators commute (`Γ'' = 1`). -/
 def IsMetabelian (Γ : Type*) [Group Γ] : Prop :=
@@ -1821,9 +2002,11 @@ theorem metabelian_three_involution_word16 {Γ : Type*} [Group Γ] (hmeta : IsMe
   have hyinv : y⁻¹ = y := inv_eq_of_mul_eq_one_right hy
   have hzinv : z⁻¹ = z := inv_eq_of_mul_eq_one_right hz
   have hcomm := hmeta x y (x * y) z
+  -- [x, y] = x y x y and [xy, z] = x y z y x z
   have h1 : (x * y * x * y) * (x * y * z * y * x * z) =
             (x * y * z * y * x * z) * (x * y * x * y) := by
     simpa [hxinv, hyinv, hzinv, mul_inv_rev, mul_assoc] using hcomm
+  -- Multiply on left by (y * x) and on right by (y * x * z * x * y * z * y * x)
   have h2 := congrArg (fun t => y * x * t * (y * x * y * x * z * x * y * z)) h1
   have hL : y * x * ((x * y * x * y) * (x * y * z * y * x * z)) * (y * x * y * x * z * x * y * z) =
       x * y * x * y * z * y * x * z * y * x * y * x * z * x * y * z := by
@@ -1861,6 +2044,7 @@ theorem metabelian_ab_word14 {Γ : Type*} [Group Γ] (hmeta : IsMetabelian Γ)
     {a b : Γ} (hb : b * b = 1) :
     b * a⁻¹ * b * a * a * b * a⁻¹ * b * a⁻¹ * b * a * a * b * a⁻¹ = 1 := by
   have hbinv : b⁻¹ = b := inv_eq_of_mul_eq_one_right hb
+  -- Commutator of [a, b] = a*b*a⁻¹*b and [a⁻¹, b] = a⁻¹*b*a*b:
   have hcomm := hmeta a b a⁻¹ b
   have h1 : (a * b * a⁻¹ * b) * (a⁻¹ * b * a * b) = (a⁻¹ * b * a * b) * (a * b * a⁻¹ * b) := by
     simpa [hbinv, mul_assoc] using hcomm
@@ -1892,6 +2076,7 @@ theorem metabelian_ab_word14 {Γ : Type*} [Group Γ] (hmeta : IsMetabelian Γ)
             simp [hb, mul_assoc]
       _ = 1 := by simp
   rw [hL, hR] at h2
+  -- Conjugate h2 by (b * a⁻¹):
   have h3 := congrArg (fun t => (b * a⁻¹)⁻¹ * t * (b * a⁻¹)) h2
   have hL3 : (b * a⁻¹)⁻¹ * (b * a⁻¹ * b * a⁻¹ * b * a * a * b * a⁻¹ * b * a⁻¹ * b * a * a) * (b * a⁻¹) =
       b * a⁻¹ * b * a * a * b * a⁻¹ * b * a⁻¹ * b * a * a * b * a⁻¹ := by
