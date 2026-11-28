@@ -164,7 +164,7 @@ theorem artin_schreier_all_delta_div16 {R : Type*} [CommRing R]
     let W := B ^ 2 - 4 * Y
     8 * V * X4 * Y' + 24 * m0 * V ^ 2 * (delta * a1 - 2 * V) - 3 * (a1 ^ 2 - X4) * W
       = 16 * (
-          3 * (u ^ 2 - Y) ^ 2 + 3 * V * (u ^ 2 - Y) - 3 * m0 * V ^ 3
+          -3 * (u ^ 2 - Y) ^ 2 + 3 * V * (u ^ 2 - Y) - 3 * m0 * V ^ 3
           + 2 * (V * (-d1 ^ 2 + V + Y) * Y'
                  + 3 * m0 * V ^ 2 * (d1 * u - d1 ^ 2)
                  - 3 * (d1 ^ 2 - d1 * u) * (u ^ 2 - Y))
