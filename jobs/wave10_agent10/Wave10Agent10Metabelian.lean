@@ -73,7 +73,8 @@ lemma walkOfNat_support {V : Type*} {G : SimpleGraph V} (f : ℕ → V) :
   | k + 1, i, hadj => by
       simp only [walkOfNat, Walk.support_cons, Walk.support_copy]
       rw [walkOfNat_support]
-      rw [List.range_succ_eq_map (k + 1), List.map_cons, List.map_map]
+      conv_rhs => rw [List.range_succ_eq_map]
+      rw [List.map_cons, List.map_map]
       simp only [Nat.add_zero]
       congr 1
       refine List.map_congr_left fun t _ => ?_
@@ -86,7 +87,8 @@ lemma walkOfNat_edges {V : Type*} {G : SimpleGraph V} (f : ℕ → V) :
   | k + 1, i, hadj => by
       simp only [walkOfNat, Walk.edges_cons, Walk.edges_copy]
       rw [walkOfNat_edges]
-      rw [List.range_succ_eq_map k, List.map_cons, List.map_map]
+      conv_rhs => rw [List.range_succ_eq_map]
+      rw [List.map_cons, List.map_map]
       simp only [Nat.add_zero]
       congr 1
       refine List.map_congr_left fun t _ => ?_
@@ -521,8 +523,8 @@ lemma reduced3Inv_append {G : Type*} {a b c : G} {u v : List G}
           intro z y hz hy
           exact hjoin z y (by simpa using hz) hy
 
+set_option maxHeartbeats 400000 in
 /-- **Universal Girth-≥ 6 Theorem**. -/
-set_option maxHeartbeats 800000 in
 theorem inv3_girthGe6_of_no_c4_c8 {G : Type*} [Group G] {a b c : G}
     (ha : a * a = 1) (hb : b * b = 1) (hc : c * c = 1)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hc1 : c ≠ 1)
@@ -668,6 +670,12 @@ theorem inv3_girthGe6_of_no_c4_c8 {G : Type*} [Group G] {a b c : G}
                       (u1 * u1) * u2 * u3 * u4 * u5 * u1 := by group
                   rw [this, hu1, one_mul]
             _ = 1 := by rw [h, mul_one, hu1]
+        have h5_abc : a * b * c * b * c ≠ 1 := h5_pat a b c (Or.inl rfl) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl)) hab hac hbc
+        have h5_acb : a * c * b * c * b ≠ 1 := h5_pat a c b (Or.inl rfl) (Or.inr (Or.inr rfl)) (Or.inr (Or.inl rfl)) hac hab hbc.symm
+        have h5_bac : b * a * c * a * c ≠ 1 := h5_pat b a c (Or.inr (Or.inl rfl)) (Or.inl rfl) (Or.inr (Or.inr rfl)) hab.symm hbc hac
+        have h5_bca : b * c * a * c * a ≠ 1 := h5_pat b c a (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl)) (Or.inl rfl) hbc hab.symm hac.symm
+        have h5_cab : c * a * b * a * b ≠ 1 := h5_pat c a b (Or.inr (Or.inr rfl)) (Or.inl rfl) (Or.inr (Or.inl rfl)) hac.symm hbc.symm hab
+        have h5_cba : c * b * a * b * a ≠ 1 := h5_pat c b a (Or.inr (Or.inr rfl)) (Or.inr (Or.inl rfl)) (Or.inl rfl) hbc.symm hac.symm hab.symm
         rcases hm1 with rfl | rfl | rfl <;> rcases hm2 with rfl | rfl | rfl <;>
           first | exact h12 rfl | skip <;>
           rcases hm3 with rfl | rfl | rfl <;> first | exact h23 rfl | skip <;>
@@ -676,15 +684,20 @@ theorem inv3_girthGe6_of_no_c4_c8 {G : Type*} [Group G] {a b c : G}
           first | exact h45 rfl | exact h15 rfl | skip
         all_goals
           first
-          | exact h5_pat _ _ _ (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) hmul
+          | exact h5_abc hmul | exact h5_acb hmul | exact h5_bac hmul
+          | exact h5_bca hmul | exact h5_cab hmul | exact h5_cba hmul
           | (have h1 := hrot5 _ _ _ _ _ (by assumption) hmul;
-             exact h5_pat _ _ _ (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) h1)
+             first | exact h5_abc h1 | exact h5_acb h1 | exact h5_bac h1
+                   | exact h5_bca h1 | exact h5_cab h1 | exact h5_cba h1)
           | (have h2 := hrot5 _ _ _ _ _ (by assumption) (hrot5 _ _ _ _ _ (by assumption) hmul);
-             exact h5_pat _ _ _ (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) h2)
+             first | exact h5_abc h2 | exact h5_acb h2 | exact h5_bac h2
+                   | exact h5_bca h2 | exact h5_cab h2 | exact h5_cba h2)
           | (have h3 := hrot5 _ _ _ _ _ (by assumption) (hrot5 _ _ _ _ _ (by assumption) (hrot5 _ _ _ _ _ (by assumption) hmul));
-             exact h5_pat _ _ _ (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) h3)
+             first | exact h5_abc h3 | exact h5_acb h3 | exact h5_bac h3
+                   | exact h5_bca h3 | exact h5_cab h3 | exact h5_cba h3)
           | (have h4 := hrot5 _ _ _ _ _ (by assumption) (hrot5 _ _ _ _ _ (by assumption) (hrot5 _ _ _ _ _ (by assumption) (hrot5 _ _ _ _ _ (by assumption) hmul)));
-             exact h5_pat _ _ _ (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) (by tauto) h4)
+             first | exact h5_abc h4 | exact h5_acb h4 | exact h5_bac h4
+                   | exact h5_bca h4 | exact h5_cab h4 | exact h5_cba h4)
   | _ :: _ :: _ :: _ :: _ :: _ :: _ => simp at hw5
 
 /-- At `GirthGe6 a b c`, EVERY cyclically reduced length-8 word with `wordProd w = 1`
@@ -1617,7 +1630,7 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
               first | exact absurd rfl hzx | skip <;>
               rcases hy with rfl | rfl | rfl <;>
               first | exact absurd rfl hzy | exact absurd rfl hxy | skip <;>
-              rcases hmem v hv with rfl | rfl | rfl <;>
+              rcases (hmem v hv) with rfl | rfl | rfl <;>
               first | exact absurd rfl hvz | exact Or.inl rfl | exact Or.inr rfl
           -- Rotate so z is first; remaining 6 elements lie in {x, y} and alternate!
           have h12 := hred.2.1; have h23 := hred.2.2.2.1; have h34 := hred.2.2.2.2.2.1
@@ -2022,6 +2035,7 @@ theorem nilpotent_class3_three_involution_hasPower {G : Type*} [Group G]
     -- Use Subgroup.closure_induction on hu and hv
     have hcomm_def : commutator G = Subgroup.closure {g : G | ∃ x y : G, ⁅x, y⁆ = g} := by
       rw [commutator_eq_closure]
+      congr 1; ext g; simp [commutatorSet]
     rw [hcomm_def] at hu hv
     refine Subgroup.closure_induction (p := fun u _ => u * v = v * u) ?_ ?_ ?_ ?_ hu
     · intro g₁ hg₁
