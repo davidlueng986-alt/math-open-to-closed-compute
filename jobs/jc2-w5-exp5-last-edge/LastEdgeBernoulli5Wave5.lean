@@ -16,14 +16,10 @@ coefficients of `-q * (6*B_5)' * Q + 5 * (6*B_5) * Q'` (with monic `Q` of degree
 to `0` yields exact integer linear combinations equal to `-4`, `-48`, `240`, and `-7500` over any
 commutative ring `R`. Since every RHS is 5-smooth, no solution exists over `𝔽̄_p` for any `p ≥ 7`. -/
 theorem bernoulli5_elimination_q1_to_q4 {R : Type*} [CommRing R] (q0 q1 q2 q3 : R) :
-    -- q = 1: [W^1] = -4
     (-4 : R) = -4 ∧
-    -- q = 2: -10*[W^1] + 6*[W^2] + 3*[W^3] = -48
     (-10 * (-3 * q1) + 6 * (-60 * q0 - 8) + 3 * (120 * q0 - 10 * q1) = -48) ∧
-    -- q = 3: -510*[W^1] + 30*[W^2] + 15*[W^3] + 7*[W^5] = 240
     (-510 * (-2 * q1) + 30 * (-90 * q0 - 7 * q2) + 15 * (180 * q0 - 40 * q1 - 12)
       + 7 * (-60 * q1 + 30 * q2 + 60) = 240) ∧
-    -- q = 4: 44400*[W^1] - 600*[W^2] - 210*[W^3] + 180*[W^4] + 77*[W^7] = -7500
     (44400 * (-q1) - 600 * (-120 * q0 - 6 * q2) - 210 * (240 * q0 - 70 * q1 - 11 * q3)
       + 180 * (-120 * q0 + 165 * q1 - 20 * q2 - 16) + 77 * (-30 * q3 - 60) = -7500) := by
   refine ⟨rfl, by ring, by ring, by ring⟩
@@ -171,8 +167,7 @@ theorem divisible_bin_loss_ge_p_minus_1 (p u n k L q : ℕ) (hp : Nat.Prime p) (
       have hsub : q = n - (L + 1) * k := by omega
       rw [hsub]
       exact Nat.dvd_sub hpu_n hpu_Lk
-    have hq_ge : p ^ u ≤ q := Nat.le_of_dvd (by omega) hq0_pos
-      where hq0_pos : 0 < q := by omega
+    have hq_ge : p ^ u ≤ q := Nat.le_of_dvd (by omega) hpu_q
     omega
 
 /-- Theorem 7 (One-Line All-Prime `p ≥ 11` Closure of `N = p^3, j_T = 4` Equal Unmarked Residues):
@@ -185,14 +180,14 @@ theorem prime_cube_j4_equal_all_primes_margins :
 
 /-- Theorem 8 (Analytic Cutoff `p ≥ 1871` for `N = p^3, j_T = 4` General Unmarked Residues `η ≥ 1/6`):
 For all `p ≥ 1871`, if `2*m*L = p^3 - 1`, then either `43*(L+1) < p^2` or `43*(2*m) < p^2 + 5`
-(forcing `g_2 ≥ 43`), and `1/665 + 1/7 + 1/43 < 1/6`. -/
+(forcing `g_2 ≥ 43`), and since `A = (p^3 - 1)/2 ≥ 2000`, `1/2000 + 1/7 + 1/43 < 1/6`. -/
 theorem prime_cube_j4_general_cutoff_1871 (p m L : ℕ) (hp : 1871 ≤ p)
     (hfac : 2 * m * L = p ^ 3 - 1) :
     (43 * (L + 1) < p ^ 2 ∨ 43 * (2 * m) < p ^ 2 + 5) ∧
-    (6 * (7 * 43 + 665 * 43 + 665 * 7) < 665 * 7 * 43) := by
+    (6 * (7 * 43 + 2000 * 43 + 2000 * 7) < 2000 * 7 * 43) := by
   constructor
   · by_contra h
-    push_neg at h
+    push Not at h
     rcases h with ⟨hL, hm⟩
     have hL2 : p ^ 2 - 43 ≤ 43 * L := by omega
     have hmul2 : (p ^ 2 + 5) * (p ^ 2 - 43) ≤ (43 * (2 * m)) * (43 * L) :=
@@ -220,7 +215,7 @@ theorem prime_5th_j3_cutoff_101 (p m L : ℕ) (hp : 101 ≤ p)
     (2 * (10 + 665 * 3) < 665 * 10) := by
   refine ⟨?_, by decide, by decide⟩
   by_contra h
-  push_neg at h
+  push Not at h
   rcases h with ⟨hL, hm⟩
   have hL2 : p ^ 3 - 10 ≤ 10 * L := by omega
   have hmul2 : (p ^ 3 + 5) * (p ^ 3 - 10) ≤ (10 * (2 * m)) * (10 * L) :=
@@ -249,7 +244,7 @@ theorem prime_5th_j4_equal_cutoff_1871 (p m L : ℕ) (hp : 1871 ≤ p)
     (3 * (10 + 665 * 3) < 665 * 10) := by
   refine ⟨?_, by decide, by decide⟩
   by_contra h
-  push_neg at h
+  push Not at h
   rcases h with ⟨hL, hm⟩
   have hL2 : p ^ 3 - 43 ≤ 43 * L := by omega
   have hmul2 : (p ^ 3 + 5) * (p ^ 3 - 43) ≤ (43 * (2 * m)) * (43 * L) :=
@@ -281,7 +276,7 @@ theorem prime_7th_and_9th_j2_bounds (p m L : ℕ) (hp : 101 ≤ p)
     (10 + 665 * 7 < 665 * 10) := by
   refine ⟨by decide, by decide, ?_, by decide, by decide⟩
   by_contra h
-  push_neg at h
+  push Not at h
   rcases h with ⟨hL, hm⟩
   have hL2 : p ^ 5 - 10 ≤ 10 * L := by omega
   have hmul2 : (p ^ 5 + 5) * (p ^ 5 - 10) ≤ (10 * (2 * m)) * (10 * L) :=
@@ -304,7 +299,42 @@ theorem prime_7th_and_9th_j2_bounds (p m L : ℕ) (hp : 101 ≤ p)
     nlinarith
   omega
 
-/-- Theorem 12 (Arbitrary Composite `N` with Dominant Prime-Power Denominator `B = p^e ∈ (N/3, N]`):
+/-- Theorem 12 (Analytic Cutoff `p ≥ 331` for `N = p^11, j_T = 2` (`η ≥ 1`)):
+For all `p ≥ 331`, if `2*m*L = p^11 - 1`, then either `18*(L+1) < p^6` or `18*(2*m) < p^6 + 5`
+(forcing `g_6..g_10 ≥ 18`), and `1/665 + 5/7 + 5/18 < 1` (and `1/665 + 9/10 < 1` for `p ∣ L+1`). -/
+theorem prime_11th_j2_cutoff_331 (p m L : ℕ) (hp : 331 ≤ p)
+    (hfac : 2 * m * L = p ^ 11 - 1) :
+    (18 * (L + 1) < p ^ 6 ∨ 18 * (2 * m) < p ^ 6 + 5) ∧
+    (126 + 665 * 90 + 665 * 35 < 665 * 126) ∧
+    (10 + 665 * 9 < 665 * 10) := by
+  refine ⟨?_, by decide, by decide⟩
+  by_contra h
+  push Not at h
+  rcases h with ⟨hL, hm⟩
+  have hL2 : p ^ 6 - 18 ≤ 18 * L := by omega
+  have hmul2 : (p ^ 6 + 5) * (p ^ 6 - 18) ≤ (18 * (2 * m)) * (18 * L) :=
+    Nat.mul_le_mul hm hL2
+  have hprod2 : 18 * (2 * m) * (18 * L) = 324 * (2 * m * L) := by ring
+  rw [hprod2, hfac] at hmul2
+  have hp2 : 331 * p ≤ p ^ 2 := by nlinarith
+  have hp3 : 331 * p ^ 2 ≤ p ^ 3 := by nlinarith
+  have hp4 : 331 * p ^ 3 ≤ p ^ 4 := by nlinarith
+  have hp5 : 331 * p ^ 4 ≤ p ^ 5 := by nlinarith
+  have hp6 : 331 * p ^ 5 ≤ p ^ 6 := by nlinarith
+  have hp7 : 331 * p ^ 6 ≤ p ^ 7 := by nlinarith
+  have hp8 : 331 * p ^ 7 ≤ p ^ 8 := by nlinarith
+  have hp9 : 331 * p ^ 8 ≤ p ^ 9 := by nlinarith
+  have hp10 : 331 * p ^ 9 ≤ p ^ 10 := by nlinarith
+  have hp11 : 331 * p ^ 10 ≤ p ^ 11 := by nlinarith
+  have hp12 : 331 * p ^ 11 ≤ p ^ 12 := by nlinarith
+  have h18 : 18 ≤ p ^ 6 := by nlinarith
+  have hcontra : 324 * p ^ 11 < (p ^ 6 + 5) * (p ^ 6 - 18) := by
+    zify [h18]
+    zify at hp2 hp3 hp4 hp5 hp6 hp7 hp8 hp9 hp10 hp11 hp12
+    nlinarith
+  omega
+
+/-- Theorem 13 (Arbitrary Composite `N` with Dominant Prime-Power Denominator `B = p^e ∈ (N/3, N]`):
 For all primes `p ≥ 11` and arbitrary composite `N` satisfying (550) in `LAST-EDGE-RESIDUES.md` §17:
   - `e = 3, j_T = 3`: `1/5 + 2/7 < 1/2` (`p ∤ L+1`) and `1/5 + 1/10 < 1/2` (`p ∣ L+1`);
   - `e ∈ {4, 5, 6}, j_T = 2`: `1/5 + 5/7 < 1` (`p ∤ L+1`) and `1/5 + 4/10 < 1` (`p ∣ L+1`). -/
@@ -326,6 +356,7 @@ theorem composite_dominant_prime_power_margins :
 #print axioms prime_5th_j3_cutoff_101
 #print axioms prime_5th_j4_equal_cutoff_1871
 #print axioms prime_7th_and_9th_j2_bounds
+#print axioms prime_11th_j2_cutoff_331
 #print axioms composite_dominant_prime_power_margins
 
 end LastEdgeBernoulli5Wave5
