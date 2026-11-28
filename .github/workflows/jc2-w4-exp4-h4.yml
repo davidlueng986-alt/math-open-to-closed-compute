@@ -1,0 +1,81 @@
+name: JC2 Wave 4 Exp4 Height-4 Char-3 Lean & msolve Transfer (d=7,8,9)
+
+on:
+  push:
+    branches:
+      - jc2-w4-exp4-h4-char3-d78
+    paths:
+      - 'jobs/jc2-w4-exp4-h4-char3-d78/**'
+      - '.github/workflows/jc2-w4-exp4-h4.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-char3-all-d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Height4Char3AllD.lean in Lean 4.36.0 (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CERT="$GITHUB_WORKSPACE/jobs/jc2-w4-exp4-h4-char3-d78/Height4Char3AllD.lean"
+          ! grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$CERT"
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$CERT"
+          echo "LEAN_CHAR3_ALL_D_VERIFIED_OK"
+
+  msolve-d7-all-delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+      - name: Certify d=6 (sanity) and d=7 (all delta) at p=32003 and p=31991
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 6 orig_all 32003 180
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 7 orig_delta0 32003 300
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 7 tilted_delta1 32003 300
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 7 orig_all 32003 600
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 7 tilted_delta1 31991 300
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 7 orig_all 31991 600
+
+  msolve-d8-delta0-and-all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+      - name: Certify d=8 (delta=0 at p=32003 and p=31991; attempt tilted & all delta)
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 8 orig_delta0 32003 600
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 8 orig_delta0 31991 600
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 8 tilted_delta1 32003 400 || true
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 8 orig_all 32003 600 || true
+
+  msolve-d9-delta0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+      - name: Attempt d=9 (delta=0) at p=32003
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp4-h4-char3-d78/run_h4_msolve.py 9 orig_delta0 32003 900 || true
