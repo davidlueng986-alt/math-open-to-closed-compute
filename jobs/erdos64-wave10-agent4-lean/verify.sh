@@ -33,7 +33,6 @@ for mod in Wave10Agent4NormalAbelian.lean Wave10Agent4Barbell.lean; do
   fi
 done
 
-# Module 1: Normal-Abelian Non-Injective Quotient Reduction
 TMP1="$OUT_DIR/Wave10Agent4NormalAbelianCheck.lean"
 cp "$JOB_DIR/Wave10Agent4NormalAbelian.lean" "$TMP1"
 cat >> "$TMP1" << 'EOF'
@@ -55,7 +54,6 @@ cat >> "$TMP1" << 'EOF'
 #print axioms E64Wave10Agent4.normal_abelian_typeII_comm_w16
 EOF
 
-# Module 2: Semidirect Barbell Lift, Voltage Barbell Lift, & Unconditional Metabelian Closure
 TMP2="$OUT_DIR/Wave10Agent4BarbellCheck.lean"
 cp "$JOB_DIR/Wave10Agent4Barbell.lean" "$TMP2"
 cat >> "$TMP2" << 'EOF'
@@ -71,10 +69,15 @@ ABS1="$(cd "$OUT_DIR" && pwd)/Wave10Agent4NormalAbelianCheck.lean"
 ABS2="$(cd "$OUT_DIR" && pwd)/Wave10Agent4BarbellCheck.lean"
 ABS_LOG="$(cd "$OUT_DIR" && pwd)/lean_axioms.log"
 
+RC=0
 echo "=== Verifying Wave10Agent4NormalAbelian.lean ==="
-(cd "$MATH_DIR" && lake env lean -DwarningAsError=true "$ABS1") | tee "$ABS_LOG"
+(cd "$MATH_DIR" && lake env lean -DwarningAsError=true "$ABS1") | tee "$ABS_LOG" || RC=1
 
 echo "=== Verifying Wave10Agent4Barbell.lean ==="
-(cd "$MATH_DIR" && lake env lean -DwarningAsError=true "$ABS2") | tee -a "$ABS_LOG"
+(cd "$MATH_DIR" && lake env lean -DwarningAsError=true "$ABS2") | tee -a "$ABS_LOG" || RC=1
+
+if [ "$RC" -ne 0 ]; then
+  exit "$RC"
+fi
 
 python3 "$JOB_DIR/audit.py" "$ABS_LOG" "$OUT_DIR/audit_report.json"
