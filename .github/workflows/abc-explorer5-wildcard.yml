@@ -55,8 +55,8 @@ jobs:
           source="$GITHUB_WORKSPACE/jobs/abc-explorer5-wildcard/WildcardLatticeABC.lean"
           log="$GITHUB_WORKSPACE/evidence/lean.log"
           lake env lean --root="$GITHUB_WORKSPACE" -DwarningAsError=true "$source" | tee "$log"
-          test "$(grep -c 'depends on axioms' "$log")" -eq 12
-          test "$(grep -Ec 'depends on axioms: \[(propext, )?(Classical\.choice, )?(Quot\.sound)?\]' "$log")" -eq 12
+          test "$(grep -Ec 'depends on axioms|does not depend on any axioms' "$log")" -eq 12
+          test "$(grep -Ec 'does not depend on any axioms|depends on axioms: \[(propext, )?(Classical\.choice, )?(Quot\.sound)?\]' "$log")" -eq 12
           ! grep -q 'sorryAx' "$log"
 
       - name: Run exact Python verification

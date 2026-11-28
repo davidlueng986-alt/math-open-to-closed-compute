@@ -49,6 +49,18 @@ def bigOmega (n : ℕ) : ℕ :=
 
 /-! ### Basic properties of `rad` and `exc` -/
 
+lemma coprime_add_left_of_coprime {a b : ℕ} (h : Nat.Coprime a b) : Nat.Coprime a (a + b) := by
+  rw [Nat.coprime_iff_gcd_eq_one]
+  apply Nat.dvd_one.mp
+  have h1 : Nat.gcd a (a + b) ∣ a := Nat.gcd_dvd_left a (a + b)
+  have h2 : Nat.gcd a (a + b) ∣ a + b := Nat.gcd_dvd_right a (a + b)
+  have h3 : Nat.gcd a (a + b) ∣ b := (Nat.dvd_add_right h1).mp h2
+  exact h.gcd_eq_one ▸ Nat.dvd_gcd h1 h3
+
+lemma coprime_add_right_of_coprime {a b : ℕ} (h : Nat.Coprime a b) : Nat.Coprime b (a + b) := by
+  rw [add_comm]
+  exact coprime_add_left_of_coprime h.symm
+
 lemma rad_pos (n : ℕ) : 0 < rad n := by
   unfold rad
   apply Finset.prod_pos
@@ -84,12 +96,8 @@ lemma rad_triple_eq {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (hc : a + b = c)
     (hcop : Nat.Coprime a b) :
     rad (a * b * c) = rad a * rad b * rad c := by
   have hcpos : 0 < c := by omega
-  have hcop_ac : Nat.Coprime a c := by
-    rw [← hc]
-    exact hcop.add_left_iff.mpr hcop
-  have hcop_bc : Nat.Coprime b c := by
-    rw [← hc]
-    exact hcop.symm.add_right_iff.mpr hcop.symm
+  have hcop_ac : Nat.Coprime a c := hc ▸ coprime_add_left_of_coprime hcop
+  have hcop_bc : Nat.Coprime b c := hc ▸ coprime_add_right_of_coprime hcop
   have hcop_abc : Nat.Coprime (a * b) c := hcop_ac.mul_left hcop_bc
   rw [rad_mul_of_coprime (Nat.mul_ne_zero ha.ne' hb.ne') hcpos.ne' hcop_abc,
       rad_mul_of_coprime ha.ne' hb.ne' hcop]
@@ -127,10 +135,8 @@ theorem wronskian_dvd_of_mem_excessLattice {a b c : ℕ} {x y : ℤ}
     exact dvd_sub (dvd_mul_of_dvd_right hxy (a : ℤ)) (dvd_mul_of_dvd_left hc' x)
   have hcop_ab : Nat.Coprime (exc a) (exc b) :=
     hcop.coprime_dvd_left (exc_dvd ha.ne') |>.coprime_dvd_right (exc_dvd hb.ne')
-  have hcop_ac : Nat.Coprime a c := by
-    rw [← hc]; exact hcop.add_left_iff.mpr hcop
-  have hcop_bc : Nat.Coprime b c := by
-    rw [← hc]; exact hcop.symm.add_right_iff.mpr hcop.symm
+  have hcop_ac : Nat.Coprime a c := hc ▸ coprime_add_left_of_coprime hcop
+  have hcop_bc : Nat.Coprime b c := hc ▸ coprime_add_right_of_coprime hcop
   have hcop_ab_c : Nat.Coprime (exc a * exc b) (exc c) := by
     have h1 : Nat.Coprime (exc a) (exc c) :=
       hcop_ac.coprime_dvd_left (exc_dvd ha.ne') |>.coprime_dvd_right (exc_dvd hcpos.ne')
@@ -139,7 +145,7 @@ theorem wronskian_dvd_of_mem_excessLattice {a b c : ℕ} {x y : ℤ}
     exact h1.mul_left h2
   have hdab : ((exc a * exc b : ℕ) : ℤ) ∣ ((a : ℤ) * y - (b : ℤ) * x) := by
     push_cast
-    exact (IsCoprime.mul_dvd (Nat.isCoprime_iff_coprime.mpr hcop_ab) hda hdb)
+    exact IsCoprime.mul_dvd (Nat.isCoprime_iff_coprime.mpr hcop_ab) hda hdb
   push_cast
   exact IsCoprime.mul_dvd (Nat.isCoprime_iff_coprime.mpr hcop_ab_c) hdab hdc
 
@@ -292,8 +298,7 @@ theorem excessLattice_upper_bound_exists {a b c : ℕ}
         _ = (exc a : ℤ) * (exc b : ℤ) * (exc c : ℤ) + (rad c : ℤ) * (exc c : ℤ) * x0 := by
             rw [hcr]
         _ = (exc c : ℤ) * ((exc a : ℤ) * (exc b : ℤ) + (rad c : ℤ) * x0) := by ring
-    have hcop_ac : Nat.Coprime a c := by
-      rw [← hc]; exact hcop.add_left_iff.mpr hcop
+    have hcop_ac : Nat.Coprime a c := hc ▸ coprime_add_left_of_coprime hcop
     have hcop_a_ec : Nat.Coprime (exc c) a :=
       (hcop_ac.coprime_dvd_right (exc_dvd hcpos.ne')).symm
     exact (Nat.isCoprime_iff_coprime.mpr hcop_a_ec).dvd_of_dvd_mul_left ⟨_, ha_sum⟩
