@@ -211,12 +211,12 @@ lemma hasPower_of_c4_word {G : Type*} [Group G] {S : Set G}
   · simp only [prefixProds, one_mul, List.tail_cons, List.nodup_cons, List.mem_cons,
       List.not_mem_nil, or_false, not_or, List.nodup_nil, not_false_eq_true, and_true]
     refine ⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ?_⟩
-    · intro h; exact hs2 (left_eq_mul.mp h).symm
-    · intro h; exact h23 (left_eq_mul.mp (by simpa [mul_assoc] using h)).symm
+    · intro h; exact hs2 (left_eq_mul.mp h)
+    · intro h; exact h23 (left_eq_mul.mp (by simpa [mul_assoc] using h))
     · intro h; exact hs1 (by rw [hprod] at h; exact h)
-    · intro h; exact hs3 (left_eq_mul.mp h).symm
+    · intro h; exact hs3 (left_eq_mul.mp h)
     · intro h; exact h12 (by rw [hprod] at h; exact h)
-    · intro h; exact hs4 (left_eq_mul.mp h).symm
+    · intro h; exact hs4 (left_eq_mul.mp h)
 
 /-- Elementary commutator `gcomm x y = x * y * x⁻¹ * y⁻¹`. -/
 def gcomm {G : Type*} [Group G] (x y : G) : G := x * y * x⁻¹ * y⁻¹
@@ -271,7 +271,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · rw [List.take_take, Nat.min_eq_left (by omega)]
       · rw [List.drop_take]
     rw [hsplit, List.prod_append] at heq
-    exact (left_eq_mul.mp heq).symm
+    exact left_eq_mul.mp heq
   have hex_sub : ∃ (d : ℕ), 1 ≤ d ∧ d ≤ ws.length / 2 ∧
       ∃ (sub : List G), sub.length = d ∧ (∀ s ∈ sub, s ∈ S) ∧ sub.prod = 1 ∧
         (∀ (j : ℕ) (hj : j + 1 < sub.length), sub[j] * sub[j + 1] ≠ 1) := by
@@ -281,22 +281,19 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
     have hne : i ≠ j := fun h => hne (Fin.ext h)
     have hlen_tail : (prefixProds (1 : G) ws).tail.length = ws.length := by
       rw [List.length_tail, prefixProds_length]; omega
-    wlog hij : i < j generalizing i j
-    · exact this j i hj hi heq.symm hne.symm (by omega)
+    have hneq_fin : ∀ (i j : ℕ) (hi : i < (prefixProds (1 : G) ws).tail.length) (hj : j < (prefixProds (1 : G) ws).tail.length),
+        (prefixProds (1 : G) ws).tail[i]'hi = (prefixProds (1 : G) ws).tail[j]'hj → i ≠ j →
+        ∃ (i' j' : ℕ) (hi' : i' < (prefixProds (1 : G) ws).tail.length) (hj' : j' < (prefixProds (1 : G) ws).tail.length),
+          i' < j' ∧ (prefixProds (1 : G) ws).tail[i']'hi' = (prefixProds (1 : G) ws).tail[j']'hj' := by
+      intro a b ha hb h hne'
+      rcases lt_or_gt_of_ne hne' with hlt | hgt
+      · exact ⟨a, b, ha, hb, hlt, h⟩
+      · exact ⟨b, a, hb, ha, hgt, h.symm⟩
+    obtain ⟨i, j, hi, hj, hij, heq⟩ := hneq_fin i j hi hj heq hne
     have hpi : (prefixProds (1 : G) ws).tail[i]'hi = (ws.take (i + 1)).prod := by
-      have hget : (prefixProds (1 : G) ws).tail[i]'hi =
-          (prefixProds (1 : G) ws)[i + 1]'(by rw [prefixProds_length]; omega) := by
-        cases hpl : prefixProds (1 : G) ws with
-        | nil => simp [prefixProds] at hpl
-        | cons _ _ => simp
-      rw [hget, hpref_get 1 ws (i + 1) (by omega), one_mul]
+      rw [List.getElem_tail, hpref_get 1 ws (i + 1) (by omega), one_mul]
     have hpj : (prefixProds (1 : G) ws).tail[j]'hj = (ws.take (j + 1)).prod := by
-      have hget : (prefixProds (1 : G) ws).tail[j]'hj =
-          (prefixProds (1 : G) ws)[j + 1]'(by rw [prefixProds_length]; omega) := by
-        cases hpl : prefixProds (1 : G) ws with
-        | nil => simp [prefixProds] at hpl
-        | cons _ _ => simp
-      rw [hget, hpref_get 1 ws (j + 1) (by omega), one_mul]
+      rw [List.getElem_tail, hpref_get 1 ws (j + 1) (by omega), one_mul]
     rw [hpi, hpj] at heq
     by_cases hhalf : j - i ≤ ws.length / 2
     · refine ⟨j - i, by omega, hhalf, (ws.drop (i + 1)).take (j - i), ?_, ?_, ?_, ?_⟩
@@ -308,10 +305,11 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · intro k hk
         simp only [List.length_take, List.length_drop] at hk
         simp only [List.getElem_take, List.getElem_drop]
-        have hidx : (i + 1 + k + 1) % ws.length = i + 1 + (k + 1) :=
-          Nat.mod_eq_of_lt (by omega)
         have h1 := hred (i + 1 + k) (by omega)
-        simpa [hidx, Nat.add_assoc] using h1
+        have hmod : (i + 1 + k + 1) % ws.length = i + 1 + (k + 1) := by
+          rw [Nat.mod_eq_of_lt (by omega)]; omega
+        rw [hmod] at h1
+        exact h1
     · let sub := ws.drop (j + 1) ++ ws.take (i + 1)
       have hsub_len : sub.length = ws.length - (j - i) := by
         simp [sub]; omega
@@ -335,10 +333,11 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
         by_cases hk1 : k + 1 < (ws.drop (j + 1)).length
         · have hk0 : k < (ws.drop (j + 1)).length := by omega
           simp only [sub, List.getElem_append_left hk0, List.getElem_append_left hk1, List.getElem_drop]
-          have hmod : (j + 1 + k + 1) % ws.length = j + 1 + (k + 1) :=
-            Nat.mod_eq_of_lt (by omega)
           have h1 := hred (j + 1 + k) (by omega)
-          simpa [hmod, Nat.add_assoc] using h1
+          have hmod : (j + 1 + k + 1) % ws.length = j + 1 + (k + 1) := by
+            rw [Nat.mod_eq_of_lt (by omega)]; omega
+          rw [hmod] at h1
+          exact h1
         · by_cases hk0 : k < (ws.drop (j + 1)).length
           · have hk_eq : j + 1 + k = ws.length - 1 := by omega
             have hk1_zero : k + 1 - (ws.drop (j + 1)).length = 0 := by omega
@@ -352,11 +351,11 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
           · have hk1_ge : (ws.drop (j + 1)).length ≤ k + 1 := by omega
             simp only [sub, List.getElem_append_right (Nat.le_of_not_lt hk0),
               List.getElem_append_right hk1_ge, List.getElem_take]
-            let idx := k - (ws.drop (j + 1)).length
-            have hidx_succ : k + 1 - (ws.drop (j + 1)).length = idx + 1 := by omega
-            have hmod : (idx + 1) % ws.length = idx + 1 := Nat.mod_eq_of_lt (by omega)
-            have h1 := hred idx (by omega)
-            simpa [hidx_succ, hmod] using h1
+            have h1 := hred (k - (ws.drop (j + 1)).length) (by omega)
+            have hmod : (k - (ws.drop (j + 1)).length + 1) % ws.length = k + 1 - (ws.drop (j + 1)).length := by
+              rw [Nat.mod_eq_of_lt (by omega)]; omega
+            rw [hmod] at h1
+            exact h1
   classical
   let P : ℕ → Prop := fun d => 1 ≤ d ∧
     ∃ (sub : List G), sub.length = d ∧ (∀ s ∈ sub, s ∈ S) ∧ sub.prod = 1 ∧
@@ -402,22 +401,19 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
     have hne : a ≠ b := fun h => hne (Fin.ext h)
     have hlt_tail : (prefixProds (1 : G) sub).tail.length = sub.length := by
       rw [List.length_tail, prefixProds_length]; omega
-    wlog hab : a < b generalizing a b
-    · exact this b a hb ha heq.symm hne.symm (by omega)
+    have hneq_fin2 : ∀ (a b : ℕ) (ha : a < (prefixProds (1 : G) sub).tail.length) (hb : b < (prefixProds (1 : G) sub).tail.length),
+        (prefixProds (1 : G) sub).tail[a]'ha = (prefixProds (1 : G) sub).tail[b]'hb → a ≠ b →
+        ∃ (a' b' : ℕ) (ha' : a' < (prefixProds (1 : G) sub).tail.length) (hb' : b' < (prefixProds (1 : G) sub).tail.length),
+          a' < b' ∧ (prefixProds (1 : G) sub).tail[a']'ha' = (prefixProds (1 : G) sub).tail[b']'hb' := by
+      intro x y hx hy h hne'
+      rcases lt_or_gt_of_ne hne' with hlt | hgt
+      · exact ⟨x, y, hx, hy, hlt, h⟩
+      · exact ⟨y, x, hy, hx, hgt, h.symm⟩
+    obtain ⟨a, b, ha, hb, hab, heq⟩ := hneq_fin2 a b ha hb heq hne
     have hpa : (prefixProds (1 : G) sub).tail[a]'ha = (sub.take (a + 1)).prod := by
-      have hget : (prefixProds (1 : G) sub).tail[a]'ha =
-          (prefixProds (1 : G) sub)[a + 1]'(by rw [prefixProds_length]; omega) := by
-        cases hpl : prefixProds (1 : G) sub with
-        | nil => simp [prefixProds] at hpl
-        | cons _ _ => simp
-      rw [hget, hpref_get 1 sub (a + 1) (by omega), one_mul]
+      rw [List.getElem_tail, hpref_get 1 sub (a + 1) (by omega), one_mul]
     have hpb : (prefixProds (1 : G) sub).tail[b]'hb = (sub.take (b + 1)).prod := by
-      have hget : (prefixProds (1 : G) sub).tail[b]'hb =
-          (prefixProds (1 : G) sub)[b + 1]'(by rw [prefixProds_length]; omega) := by
-        cases hpl : prefixProds (1 : G) sub with
-        | nil => simp [prefixProds] at hpl
-        | cons _ _ => simp
-      rw [hget, hpref_get 1 sub (b + 1) (by omega), one_mul]
+      rw [List.getElem_tail, hpref_get 1 sub (b + 1) (by omega), one_mul]
     rw [hpa, hpb] at heq
     have hsplit : sub.take (b + 1) = sub.take (a + 1) ++ (sub.drop (a + 1)).take (b - a) := by
       rw [← List.take_append_drop (a + 1) (sub.take (b + 1))]
@@ -426,7 +422,7 @@ theorem simple_cycle_of_word_of_girth {G : Type*} [Group G] {S : Set G}
       · rw [List.drop_take]; congr 1; omega
     rw [hsplit, List.prod_append] at heq
     have hsmall_prod : ((sub.drop (a + 1)).take (b - a)).prod = 1 :=
-      (left_eq_mul.mp heq).symm
+      left_eq_mul.mp heq
     have hsmall_P : P (b - a) := by
       refine ⟨by omega, (sub.drop (a + 1)).take (b - a), ?_, ?_, hsmall_prod, ?_⟩
       · simp; omega
