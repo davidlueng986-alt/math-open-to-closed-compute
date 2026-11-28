@@ -1,0 +1,45 @@
+name: ERDOS-64 Wave 9 Agent 3 Verification & Frontier Siege
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'jobs/wave9_agent3/**'
+      - '.github/workflows/erdos64-wave9-agent3.yml'
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 Modules & Axiom Purity
+        run: |
+          chmod +x jobs/wave9_agent3/verify.sh
+          jobs/wave9_agent3/verify.sh jobs/wave9_agent3/out
+      - name: Upload Lean Verification Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave9-agent3-lean-audit
+          path: jobs/wave9_agent3/out/
+
+  cpp-frontier-siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & Run OpenMP C++20 Frontier Siege
+        run: |
+          mkdir -p jobs/wave9_agent3/cpp_out
+          g++ -O3 -fopenmp -std=c++20 -Wall -Wextra \
+            jobs/wave9_agent3/wave9_agent3_frontier_siege.cpp \
+            -o jobs/wave9_agent3/cpp_out/wave9_agent3_frontier_siege
+          jobs/wave9_agent3/cpp_out/wave9_agent3_frontier_siege 25000 | tee jobs/wave9_agent3/cpp_out/siege_output.txt
+          sha256sum jobs/wave9_agent3/wave9_agent3_frontier_siege.cpp jobs/wave9_agent3/cpp_out/siege_output.txt | tee jobs/wave9_agent3/cpp_out/cpp_sha256.txt
+      - name: Upload C++20 Siege Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave9-agent3-cpp-siege
+          path: jobs/wave9_agent3/cpp_out/siege_output.txt
