@@ -1,0 +1,23 @@
+name: E64 Wave 10 Agent 9 Non-Cayley Schreier & Frontier OpenMP C++20 Siege
+
+on:
+  workflow_dispatch:
+
+jobs:
+  siege:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Compile and Run Frontier Siege (PSL2 Schreier + S5/A6/S6 + Cubic SA n=50..66)
+        run: |
+          mkdir -p out
+          g++ -O3 -std=c++20 -fopenmp -Wall -Wextra \
+            jobs/erdos64-wave10-agent9/wave10_agent9_siege.cpp \
+            -o out/wave10_agent9_siege
+          ./out/wave10_agent9_siege 0 600 600 64 5000 | tee out/siege_results.txt
+      - name: Upload siege artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave10-agent9-siege
+          path: out/siege_results.txt
