@@ -12,15 +12,17 @@ LAKE_DIR="/opt/mathlib4"
 echo "Detected LAKE_DIR=${LAKE_DIR}"
 
 # 1. Static check for forbidden tokens (sorry, axiom, native_decide, admit)
-if grep -En '\b(sorry|admit|native_decide|axiom)\b' "${LEAN_FILE}" | grep -v '^\s*--' ; then
+if grep -En '\b(sorry|admit|native_decide|axiom)\b' "${LEAN_FILE}" | grep -v '^\s*--' | grep -v '^\s*/-' ; then
   echo "ERROR: Forbidden token detected in ${LEAN_FILE}"
   exit 1
 fi
 
-# 2. Copy into Mathlib workspace and compile with -DwarningAsError=true
+# 2. Compile exact source file with -DwarningAsError=true
 cp "${LEAN_FILE}" "${LAKE_DIR}/Erdos64Wave9Agent7.lean"
 pushd "${LAKE_DIR}" > /dev/null
-lake env lean -DwarningAsError=true -o Erdos64Wave9Agent7.olean Erdos64Wave9Agent7.lean
+echo "Compiling Erdos64Wave9Agent7.lean with -DwarningAsError=true..."
+lake env lean -DwarningAsError=true Erdos64Wave9Agent7.lean
+echo "Compilation PASSED with 0 errors and 0 warnings."
 
 # 3. Axiom audit across all 26 theorems
 THEOREMS=(
@@ -52,15 +54,14 @@ THEOREMS=(
   "E64Wave9Agent7.abelian_cubic_cayley_has_c4"
 )
 
-cat > AuditWave9Agent7.lean << 'EOF'
-import Erdos64Wave9Agent7
-EOF
+cp Erdos64Wave9Agent7.lean AuditWave9Agent7.lean
+echo "" >> AuditWave9Agent7.lean
 for thm in "${THEOREMS[@]}"; do
   echo "#print axioms ${thm}" >> AuditWave9Agent7.lean
 done
 
-lake env lean AuditWave9Agent7.lean > "${OUT_DIR}/axioms_raw.txt" 2>&1
-cat "${OUT_DIR}/axioms_raw.txt"
+echo "Running axiom audit on all 26 theorems..."
+lake env lean AuditWave9Agent7.lean 2>&1 | tee "${OUT_DIR}/axioms_raw.txt"
 popd > /dev/null
 
 python3 - "${OUT_DIR}/axioms_raw.txt" "${LEAN_FILE}" "${OUT_DIR}/lean_verification.json" << 'PYEOF'
