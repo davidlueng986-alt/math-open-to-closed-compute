@@ -1,0 +1,25 @@
+name: E64 Wave 10 Agent 4 OpenMP Barbell Census & Non-Solvable Frontier Siege (C++20)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run OpenMP C++20 Wave 10 Agent 4 siege
+        run: |
+          mkdir -p out
+          g++ -O3 -std=c++20 -fopenmp -Wall -Wextra jobs/erdos64-wave10-agent4-siege/wave10_agent4_siege.cpp -o out/siege
+          ./out/siege | tee out/siege_report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erdos64-wave10-agent4-siege
+          path: out/
+          retention-days: 90
