@@ -96,8 +96,7 @@ private lemma prefProd_step {G : Type*} [Group G] (w : List G) {i : ℕ} (hi : i
   have h1 : i + 1 - i = 1 := by omega
   rw [h1]
   have hdrop : (w.drop i).take 1 = [w[i]] := by
-    rw [List.drop_eq_getElem_cons hi]
-    simp
+    rw [List.drop_eq_getElem_cons hi]; rfl
   rw [hdrop, List.prod_singleton]
 
 private lemma prefProd_wrap {G : Type*} [Group G] (w : List G) (hprod : w.prod = 1)
@@ -144,8 +143,8 @@ private lemma subword_eq_one_iff_compl {G : Type*} [Group G] (w : List G) (hprod
     {i j : ℕ} (hij : i ≤ j) (hj : j ≤ w.length) :
     ((w.drop i).take (j - i)).prod = 1 ↔ (w.drop j ++ w.take i).prod = 1 := by
   have hsplit : w = w.take i ++ (w.drop i).take (j - i) ++ w.drop j := by
-    have h1 : w = w.take j ++ w.drop j := (List.take_append_drop j w).symm
-    rw [h1, take_split w hij]
+    calc w = w.take j ++ w.drop j := (List.take_append_drop j w).symm
+      _ = w.take i ++ (w.drop i).take (j - i) ++ w.drop j := by rw [take_split w hij]
   have hp : (w.take i).prod * ((w.drop i).take (j - i)).prod * (w.drop j).prod = 1 := by
     have := congrArg List.prod hsplit.symm
     simpa [List.prod_append, mul_assoc, hprod] using this
@@ -191,20 +190,17 @@ private lemma shift_head {G : Type*} [Group G] {p x : G} (hp2 : p * p = 1)
 private lemma shift5 {G : Type*} [Group G] {a1 a2 a3 a4 a5 : G} (h1 : a1 * a1 = 1)
     (h : a1 * a2 * a3 * a4 * a5 = 1) : a2 * a3 * a4 * a5 * a1 = 1 := by
   have h' : a1 * (a2 * a3 * a4 * a5) = 1 := by rw [← h]; group
-  have hs := shift_head h1 h'
-  rw [← hs]; group
+  exact shift_head h1 h'
 
 private lemma shift6 {G : Type*} [Group G] {a1 a2 a3 a4 a5 a6 : G} (h1 : a1 * a1 = 1)
     (h : a1 * a2 * a3 * a4 * a5 * a6 = 1) : a2 * a3 * a4 * a5 * a6 * a1 = 1 := by
   have h' : a1 * (a2 * a3 * a4 * a5 * a6) = 1 := by rw [← h]; group
-  have hs := shift_head h1 h'
-  rw [← hs]; group
+  exact shift_head h1 h'
 
 private lemma shift7 {G : Type*} [Group G] {a1 a2 a3 a4 a5 a6 a7 : G} (h1 : a1 * a1 = 1)
     (h : a1 * a2 * a3 * a4 * a5 * a6 * a7 = 1) : a2 * a3 * a4 * a5 * a6 * a7 * a1 = 1 := by
   have h' : a1 * (a2 * a3 * a4 * a5 * a6 * a7) = 1 := by rw [← h]; group
-  have hs := shift_head h1 h'
-  rw [← hs]; group
+  exact shift_head h1 h'
 
 private lemma cancel_ends {G : Type*} [Group G] {p x : G} (hp2 : p * p = 1)
     (h : p * x * p = 1) : x = 1 := by
@@ -310,7 +306,7 @@ lemma ne_one_of_mem (h : ThreeInvol a b c) {x : G} (hx : x ∈ ({a, b, c} : Set 
   fun hx1 => h.one_not_mem (hx1 ▸ hx)
 
 lemma mul_ne_one_of_mem (h : ThreeInvol a b c) {x y : G}
-    (hx : x ∈ ({a, b, c} : Set G)) (hy : y ∈ ({a, b, c} : Set G)) (hxy : x ≠ y) : x * y ≠ 1 := by
+    (_hx : x ∈ ({a, b, c} : Set G)) (hy : y ∈ ({a, b, c} : Set G)) (hxy : x ≠ y) : x * y ≠ 1 := by
   intro h1
   have hy2 := h.sq_of_mem hy
   apply hxy
@@ -324,10 +320,11 @@ lemma c4_of_len4 (h : ThreeInvol a b c) {x y z w : G}
     (hxy : x ≠ y) (hyz : y ≠ z) (hzw : z ≠ w) (hwx : w ≠ x)
     (heq : x * y * z * w = 1) :
     HasSimpleCycleOfLength h.graph 4 := by
-  apply cycle_of_word h.sym h.one_not_mem [x, y, z, w] (by decide)
+  apply cycle_of_word h.sym h.one_not_mem [x, y, z, w] (by simp)
   · intro u hu; simp at hu; rcases hu with rfl | rfl | rfl | rfl <;> assumption
-  · simp [heq, mul_assoc]
+  · simpa [mul_assoc] using heq
   · intro i j hij hj
+    simp only [List.length_cons, List.length_nil] at hj
     have hi : i < 4 := by omega
     interval_cases i <;> interval_cases j
     · simp [h.ne_one_of_mem hx]
@@ -371,7 +368,7 @@ private lemma no_len3_of_no_c4 (h : ThreeInvol a b c)
     · have h' := h.rot_abc; rw [h.graph_eq_rot_abc] at hno4; exact three_invol_no_c3_of_no_c4 h' hno4 h3
     · have h' := h.rot_abc.rot_abc; rw [h.graph_eq_rot_abc, h.rot_abc.graph_eq_rot_abc] at hno4
       exact three_invol_no_c3_of_no_c4 h' hno4 h3
-    · have h' := h.swap_ab.rot_abc; rw [h.graph_eq_swap_ab, h.swap_ab.graph_eq_rot_abc] at hno4
+    · have h' := h.rev_abc; rw [h.graph_eq_rev_abc] at hno4
       exact three_invol_no_c3_of_no_c4 h' hno4 h3
 
 private lemma no_small_word_le4 (h : ThreeInvol a b c)
@@ -445,14 +442,15 @@ lemma c8_of_len8 (h : ThreeInvol a b c)
           have hk1eq : k + 1 - (w.drop j).length = 0 := by omega
           rw [List.getElem_append_left hk0, List.getElem_append_right (by omega),
               List.getElem_drop, List.getElem_take]
-          simpa [hkeq, hk1eq] using hred 7 (by omega)
+          have hr := hred 7 (by omega)
+          convert hr using 2 <;> omega
         · rw [List.getElem_append_right (by omega), List.getElem_append_right (by omega),
               List.getElem_take, List.getElem_take]
+          have hlen_drop : (w.drop j).length = w.length - j := List.length_drop
           set t := k - (w.drop j).length
-          have ht1 : k + 1 - (w.drop j).length = t + 1 := by omega
-          rw [List.length_drop] at hk
-          have hmod : (t + 1) % 8 = t + 1 := Nat.mod_eq_of_lt (by omega)
-          simpa [ht1, hmod] using hred t (by omega)
+          have htlt : t < 8 := by omega
+          have hr := hred t htlt
+          convert hr using 2 <;> omega
     · exact hcompl
 
 lemma c4_or_c8_of_ab_pow4 (h : ThreeInvol a b c) (h4 : (a * b) ^ 4 = 1) :
@@ -471,7 +469,8 @@ theorem three_invol_no_c5_of_no_c4_c8 (h : ThreeInvol a b c)
     (hno8 : ¬ HasSimpleCycleOfLength h.graph 8) : a * b * a * b * c ≠ 1 := by
   intro h5
   have hc : a * b * a * b = c := by
-    calc a * b * a * b = (a * b * a * b * c) * c := by rw [mul_assoc, h.hc2, mul_one]
+    calc a * b * a * b = (a * b * a * b) * (c * c) := by rw [h.hc2, mul_one]
+      _ = (a * b * a * b * c) * c := by group
       _ = c := by rw [h5, one_mul]
   have h4 : (a * b) ^ 4 = 1 := by
     have : (a * b) ^ 4 = (a * b * a * b) * (a * b * a * b) := by simp [pow_succ, mul_assoc]
@@ -562,7 +561,7 @@ theorem three_invol_two_len6_forces_c4_or_c8 (h : ThreeInvol a b c)
     rw [← hinv]
     exact eq_inv_of_mul_eq_one_left (by simpa [mul_assoc] using h1)
   have hcab : c * (a * b) * c = a * b := by
-    calc c * (a * b) * c = (c * a * b) * c := by rw [mul_assoc]
+    calc c * (a * b) * c = (c * a * b) * c := by group
       _ = (a * b * c) * c := by rw [← hba]
       _ = a * b * (c * c) := by group
       _ = a * b := by rw [h.hc2, mul_one]
@@ -583,7 +582,8 @@ theorem three_invol_two_len6_forces_c4_or_c8 (h : ThreeInvol a b c)
   have heq : a * b * a * b = b * c * b * c := hsq.symm.trans hinv2
   have hpow4 : (a * b) ^ 4 = 1 := by
     calc (a * b) ^ 4 = (a * b * a * b) * (a * b * a * b) := by simp [pow_succ, mul_assoc]
-      _ = ((a * b * a) * b) * (b * c * b * c) := by rw [← heq]; group
+      _ = (a * b * a * b) * (b * c * b * c) := congrArg ((a * b * a * b) * ·) heq
+      _ = ((a * b * a) * b) * (b * c * b * c) := by group
       _ = ((c * b * c) * b) * (b * c * b * c) := by rw [haba]
       _ = c * b * c * (b * b) * c * b * c := by group
       _ = c * b * (c * c) * b * c := by rw [h.hb2]; group
@@ -609,7 +609,8 @@ private lemma c16_of_len16 (h : ThreeInvol a b c)
       w[m % 16]'(by rw [hlen]; exact Nat.mod_lt _ (by omega)) := by
     intro m hm
     by_cases hm16 : m < 16
-    · rw [List.getElem_append_left (by rw [hlen]; exact hm16), Nat.mod_eq_of_lt hm16]
+    · rw [List.getElem_append_left (by rw [hlen]; exact hm16)]
+      congr 1; exact (Nat.mod_eq_of_lt hm16).symm
     · rw [List.getElem_append_right (by rw [hlen]; omega)]
       congr 1; rw [hlen]; omega
   have no_cyc_sub : ∀ (i d : ℕ), i < 16 → 1 ≤ d → d ≤ 8 →
@@ -641,12 +642,14 @@ private lemma c16_of_len16 (h : ThreeInvol a b c)
         rcases List.mem_append.mp hx' with h1 | h2 <;> exact hmem x (by assumption)
       intro hu1
       by_cases hend : u[7]'(by omega) = u[0]'(by omega)
-      · have hu_split : u = [u[0]'(by omega)] ++ (((w ++ w).drop (i + 1)).take 6) ++ [u[7]'(by omega)] := by
+      · have hmid_len : (((w ++ w).drop (i + 1)).take 6).length = 6 := by
+          rw [List.length_take, List.length_drop, List.length_append, hlen]; omega
+        have hu_split : u = [u[0]'(by omega)] ++ (((w ++ w).drop (i + 1)).take 6) ++ [u[7]'(by omega)] := by
           apply List.ext_getElem
-          · simp [hulen, List.length_take, List.length_drop, List.length_append, hlen]; omega
+          · simp [hulen, hmid_len]
           · intro k hk1 hk2
             have hk8 : k < 8 := by omega
-            interval_cases k <;> simp [hu_def, List.getElem_take, List.getElem_drop]
+            interval_cases k <;> (simp [hu_def, List.getElem_append, hmid_len, List.getElem_take, List.getElem_drop]; try (congr 1; omega))
         have hmid1 : (((w ++ w).drop (i + 1)).take 6).prod = 1 := by
           have hp := congrArg List.prod hu_split
           rw [hu1, List.prod_append, List.prod_append, List.prod_singleton, List.prod_singleton, hend] at hp
@@ -761,7 +764,7 @@ private lemma gen_dihedral_no_odd_word (h : ThreeInvol a b c)
         have hmul : (x * a) * (a * xs.prod) ∈ H := H.mul_mem hxa h1
         have heq : (x * a) * (a * xs.prod) = x * xs.prod := by
           calc (x * a) * (a * xs.prod) = x * (a * a) * xs.prod := by group
-            _ = x * xs.prod := by rw [h.ha2, one_mul]
+            _ = x * xs.prod := by rw [h.ha2, mul_one]
         simpa [heq] using hmul
       · intro hlen1
         have hxs_even : xs.length % 2 = 0 := by simp at hlen1; omega
@@ -930,9 +933,9 @@ theorem three_invol_gen_dihedral_c4_c8_or_c16 (h : ThreeInvol a b c)
       apply h.c8_of_len8 h4 [a, c, b, c, a, b, a, c] rfl
       · intro x hx; simp only [List.mem_cons, List.not_mem_nil, or_false] at hx; simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; tauto
       · intro i hi; interval_cases i <;> simp [h.hab, h.hab.symm, h.hac, h.hac.symm, h.hbc, h.hbc.symm]
-      · set u := a * b; set v := b * c
+      · set u := a * b with hu; set v := b * c with hv
         have hac : a * c = u * v := by calc a * c = a * (b * b) * c := by rw [h.hb2, mul_one]
-          _ = u * v := by group
+          _ = u * v := by rw [hu, hv]; group
         have hp : a * (c * (b * (c * (a * (b * (a * c)))))) = (a * c) * (b * c) * (a * b) * (a * c) := by group
         simp only [List.prod_cons, List.prod_nil, mul_one]
         rw [hp, hac]
