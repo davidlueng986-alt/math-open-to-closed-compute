@@ -140,7 +140,7 @@ theorem cycle_of_word {G : Type*} [Group G] {S : Set G}
       exact hmem _ (List.getElem_mem i.isLt)
 
 private lemma subword_eq_one_iff_compl {G : Type*} [Group G] (w : List G) (hprod : w.prod = 1)
-    {i j : ℕ} (hij : i ≤ j) (hj : j ≤ w.length) :
+    {i j : ℕ} (hij : i ≤ j) (_hj : j ≤ w.length) :
     ((w.drop i).take (j - i)).prod = 1 ↔ (w.drop j ++ w.take i).prod = 1 := by
   have hsplit : w = w.take i ++ (w.drop i).take (j - i) ++ w.drop j := by
     calc w = w.take j ++ w.drop j := (List.take_append_drop j w).symm
@@ -330,8 +330,10 @@ lemma c4_of_len4 (h : ThreeInvol a b c) {x y z w : G}
     · simp [h.ne_one_of_mem hx]
     · simp [h.mul_ne_one_of_mem hx hy hxy]
     · simp; intro h3
-      have : w = 1 := by calc w = (x * y * z) * w := by rw [h3, one_mul]
-        _ = 1 := heq
+      have : w = 1 := by
+        calc w = (x * (y * z)) * w := by rw [h3, one_mul]
+          _ = x * y * z * w := by group
+          _ = 1 := heq
       exact h.ne_one_of_mem hw this
     · simp [h.ne_one_of_mem hy]
     · simp [h.mul_ne_one_of_mem hy hz hyz]
@@ -443,14 +445,14 @@ lemma c8_of_len8 (h : ThreeInvol a b c)
           rw [List.getElem_append_left hk0, List.getElem_append_right (by omega),
               List.getElem_drop, List.getElem_take]
           have hr := hred 7 (by omega)
-          convert hr using 2 <;> omega
+          convert hr using 2
         · rw [List.getElem_append_right (by omega), List.getElem_append_right (by omega),
               List.getElem_take, List.getElem_take]
           have hlen_drop : (w.drop j).length = w.length - j := List.length_drop
           set t := k - (w.drop j).length
           have htlt : t < 8 := by omega
           have hr := hred t htlt
-          convert hr using 2 <;> omega
+          convert hr using 2; omega
     · exact hcompl
 
 lemma c4_or_c8_of_ab_pow4 (h : ThreeInvol a b c) (h4 : (a * b) ^ 4 = 1) :
@@ -649,7 +651,7 @@ private lemma c16_of_len16 (h : ThreeInvol a b c)
           · simp [hulen, hmid_len]
           · intro k hk1 hk2
             have hk8 : k < 8 := by omega
-            interval_cases k <;> (simp [hu_def, List.getElem_append, hmid_len, List.getElem_take, List.getElem_drop]; try (congr 1; omega))
+            interval_cases k <;> simp [hu_def, List.getElem_append, hmid_len, List.getElem_take, List.getElem_drop]
         have hmid1 : (((w ++ w).drop (i + 1)).take 6).prod = 1 := by
           have hp := congrArg List.prod hu_split
           rw [hu1, List.prod_append, List.prod_append, List.prod_singleton, List.prod_singleton, hend] at hp
