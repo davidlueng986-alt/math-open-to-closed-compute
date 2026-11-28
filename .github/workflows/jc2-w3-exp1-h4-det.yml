@@ -1,0 +1,161 @@
+name: JC2 Wave 3 Exp1 Deterministic Exact Q Proofs (H4 d=5 all delta, d=6)
+
+on:
+  push:
+    branches: [jc2-w3-exp1-h4-det]
+    paths:
+      - '.github/workflows/jc2-w3-exp1-h4-det.yml'
+  workflow_dispatch:
+
+jobs:
+  d5-all-det-q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run deterministic exact Q slimgb for d=5 (all delta)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          def write_unelim_det(d, delta0, filename):
+              V, delta, m0 = sp.symbols('V delta m0')
+              cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+              xs = [sp.Symbol(f'x{k}') for k in range(3, 2*d + 1)]
+              d_val = sp.Integer(0) if delta0 else delta
+              a1 = -d_val + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+              X = -d_val**2/4 + V + 3*m0*V**2 + sum(xs[k-3]*V**k for k in range(3, 2*d + 1))
+              ode = sp.Poly(
+                  16*X*(2*V*sp.diff(X, V) - 3*X + sp.Rational(3,2)*a1**2 + sp.Rational(3,2)*d_val*a1 + V)
+                  - 3*(a1**4 + 2*d_val*a1**3 + 4*V*a1**2 - 8*m0*d_val*V**2*a1 + 16*m0*V**3),
+                  V
+              )
+              eqs = []
+              for k in range(ode.degree() + 1):
+                  e = sp.expand(ode.nth(k))
+                  if e != 0:
+                      num, _ = sp.fraction(sp.together(e))
+                      eqs.append(sp.expand(num))
+              vlist = [f"x{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)] + ([] if delta0 else ["delta"])
+              vars_str = ", ".join(vlist)
+              eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+              with open(filename, "w") as f:
+                  f.write(f"""int t0 = timer;
+          ring R = 0, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("DET_SLIMGB_Q d={d} delta={'0' if delta0 else 'free'} elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+
+          write_unelim_det(5, False, "d5_all_slimgb_q.sing")
+          PYEOF
+          Singular -q d5_all_slimgb_q.sing
+
+  d6-d0-quad-det-q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run deterministic exact Q slimgb on purely quadratic P-Y-A system for d=5, d=6 (delta=0)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          def write_quad_pya(d, filename):
+              V, m0 = sp.symbols('V m0')
+              as_ = [sp.Symbol(f'a{k}') for k in range(0, d - 2)]
+              ys = [sp.Symbol(f'y{k}') for k in range(2, 2*d)]
+              ps = [sp.Symbol(f'p{k}') for k in range(2, 2*d)]
+              A = sum(as_[k]*V**k for k in range(d - 2)) + V**(d - 2)
+              Y = 1 + 3*m0*V + sum(ys[k-2]*V**k for k in range(2, 2*d))
+              P = -3*m0*V + sum(ps[k-2]*V**k for k in range(2, 2*d))
+              eq1 = sp.Poly(sp.expand(4*(P - (1 - Y)) - V**3*A**2), V)
+              eq2 = sp.Poly(sp.expand(3*P*(P - 1) - (2*Y*(Y + V*sp.diff(Y, V) - 1) - 3*m0*V)), V)
+              eqs = [sp.expand(eq1.nth(k)) for k in range(eq1.degree() + 1) if eq1.nth(k) != 0]
+              eqs += [sp.expand(eq2.nth(k)) for k in range(eq2.degree() + 1) if eq2.nth(k) != 0]
+              vlist = [f"p{k}" for k in range(2, 2*d)] + [f"y{k}" for k in range(2, 2*d)] + ["m0"] + [f"a{k}" for k in range(d-3, -1, -1)]
+              vars_str = ", ".join(vlist)
+              eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+              with open(filename, "w") as f:
+                  f.write(f"""int t0 = timer;
+          ring R = 0, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("DET_QUAD_SLIMGB_Q d={d} delta=0 elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+
+          write_quad_pya(5, "d5_d0_quad_q.sing")
+          write_quad_pya(6, "d6_d0_quad_q.sing")
+          PYEOF
+          Singular -q d5_d0_quad_q.sing
+          Singular -q d6_d0_quad_q.sing
+
+  d5-d6-homog-modstd-q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run 100% deterministic homogenized modStd(homog(I,h), 1) for d=5 (all delta) and d=6 (delta=0)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          def write_homog_modstd(d, delta0, filename):
+              V, delta, m0 = sp.symbols('V delta m0')
+              cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+              xs = [sp.Symbol(f'x{k}') for k in range(3, 2*d + 1)]
+              d_val = sp.Integer(0) if delta0 else delta
+              a1 = -d_val + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+              X = -d_val**2/4 + V + 3*m0*V**2 + sum(xs[k-3]*V**k for k in range(3, 2*d + 1))
+              ode = sp.Poly(
+                  16*X*(2*V*sp.diff(X, V) - 3*X + sp.Rational(3,2)*a1**2 + sp.Rational(3,2)*d_val*a1 + V)
+                  - 3*(a1**4 + 2*d_val*a1**3 + 4*V*a1**2 - 8*m0*d_val*V**2*a1 + 16*m0*V**3),
+                  V
+              )
+              eqs = []
+              for k in range(ode.degree() + 1):
+                  e = sp.expand(ode.nth(k))
+                  if e != 0:
+                      num, _ = sp.fraction(sp.together(e))
+                      eqs.append(sp.expand(num))
+              vlist = [f"x{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)] + ([] if delta0 else ["delta"]) + ["h"]
+              vars_str = ", ".join(vlist)
+              eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+              with open(filename, "w") as f:
+                  f.write(f"""LIB "modstd.lib";
+          int t0 = timer;
+          ring R = 0, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal Ih = homog(I, h);
+          printf("d={d} delta={'0' if delta0 else 'free'} homog(Ih)=%s", homog(Ih));
+          ideal Gh = modStd(Ih, 1);
+          ideal Gdehom = subst(Gh, h, 1);
+          ideal Gred = interred(Gdehom);
+          printf("HOMOG_MODSTD_Q d={d} delta={'0' if delta0 else 'free'} elapsed=%ss size(Gh)=%s size(Gred)=%s Gred[1]=%s", timer - t0, size(Gh), size(Gred), Gred[1]);
+          quit;
+          """)
+
+          write_homog_modstd(4, False, "d4_all_homog_q.sing")
+          write_homog_modstd(5, False, "d5_all_homog_q.sing")
+          write_homog_modstd(6, True, "d6_d0_homog_q.sing")
+          PYEOF
+          Singular -q d4_all_homog_q.sing
+          Singular -q d5_all_homog_q.sing
+          Singular -q d6_d0_homog_q.sing
