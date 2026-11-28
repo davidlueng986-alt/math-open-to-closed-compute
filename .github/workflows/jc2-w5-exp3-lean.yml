@@ -1,0 +1,31 @@
+name: JC2 Wave 5 Exp3 Lean 4.36.0 & Python Verification
+
+on:
+  push:
+    branches:
+      - jc2-w5-exp3-prime-powers-h4
+    paths:
+      - 'jobs/jc2-w5-exp3/**'
+      - '.github/workflows/jc2-w5-exp3-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-w5-exp3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Wave5Exp3JC2.lean in Lean 4.36.0 (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CERT="$GITHUB_WORKSPACE/jobs/jc2-w5-exp3/Wave5Exp3JC2.lean"
+          ! grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$CERT"
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$CERT"
+          echo "LEAN_W5_EXP3_VERIFIED_OK"
