@@ -780,7 +780,7 @@ lemma count_mod_window (start m p rem : ℕ) (hp : 0 < p) (hrem : rem < p) :
       · subst hm0; simp
       · have hceil : (m + p - 1) / p = 1 := by
           have : m + p - 1 = (m - 1) + p := by omega
-          rw [this, Nat.add_div_right _ hp, Nat.div_eq_of_lt (by omega)]; omega
+          rw [this, Nat.add_div_right _ hp, Nat.div_eq_of_lt (by omega)]
         have hle1 : ((Finset.range m).filter (fun i => (start + i) % p = rem)).card ≤ 1 := by
           apply Finset.card_le_one.mpr
           intro i hi j hj
