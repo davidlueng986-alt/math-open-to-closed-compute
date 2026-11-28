@@ -309,15 +309,13 @@ theorem cayley_pow2_cycle_of_two_involutions_pow2 {G : Type*} [Group G] {S : Set
         have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
         have hodd : (i.val + 1) % 2 ≠ 0 := by omega
         have hdiv : (i.val + 1) / 2 = i.val / 2 := by omega
-        dsimp only [v]
-        rw [if_pos hi, hmod, if_neg hodd, hdiv]
+        simp only [v, hi, ↓reduceIte, hmod, hodd, hdiv]
       · refine ⟨b, hb, ?_⟩
         by_cases hlt : i.val + 1 < 2 ^ (r + 1)
         · have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
           have heven : (i.val + 1) % 2 = 0 := by omega
           have hdiv : (i.val + 1) / 2 = i.val / 2 + 1 := by omega
-          dsimp only [v]
-          rw [if_neg hi, hmod, if_pos heven, hdiv, pow_succ, mul_assoc]
+          simp only [v, hi, ↓reduceIte, hmod, heven, hdiv, pow_succ, mul_assoc]
         · have heq : i.val + 1 = 2 ^ (r + 1) := by omega
           have hdiv : i.val / 2 + 1 = 2 ^ r := by omega
           simp only [v, hi, ↓reduceIte, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
@@ -551,15 +549,13 @@ theorem normal_two_subgroup_collision {G : Type*} [Group G] (P : Subgroup G)
         have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
         have hodd : (i.val + 1) % 2 ≠ 0 := by omega
         have hdiv : (i.val + 1) / 2 = i.val / 2 := by omega
-        dsimp only [v]
-        rw [if_pos hi, hmod, if_neg hodd, hdiv]
+        simp only [v, hi, ↓reduceIte, hmod, hodd, hdiv]
       · refine ⟨s₂⁻¹, hsym s₂ hs₂, ?_⟩
         by_cases hlt : i.val + 1 < 2 ^ (r + 1)
         · have hmod : (i.val + 1) % 2 ^ (r + 1) = i.val + 1 := Nat.mod_eq_of_lt hlt
           have heven : (i.val + 1) % 2 = 0 := by omega
           have hdiv : (i.val + 1) / 2 = i.val / 2 + 1 := by omega
-          dsimp only [v]
-          rw [if_neg hi, hmod, if_pos heven, hdiv, pow_succ, mul_assoc]
+          simp only [v, hi, ↓reduceIte, hmod, heven, hdiv, pow_succ, mul_assoc, u]
         · have heq : i.val + 1 = 2 ^ (r + 1) := by omega
           have hdiv : i.val / 2 + 1 = 2 ^ r := by omega
           simp only [v, hi, ↓reduceIte, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
@@ -758,6 +754,7 @@ theorem normal_two_subgroup_intersection {G : Type*} [Group G] (P : Subgroup G) 
               rw [hi, hmod, h4, hd]
               change w ^ (i.val / 4 + 1) = w ^ (i.val / 4) * c * b
               rw [pow_succ, show w = c * b from rfl, mul_assoc]
+              simp only [c, mul_assoc]
             · have heq : i.val + 1 = 2 ^ (r + 2) := by omega
               have hd : i.val / 4 + 1 = 2 ^ r := by omega
               simp only [v, hi, heq, Nat.mod_self, Nat.zero_mod, Nat.zero_div, pow_zero]
