@@ -409,10 +409,9 @@ theorem three_involution_word8_has_c4_or_c8 {G : Type*} [Group G] {a b c : G}
           calc y = (x * x) * y * (x * x) := by rw [hinv x hx, one_mul, mul_one]
           _ = x * (x * y * x) * x := by group
           _ = 1 := by rw [hxyz, mul_one, hinv x hx])
-      · rcases hx with hx | hx | hx <;> rcases hy with hy | hy | hy <;>
-          rcases hz with hz | hz | hz <;>
-          simp only [hx, hy, hz] at hxy hyz hxz hxyz <;>
-          try (exact absurd rfl hxy) <;> try (exact absurd rfl hyz) <;> try (exact absurd rfl hxz)
+      · rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
+          rcases hz with rfl | rfl | rfl <;>
+          try (exact hxy rfl) <;> try (exact hyz rfl) <;> try (exact hxz rfl)
         · exact three_involution_no_abc_eq_one ha2 hb2 hc2 ha1 hb1 hab h4 hxyz
         · have hs : ({a, c, b} : Set G) = {a, b, c} := by ext u; simp; tauto
           exact three_involution_no_abc_eq_one ha2 hc2 hb2 ha1 hc1 hac (by rwa [hs]) hxyz
@@ -941,15 +940,15 @@ theorem non_metabelian_abc2_cayley_has_pow2_cycle {G : Type*} [Group G] {a b c :
         intro j
         by_cases hj7 : j.val = 7
         · have hj_eq : j = 7 := Fin.ext hj7
-          rw [hj_eq]; exact Ne.symm hwrap_eq
+          rw [hj_eq]; exact hwrap_eq
         · have := hw_nb ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩
           convert this using 2; ext; dsimp; omega
 
+set_option maxHeartbeats 800000 in
 /-- Theorem 11 (MASTER NON-CAYLEY BIPARTITE TAIT-COLORED CUBIC CLOSURE):
 ANY (finite or infinite, NOT Cayley, NOT vertex-transitive) bipartite graph `G : SimpleGraph V`
 with 3 fixed-point-free edge-disjoint matching involutions `Ma, Mb, Mc : Equiv.Perm V`
 satisfying `(Ma * Mb * Mc)^2 = 1` unconditionally contains a simple `C₄`, `C₈`, or `C₁₆`. -/
-set_option maxHeartbeats 800000 in
 theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
     (v₀ : V) (col : V → Bool) (hbip : ∀ u v : V, G.Adj u v → col u ≠ col v)
     (Ma Mb Mc : Equiv.Perm V)
@@ -1020,18 +1019,18 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
       apply List.ext_getElem
       · simp; omega
       · intro n h1 h2
-        simp only [List.length_ofFn, List.length_append] at h1 h2
+        simp at h1 h2
         by_cases hn : n < j.val - i.val
-        · simp only [List.getElem_append_left (by simp; omega), List.getElem_ofFn]; congr 1; ext; dsimp; omega
-        · simp only [List.getElem_append_right (by simp; omega), List.getElem_ofFn]; congr 1; ext; dsimp; omega
+        · rw [List.getElem_append_left (by simp; omega)]; simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+        · rw [List.getElem_append_right (by simp; omega)]; simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
     have hfix_m : subP 0 m v = v := by
       have hlist : (List.ofFn (fun j : Fin m => u ⟨(0 + m - 1 - j.val) % m, Nat.mod_lt _ (by omega)⟩)) =
           List.ofFn (fun j : Fin m => u ⟨m - 1 - j.val, by omega⟩) := by
         apply List.ext_getElem; · simp
         · intro n h1 h2
-          simp only [List.length_ofFn] at h1 h2
-          simp only [List.getElem_ofFn]; congr 1; ext; dsimp; omega
-      simpa [subP, hlist] using hfix
+          simp at h1 h2
+          simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+      dsimp only [subP]; rw [hlist]; exact hfix
     have hcomp_fix : ∀ (i j : Fin m), i.val < j.val → q i = q j → subP j.val (m - (j.val - i.val)) (q j) = q j := by
       intro i j hij heq
       have h1 : subP 0 m = subP j.val (m - j.val) * subP i.val (j.val - i.val) * subP 0 i.val := by
@@ -1039,24 +1038,24 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
         apply List.ext_getElem
         · simp; omega
         · intro n h1' h2'
-          simp only [List.length_ofFn, List.length_append] at h1' h2'
+          simp at h1' h2'
           by_cases hmj : n < m - j.val
           · rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega)]
-            simp only [List.getElem_ofFn]; congr 1; ext; dsimp; omega
+            simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
           · by_cases hmi : n < m - i.val
             · rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by simp; omega)]
-              simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; ext; dsimp; omega
+              simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
             · rw [List.getElem_append_right (by simp; omega)]
-              simp only [List.length_append, List.length_ofFn, List.getElem_ofFn]; congr 1; ext; dsimp; omega
+              simp only [List.length_append, List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
       have hwrap : subP j.val (m - (j.val - i.val)) = subP 0 i.val * subP j.val (m - j.val) := by
         simp only [subP, ← List.prod_append]; congr 1
         apply List.ext_getElem
         · simp; omega
         · intro n h1' h2'
-          simp only [List.length_ofFn, List.length_append] at h1' h2'
+          simp at h1' h2'
           by_cases hni : n < i.val
-          · rw [List.getElem_append_left (by simp; omega)]; simp only [List.getElem_ofFn]; congr 1; ext; dsimp; omega
-          · rw [List.getElem_append_right (by simp; omega)]; simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; ext; dsimp; omega
+          · rw [List.getElem_append_left (by simp; omega)]; simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+          · rw [List.getElem_append_right (by simp; omega)]; simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
       have hfix_j : subP j.val (m - j.val) (q j) = v := by
         have hv := hfix_m; rw [h1] at hv
         simp only [Equiv.Perm.mul_apply] at hv
@@ -1084,7 +1083,7 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
           rw [h1]
         rw [hstep]; exact hstep_adj (u i) (hum i) (q i)
       · have hm0 : m - 1 < m := by omega
-        have hi_eq : i = ⟨m - 1, hm0⟩ := by ext; omega
+        have hi_eq : i = ⟨m - 1, hm0⟩ := by ext; dsimp; omega
         rw [hi_eq]
         have hwrap : (⟨((⟨m - 1, hm0⟩ : Fin m).val + 1) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = ⟨0, by omega⟩ := by
           ext; dsimp; have : m - 1 + 1 = m := by omega
@@ -1097,12 +1096,12 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
             | zero => omega
             | succ m' =>
               simp only [subP, List.ofFn_succ, List.prod_cons, Nat.add_sub_cancel]
-              congr 2
-              · congr 1; ext; dsimp; omega
-              · apply List.ext_getElem; · simp
+              congr 1
+              · congr 1; exact Fin.ext (by omega)
+              · congr 1; apply List.ext_getElem; · simp
                 · intro n h1' h2'
-                  simp only [List.length_ofFn] at h1' h2'
-                  simp only [List.getElem_ofFn]; congr 1; ext; dsimp; omega
+                  simp at h1' h2'
+                  simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
           have hv := hfix_m; rw [h1, Equiv.Perm.mul_apply] at hv; exact hv
         rw [hq0, ← hstep]; exact hstep_adj (u ⟨m - 1, hm0⟩) (hum ⟨m - 1, hm0⟩) (q ⟨m - 1, hm0⟩)
     exact fin_cycle_to_hasSimpleCycleLen (by omega) q hinj hadj
@@ -1199,7 +1198,7 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
     · exact h8t ![Mb, Mc, Ma, Mc, Mb, Ma, Mb, Ma] (fun k => by fin_cases k <;> simp) (fun k => by fin_cases k <;> simp [hab, hab.symm, hac, hac.symm, hbc, hbc.symm]) (Ma * Mb * Ma * Mb * Mc * Ma * Mc * Mb) rfl (by rw [← hW.2.2.2.2.2.2.2.2.2.1]; simpa [w, s, List.ofFn_succ, mul_assoc] using hfix)
     · exact h4t Mc Mb Ma Mb (by simp) (by simp) (by simp) (by simp) hbc.symm hab.symm hab hbc (by rw [← hW.2.2.2.2.2.2.2.2.1]; simpa [w, s, List.ofFn_succ, mul_assoc] using hfix)
     · exact h4t Mb Ma Mb Ma (by simp) (by simp) (by simp) (by simp) hab.symm hab hab.symm hab (by rw [← hW.2.2.2.2.2.2.2.1]; simpa [w, s, List.ofFn_succ, mul_assoc] using hfix)
-    · exact h4t Ma Mc Ma Mb (by simp) (by simp) (by simp) (by simp) hac hac.symm hab hbc (by rw [← hW.2.2.2.2.2.2.1]; simpa [w, s, List.ofFn_succ, mul_assoc] using hfix)
+    · exact h4t Ma Mc Ma Mb (by simp) (by simp) (by simp) (by simp) hac hac.symm hab hab.symm (by rw [← hW.2.2.2.2.2.2.1]; simpa [w, s, List.ofFn_succ, mul_assoc] using hfix)
     · exact h4t Mc Ma Mc Ma (by simp) (by simp) (by simp) (by simp) hac.symm hac hac.symm hac (by rw [← hW.2.2.2.2.2.1]; simpa [w, s, List.ofFn_succ, mul_assoc] using hfix)
     · exact h8t ![Ma, Mc, Mb, Mc, Mb, Mc, Ma, Mb] (fun k => by fin_cases k <;> simp) (fun k => by fin_cases k <;> simp [hab, hab.symm, hac, hac.symm, hbc, hbc.symm]) (Mb * Ma * Mc * Mb * Mc * Mb * Mc * Ma) rfl (by rw [← hW.2.2.2.2.1]; simpa [w, s, List.ofFn_succ, mul_assoc] using hfix)
     · exact h8t ![Mc, Mb, Ma, Mb, Mc, Ma, Mc, Ma] (fun k => by fin_cases k <;> simp) (fun k => by fin_cases k <;> simp [hab, hab.symm, hac, hac.symm, hbc, hbc.symm]) (Ma * Mc * Ma * Mc * Mb * Ma * Mb * Mc) rfl (by rw [← hW.2.2.2.1]; simpa [w, s, List.ofFn_succ, mul_assoc] using hfix)
@@ -1244,7 +1243,9 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
       rw [h8eq]
       by_cases hwrap_eq : u 7 = u 0
       · intro hfix
-        have hu02 : u 0 * u 0 = 1 := by rcases hw_mem ⟨(i.val + 0) % 16, Nat.mod_lt _ (by omega)⟩ with h | h | h <;> simp [u, h, ha2, hb2, hc2]
+        have hu02 : u 0 * u 0 = 1 := by
+          rcases hw_mem ⟨(i.val + 0) % 16, Nat.mod_lt _ (by omega)⟩ with h | h | h <;>
+            (change w ⟨(i.val + 0) % 16, _⟩ * w ⟨(i.val + 0) % 16, _⟩ = 1; rw [h]; assumption)
         have hfix6 : (List.ofFn (fun j : Fin 6 => w ⟨(((i.val + 1) % 16) + 6 - 1 - j.val) % 16, Nat.mod_lt _ (by omega)⟩)).prod (u 0 z) = u 0 z := by
           have heq6 : (List.ofFn (fun j : Fin 6 => w ⟨(((i.val + 1) % 16) + 6 - 1 - j.val) % 16, Nat.mod_lt _ (by omega)⟩)).prod =
               u 6 * u 5 * u 4 * u 3 * u 2 * u 1 := by
@@ -1262,7 +1263,7 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
         rcases hfix8_c48 u z (fun j => hw_mem _) (fun j => by
           by_cases hj7 : j.val = 7
           · have hj_eq : j = 7 := Fin.ext hj7
-            rw [hj_eq]; exact Ne.symm hwrap_eq
+            rw [hj_eq]; exact hwrap_eq
           · have := hw_nb ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩
             convert this using 2; ext; dsimp; omega) hfix with h4' | h8'
         · exact h4 h4'
@@ -1458,10 +1459,10 @@ lemma ab_eval_fin3 {G : Type*} [Group G] {a b c : G}
       · have h2' : (xs.count 2 + 1) % 2 = 1 := by omega
         simp only [h2, h2', ↓reduceIte, mul_one]; ac_rfl
 
+set_option maxHeartbeats 800000 in
 /-- Theorem 15 (Exact Self-Intersection Dichotomy for `W₁₆(a, b, c)`):
 If `cayleyGraph G {a, b, c}` has no `C₄` and no `C₈`, then `W(a,b,c)` yields a simple `C₁₆`,
 OR `(a * b * c)^2 = 1`, OR `c * (a * b) = (a * b) * c`. -/
-set_option maxHeartbeats 800000 in
 theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsMetabelian G)
     {a b c : G} (ha2 : a * a = 1) (hb2 : b * b = 1) (hc2 : c * c = 1)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hc1 : c ≠ 1)
@@ -1507,10 +1508,9 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
         calc y = (x * x) * y * (x * x) := by rw [hinv x hx, one_mul, mul_one]
         _ = x * (x * y * x) * x := by group
         _ = 1 := by rw [hxyz, mul_one, hinv x hx])
-    · rcases hx with hx | hx | hx <;> rcases hy with hy | hy | hy <;>
-        rcases hz with hz | hz | hz <;>
-        simp only [hx, hy, hz] at hxy hyz hxz hxyz <;>
-        try (exact absurd rfl hxy) <;> try (exact absurd rfl hyz) <;> try (exact absurd rfl hxz)
+    · rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
+        rcases hz with rfl | rfl | rfl <;>
+        try (exact hxy rfl) <;> try (exact hyz rfl) <;> try (exact hxz rfl)
       · exact three_involution_no_abc_eq_one ha2 hb2 hc2 ha1 hb1 hab hno4 hxyz
       · have hs : ({a, c, b} : Set G) = {a, b, c} := by ext u; simp; tauto
         exact three_involution_no_abc_eq_one ha2 hc2 hb2 ha1 hc1 hac (by rwa [hs]) hxyz
@@ -1551,7 +1551,7 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
       simp [w, List.map_ofFn, Function.comp_def]
     have h1 := ab_eval_fin3 ha2 hb2 hc2 (List.ofFn (fun j : Fin d => idx ⟨(i + j.val) % 16, Nat.mod_lt _ (by omega)⟩))
     rw [hmap] at h1
-    rw [← h1]; simpa [subw] using congrArg Group.Abelianization.of hsub
+    dsimp only; rw [← h1]; simpa [subw] using congrArg Group.Abelianization.of hsub
   have hd5_ne1 : ∀ i : Fin 16, subw i.val 5 ≠ 1 := by
     intro i hsub
     have hab5 := hsub_ab i.val 5 hsub
@@ -1596,13 +1596,14 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
         _ = 1 := by rw [hb2, mul_one, hc2])
     · have h1 : c * a * b * c * b * a = 1 := by simpa [subw, w, idx, gen3, List.ofFn_succ, mul_assoc] using hsub
       apply hcab
-      calc c * (a * b) = c * a * b * (c * c) * (b * b) * (a * a) * (a * b) * c := by rw [hc2, hb2, ha2]; group
+      calc c * (a * b) = c * a * b * (c * c) := by rw [hc2, mul_one, mul_assoc]
+      _ = c * a * b * c * (b * (a * a) * b) * c := by rw [ha2, mul_one, hb2, mul_one]
       _ = (c * a * b * c * b * a) * (a * b * c) := by group
       _ = (a * b) * c := by rw [h1, one_mul, mul_assoc]
     · have h1 : a * b * c * b * a * b = 1 := by simpa [subw, w, idx, gen3, List.ofFn_succ, mul_assoc] using hsub
       have hc_eq : c = b * a * b * a * b := by
-        calc c = (b * (a * a) * b) * c * (b * a * (b * b) * a * b) := by
-              rw [ha2, hb2, mul_one, mul_one, hb2, one_mul, ha2, mul_one, hb2, mul_one]
+        calc c = (b * (a * a) * b) * c * (b * (a * (b * b) * a) * b) := by
+              simp only [ha2, hb2, mul_one, one_mul]
         _ = (b * a) * (a * b * c * b * a * b) * (b * a * b) := by group
         _ = b * a * b * a * b := by rw [h1, mul_one]; group
       exact habc2 (by
@@ -1651,7 +1652,7 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
               rw [← eq_inv_of_mul_eq_one_left ha2, ← eq_inv_of_mul_eq_one_left hb2, ← eq_inv_of_mul_eq_one_left hc2]
         _ = (b * a * c * b * a * c)⁻¹ := by group
         _ = 1 := by rw [h1, inv_one]
-      calc a * b * c * (a * b * c) = (c * c) * (a * b * c * a * b * c) * (c * c) := by rw [hc2, one_mul, mul_one]; group
+      calc a * b * c * (a * b * c) = (c * c) * (a * b * c * a * b * c) := by rw [hc2, one_mul]; group
       _ = c * (c * a * b * c * a * b) * c := by group
       _ = 1 := by rw [hca, mul_one, hc2]
     · have h1 : a * c * b * a * c * a = 1 := by simpa [subw, w, idx, gen3, List.ofFn_succ, mul_assoc] using hsub
@@ -1670,8 +1671,8 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
       _ = (a * b) * c := by rw [h1, mul_one]
     · have h1 : b * a * c * a * b * a = 1 := by simpa [subw, w, idx, gen3, List.ofFn_succ, mul_assoc] using hsub
       have hc_eq : c = a * b * a * b * a := by
-        calc c = (a * (b * b) * a) * c * (a * b * (a * a) * b * a) := by
-              rw [hb2, ha2, mul_one, mul_one, ha2, one_mul, hb2, mul_one, ha2, mul_one]
+        calc c = (a * (b * b) * a) * c * (a * (b * (a * a) * b) * a) := by
+              simp only [ha2, hb2, mul_one, one_mul]
         _ = (a * b) * (b * a * c * a * b * a) * (a * b * a) := by group
         _ = a * b * a * b * a := by rw [h1, mul_one]; group
       exact habc2 (by
@@ -1725,7 +1726,7 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
            _ = a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ := by group
            _ = a * b * a * b * a * b := by rw [← eq_inv_of_mul_eq_one_left ha2, ← eq_inv_of_mul_eq_one_left hb2]
          exact hlen4_ne1 a c a c (by simp) (by simp) (by simp) (by simp) hac hac.symm (by
-           calc a * c * a * c = a * (b * a * b * a * b * a) * a * c := by conv_lhs => rw [hc_eq]
+           calc a * c * a * c = a * (b * a * b * a * b * a) * a * c := by conv_lhs => lhs; lhs; rhs; rw [hc_eq]
            _ = (a * b * a * b * a * b) * (a * a) * c := by group
            _ = 1 := by rw [ha2, mul_one, ← hc_inv, hc2]))
       | (have h1 : a * b * c * b * a * b * a = 1 := by simpa [subw, w, idx, gen3, List.ofFn_succ, mul_assoc] using hsub
@@ -1746,7 +1747,7 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
            _ = b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ * b⁻¹ * a⁻¹ := by group
            _ = b * a * b * a * b * a := by rw [← eq_inv_of_mul_eq_one_left ha2, ← eq_inv_of_mul_eq_one_left hb2]
          exact hlen4_ne1 a c a c (by simp) (by simp) (by simp) (by simp) hac hac.symm (by
-           calc a * c * a * c = a * (b * a * b * a * b * a) * a * c := by conv_lhs => rw [hc_inv]
+           calc a * c * a * c = a * (b * a * b * a * b * a) * a * c := by conv_lhs => lhs; lhs; rhs; rw [hc_inv]
            _ = (a * b * a * b * a * b) * (a * a) * c := by group
            _ = 1 := by rw [ha2, mul_one, ← hc_eq, hc2]))
       | (have h1 : b * a * c * a * b * a * b = 1 := by simpa [subw, w, idx, gen3, List.ofFn_succ, mul_assoc] using hsub
@@ -1808,7 +1809,7 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
       intro j
       by_cases hj7 : j.val = 7
       · have hj_eq : j = 7 := Fin.ext hj7
-        rw [hj_eq]; exact Ne.symm hwrap_eq
+        rw [hj_eq]; exact hwrap_eq
       · have := hw_nb ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩
         convert this using 2; ext; dsimp; omega
 
@@ -1887,15 +1888,15 @@ lemma ab_eval_fin4 {G : Type*} [Group G] (a b : G) (L : List (Fin 4)) :
       (Group.Abelianization.of a) ^ ((L.count 0 : ℤ) - (L.count 1 : ℤ)) *
       (Group.Abelianization.of b) ^ ((L.count 2 : ℤ) - (L.count 3 : ℤ)) := by
   have hmap : (L.map (gen4 a b)).map Group.Abelianization.of = L.map (gen4 (Group.Abelianization.of a) (Group.Abelianization.of b)) := by
-    rw [List.map_map]; congr 1; funext u; fin_cases u <;> simp [gen4, Function.comp_def]
+    rw [List.map_map]; congr 1; funext u; fin_cases u <;> simp [gen4]
   rw [map_list_prod, hmap]
   exact commute_list_prod (Commute.all (Group.Abelianization.of a) (Group.Abelianization.of b)) L
 
+set_option maxHeartbeats 800000 in
 /-- Theorem 19 (MASTER DEGREE-≥ 4 METABELIAN GIRTH-≥ 7 CLOSURE):
 For EVERY (finite or infinite) metabelian group `G` and EVERY two non-involution generators
 `a, b : G` (`a^2 ≠ 1`, `b^2 ≠ 1`, `a ≠ b`, `a ≠ b⁻¹`) whose Cayley graph on `{a, a⁻¹, b, b⁻¹}`
 has girth `≥ 7`, `cayleyGraph G {a, a⁻¹, b, b⁻¹}` unconditionally contains a simple `C₈` or `C₁₆`. -/
-set_option maxHeartbeats 800000 in
 theorem metabelian_deg4_girth7_has_pow2_cycle {G : Type*} [Group G] (hmeta : IsMetabelian G)
     {a b : G} (ha2 : a * a ≠ 1) (hb2 : b * b ≠ 1) (hab : a ≠ b) (hab_inv : a ≠ b⁻¹)
     (hg7 : NoShortWordRel ({a, a⁻¹, b, b⁻¹} : Set G) 7) :
@@ -1922,7 +1923,9 @@ theorem metabelian_deg4_girth7_has_pow2_cycle {G : Type*} [Group G] (hmeta : IsM
     · intro s hs; simp only [List.mem_ofFn] at hs; obtain ⟨j, rfl⟩ := hs; exact hum _
     · intro k hk; simp only [List.length_ofFn] at hk; simp only [List.getElem_ofFn]
       have := hunb ⟨(i.val + k) % 8, Nat.mod_lt _ (by omega)⟩
-      convert this using 2; ext; dsimp; omega
+      have hidx : (⟨(i.val + (k + 1)) % 8, Nat.mod_lt _ (by omega)⟩ : Fin 8) =
+          ⟨((i.val + k) % 8 + 1) % 8, Nat.mod_lt _ (by omega)⟩ := by ext; dsimp; omega
+      rw [hidx]; exact this
   by_cases h8 : HasSimpleCycleLen (cayleyGraph G S) 8
   · exact hasPow2_of_c8 h8
   apply hasPow2_of_c16
@@ -1938,7 +1941,7 @@ theorem metabelian_deg4_girth7_has_pow2_cycle {G : Type*} [Group G] (hmeta : IsM
   let w : Fin 16 → G := fun i => gen4 a b (idx i)
   have hw_mem : ∀ i : Fin 16, w i ∈ S := fun i => by fin_cases i <;> simp [w, idx, gen4, S]
   have hw_nb : ∀ i : Fin 16, w i * w ⟨(i.val + 1) % 16, Nat.mod_lt _ (by omega)⟩ ≠ 1 := fun i => by
-    fin_cases i <;> simp [w, idx, gen4, ha2, hb2, hA2, hB2, ha_mul_b, hb_mul_a, ha_mul_B,
+    fin_cases i <;> simp [w, idx, gen4, hA2, hB2, ha_mul_b, hb_mul_a, ha_mul_B,
       hB_mul_A, hA_mul_b, hb_mul_A, hA_mul_B, hB_mul_a]
   refine cayley_word16_isCycle w hw_mem (metabelian_deg4_W16_eq_one hmeta a b) ?_
   intro i d hd1 hd8
@@ -1947,13 +1950,15 @@ theorem metabelian_deg4_girth7_has_pow2_cycle {G : Type*} [Group G] (hmeta : IsM
     · intro s hs; simp only [List.mem_ofFn] at hs; obtain ⟨j, rfl⟩ := hs; exact hw_mem _
     · intro k hk; simp only [List.length_ofFn] at hk; simp only [List.getElem_ofFn]
       have := hw_nb ⟨(i.val + k) % 16, Nat.mod_lt _ (by omega)⟩
-      convert this using 2; ext; dsimp; omega
+      have hidx : (⟨(i.val + (k + 1)) % 16, Nat.mod_lt _ (by omega)⟩ : Fin 16) =
+          ⟨((i.val + k) % 16 + 1) % 16, Nat.mod_lt _ (by omega)⟩ := by ext; dsimp; omega
+      rw [hidx]; exact this
   · have hd78 : d = 7 ∨ d = 8 := by omega
     rcases hd78 with rfl | rfl
     · intro hsub
       have hmap : (List.ofFn (fun j : Fin 7 => idx ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩)).map (gen4 a b) =
           List.ofFn (fun j : Fin 7 => w ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩) := by
-        simp [w, List.map_ofFn, Function.comp_def]
+        simp [w]
       have hab7 := ab_eval_fin4 a b (List.ofFn (fun j : Fin 7 => idx ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩))
       rw [hmap, hsub, map_one] at hab7
       fin_cases i
@@ -1988,18 +1993,23 @@ theorem metabelian_deg4_girth7_has_pow2_cycle {G : Type*} [Group G] (hmeta : IsM
                 rw [hwrap_cancel, mul_inv_cancel, one_mul, mul_one]
           _ = u 7 * (u 0 * u 1 * u 2 * u 3 * u 4 * u 5 * u 6 * u 7) * (u 7)⁻¹ := by group
           _ = 1 := h1
-        apply hg7 _ (by simp) (by simp)
-        · intro s hs; simp only [List.mem_ofFn] at hs; obtain ⟨j, rfl⟩ := hs; exact hw_mem _
-        · intro k hk; simp only [List.length_ofFn] at hk; simp only [List.getElem_ofFn]
-          have := hw_nb ⟨((i.val + 1) % 16 + k) % 16, Nat.mod_lt _ (by omega)⟩
-          convert this using 2; ext; dsimp; omega
-        exact h6
+        exact hg7 _ (by simp) (by simp)
+          (fun s hs => by simp only [List.mem_ofFn] at hs; obtain ⟨j, rfl⟩ := hs; exact hw_mem _)
+          (fun k hk => by
+            simp only [List.length_ofFn] at hk; simp only [List.getElem_ofFn]
+            have := hw_nb ⟨((i.val + 1) % 16 + k) % 16, Nat.mod_lt _ (by omega)⟩
+            have hidx : (⟨((i.val + 1) % 16 + (k + 1)) % 16, Nat.mod_lt _ (by omega)⟩ : Fin 16) =
+                ⟨(((i.val + 1) % 16 + k) % 16 + 1) % 16, Nat.mod_lt _ (by omega)⟩ := by ext; dsimp; omega
+            rw [hidx]; exact this)
+          h6
       · intro hprod8
         exact h8 (hword8_c8 u (fun j => hw_mem _) (fun j => by
           by_cases hj7 : j.val = 7
           · have hj_eq : j = 7 := Fin.ext hj7
             rw [hj_eq]; exact hwrap_cancel
           · have := hw_nb ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩
-            convert this using 2; ext; dsimp; omega) hprod8)
+            have hidx : (⟨(i.val + (j.val + 1) % 8) % 16, Nat.mod_lt _ (by omega)⟩ : Fin 16) =
+                ⟨((i.val + j.val) % 16 + 1) % 16, Nat.mod_lt _ (by omega)⟩ := by ext; dsimp; omega
+            simpa [u, hidx] using this) hprod8)
 
 end E64Wave10Agent3
