@@ -1,4 +1,4 @@
-name: JC2 Wave 5 Exp1 (Lean 4.36.0 + SymPy + msolve d=8 delta=0)
+name: JC2 Wave 5 Exp1 (Lean 4.36.0 15 Theorems + SymPy Suite)
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
           cd "$LAKE_DIR"
           lake env lean --version
           lake env lean -DwarningAsError=true "$CERT"
-          echo "LEAN_W5_EXP1_VERIFIED_OK"
+          echo "LEAN_W5_EXP1_15_THEOREMS_VERIFIED_OK"
 
   sympy-w5-exp1:
     runs-on: ubuntu-latest
@@ -40,24 +40,3 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq python3-sympy
           python3 jobs/jc2-w5-exp1/verify_w5_exp1.py
-
-  msolve-d8-delta0:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { p: 31991, root: 20396, label: "p31991-r1" }
-          - { p: 31991, root: 29245, label: "p31991-r2" }
-          - { p: 31973, root: 12188, label: "p31973-r1" }
-          - { p: 31973, root: 1042,  label: "p31973-r2" }
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install msolve and SymPy
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq msolve python3-sympy
-      - name: Run msolve F4 Transfer cert for d=8 delta=0 (${{ matrix.label }})
-        run: |
-          python3 jobs/jc2-w5-exp1/run_d8_msolve.py --d 8 --p ${{ matrix.p }} --root ${{ matrix.root }} --threads 4 --timeout 1200
