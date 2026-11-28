@@ -497,28 +497,27 @@ theorem bitRev_no_3ap (m : Nat) : No3APInOrder (bitRev m) := by
     omega
   | succ m ih =>
     intro i j k hi hj hk hij hjk heq
-    let L := bitRev m
-    let n := L.length
-    have hlen : (bitRev (m + 1)).length = n + n := by
-      simp [bitRev, L, n]
-    have hget_left : ∀ idx (hidx : idx < n) (hidx' : idx < (bitRev (m + 1)).length),
-        (bitRev (m + 1))[idx]'hidx' = 2 * L[idx]'hidx := by
+    have hlen : (bitRev (m + 1)).length = (bitRev m).length + (bitRev m).length := by
+      simp [bitRev]
+    have hget_left : ∀ idx (hidx : idx < (bitRev m).length) (hidx' : idx < (bitRev (m + 1)).length),
+        (bitRev (m + 1))[idx]'hidx' = 2 * (bitRev m)[idx]'hidx := by
       intro idx hidx hidx'
-      simp [bitRev, L]
-      rw [List.getElem_append_left (by simp [L]; exact hidx)]
-      simp [L]
-    have hget_right : ∀ idx (hidx : n ≤ idx) (hidx' : idx < (bitRev (m + 1)).length),
-        (bitRev (m + 1))[idx]'hidx' = 2 * L[idx - n]'(by omega) + 1 := by
+      simp only [bitRev]
+      rw [List.getElem_append_left (by simp; exact hidx)]
+      simp
+    have hget_right : ∀ idx (hidx : (bitRev m).length ≤ idx) (hidx' : idx < (bitRev (m + 1)).length),
+        (bitRev (m + 1))[idx]'hidx' = 2 * (bitRev m)[idx - (bitRev m).length]'(by omega) + 1 := by
       intro idx hidx hidx'
-      simp [bitRev, L]
-      rw [List.getElem_append_right (by simp [L]; exact hidx)]
-      simp [L]
-    by_cases hk_lt : k < n
+      simp only [bitRev]
+      rw [List.getElem_append_right (by simp; exact hidx)]
+      simp
+    by_cases hk_lt : k < (bitRev m).length
     · rw [hget_left i (by omega) hi, hget_left j (by omega) hj, hget_left k hk_lt hk] at heq
       exact ih i j k (by omega) (by omega) hk_lt hij hjk (by omega)
-    · by_cases hi_ge : n ≤ i
+    · by_cases hi_ge : (bitRev m).length ≤ i
       · rw [hget_right i hi_ge hi, hget_right j (by omega) hj, hget_right k (by omega) hk] at heq
-        exact ih (i - n) (j - n) (k - n) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
+        exact ih (i - (bitRev m).length) (j - (bitRev m).length) (k - (bitRev m).length)
+          (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
       · rw [hget_left i (by omega) hi, hget_right k (by omega) hk] at heq
         omega
 
