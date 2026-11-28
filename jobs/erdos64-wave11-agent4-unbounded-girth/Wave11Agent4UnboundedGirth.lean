@@ -288,7 +288,7 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                       rcases heq with ⟨hy, hu⟩
                       have hu' : u₁ = u₂ := eq_of_heq hu
                       subst hu'
-                      simp only [Sigma.mk.inj_iff, Prod.mk.injEq] at hy
+                      simp only [Prod.mk.injEq] at hy
                       rcases hy with ⟨⟨rfl, rfl⟩, hq⟩
                       have hq' := eq_of_heq hq
                       subst hq'
@@ -396,17 +396,16 @@ theorem blockMat_mul_self (S : Finset V) :
     blockMat S * blockMat S = (S.card : ℚ) • blockMat S := by
   ext u v
   simp only [Matrix.mul_apply, Matrix.smul_apply, blockMat, Matrix.of_apply, smul_eq_mul]
-  by_cases huv : u ∈ S ∧ v ∈ S
-  · simp only [huv, ite_true, mul_one]
-    have h1 : ∀ w : V, (if u ∈ S ∧ w ∈ S then (1 : ℚ) else 0) *
-        (if w ∈ S ∧ v ∈ S then 1 else 0) = if w ∈ S then 1 else 0 := by
-      intro w
-      by_cases hw : w ∈ S <;> simp [huv.1, huv.2, hw]
-    simp_rw [h1]
-    rw [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
-  · simp only [huv, ite_false, mul_zero]
-    refine Finset.sum_eq_zero fun w _ => ?_
-    by_cases hu : u ∈ S <;> by_cases hv : v ∈ S <;> by_cases hw : w ∈ S <;> simp_all
+  by_cases hu : u ∈ S
+  · by_cases hv : v ∈ S
+    · have h1 : ∀ w : V, (if u ∈ S ∧ w ∈ S then (1 : ℚ) else 0) *
+          (if w ∈ S ∧ v ∈ S then 1 else 0) = if w ∈ S then 1 else 0 := fun w => by
+        by_cases hw : w ∈ S <;> simp [hu, hv, hw]
+      simp_rw [h1]
+      rw [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
+      simp [hu, hv]
+    · simp [hv]
+  · simp [hu]
 
 theorem blockMat_mul_disjoint {S T : Finset V} (hdisj : Disjoint S T) :
     blockMat S * blockMat T = 0 := by
