@@ -20,10 +20,10 @@ fi
 # 2. Copy into Mathlib workspace and compile with -DwarningAsError=true
 cp "${LEAN_FILE}" "${LAKE_DIR}/Erdos64Wave10Agent7.lean"
 pushd "${LAKE_DIR}" > /dev/null
-lake env lean -DwarningAsError=true -o Erdos64Wave10Agent7.olean Erdos64Wave10Agent7.lean
+lake env lean -DwarningAsError=true -o "${OUT_DIR}/Erdos64Wave10Agent7.olean" Erdos64Wave10Agent7.lean
 echo "CLEAN COMPILE PASS: Erdos64Wave10Agent7.lean (-DwarningAsError=true)"
 
-# 3. Axiom audit across all 24 theorems (using compiled .olean via LEAN_PATH)
+# 3. Axiom audit across all 24 theorems (using compiled .olean in OUT_DIR via LEAN_PATH)
 THEOREMS=(
   "E64Wave10Agent7.hasPow2_swap_xy"
   "E64Wave10Agent7.hasPow2_swap_yz"
@@ -59,7 +59,7 @@ for thm in "${THEOREMS[@]}"; do
 done
 
 BASE_LEAN_PATH="$(lake env printenv LEAN_PATH)"
-if ! LEAN_PATH="${LAKE_DIR}:${BASE_LEAN_PATH}" lean AuditWave10Agent7.lean > "${OUT_DIR}/axioms_raw.txt" 2>&1 ; then
+if ! LEAN_PATH="${BASE_LEAN_PATH}:${OUT_DIR}" lean AuditWave10Agent7.lean > "${OUT_DIR}/axioms_raw.txt" 2>&1 ; then
   echo "ERROR: Axiom audit failed:"
   cat "${OUT_DIR}/axioms_raw.txt"
   exit 1
