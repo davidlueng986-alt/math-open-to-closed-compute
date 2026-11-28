@@ -31,18 +31,16 @@ namespace E64Wave9Agent8
 def cayleyGraph (G : Type*) [Group G] (S : Set G)
     (hS_sym : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : G) ∉ S) : SimpleGraph G where
   Adj x y := x⁻¹ * y ∈ S
-  symm := by
-    intro x y h
+  symm := ⟨fun x y h => by
     have h' := hS_sym (x⁻¹ * y) h
-    simpa [mul_inv_rev] using h'
-  loopless := by
-    intro x h
-    simp [hS_one] at h
+    simpa [mul_inv_rev] using h'⟩
+  loopless := ⟨fun x h => by
+    simp [hS_one] at h⟩
 
 /-- A simple graph `Γ` contains a simple cycle of length `n` (`n ≥ 3`). -/
 def HasSimpleCycle {V : Type*} (Γ : SimpleGraph V) (n : ℕ) : Prop :=
   3 ≤ n ∧ ∃ f : Fin n → V, Function.Injective f ∧
-    ∀ i : Fin n, Γ.Adj (f i) (f ⟨(i.val + 1) % n, Nat.mod_lt _ (by omega)⟩)
+    ∀ i : Fin n, Γ.Adj (f i) (f ⟨(i.val + 1) % n, Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)⟩)
 
 /-- Erdős–Gyárfás property: `Γ` contains a simple cycle of length `2^k` for some `k ≥ 2`. -/
 def HasPow2Cycle {V : Type*} (Γ : SimpleGraph V) : Prop :=
@@ -95,9 +93,10 @@ private lemma zpow_pair_ne {G : Type*} [Group G] {u v : G} {a₁ b₁ a₂ b₂ 
   have h1 : u ^ (-a₂) * (u ^ a₁ * v ^ b₁) * v ^ (-b₂) =
       u ^ (-a₂) * (u ^ a₂ * v ^ b₂) * v ^ (-b₂) := by
     rw [heq]
+  have ha : -a₂ + a₁ = a₁ - a₂ := by omega
+  have hb : b₁ + -b₂ = b₁ - b₂ := by omega
   have hL : u ^ (-a₂) * (u ^ a₁ * v ^ b₁) * v ^ (-b₂) = u ^ (a₁ - a₂) * v ^ (b₁ - b₂) := by
-    rw [← mul_assoc, ← zpow_add, mul_assoc, ← zpow_add]
-    congr 1 <;> congr 1 <;> omega
+    rw [← mul_assoc, ← zpow_add, mul_assoc, ← zpow_add, ha, hb]
   have hR : u ^ (-a₂) * (u ^ a₂ * v ^ b₂) * v ^ (-b₂) = 1 := by
     rw [← mul_assoc, ← zpow_add, mul_assoc, ← zpow_add]
     simp
@@ -120,6 +119,9 @@ private lemma zpow_triple_ne {G : Type*} [Group G] {z u v : G}
     rw [heq]
   have hzu' : Commute (u ^ (-a₂)) (z ^ c₁) := (hzu.zpow_right (-a₂)).zpow_left c₁ |>.symm
   have hzu2 : Commute (u ^ (-a₂)) (z ^ c₂) := (hzu.zpow_right (-a₂)).zpow_left c₂ |>.symm
+  have hc : -c₂ + c₁ = c₁ - c₂ := by omega
+  have ha : -a₂ + a₁ = a₁ - a₂ := by omega
+  have hb : b₁ + -b₂ = b₁ - b₂ := by omega
   have hL : (z ^ (-c₂) * u ^ (-a₂)) * (z ^ c₁ * u ^ a₁ * v ^ b₁) * v ^ (-b₂) =
             z ^ (c₁ - c₂) * u ^ (a₁ - a₂) * v ^ (b₁ - b₂) := by
     calc (z ^ (-c₂) * u ^ (-a₂)) * (z ^ c₁ * u ^ a₁ * v ^ b₁) * v ^ (-b₂)
@@ -128,11 +130,7 @@ private lemma zpow_triple_ne {G : Type*} [Group G] {z u v : G}
       _ = (z ^ (-c₂) * z ^ c₁) * (u ^ (-a₂) * u ^ a₁) * (v ^ b₁ * v ^ (-b₂)) := by group
       _ = z ^ (-c₂ + c₁) * u ^ (-a₂ + a₁) * v ^ (b₁ + -b₂) := by
           rw [← zpow_add, ← zpow_add, ← zpow_add]
-      _ = z ^ (c₁ - c₂) * u ^ (a₁ - a₂) * v ^ (b₁ - b₂) := by
-          have : -c₂ + c₁ = c₁ - c₂ := by omega
-          have : -a₂ + a₁ = a₁ - a₂ := by omega
-          have : b₁ + -b₂ = b₁ - b₂ := by omega
-          simp_all
+      _ = z ^ (c₁ - c₂) * u ^ (a₁ - a₂) * v ^ (b₁ - b₂) := by rw [hc, ha, hb]
   have hR : (z ^ (-c₂) * u ^ (-a₂)) * (z ^ c₂ * u ^ a₂ * v ^ b₂) * v ^ (-b₂) = 1 := by
     calc (z ^ (-c₂) * u ^ (-a₂)) * (z ^ c₂ * u ^ a₂ * v ^ b₂) * v ^ (-b₂)
         = z ^ (-c₂) * (u ^ (-a₂) * z ^ c₂) * u ^ a₂ * (v ^ b₂ * v ^ (-b₂)) := by group
@@ -147,15 +145,20 @@ private lemma mk_c4 {V : Type*} {Γ : SimpleGraph V} (v0 v1 v2 v3 : V)
     (hne01 : v0 ≠ v1) (hne02 : v0 ≠ v2) (hne03 : v0 ≠ v3)
     (hne12 : v1 ≠ v2) (hne13 : v1 ≠ v3) (hne23 : v2 ≠ v3) :
     HasSimpleCycle Γ 4 := by
-  refine ⟨by omega, ![v0, v1, v2, v3], ?_, ?_⟩
+  let f : Fin 4 → V
+    | 0 => v0
+    | 1 => v1
+    | 2 => v2
+    | 3 => v3
+  refine ⟨by omega, f, ?_, ?_⟩
   · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp_all
+    fin_cases i <;> fin_cases j <;> simp_all [f]
   · intro i
     fin_cases i
-    · simpa using h01
-    · simpa using h12
-    · simpa using h23
-    · simpa using h30
+    · exact h01
+    · exact h12
+    · exact h23
+    · exact h30
 
 /-- Helper to build an alternating-coset `C_8` from 4 even elements and 4 odd elements in `A * s`. -/
 private lemma mk_alt_c8 {G : Type*} [Group G] {S : Set G}
@@ -179,11 +182,18 @@ private lemma mk_alt_c8 {G : Type*} [Group G] {S : Set G}
     have : s = y⁻¹ * x := by rw [hxy]; group
     rw [this]
     exact A.mul_mem (A.inv_mem hy) hx
-  refine ⟨by omega, ![e0, o0 * s, e1, o1 * s, e2, o2 * s, e3, o3 * s], ?_, ?_⟩
+  let f : Fin 8 → G
+    | 0 => e0
+    | 1 => o0 * s
+    | 2 => e1
+    | 3 => o1 * s
+    | 4 => e2
+    | 5 => o2 * s
+    | 6 => e3
+    | 7 => o3 * s
+  refine ⟨by omega, f, ?_, ?_⟩
   · intro i j hij
-    fin_cases i <;> fin_cases j <;> simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.cons_val_five,
-      Matrix.cons_val_six, Matrix.cons_val_seven, Fin.mk.injEq] at hij ⊢
+    fin_cases i <;> fin_cases j <;> dsimp only [f] at hij
     all_goals first
       | rfl
       | exact absurd hij he01
@@ -214,14 +224,14 @@ private lemma mk_alt_c8 {G : Type*} [Group G] {S : Set G}
       | exact absurd hij.symm (hcos _ ‹_ ∈ A› _ ‹_ ∈ A›)
   · intro i
     fin_cases i
-    · simpa [cayleyGraph] using h01
-    · simpa [cayleyGraph] using h12
-    · simpa [cayleyGraph] using h23
-    · simpa [cayleyGraph] using h34
-    · simpa [cayleyGraph] using h45
-    · simpa [cayleyGraph] using h56
-    · simpa [cayleyGraph] using h67
-    · simpa [cayleyGraph] using h70
+    · exact h01
+    · exact h12
+    · exact h23
+    · exact h34
+    · exact h45
+    · exact h56
+    · exact h67
+    · exact h70
 
 /-- Helper to build an alternating-coset `C_16` from `e : Fin 8 → G` (in `A`) and `o : Fin 8 → G` (in `A`). -/
 private lemma mk_alt_c16 {G : Type*} [Group G] {S : Set G}
@@ -371,11 +381,18 @@ theorem normal_abelian_commutator_c4_or_c8 {G : Type*} [Group G] {S : Set G}
       have hxy1 : x * y ≠ 1 := fun h => hyxi (eq_inv_of_mul_eq_one_right h)
       have hxy_x : x * y ≠ x := fun h => hy1 (mul_left_cancel (by simpa using h))
       have hxy_y : x * y ≠ y := fun h => hx1 (mul_right_cancel (by simpa using h))
-      refine ⟨by omega, ![1, x, x * r, x * y * r, x * y, y, y * r, r], ?_, ?_⟩
+      let f : Fin 8 → G
+        | 0 => 1
+        | 1 => x
+        | 2 => x * r
+        | 3 => x * y * r
+        | 4 => x * y
+        | 5 => y
+        | 6 => y * r
+        | 7 => r
+      refine ⟨by omega, f, ?_, ?_⟩
       · intro i j hij
-        fin_cases i <;> fin_cases j <;> simp only [Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val_two, Matrix.cons_val_three, Matrix.cons_val_four, Matrix.cons_val_five,
-          Matrix.cons_val_six, Matrix.cons_val_seven, Fin.mk.injEq] at hij ⊢
+        fin_cases i <;> fin_cases j <;> dsimp only [f] at hij
         all_goals first
           | rfl
           | exact absurd hij hx1.symm
@@ -414,8 +431,8 @@ theorem normal_abelian_commutator_c4_or_c8 {G : Type*} [Group G] {S : Set G}
           | exact absurd hij.symm (by simpa using hcos _ ‹_ ∈ A› 1 A.one_mem)
       · intro i
         fin_cases i
-        · simpa [cayleyGraph] using hxS
-        · simpa [cayleyGraph] using hrS
+        · simpa [cayleyGraph, f] using hxS
+        · simpa [cayleyGraph, f] using hrS
         · show (x * r)⁻¹ * (x * y * r) ∈ S
           have : (x * r)⁻¹ * (x * y * r) = x := by
             calc (x * r)⁻¹ * (x * y * r) = r⁻¹ * x⁻¹ * x * (y * r) := by group
@@ -497,30 +514,34 @@ private lemma subcase3a_c8_orbitA {G : Type*} [Group G] {S : Set G}
       (u ^ a * v ^ b)⁻¹ * (u ^ (a + du) * v ^ (b + dv) * c) = u ^ du * v ^ dv * c := by
     intro a b du dv
     have hc1 : Commute (v ^ (-b)) (u ^ du) := (huv_c.zpow_left du).zpow_right (-b) |>.symm
+    have ha' : -a + (a + du) = du := by omega
+    have hb' : -b + (b + dv) = dv := by omega
     calc (u ^ a * v ^ b)⁻¹ * (u ^ (a + du) * v ^ (b + dv) * c)
         = v ^ (-b) * (u ^ (-a) * u ^ (a + du)) * v ^ (b + dv) * c := by
           rw [mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
-      _ = v ^ (-b) * u ^ du * v ^ (b + dv) * c := by rw [← zpow_add]; congr 3; congr 1; omega
+      _ = v ^ (-b) * u ^ du * v ^ (b + dv) * c := by rw [← zpow_add, ha']
       _ = u ^ du * (v ^ (-b) * v ^ (b + dv)) * c := by
           calc v ^ (-b) * u ^ du * v ^ (b + dv) * c = (v ^ (-b) * u ^ du) * v ^ (b + dv) * c := by group
             _ = (u ^ du * v ^ (-b)) * v ^ (b + dv) * c := by rw [hc1.eq]
             _ = u ^ du * (v ^ (-b) * v ^ (b + dv)) * c := by group
-      _ = u ^ du * v ^ dv * c := by rw [← zpow_add]; congr 2; congr 1; omega
+      _ = u ^ du * v ^ dv * c := by rw [← zpow_add, hb']
   have hstep_oe : ∀ a b du dv : ℤ,
       (u ^ a * v ^ b * c)⁻¹ * (u ^ (a - du) * v ^ (b - dv)) = u ^ du * v ^ dv * c := by
     intro a b du dv
     have hc_inv : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
     have hcom : Commute (v ^ (-b)) (u ^ (-du)) := (huv_c.zpow_left (-du)).zpow_right (-b) |>.symm
+    have ha' : -a + (a - du) = -du := by omega
+    have hb' : -b + (b - dv) = -dv := by omega
     have h1 : (u ^ a * v ^ b)⁻¹ * (u ^ (a - du) * v ^ (b - dv)) = u ^ (-du) * v ^ (-dv) := by
       calc (u ^ a * v ^ b)⁻¹ * (u ^ (a - du) * v ^ (b - dv))
           = v ^ (-b) * (u ^ (-a) * u ^ (a - du)) * v ^ (b - dv) := by
             rw [mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
-        _ = v ^ (-b) * u ^ (-du) * v ^ (b - dv) := by rw [← zpow_add]; congr 2; congr 1; omega
+        _ = v ^ (-b) * u ^ (-du) * v ^ (b - dv) := by rw [← zpow_add, ha']
         _ = u ^ (-du) * (v ^ (-b) * v ^ (b - dv)) := by
             calc v ^ (-b) * u ^ (-du) * v ^ (b - dv) = (v ^ (-b) * u ^ (-du)) * v ^ (b - dv) := by group
               _ = (u ^ (-du) * v ^ (-b)) * v ^ (b - dv) := by rw [hcom.eq]
               _ = u ^ (-du) * (v ^ (-b) * v ^ (b - dv)) := by group
-        _ = u ^ (-du) * v ^ (-dv) := by rw [← zpow_add]; congr 1; congr 1; omega
+        _ = u ^ (-du) * v ^ (-dv) := by rw [← zpow_add, hb']
     calc (u ^ a * v ^ b * c)⁻¹ * (u ^ (a - du) * v ^ (b - dv))
         = c * ((u ^ a * v ^ b)⁻¹ * (u ^ (a - du) * v ^ (b - dv))) := by
           rw [mul_inv_rev, hc_inv, mul_assoc]
@@ -595,30 +616,34 @@ private lemma subcase3a_c8_orbitB {G : Type*} [Group G] {S : Set G}
       (u ^ a * v ^ b)⁻¹ * (u ^ (a + du) * v ^ (b + dv) * c) = u ^ du * v ^ dv * c := by
     intro a b du dv
     have hc1 : Commute (v ^ (-b)) (u ^ du) := (huv_c.zpow_left du).zpow_right (-b) |>.symm
+    have ha' : -a + (a + du) = du := by omega
+    have hb' : -b + (b + dv) = dv := by omega
     calc (u ^ a * v ^ b)⁻¹ * (u ^ (a + du) * v ^ (b + dv) * c)
         = v ^ (-b) * (u ^ (-a) * u ^ (a + du)) * v ^ (b + dv) * c := by
           rw [mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
-      _ = v ^ (-b) * u ^ du * v ^ (b + dv) * c := by rw [← zpow_add]; congr 3; congr 1; omega
+      _ = v ^ (-b) * u ^ du * v ^ (b + dv) * c := by rw [← zpow_add, ha']
       _ = u ^ du * (v ^ (-b) * v ^ (b + dv)) * c := by
           calc v ^ (-b) * u ^ du * v ^ (b + dv) * c = (v ^ (-b) * u ^ du) * v ^ (b + dv) * c := by group
             _ = (u ^ du * v ^ (-b)) * v ^ (b + dv) * c := by rw [hc1.eq]
             _ = u ^ du * (v ^ (-b) * v ^ (b + dv)) * c := by group
-      _ = u ^ du * v ^ dv * c := by rw [← zpow_add]; congr 2; congr 1; omega
+      _ = u ^ du * v ^ dv * c := by rw [← zpow_add, hb']
   have hstep_oe : ∀ a b du dv : ℤ,
       (u ^ a * v ^ b * c)⁻¹ * (u ^ (a - du) * v ^ (b - dv)) = u ^ du * v ^ dv * c := by
     intro a b du dv
     have hc_inv : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
     have hcom : Commute (v ^ (-b)) (u ^ (-du)) := (huv_c.zpow_left (-du)).zpow_right (-b) |>.symm
+    have ha' : -a + (a - du) = -du := by omega
+    have hb' : -b + (b - dv) = -dv := by omega
     have h1 : (u ^ a * v ^ b)⁻¹ * (u ^ (a - du) * v ^ (b - dv)) = u ^ (-du) * v ^ (-dv) := by
       calc (u ^ a * v ^ b)⁻¹ * (u ^ (a - du) * v ^ (b - dv))
           = v ^ (-b) * (u ^ (-a) * u ^ (a - du)) * v ^ (b - dv) := by
             rw [mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
-        _ = v ^ (-b) * u ^ (-du) * v ^ (b - dv) := by rw [← zpow_add]; congr 2; congr 1; omega
+        _ = v ^ (-b) * u ^ (-du) * v ^ (b - dv) := by rw [← zpow_add, ha']
         _ = u ^ (-du) * (v ^ (-b) * v ^ (b - dv)) := by
             calc v ^ (-b) * u ^ (-du) * v ^ (b - dv) = (v ^ (-b) * u ^ (-du)) * v ^ (b - dv) := by group
               _ = (u ^ (-du) * v ^ (-b)) * v ^ (b - dv) := by rw [hcom.eq]
               _ = u ^ (-du) * (v ^ (-b) * v ^ (b - dv)) := by group
-        _ = u ^ (-du) * v ^ (-dv) := by rw [← zpow_add]; congr 1; congr 1; omega
+        _ = u ^ (-du) * v ^ (-dv) := by rw [← zpow_add, hb']
     calc (u ^ a * v ^ b * c)⁻¹ * (u ^ (a - du) * v ^ (b - dv))
         = c * ((u ^ a * v ^ b)⁻¹ * (u ^ (a - du) * v ^ (b - dv))) := by
           rw [mul_inv_rev, hc_inv, mul_assoc]
@@ -871,7 +896,7 @@ theorem index2_subcase3a_three_involutions {G : Type*} [Group G] {S : Set G}
     have hrel' : u' ^ (3 : ℤ) * v' ^ (-2 : ℤ) = 1 := by
       rw [hu'_eq, hv'_eq, huv_c.inv_right.mul_zpow, inv_zpow, inv_zpow]
       have : u ^ (3 : ℤ) * (v ^ (3 : ℤ))⁻¹ * (v ^ (-2 : ℤ))⁻¹ = u ^ (3 : ℤ) * v ^ (-1 : ℤ) := by
-        rw [← zpow_neg, ← zpow_neg, mul_assoc, ← zpow_add]; congr 1; congr 1
+        rw [← zpow_neg, ← zpow_neg, mul_assoc, ← zpow_add]; congr 1
       rw [this]; exact h3uv1
     exact subcase3a_c8_orbitB hAb hu'A hv'A hbA hb2 hbu' hbv' (ha_eq' ▸ haS) (hc_eq' ▸ hcS) hbS
       hu'1 hv'1 hu'v' h2u'v' hu'2v' hrel'
@@ -895,30 +920,34 @@ theorem index2_subcase3a_three_involutions {G : Type*} [Group G] {S : Set G}
       (u ^ x * v ^ y)⁻¹ * (u ^ (x + du) * v ^ (y + dv) * c) = u ^ du * v ^ dv * c := by
     intro x y du dv
     have hc1 : Commute (v ^ (-y)) (u ^ du) := (huv_c.zpow_left du).zpow_right (-y) |>.symm
+    have hx' : -x + (x + du) = du := by omega
+    have hy' : -y + (y + dv) = dv := by omega
     calc (u ^ x * v ^ y)⁻¹ * (u ^ (x + du) * v ^ (y + dv) * c)
         = v ^ (-y) * (u ^ (-x) * u ^ (x + du)) * v ^ (y + dv) * c := by
           rw [mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
-      _ = v ^ (-y) * u ^ du * v ^ (y + dv) * c := by rw [← zpow_add]; congr 3; congr 1; omega
+      _ = v ^ (-y) * u ^ du * v ^ (y + dv) * c := by rw [← zpow_add, hx']
       _ = u ^ du * (v ^ (-y) * v ^ (y + dv)) * c := by
           calc v ^ (-y) * u ^ du * v ^ (y + dv) * c = (v ^ (-y) * u ^ du) * v ^ (y + dv) * c := by group
             _ = (u ^ du * v ^ (-y)) * v ^ (y + dv) * c := by rw [hc1.eq]
             _ = u ^ du * (v ^ (-y) * v ^ (y + dv)) * c := by group
-      _ = u ^ du * v ^ dv * c := by rw [← zpow_add]; congr 2; congr 1; omega
+      _ = u ^ du * v ^ dv * c := by rw [← zpow_add, hy']
   have hstep_oe : ∀ x y du dv : ℤ,
       (u ^ x * v ^ y * c)⁻¹ * (u ^ (x - du) * v ^ (y - dv)) = u ^ du * v ^ dv * c := by
     intro x y du dv
     have hc_inv : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
     have hcom : Commute (v ^ (-y)) (u ^ (-du)) := (huv_c.zpow_left (-du)).zpow_right (-y) |>.symm
+    have hx' : -x + (x - du) = -du := by omega
+    have hy' : -y + (y - dv) = -dv := by omega
     have h1 : (u ^ x * v ^ y)⁻¹ * (u ^ (x - du) * v ^ (y - dv)) = u ^ (-du) * v ^ (-dv) := by
       calc (u ^ x * v ^ y)⁻¹ * (u ^ (x - du) * v ^ (y - dv))
           = v ^ (-y) * (u ^ (-x) * u ^ (x - du)) * v ^ (y - dv) := by
             rw [mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
-        _ = v ^ (-y) * u ^ (-du) * v ^ (y - dv) := by rw [← zpow_add]; congr 2; congr 1; omega
+        _ = v ^ (-y) * u ^ (-du) * v ^ (y - dv) := by rw [← zpow_add, hx']
         _ = u ^ (-du) * (v ^ (-y) * v ^ (y - dv)) := by
             calc v ^ (-y) * u ^ (-du) * v ^ (y - dv) = (v ^ (-y) * u ^ (-du)) * v ^ (y - dv) := by group
               _ = (u ^ (-du) * v ^ (-y)) * v ^ (y - dv) := by rw [hcom.eq]
               _ = u ^ (-du) * (v ^ (-y) * v ^ (y - dv)) := by group
-        _ = u ^ (-du) * v ^ (-dv) := by rw [← zpow_add]; congr 1; congr 1; omega
+        _ = u ^ (-du) * v ^ (-dv) := by rw [← zpow_add, hy']
     calc (u ^ x * v ^ y * c)⁻¹ * (u ^ (x - du) * v ^ (y - dv))
         = c * ((u ^ x * v ^ y)⁻¹ * (u ^ (x - du) * v ^ (y - dv))) := by
           rw [mul_inv_rev, hc_inv, mul_assoc]
@@ -954,8 +983,12 @@ theorem index2_subcase3a_three_involutions {G : Type*} [Group G] {S : Set G}
     · exact h3uv3
     · exact h3uv2
     · exact h3uv1
-  let eC : Fin 8 → ℤ × ℤ := ![(0,0), (1,-1), (2,-2), (3,-3), (2,-3), (1,-2), (0,-2), (0,-1)]
-  let oC : Fin 8 → ℤ × ℤ := ![(1,0), (2,-1), (3,-2), (3,-3), (2,-2), (1,-2), (0,-1), (0,0)]
+  let eC : Fin 8 → ℤ × ℤ
+    | 0 => (0,0) | 1 => (1,-1) | 2 => (2,-2) | 3 => (3,-3)
+    | 4 => (2,-3) | 5 => (1,-2) | 6 => (0,-2) | 7 => (0,-1)
+  let oC : Fin 8 → ℤ × ℤ
+    | 0 => (1,0) | 1 => (2,-1) | 2 => (3,-2) | 3 => (3,-3)
+    | 4 => (2,-2) | 5 => (1,-2) | 6 => (0,-1) | 7 => (0,0)
   let e : Fin 8 → G := fun i => u ^ (eC i).1 * v ^ (eC i).2
   let o : Fin 8 → G := fun i => u ^ (oC i).1 * v ^ (oC i).2
   have h_ne_pair : ∀ (p q : ℤ × ℤ),
@@ -1024,9 +1057,6 @@ theorem index2_subcase3a_three_involutions {G : Type*} [Group G] {S : Set G}
 
 /-! ### Part 3: Subcase 3b(i) — Two Non-Involutions `r, t ∈ S \ A` (Universal `C_4` or `C_8`) -/
 
-/-- **Subcase 3b(i) Theorem**: If `A` is an index-2 abelian subgroup of `G` and `r, t ∈ S \ A`
-with `r^2 ≠ 1`, `t^2 ≠ 1`, `t ≠ r`, `t ≠ r⁻¹`, then `Cay(G, S)` unconditionally contains a
-simple `C_4` or `C_8` (via the universal 8-cycle word `R R T r t t r T`). -/
 theorem index2_subcase3bi_two_noninvolutions {G : Type*} [Group G] {S : Set G}
     (hS_sym : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : G) ∉ S)
     (A : Subgroup G)
@@ -1205,8 +1235,6 @@ theorem index2_subcase3bi_two_noninvolutions {G : Type*} [Group G] {S : Set G}
 
 /-! ### Part 4: Subcase 3b(ii) — Non-Involution `r` and Involution `t` in `S \ A` (Universal `C_4`, `C_8`, or `C_16`) -/
 
-/-- **Subcase 3b(ii) Theorem**: If `A` is an index-2 abelian subgroup of `G`, `r, t ∈ S \ A` with
-`r^2 ≠ 1` and `t^2 = 1`, then `Cay(G, S)` unconditionally contains a simple `C_4`, `C_8`, or `C_16`. -/
 theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S : Set G}
     (hS_sym : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : G) ∉ S)
     (A : Subgroup G)
@@ -1256,11 +1284,11 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
       _ = r := by group
   have hstep_r_eo : ∀ c a : ℤ, (z ^ c * u ^ a)⁻¹ * (z ^ (c - 1) * u ^ a * r) = r⁻¹ := by
     intro c a
+    have hc' : -c + (c - 1) = -1 := by omega
     calc (z ^ c * u ^ a)⁻¹ * (z ^ (c - 1) * u ^ a * r)
         = u ^ (-a) * (z ^ (-c) * z ^ (c - 1)) * u ^ a * r := by
           rw [mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
-      _ = (u ^ (-a) * z ^ (-1 : ℤ)) * u ^ a * r := by
-          rw [← zpow_add]; congr 3; congr 1; omega
+      _ = (u ^ (-a) * z ^ (-1 : ℤ)) * u ^ a * r := by rw [← zpow_add, hc']
       _ = (z ^ (-1 : ℤ) * u ^ (-a)) * u ^ a * r := by rw [(hzu.zpow_left (-1)).zpow_right (-a) |>.symm.eq]
       _ = z⁻¹ * (u ^ (-a) * u ^ a) * r := by simp [mul_assoc]
       _ = (r * r)⁻¹ * r := by rw [← zpow_add]; simp [z]
@@ -1539,8 +1567,12 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
     · exact h30'
     · exact h31'
     · exact h32
-  let eC : Fin 8 → ℤ × ℤ := ![(0,0), (1,0), (2,0), (2,-1), (1,-1), (0,-2), (-1,-2), (-1,-1)]
-  let oC : Fin 8 → ℤ × ℤ := ![(0,0), (1,0), (2,0), (1,-1), (0,-1), (-1,-2), (-1,-1), (-1,0)]
+  let eC : Fin 8 → ℤ × ℤ
+    | 0 => (0,0) | 1 => (1,0) | 2 => (2,0) | 3 => (2,-1)
+    | 4 => (1,-1) | 5 => (0,-2) | 6 => (-1,-2) | 7 => (-1,-1)
+  let oC : Fin 8 → ℤ × ℤ
+    | 0 => (0,0) | 1 => (1,0) | 2 => (2,0) | 3 => (1,-1)
+    | 4 => (0,-1) | 5 => (-1,-2) | 6 => (-1,-1) | 7 => (-1,0)
   let e : Fin 8 → G := fun i => z ^ (eC i).1 * u ^ (eC i).2
   let o : Fin 8 → G := fun i => z ^ (oC i).1 * u ^ (oC i).2
   have h_ne_pair : ∀ (p q : ℤ × ℤ),
@@ -1621,10 +1653,6 @@ theorem index2_subgroup_normal {G : Type*} [Group G] (A : Subgroup G)
       have hgi : g⁻¹ ∉ A := fun h => hg (inv_mem_iff.mp h)
       exact hidx2 (g * a) g⁻¹ hga hgi
 
-/-- **MASTER THEOREM (Unconditional, Unbounded-Order Closure of Index-2 Abelian Cayley Graphs)**:
-Let `G` be ANY group (finite or infinite) containing an abelian subgroup `A` of index 2.
-Let `S ⊆ G \ {1}` be ANY symmetric subset containing at least 3 distinct elements.
-Then `Cay(G, S)` unconditionally contains a simple cycle of length `4`, `8`, or `16`. -/
 theorem index2_abelian_cayley_c4_c8_or_c16 {G : Type*} [Group G] {S : Set G}
     (hS_sym : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : G) ∉ S)
     (A : Subgroup G)
@@ -1712,14 +1740,12 @@ def biCayleyGraph (A : Type*) [AddCommGroup A] (a b c : A) : SimpleGraph (A × B
   Adj x y :=
     (x.2 = false ∧ y.2 = true ∧ (y.1 - x.1 = a ∨ y.1 - x.1 = b ∨ y.1 - x.1 = c)) ∨
     (x.2 = true ∧ y.2 = false ∧ (x.1 - y.1 = a ∨ x.1 - y.1 = b ∨ x.1 - y.1 = c))
-  symm := by
-    intro x y h
+  symm := ⟨fun x y h => by
     rcases h with ⟨h1, h2, h3⟩ | ⟨h1, h2, h3⟩
     · exact Or.inr ⟨h2, h1, h3⟩
-    · exact Or.inl ⟨h2, h1, h3⟩
-  loopless := by
-    intro x h
-    rcases h with ⟨h1, h2, _⟩ | ⟨h1, h2, _⟩ <;> simp [h1] at h2
+    · exact Or.inl ⟨h2, h1, h3⟩⟩
+  loopless := ⟨fun x h => by
+    rcases h with ⟨h1, h2, _⟩ | ⟨h1, h2, _⟩ <;> simp [h1] at h2⟩
 
 def GenDih (A : Type*) := A × Bool
 
