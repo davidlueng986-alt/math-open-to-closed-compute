@@ -90,7 +90,7 @@ For any `d ≥ 4` with `d ≡ 1 (mod 3)` and any `k ∈ {4, 7, ..., d - 3}` atta
 strict critical slope `λ_* > 1 / (2*(2d - 1))`, its `3`-adic valuation satisfies
 `v_3(c_k) < -(d - k) / (2*(2d - 1)) ≤ -3 / (2*(2d - 1)) < 0`. -/
 theorem three_adic_valuation_bound_all_d_mod3_1 (d k : ℕ) (hd : 4 ≤ d)
-    (hmod_d : d % 3 = 1) (hk1 : 2 ≤ k) (hk2 : k < d) (hmod_k : k % 3 = 1)
+    (hmod_d : d % 3 = 1) (_hk1 : 2 ≤ k) (hk2 : k < d) (hmod_k : k % 3 = 1)
     (lam v : ℚ) (hlam : 1 / (2 * (2 * (d : ℚ) - 1)) < lam)
     (hval : v + ((d : ℚ) - (k : ℚ)) * lam = 0) :
     v < -((d : ℚ) - (k : ℚ)) / (2 * (2 * (d : ℚ) - 1)) ∧
