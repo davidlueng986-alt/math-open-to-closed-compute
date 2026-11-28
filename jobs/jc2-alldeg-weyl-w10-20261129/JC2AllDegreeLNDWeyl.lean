@@ -57,7 +57,7 @@ lemma map_mul (D : AlgDeriv A) (a b : A) : D (a * b) = D a * b + a * D b := D.le
 lemma map_zero (D : AlgDeriv A) : D 0 = 0 := by
   have h := D.map_add 0 0
   rw [add_zero] at h
-  exact add_left_cancel (h.symm.trans (zero_add (D 0)).symm)
+  exact add_left_cancel (h.symm.trans (add_zero (D 0)).symm)
 
 lemma map_neg (D : AlgDeriv A) (a : A) : D (-a) = -D a := by
   have h := D.map_add a (-a)
@@ -69,8 +69,8 @@ lemma map_sub (D : AlgDeriv A) (a b : A) : D (a - b) = D a - D b := by
 
 lemma map_one (D : AlgDeriv A) : D 1 = 0 := by
   have h := D.map_mul 1 1
-  rw [one_mul, mul_one] at h
-  exact add_left_cancel (h.symm.trans (zero_add (D 1)).symm)
+  rw [mul_one, one_mul] at h
+  exact add_left_cancel (h.symm.trans (add_zero (D 1)).symm)
 
 lemma map_sum {ι : Type*} (D : AlgDeriv A) (s : Finset ι) (f : ι → A) :
     D (∑ i ∈ s, f i) = ∑ i ∈ s, D (f i) := by
@@ -146,9 +146,24 @@ theorem iter_leibniz (D : AlgDeriv A) (n : ℕ) (a b : A) :
       intro k _
       rw [D.map_smul, D.map_mul, smul_add, iter_succ, iter_succ]
     rw [hstep]
-    rw [Finset.sum_range_succ, Finset.sum_range_succ']
-    rw [Finset.sum_range_succ]
-    rw [Finset.sum_range_succ' (fun k => (Nat.choose n k : ℚ) • (D.iter k a * D.iter (n - k + 1) b))]
+    have h1 :
+        ∑ k ∈ Finset.range (n + 1), (Nat.choose n k : ℚ) • (D.iter (k + 1) a * D.iter (n - k) b) =
+        (∑ k ∈ Finset.range n, (Nat.choose n k : ℚ) • (D.iter (k + 1) a * D.iter (n - k) b)) +
+          D.iter (n + 1) a * D.iter 0 b := by
+      rw [Finset.sum_range_succ]
+      simp
+    have h2 :
+        ∑ k ∈ Finset.range (n + 1), (Nat.choose n k : ℚ) • (D.iter k a * D.iter (n - k + 1) b) =
+        (∑ k ∈ Finset.range n, (Nat.choose n (k + 1) : ℚ) • (D.iter (k + 1) a * D.iter (n - (k + 1) + 1) b)) +
+          D.iter 0 a * D.iter (n + 1) b := by
+      rw [Finset.sum_range_succ']
+      simp
+    have hrhs :
+        ∑ k ∈ Finset.range (n + 1 + 1), (Nat.choose (n + 1) k : ℚ) • (D.iter k a * D.iter (n + 1 - k) b) =
+        (∑ k ∈ Finset.range n, (Nat.choose (n + 1) (k + 1) : ℚ) • (D.iter (k + 1) a * D.iter (n + 1 - (k + 1)) b)) +
+          D.iter 0 a * D.iter (n + 1) b + D.iter (n + 1) a * D.iter 0 b := by
+      rw [Finset.sum_range_succ, Finset.sum_range_succ']
+      simp
     have hmid :
         (∑ k ∈ Finset.range n, (Nat.choose n k : ℚ) • (D.iter (k + 1) a * D.iter (n - k) b)) +
         (∑ k ∈ Finset.range n, (Nat.choose n (k + 1) : ℚ) • (D.iter (k + 1) a * D.iter (n - (k + 1) + 1) b)) =
@@ -163,9 +178,7 @@ theorem iter_leibniz (D : AlgDeriv A) (n : ℕ) (a b : A) :
       rw [hsub1, hsub2, ← add_smul]
       congr 1
       exact_mod_cast (Nat.choose_succ_succ n k).symm
-    simp only [Nat.choose_self, Nat.choose_zero_right, Nat.sub_self, Nat.sub_zero,
-      Nat.cast_one, one_smul]
-    rw [add_assoc, add_left_comm (D.iter (n + 1) a * D.iter 0 b), ← add_assoc, hmid]
+    rw [h1, h2, hrhs, ← hmid]
     abel
 
 /-- Local nilpotency at an element `a ∈ A`. -/
@@ -217,7 +230,11 @@ theorem map_pow_of_slice (D : AlgDeriv A) {s : A} (hs : D s = 1) (k : ℕ) :
     | zero => simp
     | succ m =>
       simp only [Nat.add_sub_cancel]
-      rw [smul_mul_assoc, ← pow_succ, ← one_smul ℚ (s ^ (m + 1)), ← add_smul]
+      rw [smul_mul_assoc, ← pow_succ]
+      have hadd : ((m + 1 : ℕ) : ℚ) • s ^ (m + 1) + s ^ (m + 1) =
+          (((m + 1 : ℕ) : ℚ) + 1) • s ^ (m + 1) := by
+        rw [add_smul, one_smul]
+      rw [hadd]
       congr 1
       push_cast
       ring
@@ -259,7 +276,7 @@ theorem map_sliceProj_exact (D : AlgDeriv A) {s : A} (hs : D s = 1) (N : ℕ) (a
       (((-1 : ℚ) ^ N / (Nat.factorial N : ℚ)) • (s ^ N * D.iter (N + 1) a)) := by
   induction N with
   | zero =>
-    simp [sliceProj, D.map_mul, D.map_one]
+    simp [sliceProj]
   | succ N ih =>
     unfold sliceProj
     rw [Finset.sum_range_succ, D.map_add]
@@ -294,6 +311,7 @@ theorem sliceProj_stabilizes (D : AlgDeriv A) (s : A) {N M : ℕ} {a : A}
     (hN : D.iter (N + 1) a = 0) (hNM : N ≤ M) :
     D.sliceProj s M a = D.sliceProj s N a := by
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hNM
+  clear hNM
   induction d with
   | zero => simp
   | succ d ih =>
@@ -397,7 +415,11 @@ theorem slice_reconstruction (D : AlgDeriv A) {s : A} {N : ℕ} {a : A}
           have hadd : k + (N + 1 - k) = N + 1 := by omega
           rw [hsub, Finset.sum_range_succ, hadd]
         rw [hsplit, add_assoc, ← Finset.sum_range_succ (n := N + 1)]
-      rw [hlhs, ih, Finset.sum_range_succ (n := N + 1), ← Finset.sum_smul]
+      rw [hlhs, ih, ← Finset.sum_smul]
+      rw [Finset.sum_range_succ (f := fun m =>
+        (∑ k ∈ Finset.range (m + 1),
+          ((1 : ℚ) / (Nat.factorial k : ℚ)) * ((-1 : ℚ) ^ (m - k) / (Nat.factorial (m - k) : ℚ))) •
+          (s ^ m * D.iter m a)) (N + 1)]
   rw [hreidx]
   have hbinom : ∀ m : ℕ,
       (∑ k ∈ Finset.range (m + 1),
@@ -429,7 +451,7 @@ theorem slice_reconstruction (D : AlgDeriv A) {s : A} {N : ℕ} {a : A}
           ∑ k ∈ Finset.range (m + 2), (Nat.choose (m + 1) k : ℚ) * (-1 : ℚ) ^ (m + 1 - k) = 0 := by
         have h := add_pow (1 : ℚ) (-1 : ℚ) (m + 1)
         simp only [add_neg_cancel, zero_pow (Nat.succ_ne_zero m), one_pow, one_mul] at h
-        rw [← h]
+        rw [h]
         apply Finset.sum_congr rfl
         intro k _
         ring
@@ -483,14 +505,26 @@ end AlgDeriv
 
 /-! ## Section 2: 2D Poisson Algebra, Keller Maps & Global LND–JC2 Equivalence -/
 
-section PoissonJC2
+section PoissonBasic
 
-variable {K : Type*} [CommRing K] [Algebra ℚ K]
+variable {K : Type*} [CommRing K]
 
 abbrev Poly2 (K : Type*) [CommRing K] := MvPolynomial (Fin 2) K
 
 noncomputable def X0 : Poly2 K := MvPolynomial.X 0
 noncomputable def X1 : Poly2 K := MvPolynomial.X 1
+
+@[simp] lemma pderiv_X0_0 : MvPolynomial.pderiv (0 : Fin 2) (X0 : Poly2 K) = 1 := by
+  simp [X0, MvPolynomial.pderiv_X]
+
+@[simp] lemma pderiv_X0_1 : MvPolynomial.pderiv (1 : Fin 2) (X0 : Poly2 K) = 0 := by
+  simp [X0, MvPolynomial.pderiv_X]
+
+@[simp] lemma pderiv_X1_0 : MvPolynomial.pderiv (0 : Fin 2) (X1 : Poly2 K) = 0 := by
+  simp [X1, MvPolynomial.pderiv_X]
+
+@[simp] lemma pderiv_X1_1 : MvPolynomial.pderiv (1 : Fin 2) (X1 : Poly2 K) = 1 := by
+  simp [X1, MvPolynomial.pderiv_X]
 
 /-- The canonical 2D Poisson bracket `{f, g} = ∂_x f · ∂_y g - ∂_y f · ∂_x g`. -/
 noncomputable def poisson (f g : Poly2 K) : Poly2 K :=
@@ -511,17 +545,6 @@ lemma poisson_add_right (f g h : Poly2 K) : poisson f (g + h) = poisson f g + po
   simp only [map_add]
   ring
 
-lemma poisson_smul_right (q : ℚ) (f g : Poly2 K) :
-    poisson f (q • g) = q • poisson f g := by
-  unfold poisson
-  have h0 : MvPolynomial.pderiv (0 : Fin 2) (q • g) = q • MvPolynomial.pderiv 0 g := by
-    rw [Algebra.smul_def, Algebra.smul_def]
-    simp only [map_mul, MvPolynomial.pderiv_C, zero_mul, zero_add]
-  have h1 : MvPolynomial.pderiv (1 : Fin 2) (q • g) = q • MvPolynomial.pderiv 1 g := by
-    rw [Algebra.smul_def, Algebra.smul_def]
-    simp only [map_mul, MvPolynomial.pderiv_C, zero_mul, zero_add]
-  rw [h0, h1, mul_smul_comm, mul_smul_comm, ← smul_sub]
-
 lemma poisson_leibniz_right (f g h : Poly2 K) :
     poisson f (g * h) = poisson f g * h + g * poisson f h := by
   unfold poisson
@@ -533,14 +556,14 @@ lemma poisson_C_right (f : Poly2 K) (c : K) : poisson f (MvPolynomial.C c) = 0 :
   simp only [MvPolynomial.pderiv_C, mul_zero, sub_self]
 
 lemma poisson_X0_left (g : Poly2 K) : poisson (X0 : Poly2 K) g = MvPolynomial.pderiv 1 g := by
-  unfold poisson X0
-  simp only [MvPolynomial.pderiv_X, ↓reduceIte,
-    show (1 : Fin 2) ≠ 0 by decide, one_mul, zero_mul, sub_zero]
+  unfold poisson
+  rw [pderiv_X0_0, pderiv_X0_1]
+  ring
 
 lemma poisson_X1_left (g : Poly2 K) : poisson (X1 : Poly2 K) g = -MvPolynomial.pderiv 0 g := by
-  unfold poisson X1
-  simp only [MvPolynomial.pderiv_X, ↓reduceIte,
-    show (0 : Fin 2) ≠ 1 by decide, one_mul, zero_mul, zero_sub]
+  unfold poisson
+  rw [pderiv_X1_0, pderiv_X1_1]
+  ring
 
 /-- **Theorem 2.1 (All-Degree Keller Trace–Determinant Identity)**:
 For any `F = (x + H₁, y + H₂)` of arbitrary degree,
@@ -550,12 +573,9 @@ theorem keller_trace_det_identity (H1 H2 : Poly2 K) :
       (MvPolynomial.pderiv 0 H1 * MvPolynomial.pderiv 1 H2 -
        MvPolynomial.pderiv 1 H1 * MvPolynomial.pderiv 0 H2) =
       -(MvPolynomial.pderiv 0 H1 + MvPolynomial.pderiv 1 H2) := by
-  unfold IsKellerPair poisson X0 X1
-  simp only [map_add, MvPolynomial.pderiv_X, ↓reduceIte,
-    show (0 : Fin 2) ≠ 1 by decide, show (1 : Fin 2) ≠ 0 by decide, zero_add]
-  constructor <;> intro h
-  · linear_combination h
-  · linear_combination h
+  unfold IsKellerPair poisson
+  simp only [map_add, pderiv_X0_0, pderiv_X0_1, pderiv_X1_0, pderiv_X1_1]
+  constructor <;> intro h <;> linear_combination h
 
 /-- **Theorem 2.2 (All-Degree Cayley–Hamilton Nilpotency Identity)**:
 For any 2D Keller map `F = id + H` of arbitrary degree, `J(H)² = (tr J(H)) · J(F)`. -/
@@ -571,16 +591,11 @@ theorem keller_cayley_hamilton_identity (H1 H2 : Poly2 K)
     (c * a + d * c = tr * c) ∧
     (c * b + d * d = tr * (1 + d)) := by
   have htd := (keller_trace_det_identity H1 H2).mp hk
-  refine ⟨?_, ?_, ?_, ?_⟩ <;> linear_combination htd
-
-/-- The Hamiltonian / Poisson derivation `D_P(f) = {P, f}` as an `AlgDeriv (Poly2 K)`. -/
-noncomputable def poissonDeriv (P : Poly2 K) : AlgDeriv (Poly2 K) where
-  toFun := poisson P
-  map_add' := poisson_add_right P
-  map_smul' := fun q g => poisson_smul_right q P g
-  leibniz' := poisson_leibniz_right P
-
-@[simp] lemma poissonDeriv_apply (P f : Poly2 K) : poissonDeriv P f = poisson P f := rfl
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · linear_combination -htd
+  · ring
+  · ring
+  · linear_combination -htd
 
 /-- Every Hamiltonian derivation `D_P` is identically divergence-free: `∂_x(-P_y) + ∂_y(P_x) = 0`. -/
 theorem poissonDeriv_divergence_free (P : Poly2 K) :
@@ -597,6 +612,10 @@ noncomputable def polyEnd (P Q : Poly2 K) : Poly2 K →ₐ[K] Poly2 K :=
 
 @[simp] lemma polyEnd_X1 (P Q : Poly2 K) : polyEnd P Q X1 = Q := by
   simp [polyEnd, X1]
+  rfl
+
+@[simp] lemma polyEnd_C (P Q : Poly2 K) (c : K) : polyEnd P Q (MvPolynomial.C c) = MvPolynomial.C c := by
+  simp [polyEnd]
 
 /-- Chain rule for `pderiv i (polyEnd P Q f)` for all polynomials `f` of arbitrary degree. -/
 theorem pderiv_polyEnd (P Q : Poly2 K) (i : Fin 2) (f : Poly2 K) :
@@ -605,22 +624,28 @@ theorem pderiv_polyEnd (P Q : Poly2 K) (i : Fin 2) (f : Poly2 K) :
       polyEnd P Q (MvPolynomial.pderiv 1 f) * MvPolynomial.pderiv i Q := by
   induction f using MvPolynomial.induction_on with
   | C c =>
-    simp [polyEnd, MvPolynomial.pderiv_C]
+    simp [polyEnd]
   | add f g ihf ihg =>
     simp only [map_add, ihf, ihg]
     ring
   | mul_X f j ih =>
     simp only [map_mul, Derivation.leibniz, smul_eq_mul, ih]
     fin_cases j
-    · simp only [Fin.zero_eta, MvPolynomial.pderiv_X, ↓reduceIte,
-        show (1 : Fin 2) ≠ 0 by decide, map_one, map_zero, zero_mul, one_mul, add_zero]
-      have hX0 : polyEnd P Q (MvPolynomial.X 0) = P := polyEnd_X0 P Q
-      rw [hX0]
+    · change (polyEnd P Q f * MvPolynomial.pderiv i (polyEnd P Q X0) +
+          polyEnd P Q X0 * (polyEnd P Q (MvPolynomial.pderiv 0 f) * MvPolynomial.pderiv i P +
+            polyEnd P Q (MvPolynomial.pderiv 1 f) * MvPolynomial.pderiv i Q)) =
+        polyEnd P Q (f * MvPolynomial.pderiv 0 X0 + X0 * MvPolynomial.pderiv 0 f) * MvPolynomial.pderiv i P +
+        polyEnd P Q (f * MvPolynomial.pderiv 1 X0 + X0 * MvPolynomial.pderiv 1 f) * MvPolynomial.pderiv i Q
+      rw [pderiv_X0_0, pderiv_X0_1, polyEnd_X0]
+      simp only [map_add, map_mul, polyEnd_X0, mul_one, mul_zero, zero_add]
       ring
-    · simp only [Fin.mk_one, MvPolynomial.pderiv_X, ↓reduceIte,
-        show (0 : Fin 2) ≠ 1 by decide, map_one, map_zero, zero_mul, one_mul, zero_add]
-      have hX1 : polyEnd P Q (MvPolynomial.X 1) = Q := polyEnd_X1 P Q
-      rw [hX1]
+    · change (polyEnd P Q f * MvPolynomial.pderiv i (polyEnd P Q X1) +
+          polyEnd P Q X1 * (polyEnd P Q (MvPolynomial.pderiv 0 f) * MvPolynomial.pderiv i P +
+            polyEnd P Q (MvPolynomial.pderiv 1 f) * MvPolynomial.pderiv i Q)) =
+        polyEnd P Q (f * MvPolynomial.pderiv 0 X1 + X1 * MvPolynomial.pderiv 0 f) * MvPolynomial.pderiv i P +
+        polyEnd P Q (f * MvPolynomial.pderiv 1 X1 + X1 * MvPolynomial.pderiv 1 f) * MvPolynomial.pderiv i Q
+      rw [pderiv_X1_0, pderiv_X1_1, polyEnd_X1]
+      simp only [map_add, map_mul, polyEnd_X1, mul_one, mul_zero, zero_add]
       ring
 
 /-- **Theorem 2.3 (All-Degree Poisson Chain Rule)**:
@@ -635,45 +660,38 @@ theorem poisson_polyEnd (P Q f g : Poly2 K) :
   simp only [map_sub, map_mul]
   ring
 
-/-- For a Keller pair `{P, Q} = 1`, `D_P` intertwines `Φ_{P,Q}` with `∂_y` on ALL polynomials. -/
-theorem poissonDeriv_polyEnd_iter {P Q : Poly2 K} (hk : IsKellerPair P Q) :
-    ∀ (n : ℕ) (f : Poly2 K),
-      (poissonDeriv P).iter n (polyEnd P Q f) =
-        polyEnd P Q ((MvPolynomial.pderiv (1 : Fin 2))^[n] f)
-  | 0, _ => rfl
-  | n + 1, f => by
-    rw [AlgDeriv.iter_succ, poissonDeriv_polyEnd_iter hk n f, poissonDeriv_apply]
-    rw [← polyEnd_X0 P Q, poisson_polyEnd, hk, one_mul, poisson_X0_left]
-    rw [Function.iterate_succ_apply']
-
 /-- `∂_i` is locally nilpotent on ALL of `K[x, y]`. -/
 lemma pderiv_locally_nilpotent (i : Fin 2) (f : Poly2 K) :
     ∃ n : ℕ, (MvPolynomial.pderiv i)^[n] f = 0 := by
+  have hiter_add : ∀ r (a b : Poly2 K),
+      (MvPolynomial.pderiv i)^[r] (a + b) =
+      (MvPolynomial.pderiv i)^[r] a + (MvPolynomial.pderiv i)^[r] b := by
+    intro r
+    induction r with
+    | zero => intro a b; rfl
+    | succ r ihr => intro a b; simp only [Function.iterate_succ_apply', ihr, map_add]
+  have hiter_zero : ∀ r, (MvPolynomial.pderiv i)^[r] (0 : Poly2 K) = 0 := by
+    intro r
+    induction r with
+    | zero => rfl
+    | succ r ihr => simp [Function.iterate_succ_apply', ihr]
+  have hiter_ge : ∀ {a b : ℕ} {u : Poly2 K},
+      (MvPolynomial.pderiv i)^[a] u = 0 → a ≤ b → (MvPolynomial.pderiv i)^[b] u = 0 := by
+    intro a b u hu hab
+    obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
+    clear hab
+    induction d with
+    | zero => simpa using hu
+    | succ d ih =>
+      rw [← add_assoc, Function.iterate_succ_apply', ih, map_zero]
   induction f using MvPolynomial.induction_on with
   | C c =>
     refine ⟨1, ?_⟩
-    simp [MvPolynomial.pderiv_C]
+    simp
   | add f g ihf ihg =>
     rcases ihf with ⟨m, hm⟩
     rcases ihg with ⟨n, hn⟩
     refine ⟨max m n, ?_⟩
-    have hiter_add : ∀ k (u v : Poly2 K),
-        (MvPolynomial.pderiv i)^[k] (u + v) =
-        (MvPolynomial.pderiv i)^[k] u + (MvPolynomial.pderiv i)^[k] v := by
-      intro k
-      induction k with
-      | zero => intro u v; rfl
-      | succ k ih =>
-        intro u v
-        simp only [Function.iterate_succ_apply', ih, map_add]
-    have hiter_ge : ∀ {a b : ℕ} {u : Poly2 K},
-        (MvPolynomial.pderiv i)^[a] u = 0 → a ≤ b → (MvPolynomial.pderiv i)^[b] u = 0 := by
-      intro a b u hu hab
-      obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hab
-      induction d with
-      | zero => simpa using hu
-      | succ d ih =>
-        rw [← add_assoc, Function.iterate_succ_apply', ih (by omega), map_zero]
     rw [hiter_add, hiter_ge hm (le_max_left m n), hiter_ge hn (le_max_right m n), add_zero]
   | mul_X f j ih =>
     rcases ih with ⟨m, hm⟩
@@ -690,28 +708,187 @@ lemma pderiv_locally_nilpotent (i : Fin 2) (f : Poly2 K) :
     | succ k ihk =>
       intro u hu
       rw [Function.iterate_succ_apply (f := MvPolynomial.pderiv i) (k + 1)]
-      rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, MvPolynomial.pderiv_X]
-      have hiter_add : ∀ r (a b : Poly2 K),
-          (MvPolynomial.pderiv i)^[r] (a + b) =
-          (MvPolynomial.pderiv i)^[r] a + (MvPolynomial.pderiv i)^[r] b := by
-        intro r
-        induction r with
-        | zero => intro a b; rfl
-        | succ r ihr => intro a b; simp only [Function.iterate_succ_apply', ihr, map_add]
-      rw [hiter_add]
-      have h1 : (MvPolynomial.pderiv i)^[k + 1] (u * (if i = j then 1 else 0)) = 0 := by
+      rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, hiter_add]
+      have h1 : (MvPolynomial.pderiv i)^[k + 1] (u * MvPolynomial.pderiv i (MvPolynomial.X j)) = 0 := by
+        rw [MvPolynomial.pderiv_X]
         by_cases hij : i = j
-        · simp only [hij, ↓reduceIte, mul_one]
-          exact hu
-        · simp only [hij, ↓reduceIte, mul_zero]
-          have h0 : ∀ r, (MvPolynomial.pderiv i)^[r] (0 : Poly2 K) = 0 := by
-            intro r; induction r with | zero => rfl | succ r ihr => simp [Function.iterate_succ_apply', ihr]
-          exact h0 (k + 1)
-      have h2 : (MvPolynomial.pderiv i)^[k + 1] (MvPolynomial.pderiv i u * MvPolynomial.X j) = 0 := by
+        · rw [hij, Pi.single_eq_same, mul_one]
+          exact hij ▸ hu
+        · rw [Pi.single_eq_of_ne (Ne.symm hij), mul_zero]
+          exact hiter_zero (k + 1)
+      have h2 : (MvPolynomial.pderiv i)^[k + 1] (MvPolynomial.X j * MvPolynomial.pderiv i u) = 0 := by
+        rw [mul_comm]
         apply ihk (MvPolynomial.pderiv i u)
         rw [← Function.iterate_succ_apply]
         exact hu
       rw [h1, h2, zero_add]
+
+/-- **Theorem 2.6 (Nowhere-Vanishing Gradient & Sharp Weighted-Homogeneous Obstruction)**:
+If `{P, Q} = 1`, then `∇P(0,0) ≠ (0,0)`. Consequently, for ANY positive weights `(w₁, w₂)`
+and ANY weight `d > max(w₁, w₂)`, NO `(w₁, w₂)`-weighted-homogeneous polynomial `P` of weight `d`
+can admit ANY Keller mate `Q` (of ANY degree!). -/
+theorem keller_gradient_ne_zero_at_origin [Nontrivial K] {P Q : Poly2 K}
+    (hk : IsKellerPair P Q) :
+    MvPolynomial.eval (0 : Fin 2 → K) (MvPolynomial.pderiv 0 P) ≠ 0 ∨
+    MvPolynomial.eval (0 : Fin 2 → K) (MvPolynomial.pderiv 1 P) ≠ 0 := by
+  by_contra hboth
+  push Not at hboth
+  rcases hboth with ⟨h0, h1⟩
+  have heval := congrArg (MvPolynomial.eval (0 : Fin 2 → K)) hk
+  unfold poisson at heval
+  simp only [map_sub, map_mul, map_one, h0, h1, zero_mul, sub_self] at heval
+  exact zero_ne_one heval
+
+theorem weighted_homogeneous_keller_bound [Nontrivial K] {w1 w2 d : ℕ}
+    {P Q : Poly2 K}
+    (hhom : ∀ m ∈ P.support, m 0 * w1 + m 1 * w2 = d)
+    (hk : IsKellerPair P Q) :
+    d ≤ max w1 w2 := by
+  by_contra hgt
+  push Not at hgt
+  have hmax1 : w1 < d := lt_of_le_of_lt (le_max_left w1 w2) hgt
+  have hmax2 : w2 < d := lt_of_le_of_lt (le_max_right w1 w2) hgt
+  have hcoeff0 : P.coeff (Finsupp.single (0 : Fin 2) 1) = 0 := by
+    by_contra hne
+    have hmem : Finsupp.single (0 : Fin 2) 1 ∈ P.support := MvPolynomial.mem_support_iff.mpr hne
+    have heq := hhom _ hmem
+    simp at heq
+    omega
+  have hcoeff1 : P.coeff (Finsupp.single (1 : Fin 2) 1) = 0 := by
+    by_contra hne
+    have hmem : Finsupp.single (1 : Fin 2) 1 ∈ P.support := MvPolynomial.mem_support_iff.mpr hne
+    have heq := hhom _ hmem
+    simp at heq
+    omega
+  have he0 : MvPolynomial.eval (0 : Fin 2 → K) (MvPolynomial.pderiv 0 P) = 0 := by
+    rw [MvPolynomial.eval_zero, MvPolynomial.constantCoeff_eq, MvPolynomial.coeff_pderiv]
+    simpa using hcoeff0
+  have he1 : MvPolynomial.eval (0 : Fin 2 → K) (MvPolynomial.pderiv 1 P) = 0 := by
+    rw [MvPolynomial.eval_zero, MvPolynomial.constantCoeff_eq, MvPolynomial.coeff_pderiv]
+    simpa using hcoeff1
+  rcases keller_gradient_ne_zero_at_origin hk with h | h
+  · exact h he0
+  · exact h he1
+
+lemma pderiv_aeval_harmonic (I : K) (g : Polynomial K) :
+    MvPolynomial.pderiv 1 (Polynomial.aeval (X0 + MvPolynomial.C I * X1 : Poly2 K) g) =
+      MvPolynomial.C I * MvPolynomial.pderiv 0 (Polynomial.aeval (X0 + MvPolynomial.C I * X1 : Poly2 K) g) := by
+  set z : Poly2 K := X0 + MvPolynomial.C I * X1
+  have hz0 : MvPolynomial.pderiv (0 : Fin 2) z = 1 := by
+    dsimp only [z]
+    rw [map_add, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
+        pderiv_X0_0, pderiv_X1_0, MvPolynomial.pderiv_C]
+    ring
+  have hz1 : MvPolynomial.pderiv (1 : Fin 2) z = MvPolynomial.C I := by
+    dsimp only [z]
+    rw [map_add, Derivation.leibniz, smul_eq_mul, smul_eq_mul,
+        pderiv_X0_1, pderiv_X1_1, MvPolynomial.pderiv_C]
+    ring
+  induction g using Polynomial.induction_on' with
+  | add p q ihp ihq =>
+    simp only [map_add, ihp, ihq]
+    ring
+  | monomial n c =>
+    simp only [Polynomial.aeval_monomial]
+    have hsmul : ∀ (i : Fin 2) (a : Poly2 K),
+        MvPolynomial.pderiv i (MvPolynomial.C c * a) = MvPolynomial.C c * MvPolynomial.pderiv i a := by
+      intro i a
+      rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul, MvPolynomial.pderiv_C, mul_zero, add_zero]
+    change MvPolynomial.pderiv 1 (MvPolynomial.C c * z ^ n) =
+      MvPolynomial.C I * MvPolynomial.pderiv 0 (MvPolynomial.C c * z ^ n)
+    rw [hsmul 1 (z ^ n), hsmul 0 (z ^ n), Derivation.leibniz_pow, Derivation.leibniz_pow,
+        smul_eq_mul, smul_eq_mul, hz1, hz0, nsmul_eq_mul, nsmul_eq_mul]
+    ring
+
+/-- **Theorem 2.7 (All-Degree Complex-Harmonic Hessian Automorphisms)**:
+Over any commutative ring `K` with `I ∈ K` satisfying `I² = -1`, for ANY univariate polynomial
+`g ∈ K[T]` of ANY degree, the Hessian map `F(x,y) = (x + g(x + Iy), y + I·g(x + Iy))` is
+a Keller pair (`{F₁, F₂} = 1`) with explicit global polynomial inverse
+`G(u,v) = (u - g(u + Iv), v - I·g(u + Iv))`. -/
+theorem complex_harmonic_hessian_automorphism (I : K) (hI : I * I = -1) (g : Polynomial K) :
+    let z : Poly2 K := X0 + MvPolynomial.C I * X1
+    let gZ : Poly2 K := Polynomial.aeval z g
+    let F1 : Poly2 K := X0 + gZ
+    let F2 : Poly2 K := X1 + MvPolynomial.C I * gZ
+    let G1 : Poly2 K := X0 - gZ
+    let G2 : Poly2 K := X1 - MvPolynomial.C I * gZ
+    IsKellerPair F1 F2 ∧
+      polyEnd F1 F2 G1 = X0 ∧
+      polyEnd F1 F2 G2 = X1 := by
+  intro z gZ F1 F2 G1 G2
+  have hIC : MvPolynomial.C I * MvPolynomial.C I = (-1 : Poly2 K) := by
+    rw [← map_mul, hI, map_neg, map_one]
+  have hz_inv : F1 + MvPolynomial.C I * F2 = z := by
+    dsimp only [F1, F2, z]
+    linear_combination gZ * hIC
+  have hpolyEnd_z : polyEnd F1 F2 z = z := by
+    dsimp only [z]
+    simp only [map_add, map_mul, polyEnd_X0, polyEnd_X1, polyEnd_C]
+    exact hz_inv
+  have hpolyEnd_gZ : polyEnd F1 F2 gZ = gZ := by
+    dsimp only [gZ]
+    have hcomp := Polynomial.aeval_algHom_apply (polyEnd F1 F2) z g
+    rw [← hcomp, hpolyEnd_z]
+  have hpderiv_gZ : MvPolynomial.pderiv 1 gZ = MvPolynomial.C I * MvPolynomial.pderiv 0 gZ :=
+    pderiv_aeval_harmonic I g
+  refine ⟨?_, ?_, ?_⟩
+  · unfold IsKellerPair poisson
+    dsimp only [F1, F2]
+    simp only [map_add, Derivation.leibniz, smul_eq_mul, pderiv_X0_0, pderiv_X0_1,
+      pderiv_X1_0, pderiv_X1_1, MvPolynomial.pderiv_C]
+    rw [hpderiv_gZ]
+    linear_combination (MvPolynomial.pderiv 0 gZ * MvPolynomial.pderiv 0 gZ) * hIC
+  · dsimp only [G1]
+    simp only [map_sub, polyEnd_X0, hpolyEnd_gZ]
+    dsimp only [F1]
+    ring
+  · dsimp only [G2]
+    simp only [map_sub, map_mul, polyEnd_X1, polyEnd_C, hpolyEnd_gZ]
+    dsimp only [F2]
+    ring
+
+end PoissonBasic
+
+section PoissonLND
+
+variable {K : Type*} [CommRing K] [Algebra ℚ K]
+
+lemma pderiv_qsmul (i : Fin 2) (q : ℚ) (g : Poly2 K) :
+    MvPolynomial.pderiv i (q • g) = q • MvPolynomial.pderiv i g := by
+  have h1 : q • g = MvPolynomial.C (algebraMap ℚ K q) * g := by
+    rw [Algebra.smul_def, ← IsScalarTower.algebraMap_apply ℚ K (Poly2 K)]
+    rfl
+  have h2 : q • MvPolynomial.pderiv i g =
+      MvPolynomial.C (algebraMap ℚ K q) * MvPolynomial.pderiv i g := by
+    rw [Algebra.smul_def, ← IsScalarTower.algebraMap_apply ℚ K (Poly2 K)]
+    rfl
+  rw [h1, h2, Derivation.leibniz, smul_eq_mul, smul_eq_mul, MvPolynomial.pderiv_C, mul_zero, add_zero]
+
+lemma poisson_smul_right (q : ℚ) (f g : Poly2 K) :
+    poisson f (q • g) = q • poisson f g := by
+  unfold poisson
+  rw [pderiv_qsmul 1 q g, pderiv_qsmul 0 q g, mul_smul_comm, mul_smul_comm, ← smul_sub]
+
+/-- The Hamiltonian / Poisson derivation `D_P(f) = {P, f}` as an `AlgDeriv (Poly2 K)`. -/
+noncomputable def poissonDeriv (P : Poly2 K) : AlgDeriv (Poly2 K) where
+  toFun := poisson P
+  map_add' := poisson_add_right P
+  map_smul' := fun q g => poisson_smul_right q P g
+  leibniz' := poisson_leibniz_right P
+
+@[simp] lemma poissonDeriv_apply (P f : Poly2 K) : poissonDeriv P f = poisson P f := rfl
+
+/-- For a Keller pair `{P, Q} = 1`, `D_P` intertwines `Φ_{P,Q}` with `∂_y` on ALL polynomials. -/
+theorem poissonDeriv_polyEnd_iter {P Q : Poly2 K} (hk : IsKellerPair P Q) :
+    ∀ (n : ℕ) (f : Poly2 K),
+      (poissonDeriv P).iter n (polyEnd P Q f) =
+        polyEnd P Q ((MvPolynomial.pderiv (1 : Fin 2))^[n] f)
+  | 0, _ => rfl
+  | n + 1, f => by
+    rw [AlgDeriv.iter_succ, poissonDeriv_polyEnd_iter hk n f, poissonDeriv_apply]
+    have hstep := poisson_polyEnd P Q X0 ((MvPolynomial.pderiv (1 : Fin 2))^[n] f)
+    rw [polyEnd_X0, hk, one_mul, poisson_X0_left] at hstep
+    rw [hstep, Function.iterate_succ_apply']
 
 /-- **Theorem 2.4a (Global LND–JC2 Forward Direction)**:
 If `Φ_{P,Q}` is surjective with `{P, Q} = 1`, then `D_P` is globally locally nilpotent on `K[x,y]`. -/
@@ -764,19 +941,15 @@ noncomputable def nonLNDSliceDeriv : AlgDeriv (Poly2 K) where
   toFun f := X0 * MvPolynomial.pderiv 0 f + MvPolynomial.pderiv 1 f
   map_add' a b := by simp only [map_add]; ring
   map_smul' q a := by
-    have h0 : MvPolynomial.pderiv (0 : Fin 2) (q • a) = q • MvPolynomial.pderiv 0 a := by
-      rw [Algebra.smul_def, Algebra.smul_def]
-      simp only [map_mul, MvPolynomial.pderiv_C, zero_mul, zero_add]
-    have h1 : MvPolynomial.pderiv (1 : Fin 2) (q • a) = q • MvPolynomial.pderiv 1 a := by
-      rw [Algebra.smul_def, Algebra.smul_def]
-      simp only [map_mul, MvPolynomial.pderiv_C, zero_mul, zero_add]
-    rw [h0, h1, mul_smul_comm, ← smul_add]
+    rw [pderiv_qsmul 0 q a, pderiv_qsmul 1 q a, mul_smul_comm, ← smul_add]
   leibniz' a b := by
     simp only [Derivation.leibniz, smul_eq_mul]
     ring
 
 theorem nonLNDSliceDeriv_has_slice : nonLNDSliceDeriv (K := K) X1 = 1 := by
-  simp [nonLNDSliceDeriv, X0, X1, MvPolynomial.pderiv_X, show (0 : Fin 2) ≠ 1 by decide]
+  change X0 * MvPolynomial.pderiv 0 (X1 : Poly2 K) + MvPolynomial.pderiv 1 (X1 : Poly2 K) = 1
+  rw [pderiv_X1_0, pderiv_X1_1]
+  ring
 
 theorem nonLNDSliceDeriv_iter_X0 (n : ℕ) :
     (nonLNDSliceDeriv (K := K)).iter n X0 = X0 := by
@@ -784,7 +957,9 @@ theorem nonLNDSliceDeriv_iter_X0 (n : ℕ) :
   | zero => rfl
   | succ k ih =>
     rw [AlgDeriv.iter_succ, ih]
-    simp [nonLNDSliceDeriv, X0, MvPolynomial.pderiv_X, show (1 : Fin 2) ≠ 0 by decide]
+    change X0 * MvPolynomial.pderiv 0 (X0 : Poly2 K) + MvPolynomial.pderiv 1 (X0 : Poly2 K) = X0
+    rw [pderiv_X0_0, pderiv_X0_1]
+    ring
 
 theorem nonLNDSliceDeriv_not_LND [Nontrivial K] :
     ¬ (nonLNDSliceDeriv (K := K)).IsLND := by
@@ -793,129 +968,7 @@ theorem nonLNDSliceDeriv_not_LND [Nontrivial K] :
   rw [nonLNDSliceDeriv_iter_X0] at hn
   exact MvPolynomial.X_ne_zero (0 : Fin 2) hn
 
-/-- **Theorem 2.6 (Nowhere-Vanishing Gradient & Sharp Weighted-Homogeneous Obstruction)**:
-If `{P, Q} = 1`, then `∇P(0,0) ≠ (0,0)`. Consequently, for ANY positive weights `(w₁, w₂)`
-and ANY weight `d > max(w₁, w₂)`, NO `(w₁, w₂)`-weighted-homogeneous polynomial `P` of weight `d`
-can admit ANY Keller mate `Q` (of ANY degree!). -/
-theorem keller_gradient_ne_zero_at_origin [Nontrivial K] {P Q : Poly2 K}
-    (hk : IsKellerPair P Q) :
-    MvPolynomial.eval (0 : Fin 2 → K) (MvPolynomial.pderiv 0 P) ≠ 0 ∨
-    MvPolynomial.eval (0 : Fin 2 → K) (MvPolynomial.pderiv 1 P) ≠ 0 := by
-  by_contra hboth
-  push Not at hboth
-  rcases hboth with ⟨h0, h1⟩
-  have heval := congrArg (MvPolynomial.eval (0 : Fin 2 → K)) hk
-  unfold poisson at heval
-  simp only [map_sub, map_mul, map_one, h0, h1, zero_mul, sub_self] at heval
-  exact zero_ne_one heval
-
-theorem weighted_homogeneous_keller_bound [Nontrivial K] {w1 w2 d : ℕ}
-    {P Q : Poly2 K}
-    (hhom : ∀ m ∈ P.support, m 0 * w1 + m 1 * w2 = d)
-    (hk : IsKellerPair P Q) :
-    d ≤ max w1 w2 := by
-  by_contra hgt
-  push Not at hgt
-  have hmax1 : w1 < d := lt_of_le_of_lt (le_max_left w1 w2) hgt
-  have hmax2 : w2 < d := lt_of_le_of_lt (le_max_right w1 w2) hgt
-  have hcoeff0 : MvPolynomial.coeff (Finsupp.single (0 : Fin 2) 1) P = 0 := by
-    by_contra hne
-    have hmem : Finsupp.single (0 : Fin 2) 1 ∈ P.support := MvPolynomial.mem_support_iff.mpr hne
-    have heq := hhom _ hmem
-    simp at heq
-    omega
-  have hcoeff1 : MvPolynomial.coeff (Finsupp.single (1 : Fin 2) 1) P = 0 := by
-    by_contra hne
-    have hmem : Finsupp.single (1 : Fin 2) 1 ∈ P.support := MvPolynomial.mem_support_iff.mpr hne
-    have heq := hhom _ hmem
-    simp at heq
-    omega
-  have he0 : MvPolynomial.eval (0 : Fin 2 → K) (MvPolynomial.pderiv 0 P) = 0 := by
-    rw [MvPolynomial.eval_zero, MvPolynomial.constantCoeff_eq, MvPolynomial.coeff_pderiv]
-    simp [hcoeff0]
-  have he1 : MvPolynomial.eval (0 : Fin 2 → K) (MvPolynomial.pderiv 1 P) = 0 := by
-    rw [MvPolynomial.eval_zero, MvPolynomial.constantCoeff_eq, MvPolynomial.coeff_pderiv]
-    simp [hcoeff1]
-  rcases keller_gradient_ne_zero_at_origin hk with h | h
-  · exact h he0
-  · exact h he1
-
-/-- **Theorem 2.7 (All-Degree Complex-Harmonic Hessian Automorphisms)**:
-Over any commutative ring `K` with `I ∈ K` satisfying `I² = -1`, for ANY univariate polynomial
-`g ∈ K[T]` of ANY degree, the Hessian map `F(x,y) = (x + g(x + Iy), y + I·g(x + Iy))` is
-a Keller pair (`{F₁, F₂} = 1`) with explicit global polynomial inverse
-`G(u,v) = (u - g(u + Iv), v - I·g(u + Iv))`. -/
-theorem complex_harmonic_hessian_automorphism (I : K) (hI : I * I = -1) (g : Polynomial K) :
-    let z : Poly2 K := X0 + MvPolynomial.C I * X1
-    let gZ : Poly2 K := Polynomial.aeval z g
-    let F1 : Poly2 K := X0 + gZ
-    let F2 : Poly2 K := X1 + MvPolynomial.C I * gZ
-    let G1 : Poly2 K := X0 - gZ
-    let G2 : Poly2 K := X1 - MvPolynomial.C I * gZ
-    IsKellerPair F1 F2 ∧
-      polyEnd F1 F2 G1 = X0 ∧
-      polyEnd F1 F2 G2 = X1 := by
-  intro z gZ F1 F2 G1 G2
-  have hIC : MvPolynomial.C I * MvPolynomial.C I = (-1 : Poly2 K) := by
-    rw [← map_mul, hI, map_neg, map_one]
-  have hz_inv : F1 + MvPolynomial.C I * F2 = z := by
-    dsimp only [F1, F2, z]
-    linear_combination gZ * hIC
-  have hpolyEnd_z : polyEnd F1 F2 z = z := by
-    dsimp only [z]
-    simp only [map_add, map_mul, polyEnd_X0, polyEnd_X1, AlgHom.commutes]
-    exact hz_inv
-  have hpolyEnd_gZ : polyEnd F1 F2 gZ = gZ := by
-    dsimp only [gZ]
-    have hcomp := Polynomial.aeval_algHom_apply (polyEnd F1 F2) z g
-    rw [← hcomp, hpolyEnd_z]
-  have hpderiv_gZ :
-      MvPolynomial.pderiv 1 gZ = MvPolynomial.C I * MvPolynomial.pderiv 0 gZ := by
-    dsimp only [gZ]
-    induction g using Polynomial.induction_on' with
-    | add p q ihp ihq =>
-      simp only [map_add, ihp, ihq]; ring
-    | monomial n c =>
-      simp only [Polynomial.aeval_monomial, Algebra.algebraMap_eq_smul_one, smul_eq_mul]
-      have hz0 : MvPolynomial.pderiv (0 : Fin 2) z = 1 := by
-        simp [z, X0, X1, MvPolynomial.pderiv_X, MvPolynomial.pderiv_C,
-          show (0 : Fin 2) ≠ 1 by decide]
-      have hz1 : MvPolynomial.pderiv (1 : Fin 2) z = MvPolynomial.C I := by
-        simp [z, X0, X1, MvPolynomial.pderiv_X, MvPolynomial.pderiv_C,
-          show (1 : Fin 2) ≠ 0 by decide]
-      have hpow0 : MvPolynomial.pderiv (0 : Fin 2) (z ^ n) = (n : Poly2 K) * z ^ (n - 1) := by
-        rw [Derivation.leibniz_pow, smul_eq_mul, hz0, mul_one]
-      have hpow1 : MvPolynomial.pderiv (1 : Fin 2) (z ^ n) =
-          (n : Poly2 K) * z ^ (n - 1) * MvPolynomial.C I := by
-        rw [Derivation.leibniz_pow, smul_eq_mul, hz1]
-      have hsmul : ∀ (i : Fin 2) (a : Poly2 K),
-          MvPolynomial.pderiv i (c • (1 : Poly2 K) * a) = c • (1 : Poly2 K) * MvPolynomial.pderiv i a := by
-        intro i a
-        rw [Algebra.smul_def, mul_one, Derivation.leibniz, smul_eq_mul, smul_eq_mul]
-        change MvPolynomial.C c * MvPolynomial.pderiv i a + a * MvPolynomial.pderiv i (MvPolynomial.C c) =
-          MvPolynomial.C c * MvPolynomial.pderiv i a
-        rw [MvPolynomial.pderiv_C, mul_zero, add_zero]
-      rw [hsmul 1 (z ^ n), hsmul 0 (z ^ n), hpow1, hpow0]
-      ring
-  refine ⟨?_, ?_, ?_⟩
-  · unfold IsKellerPair poisson
-    dsimp only [F1, F2]
-    simp only [map_add, map_mul, Derivation.leibniz, smul_eq_mul, MvPolynomial.pderiv_X,
-      MvPolynomial.pderiv_C, ↓reduceIte, show (0 : Fin 2) ≠ 1 by decide,
-      show (1 : Fin 2) ≠ 0 by decide, mul_zero, add_zero, zero_add]
-    rw [hpderiv_gZ]
-    linear_combination (MvPolynomial.pderiv 0 gZ * MvPolynomial.pderiv 0 gZ) * hIC
-  · dsimp only [G1]
-    simp only [map_sub, polyEnd_X0, hpolyEnd_gZ]
-    dsimp only [F1]
-    ring
-  · dsimp only [G2]
-    simp only [map_sub, map_mul, polyEnd_X1, AlgHom.commutes, hpolyEnd_gZ]
-    dsimp only [F2]
-    change X1 + MvPolynomial.C I * gZ - MvPolynomial.C I * gZ = X1
-    ring
-
-end PoissonJC2
+end PoissonLND
 
 /-! ## Section 3: All-Degree Variable-Linear Keller Rigidity in `K[y][x]` -/
 
@@ -934,12 +987,13 @@ theorem poly_ode_power_rigidity {a q : Polynomial K} (ha : a ≠ 0) (m : ℕ)
       a * Polynomial.derivative r = (m : K) • (Polynomial.derivative a * r) →
       r.natDegree = m * a.natDegree := by
     intro r hr ha1 hm1 hode_r
+    have ha_deg_ne : a.natDegree ≠ 0 := by omega
     have ha'_ne : Polynomial.derivative a ≠ 0 := by
       intro hzero
       have hlc : (Polynomial.derivative a).coeff (a.natDegree - 1) ≠ 0 := by
         rw [Polynomial.coeff_derivative, show a.natDegree - 1 + 1 = a.natDegree by omega]
         exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr ha)
-          (Nat.cast_ne_zero.mpr (by omega))
+          (Nat.cast_ne_zero.mpr ha_deg_ne)
       rw [hzero, Polynomial.coeff_zero] at hlc
       exact hlc rfl
     have hm_ne : (m : K) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
@@ -953,26 +1007,29 @@ theorem poly_ode_power_rigidity {a q : Polynomial K} (ha : a ≠ 0) (m : ℕ)
       have h0 : r.natDegree = 0 := by omega
       rw [Polynomial.eq_C_of_natDegree_eq_zero h0, Polynomial.derivative_C] at hr'_ne
       exact hr'_ne rfl
+    have hr_deg_ne : r.natDegree ≠ 0 := by omega
     have hdeg_a' : (Polynomial.derivative a).natDegree = a.natDegree - 1 := by
-      apply le_antisymm Polynomial.natDegree_derivative_le
+      apply le_antisymm (Polynomial.natDegree_derivative_le a)
       apply Polynomial.le_natDegree_of_ne_zero
       rw [Polynomial.coeff_derivative, show a.natDegree - 1 + 1 = a.natDegree by omega]
       exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr ha)
-        (Nat.cast_ne_zero.mpr (by omega))
+        (Nat.cast_ne_zero.mpr ha_deg_ne)
     have hdeg_r' : (Polynomial.derivative r).natDegree = r.natDegree - 1 := by
-      apply le_antisymm Polynomial.natDegree_derivative_le
+      apply le_antisymm (Polynomial.natDegree_derivative_le r)
       apply Polynomial.le_natDegree_of_ne_zero
       rw [Polynomial.coeff_derivative, show r.natDegree - 1 + 1 = r.natDegree by omega]
       exact mul_ne_zero (Polynomial.leadingCoeff_ne_zero.mpr hr)
-        (Nat.cast_ne_zero.mpr (by omega))
+        (Nat.cast_ne_zero.mpr hr_deg_ne)
     have hlc_a' : (Polynomial.derivative a).leadingCoeff = a.leadingCoeff * (a.natDegree : K) := by
       rw [Polynomial.leadingCoeff, hdeg_a', Polynomial.coeff_derivative,
-          show a.natDegree - 1 + 1 = a.natDegree by omega]
-      rfl
+          show a.natDegree - 1 + 1 = a.natDegree by omega, ← Polynomial.leadingCoeff]
+      congr 1
+      exact_mod_cast Nat.sub_add_cancel ha1
     have hlc_r' : (Polynomial.derivative r).leadingCoeff = r.leadingCoeff * (r.natDegree : K) := by
       rw [Polynomial.leadingCoeff, hdeg_r', Polynomial.coeff_derivative,
-          show r.natDegree - 1 + 1 = r.natDegree by omega]
-      rfl
+          show r.natDegree - 1 + 1 = r.natDegree by omega, ← Polynomial.leadingCoeff]
+      congr 1
+      exact_mod_cast Nat.sub_add_cancel hr1
     have hlc := congrArg Polynomial.leadingCoeff hode_r
     rw [Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_smul, Polynomial.leadingCoeff_mul,
         hlc_a', hlc_r', smul_eq_mul] at hlc
