@@ -29,7 +29,7 @@ def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
 theorem exists_pow2_in_dyadic_interval (A : ℕ) (hA : 2 ≤ A) :
     ∃ k : ℕ, 2 ≤ k ∧ A ≤ 2 ^ k ∧ 2 ^ k ≤ 2 * A := by
   induction A using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     by_cases h4 : n ≤ 4
     · exact ⟨2, le_rfl, h4, by omega⟩
     · have hhalf : 2 ≤ (n + 1) / 2 := by omega
@@ -241,7 +241,10 @@ theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
       · by_cases hx24 : 4 ≤ n₂
         · exact mk 4 0 hx24 (by omega) (by omega) (by omega)
         · exfalso
-          rcases not_and_or.mp hx21 with h21a | h21b <;>
+          have hn3_cases : n₃ = 0 ∨ n₃ = 1 := by omega
+          have hn2_cases : n₂ = 0 ∨ n₂ = 1 ∨ n₂ = 2 ∨ n₂ = 3 := by omega
+          rcases hn3_cases with rfl | rfl <;>
+            rcases hn2_cases with rfl | rfl | rfl | rfl <;>
             rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
             first | exact hno2 (by omega) (by omega) (by omega) (by omega)
                   | exact hno4 (by omega) (by omega) (by omega) (by omega)
@@ -265,7 +268,10 @@ theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
       · by_cases hx34 : 4 ≤ n₃
         · exact mk 0 4 (by omega) hx34 (by omega) (by omega)
         · exfalso
-          rcases not_and_or.mp hx11 with h11a | h11b <;>
+          have hn2_cases : n₂ = 0 ∨ n₂ = 1 ∨ n₂ = 2 := by omega
+          have hn3_cases : n₃ = 0 ∨ n₃ = 1 ∨ n₃ = 2 ∨ n₃ = 3 := by omega
+          rcases hn2_cases with rfl | rfl | rfl <;>
+            rcases hn3_cases with rfl | rfl | rfl | rfl <;>
             rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
             first | exact hno3 (by omega) (by omega) (by omega) (by omega)
                   | exact hno4 (by omega) (by omega) (by omega) (by omega)
@@ -564,7 +570,7 @@ lemma c7BwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
       have h1 := hprev start
       have heq : (⟨(start.val + 6) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) =
           ⟨(start.val + 7 * 1 - 1) % 7, Nat.mod_lt _ (by omega)⟩ := by
-        apply Fin.ext; dsimp
+        apply Fin.ext
       rwa [heq] at h1
     | succ m' =>
       have hlist : c7BwdInterior B start (m' + 2) =
@@ -624,7 +630,7 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
       unfold c7FwdInterior
       refine congrArg₂ List.cons ?_ (congrArg₂ List.append ?_ ?_)
       · congr 1; apply Fin.ext; dsimp; have := B.pin.isLt; omega
-      · apply List.map_congr_left; intro j _; dsimp; congr 1; apply Fin.ext; dsimp
+      · apply List.map_congr_left; intro j _; dsimp; congr 1; apply Fin.ext
       · rw [hfwd_end]
     rw [hmap]
     refine List.Nodup.map_on (fun x hx y hy hxy => ?_) List.nodup_range
@@ -641,7 +647,7 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
       unfold c7BwdInterior
       refine congrArg₂ List.cons ?_ (congrArg₂ List.append ?_ ?_)
       · congr 1; apply Fin.ext; dsimp; have := B.pin.isLt; omega
-      · apply List.map_congr_left; intro j _; dsimp; congr 1; apply Fin.ext; dsimp
+      · apply List.map_congr_left; intro j _; dsimp; congr 1; apply Fin.ext
       · rw [hbwd_end]
     rw [hmap]
     refine List.Nodup.map_on (fun x hx y hy hxy => ?_) List.nodup_range
