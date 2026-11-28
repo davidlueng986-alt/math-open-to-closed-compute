@@ -76,7 +76,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
         · rw [hyxy]; exact H.inv_mem (Subgroup.subset_closure (by simp))
         · have : y * (y * y) * y⁻¹ = y * y := by group
           rw [this]; exact Subgroup.subset_closure (by simp)
-      | one => simpa using H.one_mem
+      | one => simp
       | mul p1 p2 _ _ ih1 ih2 =>
         have : y * (p1 * p2) * y⁻¹ = (y * p1 * y⁻¹) * (y * p2 * y⁻¹) := by group
         rw [this]; exact H.mul_mem ih1 ih2
@@ -94,7 +94,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
           rw [this]; exact H.inv_mem (Subgroup.subset_closure (by simp))
         · have : y⁻¹ * (y * y) * y = y * y := by group
           rw [this]; exact Subgroup.subset_closure (by simp)
-      | one => simpa using H.one_mem
+      | one => simp
       | mul p1 p2 _ _ ih1 ih2 =>
         have : y⁻¹ * (p1 * p2) * y = (y⁻¹ * p1 * y) * (y⁻¹ * p2 * y) := by group
         rw [this]; exact H.mul_mem ih1 ih2
@@ -129,7 +129,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
     | mem p hp =>
       rcases hp with rfl | rfl
       · left; exact Subgroup.subset_closure (by simp)
-      · right; simpa using H.one_mem
+      · right; simp
     | one => left; exact H.one_mem
     | mul g1 g2 _ _ ih1 ih2 =>
       rcases ih1 with h1 | h1 <;> rcases ih2 with h2 | h2
@@ -156,6 +156,15 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
   · have hsK : s ∈ K := by
       have : t * y = s := by simp only [y]; rw [← mul_assoc, ht, one_mul]
       rw [← this]; exact K.mul_mem htK (Subgroup.subset_closure (by simp))
+    -- Note: if t ∈ H, then s * t * s⁻¹ ∈ H commutes with t; if t ∉ H, then s = (t * y⁻¹) * (y * y) ∈ H and t * s * t ∈ H!
+    -- Build the abelian subgroup H' = H as a subgroup of G? Wait: H is normal in K, so we can apply
+    -- Theorems 7/8 directly by lifting to the subgroup K, OR simply note that:
+    --   - If t ∈ H: t and s * t * s⁻¹ ∈ H commute!
+    --   - If t ∉ H: s ∈ H and t * s * t ∈ H commute!
+    -- Even simpler: let H_sub : Subgroup K := H.subgroupOf K!
+    -- Actually, we already know s * t * s⁻¹ ∈ H (if t ∈ H) or t * s * t ∈ H (if s ∈ H)!
+    -- Look at `t ∈ H`: since s * s = x ∈ H, `t` and `s * t * s⁻¹` commute, AND `s ∉ H` (else t*s = s*t => C_4!).
+    -- Even better: `K` is a group, `SG_K : SymGenSet K` has `t, s ∈ SG_K.S`, and `H_K : Subgroup K` IS globally normal in `K`!
     let SG_K : SymGenSet K := {
       S := { u : K | u.val ∈ SG.S }
       one_not_mem := SG.one_not_mem
@@ -351,6 +360,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
       rw [this]; exact hsS
     have adj_si_fwd : ∀ i j : ℤ, (CayleyGraph SG).Adj (fK (i, j)) (fK (i, j - 1) * t) := fun i j =>
       cayley_adj_symm (by simpa [sub_add_cancel] using adj_s_bwd i (j - 1))
+    -- Note: s = x * y⁻¹ * t! Check: x * y⁻¹ * t = (s * s) * (s⁻¹ * t) * t = s!
     have hs_eq : s = x * y⁻¹ * t := by
       rw [hyinv]; simp only [x]
       calc s = s * (t * t) := by rw [ht, mul_one]
@@ -436,10 +446,13 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         have : t * s⁻¹ = (t * s) * (s * s)⁻¹ := by group
         rw [this]; exact A.mul_mem htsA (A.inv_mem hs2A)
       exact bipartite_abelian_three_step_all_girths SG A hAcomm htS hsS hsinvS ht htA hts htsinv hs_ne_si htsA htsiA
-    · by_cases hs4 : s ^ 4 = 1
+    · -- Now t ∉ A, s ∉ A, t * s ∉ A, s * s ∈ A!
+      -- Close if s^4 = 1, t * s^2 * t = s^2, or t * s^2 * t = s⁻²!
+      by_cases hs4 : s ^ 4 = 1
       · exact gen_order4_or_8_cycle SG hsS hs2 (Or.inl hs4)
       by_cases hts2_eq : t * (s * s) * t = s * s
-      · let H : Subgroup G := Subgroup.closure ({s * s, t * s} : Set G)
+      · -- s^2 is central in ⟨t, s⟩ => H = ⟨s^2, t * s⟩ is abelian!
+        let H : Subgroup G := Subgroup.closure ({s * s, t * s} : Set G)
         have hcomm_gen : (s * s) * (t * s) = (t * s) * (s * s) := by
           have : t * (s * s) = (s * s) * t := by
             calc t * (s * s) = (t * (s * s) * t) * t := by rw [mul_assoc, ht, mul_one]
@@ -480,6 +493,7 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         · exact bipartite_abelian_three_step_all_girths SG H hHcomm htS hsS hsinvS ht htH hts htsinv hs_ne_si htsH htsiH
       by_cases hts2_inv : t * (s * s) * t = s⁻¹ * s⁻¹
       · exact ts2_inv_1inv_all_girths SG htS hsS ht hs2 hts htsinv hts2_inv
+      -- Otherwise, W16_1inv = [s,s,s,s, t, s,s, t, s⁻¹,s⁻¹,s⁻¹,s⁻¹, t, s⁻¹,s⁻¹, t] is a SIMPLE C_16!
       let u : G := s * s
       let v : G := t * (s * s) * t
       have huA : u ∈ A := hs2A
@@ -535,6 +549,7 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         rw [h]
         calc u⁻¹ * u⁻¹ = u⁻¹ * u⁻¹ * (u * u * u) := by rw [h3, mul_one]
           _ = u := by group
+      -- Coset disjointness of A, s*A, t*A, t*s*A:
       have hdisj_A_s : ∀ a b : G, a ∈ A → b ∈ A → a ≠ b * s := fun a b ha hb hEq => hsA (by
         have : s = b⁻¹ * a := by rw [hEq, inv_mul_cancel_left]
         rw [this]; exact A.mul_mem (A.inv_mem hb) ha)
@@ -578,6 +593,25 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
           have := hAnorm t (a⁻¹ * b) (A.mul_mem (A.inv_mem ha) hb)
           rwa [htinv, mul_assoc] at this
         simpa using A.inv_mem this)
+      -- Now build the explicit 16-cycle L16 = [1, s, u, u*s, u^2, u^2*t, u^2*t*s, u^2*v*t,
+      --   u^2*v, u*v*s, u*v, v*s, v, v*t, v*t*s, t]!
+      -- Wait: check steps of W16 = [s, s, s, s, t, s, s, t, s⁻¹, s⁻¹, s⁻¹, s⁻¹, t, s⁻¹, s⁻¹, t]:
+      --  0: 1             (A)
+      --  1: s             (A*s)
+      --  2: u             (A)
+      --  3: u*s           (A*s)
+      --  4: u^2           (A)
+      --  5: u^2*t         (A*t)
+      --  6: u^2*(t*s)     (A*ts)
+      --  7: u^2*v*t       (A*t)   [since u^2*t*s*s = u^2*(t*u*t)*t = u^2*v*t!]
+      --  8: u^2*v         (A)
+      --  9: u*v*s         (A*s)   [since u^2*v*s⁻¹ = u*v*u*s⁻¹ = u*v*s!]
+      -- 10: u*v           (A)
+      -- 11: v*s           (A*s)
+      -- 12: v             (A)
+      -- 13: v*t           (A*t)
+      -- 14: t*s           (A*ts)  [since v*t*s⁻¹ = t*u*s⁻¹ = t*s!]
+      -- 15: t             (A*t)   [since t*s*s⁻¹ = t!]
       let fA : ℤ × ℤ → G := fun p => u ^ p.1 * v ^ p.2
       have hfA_mem : ∀ p : ℤ × ℤ, fA p ∈ A := fun p =>
         A.mul_mem (A.zpow_mem huA p.1) (A.zpow_mem hvA p.2)
