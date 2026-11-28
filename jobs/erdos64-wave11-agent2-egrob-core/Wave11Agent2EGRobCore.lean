@@ -325,14 +325,14 @@ theorem uv_cycle_cross_bridge_cut_ge_one {V : Type*} [Fintype V] [DecidableEq V]
   have hpart : CutEdges G A ⊆
       ((A.filter (G.Adj u)).image fun a => (a, u)) ∪
       ((A.filter (G.Adj v)).image fun a => (a, v)) := by
-    intro p hp
+    intro ⟨a, b⟩ hp
     simp only [CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hp
-    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_filter, Prod.mk.injEq]
-    rcases hcov p.2 with rfl | rfl | h2A | h2B
-    · exact Or.inl ⟨p.1, ⟨hp.1.1, hp.2.symm⟩, rfl, rfl⟩
-    · exact Or.inr ⟨p.1, ⟨hp.1.1, hp.2.symm⟩, rfl, rfl⟩
+    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_filter]
+    rcases hcov b with rfl | rfl | h2A | h2B
+    · exact Or.inl ⟨a, ⟨hp.1.1, hp.2.symm⟩, rfl⟩
+    · exact Or.inr ⟨a, ⟨hp.1.1, hp.2.symm⟩, rfl⟩
     · exact absurd h2A hp.1.2
-    · exact absurd hp.2 (hno p.1 hp.1.1 p.2 h2B)
+    · exact absurd hp.2 (hno a hp.1.1 b h2B)
   have hu_card : (A.filter (G.Adj u)).card ≤ 1 := by
     rcases hu_in_B with ⟨bu, hbuB, hbuAdj⟩
     have hbuNotA : bu ∉ A := Finset.disjoint_right.mp hdisj hbuB
