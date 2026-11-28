@@ -1275,7 +1275,8 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
       have hcongr2 : 0 < (List.finRange 9).countP (fun z => (inW G v z && G.adj b2 z) && !decide (z = w4)) := hpos
       omega
     omega
-  subst hw3_eq; subst hw4_eq
+  rw [hw3_eq] at hw3'p
+  rw [hw4_eq] at hw4'p
   have hne_w1w2 : w1 ≠ w2 := by
     intro heq; rw [heq] at hw1b
     simp only [inBlock, Bool.and_eq_true] at hw1b hw2b
