@@ -1,0 +1,25 @@
+name: E64 Wave 10 Agent 8 OpenMP Multi-Frontier Siege (C++20)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run OpenMP C++20 Wave 10 Agent 8 siege
+        run: |
+          mkdir -p out
+          g++ -O3 -std=c++20 -Wall -Wextra -fopenmp jobs/erdos64-wave10-agent8-siege/wave10_agent8_siege.cpp -o out/siege
+          ./out/siege 250 2500 | tee out/siege_report.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erdos64-wave10-agent8-siege
+          path: out/
+          retention-days: 90
