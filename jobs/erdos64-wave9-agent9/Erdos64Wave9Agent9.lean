@@ -734,6 +734,7 @@ theorem normal_two_subgroup_intersection {G : Type*} [Group G] (P : Subgroup G) 
             have hd : (i.val + 1) / 4 = i.val / 4 := by omega
             dsimp only [v]
             rw [hi, hmod, h4, hd]
+            rfl
           · refine ⟨b, hb, ?_⟩
             have hlt : i.val + 1 < 2 ^ (r + 2) := by omega
             have hmod : (i.val + 1) % 2 ^ (r + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
@@ -741,6 +742,7 @@ theorem normal_two_subgroup_intersection {G : Type*} [Group G] (P : Subgroup G) 
             have hd : (i.val + 1) / 4 = i.val / 4 := by omega
             dsimp only [v]
             rw [hi, hmod, h4, hd]
+            rfl
           · refine ⟨a⁻¹, hsym a ha, ?_⟩
             have hlt : i.val + 1 < 2 ^ (r + 2) := by omega
             have hmod : (i.val + 1) % 2 ^ (r + 2) = i.val + 1 := Nat.mod_eq_of_lt hlt
@@ -755,7 +757,9 @@ theorem normal_two_subgroup_intersection {G : Type*} [Group G] (P : Subgroup G) 
               have h4 : (i.val + 1) % 4 = 0 := by omega
               have hd : (i.val + 1) / 4 = i.val / 4 + 1 := by omega
               dsimp only [v]
-              rw [hi, hmod, h4, hd, pow_succ, mul_assoc]
+              rw [hi, hmod, h4, hd]
+              dsimp only
+              rw [pow_succ, show w = c * b from rfl, mul_assoc]
             · have heq : i.val + 1 = 2 ^ (r + 2) := by omega
               have hd : i.val / 4 + 1 = 2 ^ r := by omega
               dsimp only [v]
