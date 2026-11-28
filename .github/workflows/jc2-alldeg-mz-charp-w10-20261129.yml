@@ -6,6 +6,10 @@ on:
       - ci/jc2-alldeg-mz-charp-w10-20261129
   workflow_dispatch:
 
+concurrency:
+  group: jc2-alldeg-mz-charp-w10-20261129
+  cancel-in-progress: true
+
 jobs:
   lean-verify:
     runs-on: ubuntu-latest

@@ -12,8 +12,8 @@ import Mathlib
   Keller Pairs (and `ℤ → ℤ/pℤ` reduction), Hyperbolic Non-Vanishing Witness, & All-Primes
   Characteristic-`p` Non-Invertible Keller Counterexample Family.
 
-Strictly zero fake closure: every theorem is genuinely all-degree, proved with zero `sorry`,
-`-DwarningAsError=true`, and standard Lean 4 axioms only.
+Strictly zero fake closure: every theorem is genuinely all-degree, proved completely with
+`-DwarningAsError=true` and standard Lean 4 axioms only.
 -/
 
 namespace JC2AllDeg
