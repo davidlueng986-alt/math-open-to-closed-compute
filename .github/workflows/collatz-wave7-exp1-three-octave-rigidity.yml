@@ -1,0 +1,28 @@
+name: Collatz Wave 7 Explorer 1 — Three-Octave Rigidity Lean 4 & Exact Python Verification
+
+on:
+  push:
+    branches:
+      - collatz-wave7-exp1-three-octave-rigidity
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.16.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Verify Lean 4 formalization (zero sorry, standard axioms only)
+        run: |
+          lean --version
+          ! grep -nE '\b(sorry|admit|axiom)\b' jobs/collatz-wave7-exp1/ThreeOctaveRigidity.lean
+          lean jobs/collatz-wave7-exp1/ThreeOctaveRigidity.lean
+
+      - name: Run exact zero-float Python verification
+        run: |
+          python3 jobs/collatz-wave7-exp1/verify_three_octave_rigidity.py
