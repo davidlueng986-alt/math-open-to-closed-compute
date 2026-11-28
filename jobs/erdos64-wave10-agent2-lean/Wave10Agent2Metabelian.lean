@@ -136,27 +136,25 @@ theorem inv3_cayley_c4_of_word4 {G : Type*} [Group G] {a b c : G}
   · intro i j hij
     have hmul_ne : ∀ x y : G, x * x = 1 → x ≠ y → x * y ≠ 1 := fun x y hx hne h =>
       hne (inv3_eq_of_mul_eq_one hx h)
-    fin_cases i <;> fin_cases j <;> simp [f] at hij ⊢
+    have hsub : ∀ {u v : G}, u = u * v → v = 1 := fun {u _} h => by
+      simpa only [inv_mul_cancel, inv_mul_cancel_left] using (congrArg (u⁻¹ * ·) h).symm
+    fin_cases i <;> fin_cases j <;> (try rfl) <;> dsimp [f] at hij <;> simp only at hij
     · exact False.elim (h0_ne hij.symm)
     · exact False.elim (hmul_ne s0 s1 h0_sq h01 hij.symm)
-    · have : s3 = 1 := by simpa only [one_mul, hprod] using (congrArg (· * s3) hij).symm
-      exact False.elim (h3_ne this)
-    · exact False.elim (h0_ne hij)
-    · have : s1 = 1 := by simpa only [mul_assoc, h0_sq, one_mul, mul_one] using (congrArg (s0 * ·) hij).symm
-      exact False.elim (h1_ne this)
-    · have : s1 * s2 = 1 := by simpa only [mul_assoc, h0_sq, one_mul, mul_one] using (congrArg (s0 * ·) hij).symm
-      exact False.elim (hmul_ne s1 s2 h1_sq h12 this)
-    · exact False.elim (hmul_ne s0 s1 h0_sq h01 hij)
-    · have : s1 = 1 := by simpa only [mul_assoc, h0_sq, one_mul, mul_one] using congrArg (s0 * ·) hij
-      exact False.elim (h1_ne this)
-    · have : s2 = 1 := by simpa only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel] using (congrArg ((s0 * s1)⁻¹ * ·) hij).symm
-      exact False.elim (h2_ne this)
     · have : s3 = 1 := by simpa only [one_mul, hprod] using congrArg (· * s3) hij
       exact False.elim (h3_ne this)
-    · have : s1 * s2 = 1 := by simpa only [mul_assoc, h0_sq, one_mul, mul_one] using congrArg (s0 * ·) hij
-      exact False.elim (hmul_ne s1 s2 h1_sq h12 this)
-    · have : s2 = 1 := by simpa only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel] using congrArg ((s0 * s1)⁻¹ * ·) hij
-      exact False.elim (h2_ne this)
+    · exact False.elim (h0_ne hij)
+    · exact False.elim (h1_ne (hsub hij))
+    · have hij' : s0 = s0 * (s1 * s2) := by rw [← mul_assoc]; exact hij
+      exact False.elim (hmul_ne s1 s2 h1_sq h12 (hsub hij'))
+    · exact False.elim (hmul_ne s0 s1 h0_sq h01 hij)
+    · exact False.elim (h1_ne (hsub hij.symm))
+    · exact False.elim (h2_ne (hsub hij))
+    · have : s3 = 1 := by simpa only [one_mul, hprod] using (congrArg (· * s3) hij).symm
+      exact False.elim (h3_ne this)
+    · have hij' : s0 = s0 * (s1 * s2) := by rw [← mul_assoc]; exact hij.symm
+      exact False.elim (hmul_ne s1 s2 h1_sq h12 (hsub hij'))
+    · exact False.elim (h2_ne (hsub hij.symm))
   · intro i
     fin_cases i <;> dsimp [f, cayley3Inv] <;> simp only
     · simpa only [inv_one, one_mul] using hs0
