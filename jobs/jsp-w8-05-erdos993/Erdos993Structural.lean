@@ -43,7 +43,7 @@ nonincreasing for all subsequent indices. -/
 lemma lc_down_propagate (p : List ℕ)
     (hpos : ∀ i, i < p.length → 0 < p.getD i 0)
     (hlc : IsLogConcaveSeq p)
-    {m : ℕ} (hm : m + 1 < p.length) (hstep : p.getD (m + 1) 0 ≤ p.getD m 0) :
+    {m : ℕ} (_hm : m + 1 < p.length) (hstep : p.getD (m + 1) 0 ≤ p.getD m 0) :
     ∀ d, m + d + 1 < p.length → p.getD (m + d + 1) 0 ≤ p.getD (m + d) 0 := by
   intro d
   induction d with
@@ -154,9 +154,9 @@ theorem indep_card_split (G : SimpleGraph V) [DecidableRel G.Adj] (v : V) (k : �
       · intro x hx y hy
         rcases Finset.mem_insert.mp hx with rfl | hxS <;>
         rcases Finset.mem_insert.mp hy with rfl | hyS
-        · exact G.loopless.irrefl x
+        · exact G.loopless.irrefl _
         · exact hno_adj y hyS
-        · exact fun h => hno_adj x hxS ((G.adj_comm x v).mp h)
+        · exact fun h => hno_adj x hxS ((G.adj_comm _ _).mp h)
         · exact hindep x hxS y hyS
     · intro S₁ hS₁ S₂ hS₂ heq
       simp only [indepClosedAvoid, Finset.mem_filter] at hS₁ hS₂
