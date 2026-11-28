@@ -1,0 +1,17 @@
+name: JSP W8-08 Erdős #580 Lean 4.36.0 Verification
+
+on:
+  push:
+    branches:
+      - ci/jsp-w8-08-20261128
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Python census and Lean 4.36.0 kernel verification
+        run: bash jobs/jsp-w8-08-erdos580/verify.sh
