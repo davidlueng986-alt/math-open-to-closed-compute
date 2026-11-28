@@ -36,8 +36,7 @@ open Nat Finset BigOperators
 
 lemma choose_mul_choose_eq {n i j : ℕ} (hij : i ≤ j) (hjn : j ≤ n) :
     n.choose i * (n - i).choose (j - i) = n.choose j * j.choose i := by
-  have h := Nat.choose_mul hjn hij
-  exact h.symm
+  exact (@Nat.choose_mul n j i hjn hij).symm
 
 lemma choose_le_choose_mul_gcd {n i j : ℕ} (hij : i ≤ j) (hjn : j ≤ n) :
     n.choose i ≤ j.choose i * Nat.gcd (n.choose i) (n.choose j) := by
@@ -64,11 +63,13 @@ lemma choose_lt_choose_of_lt {i j n : ℕ} (hi : 1 ≤ i) (hij : i ≤ j) (hjn :
   induction n, hjn using Nat.le_induction with
   | base =>
     rw [Nat.choose_succ_succ]
+    simp only [Nat.succ_eq_add_one]
     have hpos : 0 < j.choose k := Nat.choose_pos (by omega)
     omega
   | succ m hm ih =>
     have hstep : m.choose (k + 1) < (m + 1).choose (k + 1) := by
       rw [Nat.choose_succ_succ]
+      simp only [Nat.succ_eq_add_one]
       have hpos : 0 < m.choose k := Nat.choose_pos (by omega)
       omega
     exact lt_trans ih hstep
@@ -150,13 +151,73 @@ lemma pow_mul_choose_lt {n i j : ℕ} (hi : 2 ≤ i) (hij : i < j) (hjn : j < n)
 `p ^ (n.choose i).factorization p ≤ n`. -/
 lemma pow_factorization_choose_le {p n i : ℕ} (hp : p.Prime) (hn : 1 ≤ n) (hin : i ≤ n) :
     p ^ (n.choose i).factorization p ≤ n := by
+  have : Fact p.Prime := ⟨hp⟩
   have hlog : (n.choose i).factorization p ≤ Nat.log p n := by
-    have : Fact p.Prime := ⟨hp⟩
     rw [Nat.factorization_def _ hp]
-    exact padicValNat_choose_le (by omega) hin
+    have hpos_c : n.choose i ≠ 0 := (Nat.choose_pos hin).ne'
+    have hfac := Nat.choose_mul_factorial_mul_factorial hin
+    have hvn := @padicValNat_factorial p _ n (Nat.log p n + 1) (Nat.lt_succ_self _)
+    have hvi := @padicValNat_factorial p _ i (Nat.log p n + 1) (Nat.lt_succ_of_le (Nat.log_mono_right hin))
+    have hvni := @padicValNat_factorial p _ (n - i) (Nat.log p n + 1)
+      (Nat.lt_succ_of_le (Nat.log_mono_right (Nat.sub_le n i)))
+    have hadd : padicValNat p (n !) =
+        padicValNat p (n.choose i) + padicValNat p (i !) + padicValNat p ((n - i) !) := by
+      rw [← hfac, padicValNat.mul (Nat.mul_ne_zero hpos_c (Nat.factorial_ne_zero i)) (Nat.factorial_ne_zero _),
+          padicValNat.mul hpos_c (Nat.factorial_ne_zero i)]
+    have hterm : ∀ k ∈ Finset.Ico 1 (Nat.log p n + 1),
+        n / p ^ k ≤ i / p ^ k + (n - i) / p ^ k + 1 := by
+      intro k _
+      have hpk : 0 < p ^ k := pow_pos hp.pos k
+      have h1 : i = p ^ k * (i / p ^ k) + i % p ^ k := (Nat.div_add_mod i (p ^ k)).symm
+      have h2 : n - i = p ^ k * ((n - i) / p ^ k) + (n - i) % p ^ k := (Nat.div_add_mod (n - i) (p ^ k)).symm
+      have hr1 : i % p ^ k < p ^ k := Nat.mod_lt i hpk
+      have hr2 : (n - i) % p ^ k < p ^ k := Nat.mod_lt (n - i) hpk
+      have hsum_lt : n < p ^ k * (i / p ^ k + (n - i) / p ^ k + 2) := by
+        have : n = i + (n - i) := (Nat.add_sub_of_le hin).symm
+        nlinarith
+      have hdiv_lt : n / p ^ k < i / p ^ k + (n - i) / p ^ k + 2 :=
+        (Nat.div_lt_iff_lt_mul hpk).mpr (by linarith)
+      omega
+    have hsum_le :
+        ∑ k ∈ Finset.Ico 1 (Nat.log p n + 1), n / p ^ k ≤
+        (∑ k ∈ Finset.Ico 1 (Nat.log p n + 1), i / p ^ k) +
+        (∑ k ∈ Finset.Ico 1 (Nat.log p n + 1), (n - i) / p ^ k) +
+        Nat.log p n := by
+      calc ∑ k ∈ Finset.Ico 1 (Nat.log p n + 1), n / p ^ k
+          ≤ ∑ k ∈ Finset.Ico 1 (Nat.log p n + 1), (i / p ^ k + (n - i) / p ^ k + 1) :=
+            Finset.sum_le_sum hterm
+        _ = (∑ k ∈ Finset.Ico 1 (Nat.log p n + 1), i / p ^ k) +
+            (∑ k ∈ Finset.Ico 1 (Nat.log p n + 1), (n - i) / p ^ k) +
+            ∑ _k ∈ Finset.Ico 1 (Nat.log p n + 1), 1 := by
+            simp only [Finset.sum_add_distrib]
+        _ = (∑ k ∈ Finset.Ico 1 (Nat.log p n + 1), i / p ^ k) +
+            (∑ k ∈ Finset.Ico 1 (Nat.log p n + 1), (n - i) / p ^ k) +
+            Nat.log p n := by
+            simp [Nat.card_Ico]
+    rw [hvn, hvi, hvni] at hadd
+    omega
   calc p ^ (n.choose i).factorization p ≤ p ^ Nat.log p n :=
         Nat.pow_le_pow_right hp.pos hlog
     _ ≤ n := Nat.pow_log_le_self p (by omega)
+
+/-- Product of `p ^ g.factorization p` over `g.primeFactors` equals `g`. -/
+lemma eq_prod_primeFactors_pow {g : ℕ} (hg : g ≠ 0) :
+    g = ∏ p ∈ g.primeFactors, p ^ g.factorization p := by
+  have h1 : (g.factorization.prod (· ^ ·)).factorization = g.factorization := by
+    apply Nat.factorization_prod_pow_eq_self
+    intro p hp
+    rw [Nat.support_factorization] at hp
+    exact Nat.prime_of_mem_primeFactors hp
+  have hne : g.factorization.prod (· ^ ·) ≠ 0 := by
+    rw [Finsupp.prod]
+    apply Finset.prod_ne_zero_iff.mpr
+    intro p hp
+    rw [Nat.support_factorization] at hp
+    exact pow_ne_zero _ (Nat.prime_of_mem_primeFactors hp).ne_zero
+  have heq : g.factorization.prod (· ^ ·) = g :=
+    Nat.eq_of_factorization_eq hne hg (fun p => congrFun (congrArg DFunLike.coe h1) p)
+  rw [Finsupp.prod, Nat.support_factorization] at heq
+  exact heq.symm
 
 /-- **Theorem 2 (Sharp Prime-Counting Obstruction)**:
 Every counterexample `(n, i, j)` with `2 ≤ i < j ≤ n / 2` satisfies
@@ -176,13 +237,9 @@ theorem erdos_699_prime_counting_bound {n i j : ℕ}
     by_contra hge
     exact hno p hp.1 (by omega) hp.2.1
   have hg_le : g ≤ n ^ Nat.primeCounting (i - 1) := by
-    have hprod : g = ∏ p ∈ g.primeFactors, p ^ g.factorization p := by
-      have h := Nat.factorization_prod_pow_eq_self hg_pos.ne'
-      rw [Finsupp.prod, Nat.support_factorization] at h
-      exact h.symm
-    rw [hprod]
+    rw [eq_prod_primeFactors_pow hg_pos.ne']
     have h1 : ∏ p ∈ g.primeFactors, p ^ g.factorization p ≤ ∏ _p ∈ g.primeFactors, n := by
-      apply Finset.prod_le_prod'
+      apply Finset.prod_le_prod (fun _ _ => Nat.zero_le _)
       intro p hp
       have hp_prime : p.Prime := Nat.prime_of_mem_primeFactors hp
       have hfac_le : g.factorization p ≤ (n.choose i).factorization p := by
@@ -191,14 +248,12 @@ theorem erdos_699_prime_counting_bound {n i j : ℕ}
       calc p ^ g.factorization p ≤ p ^ (n.choose i).factorization p :=
             Nat.pow_le_pow_right hp_prime.pos hfac_le
         _ ≤ n := pow_factorization_choose_le hp_prime (by omega) (by omega)
-    have h2 : ∏ _p ∈ g.primeFactors, n ≤ ∏ _p ∈ (Finset.range i).filter Nat.Prime, n := by
-      rw [Finset.prod_const, Finset.prod_const]
-      exact Nat.pow_le_pow_right (by omega) (Finset.card_le_card hsub)
     have hcard : ((Finset.range i).filter Nat.Prime).card = Nat.primeCounting (i - 1) := by
-      rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
-      congr 1
-      omega
-    rw [Finset.prod_const, hcard] at h2
+      rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range,
+          show i - 1 + 1 = i by omega]
+    have h2 : ∏ _p ∈ g.primeFactors, n ≤ n ^ Nat.primeCounting (i - 1) := by
+      rw [Finset.prod_const, ← hcard]
+      exact Nat.pow_le_pow_right (by omega) (Finset.card_le_card hsub)
     exact le_trans h1 h2
   have hstrict : n ^ i * j.choose i < j ^ i * n.choose i :=
     pow_mul_choose_lt hi hij hjn_lt
@@ -215,7 +270,7 @@ theorem erdos_699_prime_counting_bound {n i j : ℕ}
     exact Nat.lt_of_mul_lt_mul_right hcomb'
   have hpi_le : Nat.primeCounting (i - 1) ≤ i := by
     rw [Nat.primeCounting, Nat.primeCounting', show i - 1 + 1 = i by omega]
-    exact Nat.count_le
+    exact Nat.count_le Nat.Prime
   have hpow_split : n ^ i = n ^ (i - Nat.primeCounting (i - 1)) * n ^ Nat.primeCounting (i - 1) := by
     rw [← Nat.pow_add, Nat.sub_add_cancel hpi_le]
   rw [hpow_split] at hcancel
@@ -230,14 +285,13 @@ lemma two_mul_primeCounting_le (k : ℕ) : 2 * Nat.primeCounting k ≤ k + 1 := 
     | 1 => decide
     | 2 => decide
     | 3 => decide
-    | m + 2 =>
-      rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
-      have h1 : ((Finset.range (m + 3)).filter Nat.Prime).card ≤
-          ((Finset.range (m + 1)).filter Nat.Prime).card + 1 := by
-        rw [show m + 3 = (m + 2) + 1 by rfl, Finset.range_add_one,
-            show m + 2 = (m + 1) + 1 by rfl, Finset.range_add_one,
+    | m + 4 =>
+      have hstep : Nat.primeCounting (m + 4) ≤ Nat.primeCounting (m + 2) + 1 := by
+        simp only [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
+        rw [show m + 4 + 1 = (m + 4) + 1 by rfl, Finset.range_add_one,
+            show m + 4 = (m + 3) + 1 by rfl, Finset.range_add_one,
             Finset.filter_insert, Finset.filter_insert]
-        by_cases h1p : (m + 2).Prime <;> by_cases h2p : (m + 1).Prime
+        by_cases h1p : (m + 4).Prime <;> by_cases h2p : (m + 3).Prime
         · exfalso
           have hodd1 := h1p.odd_of_ne_two (by omega)
           have hodd2 := h2p.odd_of_ne_two (by omega)
@@ -247,10 +301,7 @@ lemma two_mul_primeCounting_le (k : ℕ) : 2 * Nat.primeCounting k ≤ k + 1 := 
         · simp [h1p, h2p]
         · simp [h1p, h2p]
         · simp [h1p, h2p]
-      have ihm := ih m (by omega)
-      rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range] at ihm
-      have h_eq : m + 2 + 1 = m + 3 := rfl
-      rw [h_eq]
+      have ihm := ih (m + 2) (by omega)
       omega
 
 /-- **Corollary 2a (Strictly improving Palomar `n > j^2` to `n ≥ j^2`)**:
@@ -363,18 +414,18 @@ lemma prime_dvd_choose_of_div_gt {p n j e : ℕ} (hp : p.Prime) (he : 1 ≤ e) (
   have hpos_c : n.choose j ≠ 0 := (Nat.choose_pos hjn).ne'
   rw [hp.dvd_iff_one_le_factorization hpos_c, Nat.factorization_def _ hp]
   have hfac := Nat.choose_mul_factorial_mul_factorial hjn
-  have hb : n < p ^ (Nat.log p n + 1) := Nat.lt_pow_succ_log_self hp.one_lt n
   have hpe_le : p ^ e ≤ n := by
     by_contra hlt
-    have : n / p ^ e = 0 := Nat.div_eq_of_lt (by omega)
-    omega
+    have hzero : n / p ^ e = 0 := Nat.div_eq_of_lt (by omega)
+    rw [hzero] at hgt
+    exact Nat.not_lt_zero _ hgt
   have he_lt : e < Nat.log p n + 1 := by
     have : e ≤ Nat.log p n := Nat.le_log_of_pow_le hp.one_lt hpe_le
     omega
-  have hvn := padicValNat_factorial (p := p) (n := n) (b := Nat.log p n + 1) hb
-  have hvj := padicValNat_factorial (p := p) (n := j) (b := Nat.log p n + 1) (lt_of_le_of_lt hjn hb)
-  have hvnj := padicValNat_factorial (p := p) (n := n - j) (b := Nat.log p n + 1)
-    (lt_of_le_of_lt (Nat.sub_le n j) hb)
+  have hvn := @padicValNat_factorial p _ n (Nat.log p n + 1) (Nat.lt_succ_self _)
+  have hvj := @padicValNat_factorial p _ j (Nat.log p n + 1) (Nat.lt_succ_of_le (Nat.log_mono_right hjn))
+  have hvnj := @padicValNat_factorial p _ (n - j) (Nat.log p n + 1)
+    (Nat.lt_succ_of_le (Nat.log_mono_right (Nat.sub_le n j)))
   have hadd : padicValNat p (n !) =
       padicValNat p (n.choose j) + padicValNat p (j !) + padicValNat p ((n - j) !) := by
     rw [← hfac, padicValNat.mul (Nat.mul_ne_zero hpos_c (Nat.factorial_ne_zero j)) (Nat.factorial_ne_zero _),
@@ -439,7 +490,10 @@ lemma pow_dvd_j_mul_sub_one_of_pow_dvd_n_sub_one {p n j e : ℕ}
     obtain ⟨q, hq⟩ := hdvd
     have hn_eq : n = p ^ e * q + 1 := by omega
     have hr_lt : j % p ^ e < p ^ e := Nat.mod_lt j hpe_pos
-    have hr_ge2 : 2 ≤ j % p ^ e := by omega
+    have hr_ge2 : 2 ≤ j % p ^ e := by
+      rcases Nat.lt_or_ge (j % p ^ e) 2 with hlt | hge
+      · interval_cases (j % p ^ e) <;> contradiction
+      · exact hge
     have hj_eq : j = p ^ e * (j / p ^ e) + j % p ^ e := (Nat.div_add_mod j (p ^ e)).symm
     have hq_gt : j / p ^ e < q := by
       by_contra hge
@@ -481,7 +535,10 @@ lemma pow_dvd_j_mul_sub_one_sub_two_of_pow_dvd_n_sub_two {p n j e : ℕ}
     obtain ⟨q, hq⟩ := hdvd
     have hn_eq : n = p ^ e * q + 2 := by omega
     have hr_lt : j % p ^ e < p ^ e := Nat.mod_lt j hpe_pos
-    have hr_ge3 : 3 ≤ j % p ^ e := by omega
+    have hr_ge3 : 3 ≤ j % p ^ e := by
+      rcases Nat.lt_or_ge (j % p ^ e) 3 with hlt | hge
+      · interval_cases (j % p ^ e) <;> contradiction
+      · exact hge
     have hj_eq : j = p ^ e * (j / p ^ e) + j % p ^ e := (Nat.div_add_mod j (p ^ e)).symm
     have hq_gt : j / p ^ e < q := by
       by_contra hge
@@ -837,7 +894,11 @@ theorem erdos_699_i3_2adic_bound {n j : ℕ} (hj : 3 < j) (hjn : j ≤ n / 2)
         by_contra h0
         have : u / 3 = 0 := Nat.eq_zero_of_not_pos h0
         rw [this, mul_zero] at h3u; rw [← h3u, mul_zero] at hnu; omega
-      have hEq : (u / 3) * M = (u / 3) * (3 * 2 ^ a) := by linarith
+      have hEq : (u / 3) * M = (u / 3) * (3 * 2 ^ a) := by
+        calc (u / 3) * M = n := hM'.symm
+          _ = 2 ^ a * u := hnu.symm
+          _ = 2 ^ a * (3 * (u / 3)) := by rw [← h3u]
+          _ = (u / 3) * (3 * 2 ^ a) := by ring
       exact le_of_eq (Nat.eq_of_mul_eq_mul_left hu3_pos hEq)
     · have hu_pos : 0 < u := by
         by_contra h0

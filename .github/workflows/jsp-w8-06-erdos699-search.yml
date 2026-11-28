@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Compile and run OpenMP exhaustive search for Erdos 699 (all i,j up to N=20,000,000)
+      - name: Compile and run OpenMP exhaustive search for Erdos 699 (all i,j up to N=50,000,000)
         run: |
           g++ -O3 -fopenmp -march=native jobs/jsp-w8-06/search_699_omp.cpp -o /tmp/search_699_omp
-          /tmp/search_699_omp 20000000
+          /tmp/search_699_omp 50000000
       - name: Compile and run OpenMP exhaustive i=3 search for Erdos 699 up to N=10^12
         run: |
           g++ -O3 -fopenmp -march=native jobs/jsp-w8-06/search_699_i3_1e12.cpp -o /tmp/search_699_i3_1e12

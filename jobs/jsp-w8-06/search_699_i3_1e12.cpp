@@ -22,7 +22,6 @@ static inline uint64_t strip3_exact(uint64_t x) {
     return x;
 }
 
-// Fast 64-bit modular arithmetic for Pollard-Rho / Miller-Rabin
 static inline uint64_t mul_mod(uint64_t a, uint64_t b, uint64_t m) {
     return (uint64_t)((__uint128_t)a * b % m);
 }
@@ -40,13 +39,15 @@ static uint64_t pow_mod(uint64_t a, uint64_t e, uint64_t m) {
 
 static bool is_prime64(uint64_t n) {
     if (n < 2) return false;
-    for (uint64_t p : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL, 31ULL, 37ULL}) {
+    for (uint64_t p : {(uint64_t)2, (uint64_t)3, (uint64_t)5, (uint64_t)7, (uint64_t)11, (uint64_t)13,
+                       (uint64_t)17, (uint64_t)19, (uint64_t)23, (uint64_t)29, (uint64_t)31, (uint64_t)37}) {
         if (n == p) return true;
         if (n % p == 0) return false;
     }
     uint64_t d = n - 1, s = 0;
     while ((d & 1) == 0) { d >>= 1; s++; }
-    for (uint64_t a : {2ULL, 325ULL, 9375ULL, 28178ULL, 450775ULL, 9780504ULL, 1795265022ULL}) {
+    for (uint64_t a : {(uint64_t)2, (uint64_t)325, (uint64_t)9375, (uint64_t)28178,
+                       (uint64_t)450775, (uint64_t)9780504, (uint64_t)1795265022}) {
         if (a % n == 0) continue;
         uint64_t x = pow_mod(a, d, n);
         if (x == 1 || x == n - 1) continue;
@@ -85,7 +86,8 @@ static void factor_rec(uint64_t n, vector<uint64_t>& fac) {
 
 static vector<pair<uint64_t, uint64_t>> factor_prime_powers(uint64_t n) {
     vector<uint64_t> fac;
-    for (uint64_t p : {2ULL, 3ULL, 5ULL, 7ULL, 11ULL, 13ULL, 17ULL, 19ULL, 23ULL, 29ULL}) {
+    for (uint64_t p : {(uint64_t)2, (uint64_t)3, (uint64_t)5, (uint64_t)7, (uint64_t)11,
+                       (uint64_t)13, (uint64_t)17, (uint64_t)19, (uint64_t)23, (uint64_t)29}) {
         while (n % p == 0) { fac.push_back(p); n /= p; }
     }
     factor_rec(n, fac);
@@ -112,12 +114,6 @@ static uint64_t mod_inv(uint64_t a, uint64_t m) {
     return (uint64_t)t;
 }
 
-// Exhaustive exact verification of Erdos #699 for i = 3 up to N_MAX = 10^12
-// using our unconditional 2-adic theorem (Theorem 5 in Erdos699.lean):
-//   Every counterexample (n, 3, j) has n = 2^a * u (u odd, a >= 1),
-//   R0 = strip3_exact(u) | j, R1 = strip3_exact(n - 1) | j*(j-1),
-//   R2 = strip3_exact((n - 2) / 2) | j*(j-1)*(j-2).
-// For half_M <= 4096 we loop t directly; for half_M > 4096 we solve CRT on prime powers of R1 and R2!
 int main() {
     const uint64_t N_MAX = 1000000000000ULL; // 10^12
     auto t0 = chrono::steady_clock::now();
@@ -167,28 +163,25 @@ int main() {
                     }
                 }
             } else {
-                // Exact CRT over prime powers of R1: t = 0 or t = M (mod pe)
-                // Wait: R1 | t * (M - t) and gcd(t, M - t) | M, gcd(R1, M) = 1 => gcd(t, M-t, R1) = 1!
-                // So for each prime power pe || R1: either pe | t OR pe | (M - t), i.e., t = 0 or M (mod pe)!
                 auto pp1 = factor_prime_powers(R1);
-                // Quick check: if any prime p | R1 has p > n/2, impossible since p | C(n,3) => p | C(n,j)
                 uint64_t half_n = n >> 1;
                 bool big_p = false;
                 for (auto& kv : pp1) if (kv.first > half_n) { big_p = true; break; }
                 if (big_p) continue;
 
-                // Sort largest prime powers first for instant pruning
                 sort(pp1.begin(), pp1.end(), [](auto& x, auto& y){ return x.second > y.second; });
-                vector<pair<uint64_t, uint64_t>> sols = {{0, 1}}; // (t mod m, m)
+                vector<pair<uint64_t, uint64_t>> sols = {{0, 1}};
                 for (auto& kv : pp1) {
                     uint64_t pe = kv.second;
                     uint64_t r2 = M % pe;
                     vector<pair<uint64_t, uint64_t>> nxt;
+                    uint64_t rems[2] = {0, r2};
                     for (auto& sm : sols) {
                         uint64_t x = sm.first, m = sm.second;
                         uint64_t inv = mod_inv(m % pe, pe);
                         uint64_t nm = m * pe;
-                        for (uint64_t rem : {0ULL, r2}) {
+                        for (int ri = 0; ri < 2; ++ri) {
+                            uint64_t rem = rems[ri];
                             uint64_t diff = (rem >= x % pe) ? (rem - x % pe) : (pe - (x % pe - rem));
                             uint64_t k = mul_mod(diff, inv, pe);
                             __uint128_t y = (__uint128_t)x + (__uint128_t)m * k;
