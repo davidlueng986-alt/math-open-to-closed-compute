@@ -1,0 +1,29 @@
+name: JC2 Wave 8 Consecutive Bridge & Beyond 135
+
+on:
+  push:
+    branches:
+      - ci/jc2-beyond135-w8-20261128
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 proofs and axioms
+        run: bash jobs/jc2-beyond135-w8-20261128/verify.sh
+
+  sympy-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install SymPy
+        run: python3 -m pip install --quiet sympy
+      - name: Run SymPy and arithmetic verification
+        run: python3 jobs/jc2-beyond135-w8-20261128/verify_consecutive_bridge_beyond135.py
