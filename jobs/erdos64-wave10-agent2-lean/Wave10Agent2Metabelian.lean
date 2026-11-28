@@ -158,7 +158,7 @@ theorem inv3_cayley_c4_of_word4 {G : Type*} [Group G] {a b c : G}
     · have : s2 = 1 := by simpa only [mul_assoc, inv_mul_cancel_left, inv_mul_cancel] using congrArg ((s0 * s1)⁻¹ * ·) hij
       exact False.elim (h2_ne this)
   · intro i
-    fin_cases i <;> dsimp [f, cayley3Inv]
+    fin_cases i <;> dsimp [f, cayley3Inv] <;> simp only
     · simpa only [inv_one, one_mul] using hs0
     · have : s0⁻¹ * (s0 * s1) = s1 := by group
       rw [this]; exact hs1
@@ -237,7 +237,7 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
   · right
     refine ⟨by omega, f, hinj, ?_⟩
     intro i
-    fin_cases i <;> dsimp [f, cayley3Inv]
+    fin_cases i <;> dsimp [f, cayley3Inv] <;> simp only
     · simpa only [inv_one, one_mul] using hw_mem 0
     · have : (w 0)⁻¹ * (w 0 * w 1) = w 1 := by group
       rw [this]; exact hw_mem 1
@@ -309,7 +309,7 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
     have hcomp : ∀ {u v : G}, u * v = 1 → v * u = 1 := fun {u _} h => by
       simpa only [mul_assoc, inv_mul_cancel_left, mul_one, inv_mul_cancel] using
         congrArg (fun t => u⁻¹ * t * u) h
-    fin_cases p <;> fin_cases q <;> dsimp [f] at heq hpq
+    fin_cases p <;> fin_cases q <;> dsimp [f] at heq hpq <;> simp only at heq hpq
     all_goals try omega
     · exact False.elim (hlen1 0 heq.symm)
     · exact False.elim (hlen2 0 heq.symm)
@@ -647,7 +647,7 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
     · intro i; fin_cases i <;> simp [vec8]
     · intro i; fin_cases i <;> simp [vec8]
       all_goals first | exact hab | exact hab.symm | exact hbc | exact hac.symm | exact hac | exact hbc.symm
-    · dsimp [vec8]; simpa only [x, y, ← hca_eq, ← hcb_eq, mul_assoc] using h1
+    · dsimp [vec8]; simpa only [x, y, ← hca_eq, ← hcb_eq, mul_assoc, sq_mul ha2] using h1
   have h_w8_3m1 : x * (y⁻¹ * x) * (y⁻¹ * x) * y = 1 →
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
       HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := fun h1 => by
