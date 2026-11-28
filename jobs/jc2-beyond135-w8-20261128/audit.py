@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Strict Lean 4 source, log, and axiom audit."""
+"""Strict Lean 4 source, log, and axiom audit (handles wrapped #print axioms blocks)."""
 import re
 import sys
 from pathlib import Path
@@ -30,22 +30,19 @@ def main() -> None:
         if "error:" in line or "warning:" in line:
             sys.exit(f"FAIL: compiler diagnostic in log: {line}")
 
-    axiom_lines = [l for l in log.splitlines() if "depends on axioms:" in l or "does not depend on any axioms" in l]
-    if not axiom_lines:
+    dep_matches = list(re.finditer(r"depends on axioms:\s*\[([^\]]*)\]", log, flags=re.DOTALL))
+    no_dep_matches = list(re.finditer(r"does not depend on any axioms", log))
+    total = len(dep_matches) + len(no_dep_matches)
+    if total == 0:
         sys.exit("FAIL: no #print axioms output found in log")
 
-    for line in axiom_lines:
-        if "does not depend on any axioms" in line:
-            continue
-        m = re.search(r"depends on axioms:\s*\[([^\]]*)\]", line)
-        if not m:
-            sys.exit(f"FAIL: unparseable axiom line: {line}")
+    for m in dep_matches:
         used = {a.strip() for a in m.group(1).split(",") if a.strip()}
         bad = used - ALLOWED_AXIOMS
         if bad:
-            sys.exit(f"FAIL: disallowed axioms {bad} in line: {line}")
+            sys.exit(f"FAIL: disallowed axioms {bad} in block: {m.group(0)}")
 
-    print(f"AUDIT PASSED: {len(axiom_lines)} declarations verified; axioms subset of {sorted(ALLOWED_AXIOMS)}.")
+    print(f"AUDIT PASSED: {total} declarations verified; axioms subset of {sorted(ALLOWED_AXIOMS)}.")
 
 
 if __name__ == "__main__":

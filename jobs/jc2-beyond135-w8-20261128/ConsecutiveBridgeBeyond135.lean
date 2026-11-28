@@ -339,7 +339,9 @@ theorem case1_rho_eq (ρ s N D : ℕ) (hcop : Nat.Coprime ρ s) (hD : 0 < D)
     (heq : ρ * D = s * N) :
     ρ = N / Nat.gcd N D := by
   rcases Nat.eq_zero_or_pos ρ with rfl | hρ_pos
-  · have hs1 : s = 1 := Nat.coprime_zero_left.mp hcop
+  · have hs1 : s = 1 := by
+      have hg : Nat.gcd 0 s = 1 := hcop.gcd_eq_one
+      simpa using hg
     rw [hs1, zero_mul, one_mul] at heq
     rw [← heq]
     simp
