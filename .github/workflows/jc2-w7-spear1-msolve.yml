@@ -1,0 +1,45 @@
+name: JC2 Wave 7 Spearhead 1 msolve Certification (tilted_gamma1 d=5..8, no Lean)
+
+on:
+  push:
+    branches:
+      - jc2-w7-spear1-tilted-gamma1
+    paths:
+      - 'jobs/jc2-w7-spear1/**'
+      - '.github/workflows/jc2-w7-spear1-msolve.yml'
+  workflow_dispatch:
+
+jobs:
+  tilted-gamma1-d5-d6-d7:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+      - name: Certify standalone tilted_gamma1=[1] for d=5, 6, 7 at exact Wave 3-4 primes
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w7-spear1/run_tilted_gamma1_msolve.py --mode tilted_gamma1 --d 5 --p 31991 --timeout 120
+          python3 jobs/jc2-w7-spear1/run_tilted_gamma1_msolve.py --mode tilted_gamma1 --d 5 --p 32003 --timeout 120
+          python3 jobs/jc2-w7-spear1/run_tilted_gamma1_msolve.py --mode tilted_gamma1 --d 6 --p 31991 --timeout 120
+          python3 jobs/jc2-w7-spear1/run_tilted_gamma1_msolve.py --mode tilted_gamma1 --d 6 --p 32003 --timeout 120
+          python3 jobs/jc2-w7-spear1/run_tilted_gamma1_msolve.py --mode tilted_gamma1 --d 7 --p 32003 --timeout 180
+          python3 jobs/jc2-w7-spear1/run_tilted_gamma1_msolve.py --mode tilted_gamma1 --d 7 --p 31963 --timeout 180
+
+  d8-tilted-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy
+      - name: Probe d=8 tilted_gamma1 and tilted_delta1 at p=31991, 31973
+        run: |
+          python3 jobs/jc2-w7-spear1/run_tilted_gamma1_msolve.py --mode tilted_gamma1 --d 8 --p 31991 --timeout 240 || true
+          python3 jobs/jc2-w7-spear1/run_tilted_gamma1_msolve.py --mode tilted_gamma1 --d 8 --p 31973 --timeout 240 || true
+          python3 jobs/jc2-w7-spear1/run_tilted_gamma1_msolve.py --mode tilted_delta1 --d 8 --p 31991 --timeout 240 || true
