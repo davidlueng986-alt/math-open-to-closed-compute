@@ -179,7 +179,7 @@ private lemma subwordProd_shift_eq {G : Type*} [Group G] {L m : ℕ} (hL : 0 < L
     simp only [u, hmod1, hmod2]
 
 private lemma subwordProd_wrap_eq_one_iff {G : Type*} [Group G] {m : ℕ} (hm : 0 < m)
-    (u : Fin m → G) (hu1 : wordPrefix hm u m = 1) (k d : ℕ) (hk : k < m) (hd : d ≤ m) (hgt : m < k + d) :
+    (u : Fin m → G) (hu1 : wordPrefix hm u m = 1) (k d : ℕ) (_hk : k < m) (hd : d ≤ m) (hgt : m < k + d) :
     subwordProd hm u k d = 1 → subwordProd hm u (k + d - m) (m - d) = 1 := by
   intro h
   have hkd : k + d = m + (k + d - m) := by omega
@@ -685,8 +685,11 @@ theorem metabelian_type0_of_cyclo6_rel {G : Type*} [Group G] (hmet : IsMetabelia
     have hbinv : b⁻¹ = a * a * c0⁻¹ := by
       rw [hb_eq, mul_inv_rev, mul_inv_rev, inv_inv, mul_assoc]
     have hexpand : a⁻¹ * b⁻¹ * a * b⁻¹ * a * b * a⁻¹ * b = (c4 * c1)⁻¹ * (c5 * c2) := by
-      rw [hbinv, hb_eq, mul_inv_rev]
-      simp only [c5, c4, c3, c2, c1, conjA]
+      have h1' : a⁻¹ * b⁻¹ * a * b⁻¹ * a * b * a⁻¹ * b =
+          a⁻¹ * (a * a * c0⁻¹) * a * (a * a * c0⁻¹) * a * (c0 * a⁻¹ * a⁻¹) * a⁻¹ * (c0 * a⁻¹ * a⁻¹) := by
+        rw [hbinv, hb_eq]
+      rw [h1']
+      simp only [c5, c4, c3, c2, c1, conjA, mul_inv_rev]
       group
     rw [hexpand, h41, h52]; simp
   exact word_len8_has_c4_or_c8 w hwS hw1 (by
@@ -723,11 +726,11 @@ theorem metabelian_type0_of_cyclo6_rel {G : Type*} [Group G] (hmet : IsMetabelia
           have := congrArg (fun z => a * z * a) h; simpa [mul_assoc] using this)).symm
       · exact ha1 (inv_eq_one.mp (by have := congrArg (fun z => b⁻¹ * z * b) h; simpa [mul_assoc] using this)))
 
+set_option maxHeartbeats 800000 in
 /-- Theorem 12 (MASTER THEOREM 1 — Complete Girth-Free Type-0 Metabelian Closure):
 For ANY metabelian group `G` (finite or infinite, arbitrary girth) and ANY symmetric
 `S ⊆ G \ {1}` containing two distinct non-inverse non-involutions `a, b ∈ S`,
 `Cay(G, S)` contains a simple cycle of length `4`, `8`, or `16`. -/
-set_option maxHeartbeats 800000 in
 theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelian G)
     {S : Set G} {h1 : (1 : G) ∉ S} {hsym : ∀ s ∈ S, s⁻¹ ∈ S}
     {a b : G} (ha : a ∈ S) (hb : b ∈ S)
@@ -806,7 +809,11 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
     · fin_cases i <;> simp only [subwordProd_3, w] <;> intro h
       · exact hb1 (by have := congrArg (fun z => a⁻¹ * z * a) h; simpa [mul_assoc] using this)
       · exact ha1 (inv_eq_one.mp (by have := congrArg (fun z => b⁻¹ * z * b) h; simpa [mul_assoc] using this))
-      · exact hb1 (inv_eq_one.mp (by have := congrArg (fun z => a * z * a⁻¹) h; simpa [mul_assoc] using this))
+      · exact hcomm (comm_of_eq_inv_pow2 (show b = a⁻¹ * a⁻¹ by
+          have h1' := congrArg (fun z => a * z * a) h
+          have h2' : b⁻¹ = a * a := by simpa [mul_assoc] using h1'
+          have h3' := congrArg (·⁻¹) h2'
+          simpa [mul_inv_rev, mul_assoc] using h3')).symm
       · exact hcomm (comm_of_eq_inv_pow2 (show a = b⁻¹ * b⁻¹ by
           have h1' := congrArg (fun z => b * z * b) h
           have h2' : a⁻¹ = b * b := by simpa [mul_assoc] using h1'
@@ -820,7 +827,11 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
           have := congrArg (fun z => b⁻¹ * b⁻¹ * z) h; simpa [mul_assoc] using this))
       · exact ha1 (by have := congrArg (fun z => b⁻¹ * z * b) h; simpa [mul_assoc] using this)
       · exact hb1 (inv_eq_one.mp (by have := congrArg (fun z => a⁻¹ * z * a) h; simpa [mul_assoc] using this))
-      · exact ha1 (inv_eq_one.mp (by have := congrArg (fun z => b * z * b⁻¹) h; simpa [mul_assoc] using this))
+      · exact hcomm (comm_of_eq_inv_pow2 (show a = b⁻¹ * b⁻¹ by
+          have h1' := congrArg (fun z => b * z * b) h
+          have h2' : a⁻¹ = b * b := by simpa [mul_assoc] using h1'
+          have h3' := congrArg (·⁻¹) h2'
+          simpa [mul_inv_rev, mul_assoc] using h3'))
       · exact hcomm (comm_of_eq_inv_pow2 (show b = a⁻¹ * a⁻¹ by
           have h1' := congrArg (fun z => a * z * a) h
           have h2' : b⁻¹ = a * a := by simpa [mul_assoc] using h1'
@@ -864,7 +875,7 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
             _ = 1 := hq)
       · exact hcycA (by
           have h1' := congrArg (fun z => b * z) h
-          simpa [mul_assoc] using h1'.symm)
+          simpa [mul_assoc] using h1')
       · exact hcycA (by
           have h1' := congrArg (fun z => z * b) h
           simpa [mul_assoc] using h1')
@@ -904,7 +915,7 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
             _ = 1 := hq)
       · exact hcycB (by
           have h1' := congrArg (fun z => a * z) h
-          simpa [mul_assoc] using h1'.symm)
+          simpa [mul_assoc] using h1')
       · exact hcycB (by
           have h1' := congrArg (fun z => z * a) h
           simpa [mul_assoc] using h1')
@@ -933,7 +944,7 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
           have h1' := congrArg (fun z => b * z * b⁻¹) h
           have h2' : a⁻¹ * b⁻¹ * a * b = 1 := by simpa [mul_assoc] using h1'
           have h3' := congrArg (fun z => b * a * z) h2'
-          simpa [mul_assoc] using h3'.symm)
+          simpa [mul_assoc] using h3')
       · exact habinv (eq_inv_of_mul_eq_one_left (by
           have h1' := congrArg (fun z => a * z * a⁻¹) h
           have h2' : b⁻¹ * a * b * b = 1 := by simpa [mul_assoc] using h1'
@@ -941,7 +952,7 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
           simpa [mul_assoc] using h3'))
       · exact hkleinA (by
           have h1' := congrArg (fun z => b * z * b) h
-          simpa [mul_assoc] using h1'.symm)
+          simpa [mul_assoc] using h1')
       · exact habinv (eq_inv_of_mul_eq_one_right (by
           have h1' := congrArg (fun z => a⁻¹ * z * a) h
           have h2' : b * b * a * b⁻¹ = 1 := by simpa [mul_assoc] using h1'
@@ -971,7 +982,7 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
           have h1' := congrArg (fun z => a * z * a⁻¹) h
           have h2' : b⁻¹ * a⁻¹ * b * a = 1 := by simpa [mul_assoc] using h1'
           have h3' := congrArg (fun z => a * b * z) h2'
-          simpa [mul_assoc] using h3')
+          simpa [mul_assoc] using h3'.symm)
       · exact habinv (eq_inv_of_mul_eq_one_right (by
           have h1' := congrArg (fun z => b * z * b⁻¹) h
           have h2' : a⁻¹ * b * a * a = 1 := by simpa [mul_assoc] using h1'
@@ -979,7 +990,7 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
           simpa [mul_assoc] using h3'))
       · exact hkleinB (by
           have h1' := congrArg (fun z => a * z * a) h
-          simpa [mul_assoc] using h1'.symm)
+          simpa [mul_assoc] using h1')
       · exact habinv (eq_inv_of_mul_eq_one_left (by
           have h1' := congrArg (fun z => b⁻¹ * z * b) h
           have h2' : a * a * b * a⁻¹ = 1 := by simpa [mul_assoc] using h1'
@@ -1630,7 +1641,8 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
       calc c * b * a * b * c * b = c * b * (a * b) * c * b := by group
         _ = c * b * (b * c * b * c) * c * b := by rw [hxy']
         _ = c * (b * b) * c * b * (c * c) * b := by group
-        _ = (c * c) * (b * b) := by rw [hb2, hc2]; group
+        _ = c * 1 * c * b * 1 * b := by rw [hb2, hc2]
+        _ = (c * c) * (b * b) := by group
         _ = 1 := by rw [hc2, hb2, mul_one]
     exact cayley_inv_c4_or_c8_of_dihedral_rel hc hb ha hbc.symm hac.symm hab.symm hc2 hb2 ha2 hrel)
   have hy_ne_x2 : y ≠ x * x := fun h => hno48 (by
@@ -1639,7 +1651,8 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
       calc a * b * c * b * a * b = a * (b * c) * b * a * b := by group
         _ = a * (a * b * a * b) * b * a * b := by rw [hyx']
         _ = (a * a) * b * a * (b * b) * a * b := by group
-        _ = b * (a * a) * b := by rw [ha2, hb2]; group
+        _ = 1 * b * a * 1 * a * b := by rw [ha2, hb2]
+        _ = b * (a * a) * b := by group
         _ = 1 := by rw [ha2, mul_one, hb2]
     exact cayley_inv_c4_or_c8_of_dihedral_rel ha hb hc hab hac hbc ha2 hb2 hc2 hrel)
   have hx3y_ne1 : x * x * x * y ≠ 1 := fun h => hno48 (by
@@ -2193,7 +2206,7 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
     · fin_cases i <;> simp only [subwordProd_7, w] <;> intro h
       · exact hc_ne_ba3 (by
           have := congrArg (fun z => b * a * b * a * z * b * a) h
-          inv_finish2 ha2 hb2 using this.symm)
+          inv_finish2 ha2 hb2 using this)
       · exact hqb1 (by
           have hq := hmk _ h; simp only [QuotientGroup.mk_mul] at hq
           calc qb = (qa * qa) * (qc * qc) * (qb * qb) * qb := by rw [hqa2, hqb2, hqc2]; simp
@@ -2236,7 +2249,7 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
             simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
               inv_eq_self_of_mul_self_eq_one hb2, inv_eq_self_of_mul_self_eq_one hc2, mul_assoc] using hinv
           have := congrArg (fun z => b * a * z * b * a * b * a) h1'
-          inv_finish2 ha2 hb2 using this.symm)
+          inv_finish2 ha2 hb2 using this)
       · exact hqa1 (by
           have hq := hmk _ h; simp only [QuotientGroup.mk_mul] at hq
           calc qa = (qb * qb) * (qc * qc) * (qa * qa) * qa := by rw [hqa2, hqb2, hqc2]; simp
