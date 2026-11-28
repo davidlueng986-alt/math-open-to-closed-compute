@@ -49,27 +49,37 @@ lemma cross_intersecting_le_two_sum {U : Finset ℕ} {G₁ G₂ : Finset (Finset
       have hAc := (hG A hA).2.2; have hBc := (hG B hB).2.2
       have hAec : (A.erase w).card ≤ 1 := by have := Finset.card_erase_of_mem hwA; omega
       have hBec : (B.erase w).card ≤ 1 := by have := Finset.card_erase_of_mem hwB; omega
-      simp only [ψ] at heq
-      split_ifs at heq with hAne hBne
-      · have hAeq : A.erase w = {(A.erase w).min' hAne} := by
+      by_cases hAne : (A.erase w).Nonempty <;> by_cases hBne : (B.erase w).Nonempty
+      · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+        have hAm := Finset.min'_mem _ hAne
+        have hBm := Finset.min'_mem _ hBne
+        have hAeq : A.erase w = {(A.erase w).min' hAne} := by
           apply Finset.eq_singleton_iff_unique_mem.mpr
-          refine ⟨Finset.min'_mem _ hAne, fun x hx => ?_⟩
+          refine ⟨hAm, fun x hx => ?_⟩
           by_contra hne
           have h2 : ({x, (A.erase w).min' hAne} : Finset ℕ).card ≤ (A.erase w).card :=
-            Finset.card_le_card (by intro z hz; simp at hz; rcases hz with rfl | rfl <;> assumption)
+            Finset.card_le_card (by
+              intro z hz; simp at hz; rcases hz with rfl | rfl
+              · exact hx
+              · exact hAm)
           rw [Finset.card_pair hne] at h2; omega
         have hBeq : B.erase w = {(B.erase w).min' hBne} := by
           apply Finset.eq_singleton_iff_unique_mem.mpr
-          refine ⟨Finset.min'_mem _ hBne, fun x hx => ?_⟩
+          refine ⟨hBm, fun x hx => ?_⟩
           by_contra hne
           have h2 : ({x, (B.erase w).min' hBne} : Finset ℕ).card ≤ (B.erase w).card :=
-            Finset.card_le_card (by intro z hz; simp at hz; rcases hz with rfl | rfl <;> assumption)
+            Finset.card_le_card (by
+              intro z hz; simp at hz; rcases hz with rfl | rfl
+              · exact hx
+              · exact hBm)
           rw [Finset.card_pair hne] at h2; omega
         rw [← Finset.insert_erase hwA, ← Finset.insert_erase hwB, hAeq, hBeq, heq]
-      · exfalso; have := Finset.min'_mem _ hAne; rw [heq] at this
-        exact (Finset.mem_erase.mp this).1 rfl
-      · exfalso; have := Finset.min'_mem _ hBne; rw [← heq] at this
-        exact (Finset.mem_erase.mp this).1 rfl
+      · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+        have := Finset.min'_mem _ hAne; rw [heq] at this
+        exact ((Finset.mem_erase.mp this).1 rfl).elim
+      · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+        have := Finset.min'_mem _ hBne; rw [← heq] at this
+        exact ((Finset.mem_erase.mp this).1 rfl).elim
       · rw [Finset.not_nonempty_iff_eq_empty] at hAne hBne
         rw [← Finset.insert_erase hwA, ← Finset.insert_erase hwB, hAne, hBne]
     exact Finset.card_le_card_of_injOn ψ hmaps hinj
@@ -113,27 +123,37 @@ lemma cross_intersecting_le_two_sum {U : Finset ℕ} {G₁ G₂ : Finset (Finset
           have := (hG A hAG).2.2; have := Finset.card_erase_of_mem hyA; omega
         have hBec : (B.erase y).card ≤ 1 := by
           have := (hG B hBG).2.2; have := Finset.card_erase_of_mem hyB; omega
-        simp only [ψ] at heq
-        split_ifs at heq with hAne hBne
-        · have hAeq : A.erase y = {(A.erase y).min' hAne} := by
+        by_cases hAne : (A.erase y).Nonempty <;> by_cases hBne : (B.erase y).Nonempty
+        · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+          have hAm := Finset.min'_mem _ hAne
+          have hBm := Finset.min'_mem _ hBne
+          have hAeq : A.erase y = {(A.erase y).min' hAne} := by
             apply Finset.eq_singleton_iff_unique_mem.mpr
-            refine ⟨Finset.min'_mem _ hAne, fun z hz => ?_⟩
+            refine ⟨hAm, fun z hz => ?_⟩
             by_contra hne
             have h2 : ({z, (A.erase y).min' hAne} : Finset ℕ).card ≤ (A.erase y).card :=
-              Finset.card_le_card (by intro t ht; simp at ht; rcases ht with rfl | rfl <;> assumption)
+              Finset.card_le_card (by
+                intro t ht; simp at ht; rcases ht with rfl | rfl
+                · exact hz
+                · exact hAm)
             rw [Finset.card_pair hne] at h2; omega
           have hBeq : B.erase y = {(B.erase y).min' hBne} := by
             apply Finset.eq_singleton_iff_unique_mem.mpr
-            refine ⟨Finset.min'_mem _ hBne, fun z hz => ?_⟩
+            refine ⟨hBm, fun z hz => ?_⟩
             by_contra hne
             have h2 : ({z, (B.erase y).min' hBne} : Finset ℕ).card ≤ (B.erase y).card :=
-              Finset.card_le_card (by intro t ht; simp at ht; rcases ht with rfl | rfl <;> assumption)
+              Finset.card_le_card (by
+                intro t ht; simp at ht; rcases ht with rfl | rfl
+                · exact hz
+                · exact hBm)
             rw [Finset.card_pair hne] at h2; omega
           rw [← Finset.insert_erase hyA, ← Finset.insert_erase hyB, hAeq, hBeq, heq]
-        · exfalso; have := Finset.min'_mem _ hAne; rw [heq] at this
-          exact (Finset.mem_erase.mp this).1 rfl
-        · exfalso; have := Finset.min'_mem _ hBne; rw [← heq] at this
-          exact (Finset.mem_erase.mp this).1 rfl
+        · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+          have := Finset.min'_mem _ hAne; rw [heq] at this
+          exact ((Finset.mem_erase.mp this).1 rfl).elim
+        · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+          have := Finset.min'_mem _ hBne; rw [← heq] at this
+          exact ((Finset.mem_erase.mp this).1 rfl).elim
         · rw [Finset.not_nonempty_iff_eq_empty] at hAne hBne
           rw [← Finset.insert_erase hyA, ← Finset.insert_erase hyB, hAne, hBne]
       calc Gy.card ≤ (U.erase x).card := Finset.card_le_card_of_injOn ψ hmaps hinj
@@ -538,31 +558,41 @@ theorem tau2_card_le_three_bound (N : ℕ) (hN : 5 ≤ N) (F : Finset (Finset �
         have := (hsub B hBF).2.2
         have := Finset.card_erase_of_mem huB
         have := Finset.card_erase_of_mem hvBe; omega
-      simp only [ψ] at heq
-      split_ifs at heq with hAne hBne
-      · have hAeq : (A.erase u).erase v = {((A.erase u).erase v).min' hAne} := by
+      by_cases hAne : ((A.erase u).erase v).Nonempty <;> by_cases hBne : ((B.erase u).erase v).Nonempty
+      · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+        have hAm := Finset.min'_mem _ hAne
+        have hBm := Finset.min'_mem _ hBne
+        have hAeq : (A.erase u).erase v = {((A.erase u).erase v).min' hAne} := by
           apply Finset.eq_singleton_iff_unique_mem.mpr
-          refine ⟨Finset.min'_mem _ hAne, fun z hz => ?_⟩
+          refine ⟨hAm, fun z hz => ?_⟩
           by_contra hne
           have h2 : ({z, ((A.erase u).erase v).min' hAne} : Finset ℕ).card ≤ ((A.erase u).erase v).card :=
-            Finset.card_le_card (by intro t ht; simp at ht; rcases ht with rfl | rfl <;> assumption)
+            Finset.card_le_card (by
+              intro t ht; simp at ht; rcases ht with rfl | rfl
+              · exact hz
+              · exact hAm)
           rw [Finset.card_pair hne] at h2; omega
         have hBeq : (B.erase u).erase v = {((B.erase u).erase v).min' hBne} := by
           apply Finset.eq_singleton_iff_unique_mem.mpr
-          refine ⟨Finset.min'_mem _ hBne, fun z hz => ?_⟩
+          refine ⟨hBm, fun z hz => ?_⟩
           by_contra hne
           have h2 : ({z, ((B.erase u).erase v).min' hBne} : Finset ℕ).card ≤ ((B.erase u).erase v).card :=
-            Finset.card_le_card (by intro t ht; simp at ht; rcases ht with rfl | rfl <;> assumption)
+            Finset.card_le_card (by
+              intro t ht; simp at ht; rcases ht with rfl | rfl
+              · exact hz
+              · exact hBm)
           rw [Finset.card_pair hne] at h2; omega
         have hA1 : A = insert u (insert v ((A.erase u).erase v)) := by
           rw [Finset.insert_erase hvAe, Finset.insert_erase huA]
         have hB1 : B = insert u (insert v ((B.erase u).erase v)) := by
           rw [Finset.insert_erase hvBe, Finset.insert_erase huB]
         rw [hA1, hB1, hAeq, hBeq, heq]
-      · exfalso; have := Finset.min'_mem _ hAne; rw [heq] at this
-        exact (Finset.mem_erase.mp (Finset.mem_of_mem_erase this)).1 rfl
-      · exfalso; have := Finset.min'_mem _ hBne; rw [← heq] at this
-        exact (Finset.mem_erase.mp (Finset.mem_of_mem_erase this)).1 rfl
+      · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+        have := Finset.min'_mem _ hAne; rw [heq] at this
+        exact ((Finset.mem_erase.mp (Finset.mem_of_mem_erase this)).1 rfl).elim
+      · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+        have := Finset.min'_mem _ hBne; rw [← heq] at this
+        exact ((Finset.mem_erase.mp (Finset.mem_of_mem_erase this)).1 rfl).elim
       · rw [Finset.not_nonempty_iff_eq_empty] at hAne hBne
         have hA1 : A = insert u (insert v ((A.erase u).erase v)) := by
           rw [Finset.insert_erase hvAe, Finset.insert_erase huA]
@@ -582,12 +612,14 @@ theorem tau2_card_le_three_bound (N : ℕ) (hN : 5 ≤ N) (F : Finset (Finset �
   have hG₁_card : G₁.card = F_u.card := by
     apply Finset.card_image_of_injOn
     intro A hA C hC heq
+    dsimp only at heq
     have huA := (Finset.mem_filter.mp hA).2.1
     have huC := (Finset.mem_filter.mp hC).2.1
     rw [← Finset.insert_erase huA, ← Finset.insert_erase huC, heq]
   have hG₂_card : G₂.card = F_v.card := by
     apply Finset.card_image_of_injOn
     intro A hA C hC heq
+    dsimp only at heq
     have hvA := (Finset.mem_filter.mp hA).2.2
     have hvC := (Finset.mem_filter.mp hC).2.2
     rw [← Finset.insert_erase hvA, ← Finset.insert_erase hvC, heq]
@@ -653,7 +685,7 @@ theorem tau_ge3_three_uniform_card_le_22 (F : Finset (Finset ℕ))
     have hpair_deg : ∀ y : ℕ, y ≠ x → (Fx.filter (fun A => y ∈ A)).card ≤ 3 := by
       intro y hyx
       by_contra hgt
-      push_neg at hgt
+      push Not at hgt
       rcases htau x y with ⟨B, hBF, hxB, hyB⟩
       let S := Fx.filter (fun A => y ∈ A)
       have hthird : ∀ A ∈ S, ∃ z ∈ B, A = {x, y, z} := by
@@ -680,8 +712,10 @@ theorem tau_ge3_three_uniform_card_le_22 (F : Finset (Finset ℕ))
         intro A hA; simp [hA, hfB A hA]
       have hinj : Set.InjOn (fun A => if h : A ∈ S then f A h else 0) (S : Set (Finset ℕ)) := by
         intro A hA C hC heq
-        simp only [hA, hC, ↓reduceDIte] at heq
-        rw [hfeq A hA, hfeq C hC, heq]
+        have hA' : A ∈ S := hA
+        have hC' : C ∈ S := hC
+        simp only [hA', hC', ↓reduceDIte] at heq
+        rw [hfeq A hA', hfeq C hC', heq]
       have hle : S.card ≤ B.card := Finset.card_le_card_of_injOn _ hmaps hinj
       rw [h3 B hBF] at hle
       omega
@@ -708,7 +742,7 @@ theorem tau_ge3_three_uniform_card_le_22 (F : Finset (Finset ℕ))
     have hFq := hpair_deg q hqx
     have hFr := hpair_deg r hrx
     by_contra hgt8
-    push_neg at hgt8
+    push Not at hgt8
     have hle9 : Fx.card ≤ Fp.card + Fq.card + Fr.card :=
       le_trans (Finset.card_le_card hcov)
         (le_trans (Finset.card_union_le _ _) (Nat.add_le_add_right (Finset.card_union_le _ _) _))
@@ -768,8 +802,10 @@ theorem tau_ge3_three_uniform_card_le_22 (F : Finset (Finset ℕ))
       exact Finset.mem_erase.mpr ⟨hfr A hA, Finset.mem_erase.mpr ⟨hfq A hA, hfBp A hA⟩⟩
     have hinj : Set.InjOn (fun A => if h : A ∈ Fp then f A h else 0) (Fp : Set (Finset ℕ)) := by
       intro A hA C hC heq
-      simp only [hA, hC, ↓reduceDIte] at heq
-      rw [hfeq A hA, hfeq C hC, heq]
+      have hA' : A ∈ Fp := hA
+      have hC' : C ∈ Fp := hC
+      simp only [hA', hC', ↓reduceDIte] at heq
+      rw [hfeq A hA', hfeq C hC', heq]
     have hle : Fp.card ≤ ((Bp.erase q).erase r).card := Finset.card_le_card_of_injOn _ hmaps hinj
     rcases hint Bp hBpF B₀ hB₀F with ⟨w, hw⟩
     rw [Finset.mem_inter, hB₀eq, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hw
@@ -830,15 +866,17 @@ theorem nonstarred_card_le_three_bound (N : ℕ) (hN : 5 ≤ N) (F : Finset (Fin
     have hle := tau2_card_le_three_bound N hN F hsub hint hns u v huv huN hvN htrans
     have hquad : 3 * N - 5 ≤ N.choose 2 + 1 := by
       rw [Nat.choose_two_right]
+      set k := N - 5
+      have hN_eq : N = k + 5 := by omega
+      have hN1_eq : N - 1 = k + 4 := by omega
       have h1 : 2 * (3 * N - 5) ≤ N * (N - 1) + 2 := by
-        have : (N - 5) * (N - 2) ≥ 0 := Nat.zero_le _
-        nlinarith
+        rw [hN_eq, hN1_eq]; nlinarith
       omega
     omega
   · have htau3 : TauGeThree F := by
       intro u v
       by_contra h
-      push_neg at h
+      push Not at h
       by_cases huv : u = v
       · subst huv
         rcases hns u with ⟨A, hAF, huA⟩
@@ -889,6 +927,7 @@ theorem nonstarred_card_le_three_bound (N : ℕ) (hN : 5 ≤ N) (F : Finset (Fin
         have hFc_card : Fc.card = F.card := by
           apply Finset.card_image_of_injOn
           intro A hA B hB heq
+          dsimp only at heq
           have hAsub := (hsub A hA).1; have hBsub := (hsub B hB).1
           ext x
           have h1 : x ∈ Finset.range 6 \ A ↔ x ∈ Finset.range 6 \ B := by rw [heq]

@@ -27,6 +27,7 @@ def WellIntersectingAP (N : ℕ) (F : Finset (Finset ℕ)) : Prop :=
 lemma ap_step_injective (a d : ℕ) (hd : 0 < d) :
     Function.Injective (fun i : ℕ => a + i * d) := by
   intro i j h
+  dsimp only at h
   have h1 : i * d = j * d := by omega
   exact Nat.eq_of_mul_eq_mul_right hd h1
 
@@ -48,7 +49,7 @@ lemma ap_next_mem {a d k x y : ℕ} (hd : 0 < d)
   rcases hy with ⟨j, hj, rfl⟩
   have hij : i < j := by
     by_contra h
-    push_neg at h
+    push Not at h
     have : a + j * d ≤ a + i * d := Nat.add_le_add_left (Nat.mul_le_mul_right d h) a
     omega
   refine ⟨⟨i + 1, by omega, by ring⟩, ?_⟩
@@ -66,7 +67,7 @@ lemma ap_prev_mem {a d k x y : ℕ} (hd : 0 < d)
   rcases hy with ⟨j, hj, rfl⟩
   have hij : i < j := by
     by_contra h
-    push_neg at h
+    push Not at h
     have : a + j * d ≤ a + i * d := Nat.add_le_add_left (Nat.mul_le_mul_right d h) a
     omega
   have hjd : (j - 1) * d + d = j * d := by
@@ -89,13 +90,14 @@ lemma ap_intermediate_mem {a d k x y : ℕ} (hd : 0 < d)
   rcases hy with ⟨j, hj, rfl⟩
   have hij : i ≤ j := by
     by_contra h
-    push_neg at h
+    push Not at h
     have hlt : j * d < i * d := Nat.mul_lt_mul_of_pos_right h hd
     omega
   constructor
   · refine ⟨j - i, ?_⟩
-    have : (j - i) * d + i * d = j * d := by
+    have hsub : (j - i) * d + i * d = j * d := by
       rw [← Nat.add_mul, Nat.sub_add_cancel hij]
+    have hcomm : d * (j - i) = (j - i) * d := mul_comm d (j - i)
     omega
   · intro t ht
     rw [ap_mem_iff]
@@ -114,11 +116,12 @@ lemma ap_intermediate_sub_mem {a d k x y : ℕ} (hd : 0 < d)
   rcases hy with ⟨j, hj, rfl⟩
   have hij : i ≤ j := by
     by_contra h
-    push_neg at h
+    push Not at h
     have hlt : j * d < i * d := Nat.mul_lt_mul_of_pos_right h hd
     omega
   have hsub : (j - i) * d + i * d = j * d := by
     rw [← Nat.add_mul, Nat.sub_add_cancel hij]
+  have hcomm : d * (j - i) = (j - i) * d := mul_comm d (j - i)
   constructor
   · exact ⟨j - i, by omega⟩
   · intro t ht
@@ -138,12 +141,11 @@ theorem exists_private_bad_pair (A : Finset ℕ) (u : ℕ) (hu : u ∈ A) (hnot 
   let R := A.filter (fun z => u < z)
   let L := A.filter (fun z => z < u)
   by_cases hR_bad : ∃ (hR : R.Nonempty),
-      let r₁ := R.min' hR
-      let dR := r₁ - u
-      ∃ z ∈ R, ¬ (dR ∣ (z - u)) ∨ ∃ t : ℕ, 1 ≤ t ∧ u + t * dR < z ∧ u + t * dR ∉ A
+      ∃ z ∈ R, ¬ ((R.min' hR - u) ∣ (z - u)) ∨
+        ∃ t : ℕ, 1 ≤ t ∧ u + t * (R.min' hR - u) < z ∧ u + t * (R.min' hR - u) ∉ A
   · rcases hR_bad with ⟨hR, z, hzR, hz_bad⟩
-    let r₁ := R.min' hR
-    let dR := r₁ - u
+    set r₁ := R.min' hR
+    set dR := r₁ - u
     have hr₁_mem : r₁ ∈ R := Finset.min'_mem R hR
     have hr₁_A : r₁ ∈ A := (Finset.mem_filter.mp hr₁_mem).1
     have hu_lt_r₁ : u < r₁ := (Finset.mem_filter.mp hr₁_mem).2
@@ -166,18 +168,17 @@ theorem exists_private_bad_pair (A : Finset ℕ) (u : ℕ) (hu : u ∈ A) (hnot 
     have hnext_R : u + dP ∈ R := Finset.mem_filter.mpr ⟨hPA hnext_mem, by omega⟩
     have hr₁_le_next : r₁ ≤ u + dP := Finset.min'_le R (u + dP) hnext_R
     have hdP_eq : dP = dR := by omega
-    subst hdP_eq
-    have ⟨hdiv, hinter⟩ := ap_intermediate_mem hdP huP hzP (le_of_lt hu_lt_z)
+    rw [hdP_eq] at *
+    have ⟨hdiv, hinter⟩ := ap_intermediate_mem (by omega : 0 < dR) huP hzP (le_of_lt hu_lt_z)
     rcases hz_bad with hndiv | ⟨t, _, hlt, hnotA⟩
     · exact hndiv hdiv
     · exact hnotA (hPA (hinter t (le_of_lt hlt)))
   by_cases hL_bad : ∃ (hL : L.Nonempty),
-      let l₁ := L.max' hL
-      let dL := u - l₁
-      ∃ z ∈ L, ¬ (dL ∣ (u - z)) ∨ ∃ t : ℕ, 1 ≤ t ∧ t * dL < u - z ∧ u - t * dL ∉ A
+      ∃ z ∈ L, ¬ ((u - L.max' hL) ∣ (u - z)) ∨
+        ∃ t : ℕ, 1 ≤ t ∧ t * (u - L.max' hL) < u - z ∧ u - t * (u - L.max' hL) ∉ A
   · rcases hL_bad with ⟨hL, z, hzL, hz_bad⟩
-    let l₁ := L.max' hL
-    let dL := u - l₁
+    set l₁ := L.max' hL
+    set dL := u - l₁
     have hl₁_mem : l₁ ∈ L := Finset.max'_mem L hL
     have hl₁_A : l₁ ∈ A := (Finset.mem_filter.mp hl₁_mem).1
     have hl₁_lt_u : l₁ < u := (Finset.mem_filter.mp hl₁_mem).2
@@ -200,32 +201,32 @@ theorem exists_private_bad_pair (A : Finset ℕ) (u : ℕ) (hu : u ∈ A) (hnot 
     have hprev_L : u - dP ∈ L := Finset.mem_filter.mpr ⟨hPA hprev_mem, by omega⟩
     have hprev_le_l₁ : u - dP ≤ l₁ := Finset.le_max' L (u - dP) hprev_L
     have hdP_eq : dP = dL := by omega
-    subst hdP_eq
-    have ⟨hdiv, hinter⟩ := ap_intermediate_sub_mem hdP hzP huP (le_of_lt hz_lt_u)
+    rw [hdP_eq] at *
+    have ⟨hdiv, hinter⟩ := ap_intermediate_sub_mem (by omega : 0 < dL) hzP huP (le_of_lt hz_lt_u)
     rcases hz_bad with hndiv | ⟨t, _, hlt, hnotA⟩
     · exact hndiv hdiv
     · exact hnotA (hPA (hinter t (le_of_lt hlt)))
   have hR_struct : ∀ (hR : R.Nonempty),
-      let dR := R.min' hR - u
-      ∃ kR : ℕ, 0 < kR ∧ R = (Finset.Icc 1 kR).image (fun t => u + t * dR) := by
+      ∃ kR : ℕ, 0 < kR ∧ R = (Finset.Icc 1 kR).image (fun t => u + t * (R.min' hR - u)) := by
     intro hR
-    let r₁ := R.min' hR
-    let dR := r₁ - u
+    set r₁ := R.min' hR
+    set dR := r₁ - u
     have hu_lt_r₁ : u < r₁ := (Finset.mem_filter.mp (Finset.min'_mem R hR)).2
     have hdR_pos : 0 < dR := by omega
     have hR_clean : ∀ z ∈ R, dR ∣ (z - u) ∧ ∀ t : ℕ, 1 ≤ t → u + t * dR < z → u + t * dR ∈ A := by
       intro z hz
       by_contra hc
-      push_neg at hc
+      push Not at hc
       apply hR_bad
       exact ⟨hR, z, hz, by tauto⟩
-    let M := R.max' hR
+    set M := R.max' hR
     have hM_R : M ∈ R := Finset.max'_mem R hR
     have hu_lt_M : u < M := (Finset.mem_filter.mp hM_R).2
     have ⟨⟨kR, hkR⟩, hM_inter⟩ := hR_clean M hM_R
     have hkR_pos : 0 < kR := by
-      by_contra h0; have : kR = 0 := by omega
-      subst this; omega
+      by_contra h0
+      have h0' : kR = 0 := by omega
+      rw [h0', mul_zero] at hkR; omega
     refine ⟨kR, hkR_pos, ?_⟩
     ext z
     simp only [Finset.mem_image, Finset.mem_Icc]
@@ -235,39 +236,50 @@ theorem exists_private_bad_pair (A : Finset ℕ) (u : ℕ) (hu : u ∈ A) (hnot 
       have hz_le_M : z ≤ M := Finset.le_max' R z hzR
       rcases (hR_clean z hzR).1 with ⟨q, hq⟩
       have hq_pos : 1 ≤ q := by
-        by_contra h0; have : q = 0 := by omega; subst this; omega
+        by_contra h0
+        have h0' : q = 0 := by omega
+        rw [h0', mul_zero] at hq; omega
       have hq_le : q ≤ kR := by
         have : dR * q ≤ dR * kR := by omega
         exact Nat.le_of_mul_le_mul_left this hdR_pos
-      exact ⟨q, ⟨hq_pos, hq_le⟩, by nlinarith⟩
+      refine ⟨q, ⟨hq_pos, hq_le⟩, ?_⟩
+      have hcomm : q * dR = dR * q := mul_comm q dR
+      omega
     · rintro ⟨t, ⟨ht1, htk⟩, rfl⟩
       rcases lt_or_eq_of_le htk with hlt | heq
-      · have hltM : u + t * dR < M := by nlinarith
-        exact Finset.mem_filter.mpr ⟨hM_inter t ht1 hltM, by nlinarith⟩
-      · subst heq
-        have : u + kR * dR = M := by nlinarith
+      · have hmul : t * dR < kR * dR := Nat.mul_lt_mul_of_pos_right hlt hdR_pos
+        have hcomm : kR * dR = dR * kR := mul_comm kR dR
+        have hltM : u + t * dR < M := by omega
+        have htd_pos : 0 < t * dR := Nat.mul_pos (by omega) hdR_pos
+        exact Finset.mem_filter.mpr ⟨hM_inter t ht1 hltM, by omega⟩
+      · rw [heq]
+        have hcomm : kR * dR = dR * kR := mul_comm kR dR
+        have : u + kR * dR = M := by omega
         rw [this]; exact hM_R
   have hL_struct : ∀ (hL : L.Nonempty),
-      let dL := u - L.max' hL
-      ∃ kL : ℕ, 0 < kL ∧ kL * dL ≤ u ∧ L = (Finset.Icc 1 kL).image (fun t => u - t * dL) := by
+      ∃ kL : ℕ, 0 < kL ∧ kL * (u - L.max' hL) ≤ u ∧
+        L = (Finset.Icc 1 kL).image (fun t => u - t * (u - L.max' hL)) := by
     intro hL
-    let l₁ := L.max' hL
-    let dL := u - l₁
+    set l₁ := L.max' hL
+    set dL := u - l₁
     have hl₁_lt_u : l₁ < u := (Finset.mem_filter.mp (Finset.max'_mem L hL)).2
     have hdL_pos : 0 < dL := by omega
     have hL_clean : ∀ z ∈ L, dL ∣ (u - z) ∧ ∀ t : ℕ, 1 ≤ t → t * dL < u - z → u - t * dL ∈ A := by
       intro z hz
       by_contra hc
-      push_neg at hc
+      push Not at hc
       apply hL_bad
       exact ⟨hL, z, hz, by tauto⟩
-    let m := L.min' hL
+    set m := L.min' hL
     have hm_L : m ∈ L := Finset.min'_mem L hL
     have hm_lt_u : m < u := (Finset.mem_filter.mp hm_L).2
     have ⟨⟨kL, hkL⟩, hm_inter⟩ := hL_clean m hm_L
     have hkL_pos : 0 < kL := by
-      by_contra h0; have : kL = 0 := by omega; subst this; omega
-    have hkL_le : kL * dL ≤ u := by nlinarith
+      by_contra h0
+      have h0' : kL = 0 := by omega
+      rw [h0', mul_zero] at hkL; omega
+    have hkL_comm : kL * dL = dL * kL := mul_comm kL dL
+    have hkL_le : kL * dL ≤ u := by omega
     refine ⟨kL, hkL_pos, hkL_le, ?_⟩
     ext z
     simp only [Finset.mem_image, Finset.mem_Icc]
@@ -277,24 +289,30 @@ theorem exists_private_bad_pair (A : Finset ℕ) (u : ℕ) (hu : u ∈ A) (hnot 
       have hm_le_z : m ≤ z := Finset.min'_le L z hzL
       rcases (hL_clean z hzL).1 with ⟨q, hq⟩
       have hq_pos : 1 ≤ q := by
-        by_contra h0; have : q = 0 := by omega; subst this; omega
+        by_contra h0
+        have h0' : q = 0 := by omega
+        rw [h0', mul_zero] at hq; omega
       have hq_le : q ≤ kL := by
         have : dL * q ≤ dL * kL := by omega
         exact Nat.le_of_mul_le_mul_left this hdL_pos
-      exact ⟨q, ⟨hq_pos, hq_le⟩, by nlinarith⟩
+      refine ⟨q, ⟨hq_pos, hq_le⟩, ?_⟩
+      have hcomm : q * dL = dL * q := mul_comm q dL
+      omega
     · rintro ⟨t, ⟨ht1, htk⟩, rfl⟩
       rcases lt_or_eq_of_le htk with hlt | heq
-      · have hltm : t * dL < u - m := by nlinarith
-        exact Finset.mem_filter.mpr ⟨hm_inter t ht1 hltm, by nlinarith⟩
-      · subst heq
-        have : u - kL * dL = m := by nlinarith
+      · have hmul : t * dL < kL * dL := Nat.mul_lt_mul_of_pos_right hlt hdL_pos
+        have hltm : t * dL < u - m := by omega
+        have htd_pos : 0 < t * dL := Nat.mul_pos (by omega) hdL_pos
+        exact Finset.mem_filter.mpr ⟨hm_inter t ht1 hltm, by omega⟩
+      · rw [heq]
+        have : u - kL * dL = m := by omega
         rw [this]; exact hm_L
   by_cases hL : L.Nonempty
   · by_cases hR : R.Nonempty
-    · let l₁ := L.max' hL
-      let r₁ := R.min' hR
-      let dL := u - l₁
-      let dR := r₁ - u
+    · set l₁ := L.max' hL
+      set r₁ := R.min' hR
+      set dL := u - l₁
+      set dR := r₁ - u
       have hl₁_A : l₁ ∈ A := (Finset.mem_filter.mp (Finset.max'_mem L hL)).1
       have hl₁_lt_u : l₁ < u := (Finset.mem_filter.mp (Finset.max'_mem L hL)).2
       have hr₁_A : r₁ ∈ A := (Finset.mem_filter.mp (Finset.min'_mem R hR)).1
@@ -327,23 +345,24 @@ theorem exists_private_bad_pair (A : Finset ℕ) (u : ℕ) (hu : u ∈ A) (hnot 
             have : (kL + t) * dL = kL * dL + t * dR := by rw [← hdeq]; ring
             omega
         · rintro ⟨i, hi, rfl⟩
-          rcases lt_trichotomy i kL with hlt | rfl | hgt
+          rcases lt_trichotomy i kL with hlt | heq | hgt
           · have hmem : u - (kL - i) * dL ∈ L := by
               rw [hL_eq, Finset.mem_image]
               exact ⟨kL - i, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, rfl⟩
             have h1 : (kL - i) * dL + i * dL = kL * dL := by
               rw [← Nat.add_mul, Nat.sub_add_cancel (le_of_lt hlt)]
-            have heq : u - kL * dL + i * dL = u - (kL - i) * dL := by omega
-            rw [heq]; exact (Finset.mem_filter.mp hmem).1
-          · have : u - kL * dL + kL * dL = u := by omega
+            have heq' : u - kL * dL + i * dL = u - (kL - i) * dL := by omega
+            rw [heq']; exact (Finset.mem_filter.mp hmem).1
+          · rw [heq]
+            have : u - kL * dL + kL * dL = u := by omega
             rw [this]; exact hu
           · have hmem : u + (i - kL) * dR ∈ R := by
               rw [hR_eq, Finset.mem_image]
               exact ⟨i - kL, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, rfl⟩
             have h1 : (i - kL) * dL + kL * dL = i * dL := by
               rw [← Nat.add_mul, Nat.sub_add_cancel (le_of_lt hgt)]
-            have heq : u - kL * dL + i * dL = u + (i - kL) * dR := by rw [← hdeq]; omega
-            rw [heq]; exact (Finset.mem_filter.mp hmem).1
+            have heq' : u - kL * dL + i * dL = u + (i - kL) * dR := by rw [← hdeq]; omega
+            rw [heq']; exact (Finset.mem_filter.mp hmem).1
       · refine ⟨l₁, hl₁_A, r₁, hr₁_A, by omega, by omega, by omega, ?_⟩
         intro P hP hPA ⟨huP, hl₁P, hr₁P⟩
         rcases hP with ⟨a, dP, k, hdP, rfl⟩
@@ -359,7 +378,7 @@ theorem exists_private_bad_pair (A : Finset ℕ) (u : ℕ) (hu : u ∈ A) (hnot 
     · exfalso; apply hnot
       rw [Finset.not_nonempty_iff_eq_empty] at hR
       rcases hL_struct hL with ⟨kL, _, hkL_le, hL_eq⟩
-      let dL := u - L.max' hL
+      set dL := u - L.max' hL
       have hl₁_lt_u : L.max' hL < u := (Finset.mem_filter.mp (Finset.max'_mem L hL)).2
       refine ⟨u - kL * dL, dL, kL + 1, by omega, ?_⟩
       ext z; rw [ap_mem_iff]
@@ -379,21 +398,22 @@ theorem exists_private_bad_pair (A : Finset ℕ) (u : ℕ) (hu : u ∈ A) (hnot 
           have : z ∈ R := Finset.mem_filter.mpr ⟨hzA, hgt⟩
           rw [hR] at this; simp at this
       · rintro ⟨i, hi, rfl⟩
-        rcases lt_or_eq_of_le (Nat.le_of_lt_succ hi) with hlt | rfl
+        rcases lt_or_eq_of_le (Nat.le_of_lt_succ hi) with hlt | heq
         · have hmem : u - (kL - i) * dL ∈ L := by
             rw [hL_eq, Finset.mem_image]
             exact ⟨kL - i, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, rfl⟩
           have h1 : (kL - i) * dL + i * dL = kL * dL := by
             rw [← Nat.add_mul, Nat.sub_add_cancel (le_of_lt hlt)]
-          have heq : u - kL * dL + i * dL = u - (kL - i) * dL := by omega
-          rw [heq]; exact (Finset.mem_filter.mp hmem).1
-        · have : u - kL * dL + kL * dL = u := by omega
+          have heq' : u - kL * dL + i * dL = u - (kL - i) * dL := by omega
+          rw [heq']; exact (Finset.mem_filter.mp hmem).1
+        · rw [heq]
+          have : u - kL * dL + kL * dL = u := by omega
           rw [this]; exact hu
   · exfalso; apply hnot
     rw [Finset.not_nonempty_iff_eq_empty] at hL
     by_cases hR : R.Nonempty
     · rcases hR_struct hR with ⟨kR, _, hR_eq⟩
-      let dR := R.min' hR - u
+      set dR := R.min' hR - u
       have hu_lt_r₁ : u < R.min' hR := (Finset.mem_filter.mp (Finset.min'_mem R hR)).2
       refine ⟨u, dR, kR + 1, by omega, ?_⟩
       ext z; rw [ap_mem_iff]
@@ -449,8 +469,8 @@ lemma zero_d_md_not_ap {d m : ℕ} (hd : 0 < d) (hm : 3 ≤ m) :
     · omega
     · have : 3 * d ≤ m * d := Nat.mul_le_mul_right d hm
       omega
-  subst hdP_eq
-  have ⟨_, hinter⟩ := ap_intermediate_mem hdP h0 hmd_mem (by omega)
+  rw [hdP_eq] at *
+  have ⟨_, hinter⟩ := ap_intermediate_mem hd h0 hmd_mem (by omega)
   have h2d : 0 + 2 * d ∈ (Finset.range k).image (fun i => a + i * d) :=
     hinter 2 (by nlinarith)
   rw [← heq] at h2d
@@ -512,31 +532,39 @@ theorem endpoint_starred_bound (N : ℕ) (hN : 1 ≤ N) (F : Finset (Finset ℕ)
         have := Finset.card_erase_of_mem h0A; omega
       have hB_erase_card : (B.erase 0).card ≤ 1 := by
         have := Finset.card_erase_of_mem h0B; omega
-      simp only [ψ] at heq
-      split_ifs at heq with hAne hBne
-      · have hAeq : A.erase 0 = {(A.erase 0).min' hAne} := by
+      by_cases hAne : (A.erase 0).Nonempty <;> by_cases hBne : (B.erase 0).Nonempty
+      · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
+        have hAm := Finset.min'_mem _ hAne
+        have hBm := Finset.min'_mem _ hBne
+        have hAeq : A.erase 0 = {(A.erase 0).min' hAne} := by
           apply Finset.eq_singleton_iff_unique_mem.mpr
-          refine ⟨Finset.min'_mem _ hAne, fun x hx => ?_⟩
+          refine ⟨hAm, fun x hx => ?_⟩
           by_contra hne
           have h2 : ({x, (A.erase 0).min' hAne} : Finset ℕ).card ≤ (A.erase 0).card :=
-            Finset.card_le_card (by intro z hz; simp at hz; rcases hz with rfl | rfl <;> assumption)
+            Finset.card_le_card (by
+              intro z hz; simp at hz; rcases hz with rfl | rfl
+              · exact hx
+              · exact hAm)
           rw [Finset.card_pair hne] at h2; omega
         have hBeq : B.erase 0 = {(B.erase 0).min' hBne} := by
           apply Finset.eq_singleton_iff_unique_mem.mpr
-          refine ⟨Finset.min'_mem _ hBne, fun x hx => ?_⟩
+          refine ⟨hBm, fun x hx => ?_⟩
           by_contra hne
           have h2 : ({x, (B.erase 0).min' hBne} : Finset ℕ).card ≤ (B.erase 0).card :=
-            Finset.card_le_card (by intro z hz; simp at hz; rcases hz with rfl | rfl <;> assumption)
+            Finset.card_le_card (by
+              intro z hz; simp at hz; rcases hz with rfl | rfl
+              · exact hx
+              · exact hBm)
           rw [Finset.card_pair hne] at h2; omega
         rw [← Finset.insert_erase h0A, ← Finset.insert_erase h0B, hAeq, hBeq, heq]
-      · exfalso
+      · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
         have := Finset.min'_mem _ hAne
         rw [heq] at this
-        exact (Finset.mem_erase.mp this).1 rfl
-      · exfalso
+        exact ((Finset.mem_erase.mp this).1 rfl).elim
+      · simp only [ψ, hAne, hBne, ↓reduceDIte] at heq
         have := Finset.min'_mem _ hBne
         rw [← heq] at this
-        exact (Finset.mem_erase.mp this).1 rfl
+        exact ((Finset.mem_erase.mp this).1 rfl).elim
       · rw [Finset.not_nonempty_iff_eq_empty] at hAne hBne
         rw [← Finset.insert_erase h0A, ← Finset.insert_erase h0B, hAne, hBne]
     calc F_small.card ≤ (Finset.range N).card := Finset.card_le_card_of_injOn ψ hmaps hinj
@@ -561,6 +589,7 @@ theorem endpoint_starred_bound (N : ℕ) (hN : 1 ≤ N) (F : Finset (Finset ℕ)
       refine ⟨hAU, ?_⟩
       rw [Finset.card_erase_of_mem h0A, h3]
     · have h4 : 4 ≤ A.card := by omega
+      have hA1 : 3 ≤ A.card - 1 := by omega
       by_cases hap : IsAP A
       · rcases hap with ⟨a, d, k, hd, hAeq⟩
         have ha0 : a = 0 := ap_zero_start hAeq h0A
@@ -571,12 +600,14 @@ theorem endpoint_starred_bound (N : ℕ) (hN : 1 ≤ N) (F : Finset (Finset ℕ)
         let P : Finset ℕ := {d, (A.card - 1) * d}
         have hd_mem : d ∈ A.erase 0 := by
           refine Finset.mem_erase.mpr ⟨by omega, ?_⟩
-          rw [hAeq', Finset.mem_image]
-          exact ⟨1, Finset.mem_range.mpr (by omega), by ring⟩
+          have hmem : d ∈ (Finset.range A.card).image (fun i => i * d) :=
+            Finset.mem_image.mpr ⟨1, Finset.mem_range.mpr (by omega), by ring⟩
+          rwa [← hAeq'] at hmem
         have hmd_mem : (A.card - 1) * d ∈ A.erase 0 := by
           refine Finset.mem_erase.mpr ⟨by nlinarith, ?_⟩
-          rw [hAeq', Finset.mem_image]
-          exact ⟨A.card - 1, Finset.mem_range.mpr (by omega), rfl⟩
+          have hmem : (A.card - 1) * d ∈ (Finset.range A.card).image (fun i => i * d) :=
+            Finset.mem_image.mpr ⟨A.card - 1, Finset.mem_range.mpr (by omega), rfl⟩
+          rwa [← hAeq'] at hmem
         have hP_sub : P ⊆ A.erase 0 := by
           intro z hz; simp only [P, Finset.mem_insert, Finset.mem_singleton] at hz
           rcases hz with rfl | rfl <;> assumption
@@ -603,34 +634,36 @@ theorem endpoint_starred_bound (N : ℕ) (hN : 1 ≤ N) (F : Finset (Finset ℕ)
       intro A hA; simp [hA, hφ_mem A hA]
     have hinj : Set.InjOn (fun A => if h : A ∈ F_big then φ A h else ∅) (F_big : Set (Finset ℕ)) := by
       intro A hA B hB heq
-      simp only [hA, hB, ↓reduceDIte] at heq
+      have hA' : A ∈ F_big := hA
+      have hB' : B ∈ F_big := hB
+      simp only [hA', hB', ↓reduceDIte] at heq
       by_contra hne
-      have hAF : A ∈ F := (Finset.mem_filter.mp hA).1
-      have hBF : B ∈ F := (Finset.mem_filter.mp hB).1
-      have hAc : 3 ≤ A.card := (Finset.mem_filter.mp hA).2
-      have hBc : 3 ≤ B.card := (Finset.mem_filter.mp hB).2
+      have hAF : A ∈ F := (Finset.mem_filter.mp hA').1
+      have hBF : B ∈ F := (Finset.mem_filter.mp hB').1
+      have hAc : 3 ≤ A.card := (Finset.mem_filter.mp hA').2
+      have hBc : 3 ≤ B.card := (Finset.mem_filter.mp hB').2
       have h0A : 0 ∈ A := h0 A hAF
       have h0B : 0 ∈ B := h0 B hBF
       have hAB_ap : IsAP (A ∩ B) := (hF.2 A hAF B hBF hne).2
       have h0AB : 0 ∈ A ∩ B := Finset.mem_inter.mpr ⟨h0A, h0B⟩
-      have hP_AB : φ A hA ⊆ A ∩ B := by
+      have hP_AB : φ A hA' ⊆ A ∩ B := by
         intro z hz
-        have hzA : z ∈ A := Finset.mem_of_mem_erase (hφ_sub A hA hz)
+        have hzA : z ∈ A := Finset.mem_of_mem_erase (hφ_sub A hA' hz)
         rw [heq] at hz
-        have hzB : z ∈ B := Finset.mem_of_mem_erase (hφ_sub B hB hz)
+        have hzB : z ∈ B := Finset.mem_of_mem_erase (hφ_sub B hB' hz)
         exact Finset.mem_inter.mpr ⟨hzA, hzB⟩
       by_cases hA3 : A.card = 3
       · by_cases hB3 : B.card = 3
-        · have h1 := hφ_3 A hA hA3
-          have h2 := hφ_3 B hB hB3
+        · have h1 := hφ_3 A hA' hA3
+          have h2 := hφ_3 B hB' hB3
           have hE : A.erase 0 = B.erase 0 := by rw [← h1, ← h2, heq]
           exact hne (by rw [← Finset.insert_erase h0A, ← Finset.insert_erase h0B, hE])
         · have hB4 : 4 ≤ B.card := by omega
           by_cases hBap : IsAP B
-          · rcases hφ_ap B hB hB4 hBap with ⟨d, hd, _, hφB⟩
+          · rcases hφ_ap B hB' hB4 hBap with ⟨d, hd, _, hφB⟩
             have hAeq : A = {0, d, (B.card - 1) * d} := by
               have h1 : A.erase 0 = {d, (B.card - 1) * d} := by
-                rw [← hφ_3 A hA hA3, heq, hφB]
+                rw [← hφ_3 A hA' hA3, heq, hφB]
               rw [← Finset.insert_erase h0A, h1]
             have hA_sub_B : A ⊆ B := by
               intro z hz
@@ -638,20 +671,20 @@ theorem endpoint_starred_bound (N : ℕ) (hN : 1 ≤ N) (F : Finset (Finset ℕ)
               simp only [Finset.mem_insert, Finset.mem_singleton] at hz
               rcases hz with rfl | rfl | rfl
               · exact h0B
-              · exact Finset.mem_of_mem_erase (hφ_sub B hB (by rw [hφB]; simp))
-              · exact Finset.mem_of_mem_erase (hφ_sub B hB (by rw [hφB]; simp))
+              · exact Finset.mem_of_mem_erase (hφ_sub B hB' (by rw [hφB]; simp))
+              · exact Finset.mem_of_mem_erase (hφ_sub B hB' (by rw [hφB]; simp))
             have hAB_eq : A ∩ B = A := Finset.inter_eq_left.mpr hA_sub_B
             rw [hAB_eq, hAeq] at hAB_ap
             exact zero_d_md_not_ap hd (by omega : 3 ≤ B.card - 1) hAB_ap
-          · exact hφ_nonap B hB hB4 hBap (A ∩ B) hAB_ap Finset.inter_subset_right
+          · exact hφ_nonap B hB' hB4 hBap (A ∩ B) hAB_ap Finset.inter_subset_right
               ⟨h0AB, by rw [← heq]; exact hP_AB⟩
       · have hA4 : 4 ≤ A.card := by omega
         by_cases hAap : IsAP A
         · by_cases hB3 : B.card = 3
-          · rcases hφ_ap A hA hA4 hAap with ⟨d, hd, _, hφA⟩
+          · rcases hφ_ap A hA' hA4 hAap with ⟨d, hd, _, hφA⟩
             have hBeq : B = {0, d, (A.card - 1) * d} := by
               have h1 : B.erase 0 = {d, (A.card - 1) * d} := by
-                rw [← hφ_3 B hB hB3, ← heq, hφA]
+                rw [← hφ_3 B hB' hB3, ← heq, hφA]
               rw [← Finset.insert_erase h0B, h1]
             have hB_sub_A : B ⊆ A := by
               intro z hz
@@ -659,17 +692,19 @@ theorem endpoint_starred_bound (N : ℕ) (hN : 1 ≤ N) (F : Finset (Finset ℕ)
               simp only [Finset.mem_insert, Finset.mem_singleton] at hz
               rcases hz with rfl | rfl | rfl
               · exact h0A
-              · exact Finset.mem_of_mem_erase (hφ_sub A hA (by rw [hφA]; simp))
-              · exact Finset.mem_of_mem_erase (hφ_sub A hA (by rw [hφA]; simp))
+              · exact Finset.mem_of_mem_erase (hφ_sub A hA' (by rw [hφA]; simp))
+              · exact Finset.mem_of_mem_erase (hφ_sub A hA' (by rw [hφA]; simp))
             have hAB_eq : A ∩ B = B := Finset.inter_eq_right.mpr hB_sub_A
             rw [hAB_eq, hBeq] at hAB_ap
             exact zero_d_md_not_ap hd (by omega : 3 ≤ A.card - 1) hAB_ap
           · have hB4 : 4 ≤ B.card := by omega
             by_cases hBap : IsAP B
-            · rcases hφ_ap A hA hA4 hAap with ⟨dA, hdA, hAeq, hφA⟩
-              rcases hφ_ap B hB hB4 hBap with ⟨dB, hdB, hBeq, hφB⟩
+            · rcases hφ_ap A hA' hA4 hAap with ⟨dA, hdA, hAeq, hφA⟩
+              rcases hφ_ap B hB' hB4 hBap with ⟨dB, hdB, hBeq, hφB⟩
               have hpair : ({dA, (A.card - 1) * dA} : Finset ℕ) = {dB, (B.card - 1) * dB} := by
                 rw [← hφA, ← hφB, heq]
+              have hA1 : 3 ≤ A.card - 1 := by omega
+              have hB1 : 3 ≤ B.card - 1 := by omega
               have hdA_lt : dA < (A.card - 1) * dA := by nlinarith
               have hdB_lt : dB < (B.card - 1) * dB := by nlinarith
               have hminA : ({dA, (A.card - 1) * dA} : Finset ℕ).min' (by simp) = dA := by
@@ -695,16 +730,19 @@ theorem endpoint_starred_bound (N : ℕ) (hN : 1 ≤ N) (F : Finset (Finset ℕ)
               have hcard_eq : A.card = B.card := by
                 have := Nat.eq_of_mul_eq_mul_right hdB hmax_eq; omega
               exact hne (by rw [hAeq, hBeq, hd_eq, hcard_eq])
-            · exact hφ_nonap B hB hB4 hBap (A ∩ B) hAB_ap Finset.inter_subset_right
+            · exact hφ_nonap B hB' hB4 hBap (A ∩ B) hAB_ap Finset.inter_subset_right
                 ⟨h0AB, by rw [← heq]; exact hP_AB⟩
-        · exact hφ_nonap A hA hA4 hAap (A ∩ B) hAB_ap Finset.inter_subset_left ⟨h0AB, hP_AB⟩
+        · exact hφ_nonap A hA' hA4 hAap (A ∩ B) hAB_ap Finset.inter_subset_left ⟨h0AB, hP_AB⟩
     calc F_big.card ≤ (U.powersetCard 2).card := Finset.card_le_card_of_injOn _ hmaps hinj
       _ = (N - 1).choose 2 := by rw [Finset.card_powersetCard, hU_card]
   have hchoose : N + (N - 1).choose 2 = N.choose 2 + 1 := by
     cases N with
     | zero => omega
     | succ m =>
-      simp only [Nat.add_sub_cancel, Nat.choose_succ_succ, Nat.choose_one_right]
+      have h1 : (m + 1).choose 2 = m.choose 1 + m.choose 2 := Nat.choose_succ_succ m 1
+      rw [Nat.choose_one_right] at h1
+      have h2 : m + 1 - 1 = m := by omega
+      rw [h2, h1]
       omega
   omega
 
@@ -735,7 +773,7 @@ theorem hole_avoiding_ap_card_le (N u : ℕ) (hu : u < N) (P : Finset ℕ)
       exact le_trans this (le_trans (le_max_left _ _) (le_max_left _ _))
     · have ha_gt : u < a := by
         by_contra hle
-        push_neg at hle
+        push Not at hle
         apply hu_not
         rw [ap_mem_iff]
         exact ⟨u - a, by omega, by omega⟩
@@ -747,7 +785,7 @@ theorem nonstarred_complement_sum_ge (N u : ℕ) (hu : u < N) (B₁ B₂ : Finse
     (hap : IsAP (B₁ ∩ B₂)) :
     (N - 1) - max (max u (N - 1 - u)) ((N + 1) / 2) ≤
       (((Finset.range N).erase u) \ B₁).card + (((Finset.range N).erase u) \ B₂).card := by
-  let U := (Finset.range N).erase u
+  set U := (Finset.range N).erase u
   have hU_card : U.card = N - 1 := by
     rw [Finset.card_erase_of_mem (Finset.mem_range.mpr hu), Finset.card_range]
   have hinter_sub_U : B₁ ∩ B₂ ⊆ U := Finset.inter_subset_left.trans hB₁
@@ -772,7 +810,7 @@ theorem tau_ge3_starred_triples_bound (N u : ℕ) (hu : u < N) (F : Finset (Fins
       (N - 1).choose 2 -
         (((N - 1) - max (max u (N - 1 - u)) ((N + 1) / 2) + 1) / 2).choose 2 := by
   classical
-  let U := (Finset.range N).erase u
+  set U := (Finset.range N).erase u
   have hU_card : U.card = N - 1 := by
     rw [Finset.card_erase_of_mem (Finset.mem_range.mpr hu), Finset.card_range]
   have hB₁U : B₁ ⊆ U := fun x hx =>
@@ -780,13 +818,14 @@ theorem tau_ge3_starred_triples_bound (N u : ℕ) (hu : u < N) (F : Finset (Fins
   have hB₂U : B₂ ⊆ U := fun x hx =>
     Finset.mem_erase.mpr ⟨fun h => hu₂ (h ▸ hx), hF.1 B₂ hB₂F hx⟩
   have hsum := nonstarred_complement_sum_ge N u hu B₁ B₂ hB₁U hB₂U (hF.2 B₁ hB₁F B₂ hB₂F hne).2
+  change (N - 1) - max (max u (N - 1 - u)) ((N + 1) / 2) ≤ (U \ B₁).card + (U \ B₂).card at hsum
   set m := ((N - 1) - max (max u (N - 1 - u)) ((N + 1) / 2) + 1) / 2
   have hexists : ∃ B ∈ F, u ∉ B ∧ m ≤ (U \ B).card := by
     by_cases h1 : m ≤ (U \ B₁).card
     · exact ⟨B₁, hB₁F, hu₁, h1⟩
     · exact ⟨B₂, hB₂F, hu₂, by omega⟩
   rcases hexists with ⟨B, hBF, huB, hm_le⟩
-  let F₃ := F.filter (fun A => u ∈ A ∧ A.card = 3)
+  set F₃ := F.filter (fun A => u ∈ A ∧ A.card = 3)
   let S := U.powersetCard 2 \ (U \ B).powersetCard 2
   have hmaps : ∀ A ∈ F₃, A.erase u ∈ S := by
     intro A hA
@@ -804,6 +843,7 @@ theorem tau_ge3_starred_triples_bound (N u : ℕ) (hu : u < N) (F : Finset (Fins
     exact (Finset.mem_sdiff.mp (hsub hx_erase)).2 hx.2
   have hinj : Set.InjOn (fun A : Finset ℕ => A.erase u) (F₃ : Set (Finset ℕ)) := by
     intro A hA C hC heq
+    dsimp only at heq
     have huA : u ∈ A := (Finset.mem_filter.mp hA).2.1
     have huC : u ∈ C := (Finset.mem_filter.mp hC).2.1
     rw [← Finset.insert_erase huA, ← Finset.insert_erase huC, heq]
@@ -835,13 +875,15 @@ theorem interior_ap_avoider_misses_triple_right (a d k i : ℕ) (hd : 0 < d)
   rcases hap with ⟨aP, dP, kP, hdP, hPeq⟩
   rw [hPeq] at h1 h2 h3
   have hdiv_d : dP ∣ d := by
-    have ⟨hdvd, _⟩ := ap_intermediate_mem hdP h2 h3 (by nlinarith)
+    have ⟨hdvd, _⟩ := ap_intermediate_mem hdP h2 h3
+      (Nat.add_le_add_left (Nat.mul_le_mul_right d (by omega)) a)
     have hsub : a + (i + 2) * d - (a + (i + 1) * d) = d := by
       have : (i + 2) * d = (i + 1) * d + d := by ring
       omega
     rwa [hsub] at hdvd
   rcases hdiv_d with ⟨m, hm⟩
-  have ⟨_, hinter⟩ := ap_intermediate_mem hdP h1 h2 (by nlinarith)
+  have ⟨_, hinter⟩ := ap_intermediate_mem hdP h1 h2
+    (Nat.add_le_add_left (Nat.mul_le_mul_right d (by omega)) a)
   have h1eq : (i - 1) * d + d = i * d := by
     calc (i - 1) * d + d = (i - 1 + 1) * d := by ring
       _ = i * d := by rw [Nat.sub_add_cancel hi1]
@@ -877,7 +919,8 @@ theorem interior_ap_avoider_misses_triple_left (a d k i : ℕ) (hd : 0 < d)
     have hsub : a + (i - 1) * d - (a + (i - 2) * d) = d := by omega
     rwa [hsub] at hdvd
   rcases hdiv_d with ⟨m, hm⟩
-  have ⟨_, hinter⟩ := ap_intermediate_mem hdP h1 h2 (by nlinarith)
+  have ⟨_, hinter⟩ := ap_intermediate_mem hdP h1 h2
+    (Nat.add_le_add_left (Nat.mul_le_mul_right d (by omega)) a)
   have h1eq : (i - 1) * d + d = i * d := by
     calc (i - 1) * d + d = (i - 1 + 1) * d := by ring
       _ = i * d := by rw [Nat.sub_add_cancel (by omega : 1 ≤ i)]
