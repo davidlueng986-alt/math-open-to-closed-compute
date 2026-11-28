@@ -101,7 +101,7 @@ theorem nbStartAvoid_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                   | cons _ _ => exact hx.1.2.2
                 · cases q with
                   | nil => left; simpa using hx.1.1.symm
-                  | cons _ _ => right; exact Ne.symm hx.1.2.1
+                  | cons _ _ => right; simpa [Walk.snd_cons] using Ne.symm hx.1.2.1
               exact Finset.mem_coe.mpr (Finset.mem_sigma.mpr ⟨hu_mem, hq_mem⟩)
         · rcases x₁ with ⟨v₁, p₁⟩
           rcases x₂ with ⟨v₂, p₂⟩
@@ -210,7 +210,7 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                       | cons _ _ => exact hx.1.2.2.2
                     · cases q with
                       | nil => left; simpa using hx.1.2.1.symm
-                      | cons _ _ => right; exact Ne.symm hx.1.2.2.1
+                      | cons _ _ => right; simpa [Walk.snd_cons] using Ne.symm hx.1.2.2.1
                   exact Finset.mem_coe.mpr (Finset.mem_sigma.mpr ⟨he_mem, hq_mem⟩)
             · rcases x₁ with ⟨⟨u₁, v₁⟩, p₁⟩
               rcases x₂ with ⟨⟨u₂, v₂⟩, p₂⟩
@@ -245,7 +245,7 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
           have hIn_le : InFirst.card ≤ InTarget.card := by
             refine Finset.card_le_card_of_injOn
               (fun x => match x with
-                | ⟨⟨u, v⟩, .nil⟩ => ⟨⟨⟨u, v⟩, .nil⟩, u⟩
+                | ⟨⟨u, _⟩, .nil⟩ => ⟨⟨⟨u, u⟩, .nil⟩, u⟩
                 | ⟨⟨u, v⟩, .cons (v := w) _ q⟩ => ⟨⟨⟨w, v⟩, q⟩, u⟩)
               (fun x hx => ?_)
               (fun x₁ hx₁ x₂ hx₂ heq => ?_)
@@ -266,8 +266,8 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                     | cons _ _ => exact hx.1.2.2.2
                   have hu_ne : u ≠ q.snd := by
                     cases q with
-                    | nil => simp at hq_len; omega
-                    | cons _ _ => exact hx.1.2.2.1
+                    | nil => simp at hq_len
+                    | cons _ _ => simpa [Walk.snd_cons] using hx.1.2.2.1
                   have hy_mem : (⟨(w, v), q⟩ : (e : V × V) × G.Walk e.1 e.2) ∈ CrossSet k := by
                     simp [CrossSet, hw_S, hx.1.1.2, nbWalks, mem_finsetWalkLength_iff, hq_len, hq_nb]
                   have hu_mem : u ∈ (G.neighborFinset w).erase q.snd :=
@@ -283,8 +283,11 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                   cases p₂ with
                   | nil => simp at hx₂
                   | cons _ q₂ =>
-                      simp only [Sigma.mk.inj_iff, Prod.mk.injEq] at heq
-                      rcases heq with ⟨hy, rfl⟩
+                      dsimp only at heq
+                      simp only [Sigma.mk.inj_iff] at heq
+                      rcases heq with ⟨hy, hu⟩
+                      have hu' : u₁ = u₂ := eq_of_heq hu
+                      subst hu'
                       simp only [Sigma.mk.inj_iff, Prod.mk.injEq] at hy
                       rcases hy with ⟨⟨rfl, rfl⟩, hq⟩
                       have hq' := eq_of_heq hq
@@ -298,7 +301,7 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
               simp only [CrossSet, Finset.mem_sigma, nbWalks, Finset.mem_filter,
                 mem_finsetWalkLength_iff] at hy
               cases q with
-              | nil => simp at hy; omega
+              | nil => simp at hy
               | cons h₁ _ =>
                   simp only [Walk.snd_cons]
                   rw [Finset.card_erase_of_mem ((G.mem_neighborFinset w _).mpr h₁),
@@ -394,14 +397,14 @@ theorem blockMat_mul_self (S : Finset V) :
   ext u v
   simp only [Matrix.mul_apply, Matrix.smul_apply, blockMat, Matrix.of_apply, smul_eq_mul]
   by_cases huv : u ∈ S ∧ v ∈ S
-  · rw [if_pos huv, mul_one]
+  · simp only [huv, ite_true, mul_one]
     have h1 : ∀ w : V, (if u ∈ S ∧ w ∈ S then (1 : ℚ) else 0) *
         (if w ∈ S ∧ v ∈ S then 1 else 0) = if w ∈ S then 1 else 0 := by
       intro w
       by_cases hw : w ∈ S <;> simp [huv.1, huv.2, hw]
     simp_rw [h1]
     rw [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
-  · rw [if_neg huv, mul_zero]
+  · simp only [huv, ite_false, mul_zero]
     refine Finset.sum_eq_zero fun w _ => ?_
     by_cases hu : u ∈ S <;> by_cases hv : v ∈ S <;> by_cases hw : w ∈ S <;> simp_all
 
@@ -433,6 +436,7 @@ theorem trace_mul_blockMat (M : Matrix V V ℚ) (S : Finset V) :
         refine Finset.sum_congr rfl fun u _ => ?_
         rw [← Finset.sum_filter, hS]
 
+omit [DecidableEq V] in
 private theorem trace_finset_sum {ι : Type*} (s : Finset ι) (f : ι → Matrix V V ℚ) :
     Matrix.trace (∑ i ∈ s, f i) = ∑ i ∈ s, Matrix.trace (f i) := by
   simp only [Matrix.trace, Matrix.diag_apply, Matrix.sum_apply]
@@ -474,7 +478,9 @@ theorem symm_disjoint_clusters_sq_trace_sharp {ι : Type*} [Fintype ι] [Decidab
     have hq : ∑ u ∈ S i, ∑ v ∈ S i, M u v = clusterQuad M (S i) * ((S i).card : ℚ) := by
       unfold clusterQuad
       rw [div_mul_cancel₀ _ (hcard_ne i)]
-    rw [hq, div_mul_eq_mul_div, mul_assoc, div_mul_cancel₀ _ (hcard_ne i), sq]
+    have hne_i := hcard_ne i
+    rw [hq]
+    field_simp [hne_i]
   have htrDM : Matrix.trace (D * M) = ∑ i : ι, (clusterQuad M (S i)) ^ 2 := by
     rw [Matrix.trace_mul_comm, htrMD]
   have htrDD : Matrix.trace (D * D) = ∑ i : ι, (clusterQuad M (S i)) ^ 2 := by
@@ -746,7 +752,7 @@ theorem cubic_girth9_unbounded_n_clustered_hasPower {ι : Type*} [Fintype ι] [D
       (1 * (Fintype.card V : ℚ) + ∑ i : ι, clusterRayleighLB G 3 (2 ^ 3) (S i)) ^ 2 := by
     have hι_nn : (0 : ℚ) ≤ (Fintype.card ι : ℚ) := Nat.cast_nonneg _
     nlinarith
-  linarith
+  exact lt_of_lt_of_le hkey (add_le_add h1_le h2_le)
 
 /-- **Corollary 2 (`cubic_girth17_unbounded_n_clustered_hasPower`)**:
 **TRULY UNBOUNDED `n`** (NO upper bound on `Fintype.card V`!):
@@ -802,7 +808,13 @@ theorem cubic_girth17_unbounded_n_clustered_hasPower {ι : Type*} [Fintype ι] [
   have hn_pos : (0 : ℚ) < (Fintype.card V : ℚ) := Nat.cast_pos.mpr hn
   have hι_pos : (0 : ℚ) < (Fintype.card ι : ℚ) := by linarith
   have hnum : (2 * 65536 - 1 : ℚ) * 11797 < ((196613 : ℚ) / 5) ^ 2 := by norm_num
-  nlinarith
+  calc (2 * 65536 - 1 : ℚ) * (Fintype.card V : ℚ)
+      ≤ (2 * 65536 - 1 : ℚ) * (11797 * (Fintype.card ι : ℚ)) :=
+          mul_le_mul_of_nonneg_left hrc (by norm_num)
+    _ = (Fintype.card ι : ℚ) * ((2 * 65536 - 1 : ℚ) * 11797) := by ring
+    _ < (Fintype.card ι : ℚ) * ((196613 : ℚ) / 5) ^ 2 :=
+          mul_lt_mul_of_pos_left hnum hι_pos
+    _ ≤ ∑ i : ι, (clusterRayleighLB G 3 (2 ^ 4) (S i)) ^ 2 := hsum_sq
 
 end UnboundedGirthClosure
 
