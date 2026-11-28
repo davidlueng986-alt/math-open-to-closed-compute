@@ -83,7 +83,9 @@ theorem nbStartAvoid_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
             Finset.mem_univ, true_and, nbWalks, mem_finsetWalkLength_iff] at hx
           cases p with
           | nil => simp at hx
-          | cons (v := u) hwu q =>
+          | cons hwu q =>
+              rename_i u
+              dsimp only
               have hne : u ≠ avoid := by
                 rcases hx.2 with h0 | hne
                 · omega
@@ -193,7 +195,9 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                 mem_finsetWalkLength_iff] at hx
               cases p with
               | nil => simp at hx
-              | cons (v := w) huw q =>
+              | cons huw q =>
+                  rename_i w
+                  dsimp only
                   have hw_notS : w ∉ S := by simpa [Walk.snd_cons] using hx.2
                   have he_mem : (u, w) ∈ CutEdges := by
                     simp [CutEdges, hx.1.1.1, hw_notS, huw]
@@ -251,7 +255,9 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                 mem_finsetWalkLength_iff] at hx
               cases p with
               | nil => simp at hx
-              | cons (v := w) huw q =>
+              | cons huw q =>
+                  rename_i w
+                  dsimp only
                   have hw_S : w ∈ S := by simpa [Walk.snd_cons] using hx.2
                   have hq_len : q.length = k := by simpa using hx.1.2.1
                   have hq_nb : IsNonBacktracking q := by
@@ -333,7 +339,8 @@ theorem chebMat_quad_ge_of_edgeCut (G : SimpleGraph V) [DecidableRel G.Adj] {d :
       intro u
       have := congrFun hrow u
       simpa [Matrix.mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, mul_one] using this
-    simp [hu, Finset.sum_const, smul_eq_mul, mul_comm]
+    simp [hu, Finset.sum_const]
+    ring
   have hsplit : ∑ u ∈ S, ∑ v : V, chebMat G d L u v =
       (∑ u ∈ S, ∑ v ∈ S, chebMat G d L u v) +
         (∑ u ∈ S, ∑ v ∈ Finset.univ \ S, chebMat G d L u v) := by
@@ -373,30 +380,28 @@ def clusterQuad (M : Matrix V V ℚ) (S : Finset V) : ℚ :=
 def blockMat (S : Finset V) : Matrix V V ℚ :=
   Matrix.of fun u v => if u ∈ S ∧ v ∈ S then 1 else 0
 
+omit [Fintype V] in
 theorem blockMat_symm (S : Finset V) : (blockMat S)ᵀ = blockMat S := by
   ext u v
   simp [Matrix.transpose_apply, blockMat, and_comm]
 
 theorem blockMat_trace (S : Finset V) : Matrix.trace (blockMat S) = (S.card : ℚ) := by
   simp only [Matrix.trace, Matrix.diag_apply, blockMat, Matrix.of_apply, and_self]
-  rw [Finset.sum_boole]
-  congr 1
-  ext v
-  simp
+  rw [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
 
 theorem blockMat_mul_self (S : Finset V) :
     blockMat S * blockMat S = (S.card : ℚ) • blockMat S := by
   ext u v
   simp only [Matrix.mul_apply, Matrix.smul_apply, blockMat, Matrix.of_apply, smul_eq_mul]
   by_cases huv : u ∈ S ∧ v ∈ S
-  · simp only [huv, ↓reduceIte, mul_one]
+  · rw [if_pos huv, mul_one]
     have h1 : ∀ w : V, (if u ∈ S ∧ w ∈ S then (1 : ℚ) else 0) *
         (if w ∈ S ∧ v ∈ S then 1 else 0) = if w ∈ S then 1 else 0 := by
       intro w
       by_cases hw : w ∈ S <;> simp [huv.1, huv.2, hw]
-    simp only [h1, Finset.sum_boole]
-    congr 1; ext w; simp
-  · simp only [huv, ↓reduceIte, mul_zero]
+    simp_rw [h1]
+    rw [Finset.sum_boole, Finset.filter_mem_eq_inter, Finset.univ_inter]
+  · rw [if_neg huv, mul_zero]
     refine Finset.sum_eq_zero fun w _ => ?_
     by_cases hu : u ∈ S <;> by_cases hv : v ∈ S <;> by_cases hw : w ∈ S <;> simp_all
 
@@ -428,6 +433,11 @@ theorem trace_mul_blockMat (M : Matrix V V ℚ) (S : Finset V) :
         refine Finset.sum_congr rfl fun u _ => ?_
         rw [← Finset.sum_filter, hS]
 
+private theorem trace_finset_sum {ι : Type*} (s : Finset ι) (f : ι → Matrix V V ℚ) :
+    Matrix.trace (∑ i ∈ s, f i) = ∑ i ∈ s, Matrix.trace (f i) := by
+  simp only [Matrix.trace, Matrix.diag_apply, Matrix.sum_apply]
+  exact Finset.sum_comm
+
 /-- **Theorem 3 (`symm_disjoint_clusters_sq_trace_sharp`)**:
 Generalized eigenvalue-free Bessel + Cauchy-Schwarz trace lower bound over `ℚ` for ANY
 symmetric matrix `M` and ANY family of pairwise disjoint nonempty clusters `S : ι → Finset V`. -/
@@ -453,12 +463,12 @@ theorem symm_disjoint_clusters_sq_trace_sharp {ι : Type*} [Fintype ι] [Decidab
     dsimp only [R]; rw [Matrix.transpose_sub, hsym, hDt]
   have htrD : Matrix.trace D = ∑ i : ι, clusterQuad M (S i) := by
     dsimp only [D]
-    rw [map_sum]
+    rw [trace_finset_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Matrix.trace_smul, blockMat_trace, smul_eq_mul, div_mul_cancel₀ _ (hcard_ne i)]
   have htrMD : Matrix.trace (M * D) = ∑ i : ι, (clusterQuad M (S i)) ^ 2 := by
     dsimp only [D]
-    rw [Finset.mul_sum, map_sum]
+    rw [Finset.mul_sum, trace_finset_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Matrix.mul_smul, Matrix.trace_smul, trace_mul_blockMat, smul_eq_mul]
     have hq : ∑ u ∈ S i, ∑ v ∈ S i, M u v = clusterQuad M (S i) * ((S i).card : ℚ) := by
@@ -469,9 +479,9 @@ theorem symm_disjoint_clusters_sq_trace_sharp {ι : Type*} [Fintype ι] [Decidab
     rw [Matrix.trace_mul_comm, htrMD]
   have htrDD : Matrix.trace (D * D) = ∑ i : ι, (clusterQuad M (S i)) ^ 2 := by
     dsimp only [D]
-    rw [Finset.sum_mul, map_sum]
+    rw [Finset.sum_mul, trace_finset_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Finset.mul_sum, map_sum]
+    rw [Finset.mul_sum, trace_finset_sum]
     rw [Finset.sum_eq_single i]
     · rw [Matrix.smul_mul, Matrix.mul_smul, blockMat_mul_self, smul_smul, smul_smul,
           Matrix.trace_smul, blockMat_trace, smul_eq_mul]
@@ -479,7 +489,7 @@ theorem symm_disjoint_clusters_sq_trace_sharp {ι : Type*} [Fintype ι] [Decidab
       field_simp [hne_i]
     · intro j _ hji
       rw [Matrix.smul_mul, Matrix.mul_smul, blockMat_mul_disjoint (hdisj i j hji.symm),
-          smul_zero, smul_zero, map_zero]
+          smul_zero, smul_zero, Matrix.trace_zero]
     · intro hi; exact absurd (Finset.mem_univ i) hi
   have htrRR_eq : Matrix.trace (R * R) = Matrix.trace (M * M) - ∑ i : ι, (clusterQuad M (S i)) ^ 2 := by
     have hRR : R * R = M * M - M * D - D * M + D * D := by
@@ -499,8 +509,9 @@ theorem symm_disjoint_clusters_sq_trace_sharp {ι : Type*} [Fintype ι] [Decidab
   have hcs : (∑ u : V, R u u) ^ 2 ≤ ((Finset.univ : Finset V).card : ℚ) * ∑ u : V, (R u u) ^ 2 :=
     sq_sum_le_card_mul_sum_sq (s := (Finset.univ : Finset V)) (f := fun u => R u u)
   have htrR : (∑ u : V, R u u) = Matrix.trace M - ∑ i : ι, clusterQuad M (S i) := by
-    have : Matrix.trace R = Matrix.trace M - Matrix.trace D := Matrix.trace_sub M D
-    simpa [Matrix.trace, Matrix.diag_apply, htrD] using this
+    have h : Matrix.trace R = Matrix.trace M - Matrix.trace D := Matrix.trace_sub M D
+    rw [htrD] at h
+    exact h
   rw [htrR, Finset.card_univ] at hcs
   have hn_pos : (0 : ℚ) < n := Nat.cast_pos.mpr hn
   have hmul : n * (∑ u : V, (R u u) ^ 2) ≤ n * (∑ u : V, ∑ v : V, (R u v) ^ 2) :=
@@ -706,7 +717,7 @@ theorem cubic_girth9_unbounded_n_clustered_hasPower {ι : Type*} [Fintype ι] [D
   have hsum_sq : (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5) ^ 2 ≤
       ∑ i : ι, (clusterRayleighLB G 3 (2 ^ 3) (S i)) ^ 2 := by
     calc (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5) ^ 2
-        = ∑ _i : ι, ((1029 : ℚ) / 5) ^ 2 := by simp [Finset.sum_const, mul_comm]
+        = ∑ _i : ι, ((1029 : ℚ) / 5) ^ 2 := by simp [Finset.sum_const]
       _ ≤ ∑ i : ι, (clusterRayleighLB G 3 (2 ^ 3) (S i)) ^ 2 :=
           Finset.sum_le_sum fun i _ => by
             have hi := hq_lb i
@@ -714,7 +725,7 @@ theorem cubic_girth9_unbounded_n_clustered_hasPower {ι : Type*} [Fintype ι] [D
   have hsum_lin : (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5) ≤
       ∑ i : ι, clusterRayleighLB G 3 (2 ^ 3) (S i) := by
     calc (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5)
-        = ∑ _i : ι, ((1029 : ℚ) / 5) := by simp [Finset.sum_const, mul_comm]
+        = ∑ _i : ι, ((1029 : ℚ) / 5) := by simp [Finset.sum_const]
       _ ≤ ∑ i : ι, clusterRayleighLB G 3 (2 ^ 3) (S i) :=
           Finset.sum_le_sum fun i _ => hq_lb i
   have hn_pos : (0 : ℚ) < (Fintype.card V : ℚ) := Nat.cast_pos.mpr hn
@@ -728,8 +739,14 @@ theorem cubic_girth9_unbounded_n_clustered_hasPower {ι : Type*} [Fintype ι] [D
       mul_nonneg (by linarith) (sub_nonneg.mpr hrc)
     have hn2 : (0 : ℚ) < (Fintype.card V : ℚ) ^ 2 := by positivity
     nlinarith
-  have hι_nn : (0 : ℚ) ≤ (Fintype.card ι : ℚ) := Nat.cast_nonneg _
-  nlinarith
+  have h1_le : (Fintype.card V : ℚ) * ((Fintype.card ι : ℚ) * ((1029 : ℚ) / 5) ^ 2) ≤
+      (Fintype.card V : ℚ) * ∑ i : ι, (clusterRayleighLB G 3 (2 ^ 3) (S i)) ^ 2 :=
+    mul_le_mul_of_nonneg_left hsum_sq hn_pos.le
+  have h2_le : (1 * (Fintype.card V : ℚ) + (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5)) ^ 2 ≤
+      (1 * (Fintype.card V : ℚ) + ∑ i : ι, clusterRayleighLB G 3 (2 ^ 3) (S i)) ^ 2 := by
+    have hι_nn : (0 : ℚ) ≤ (Fintype.card ι : ℚ) := Nat.cast_nonneg _
+    nlinarith
+  linarith
 
 /-- **Corollary 2 (`cubic_girth17_unbounded_n_clustered_hasPower`)**:
 **TRULY UNBOUNDED `n`** (NO upper bound on `Fintype.card V`!):
@@ -777,13 +794,15 @@ theorem cubic_girth17_unbounded_n_clustered_hasPower {ι : Type*} [Fintype ι] [
   have hsum_sq : (Fintype.card ι : ℚ) * ((196613 : ℚ) / 5) ^ 2 ≤
       ∑ i : ι, (clusterRayleighLB G 3 (2 ^ 4) (S i)) ^ 2 := by
     calc (Fintype.card ι : ℚ) * ((196613 : ℚ) / 5) ^ 2
-        = ∑ _i : ι, ((196613 : ℚ) / 5) ^ 2 := by simp [Finset.sum_const, mul_comm]
+        = ∑ _i : ι, ((196613 : ℚ) / 5) ^ 2 := by simp [Finset.sum_const]
       _ ≤ ∑ i : ι, (clusterRayleighLB G 3 (2 ^ 4) (S i)) ^ 2 :=
           Finset.sum_le_sum fun i _ => by
             have hi := hq_lb i
             nlinarith
   have hn_pos : (0 : ℚ) < (Fintype.card V : ℚ) := Nat.cast_pos.mpr hn
-  linarith
+  have hι_pos : (0 : ℚ) < (Fintype.card ι : ℚ) := by linarith
+  have hnum : (2 * 65536 - 1 : ℚ) * 11797 < ((196613 : ℚ) / 5) ^ 2 := by norm_num
+  nlinarith
 
 end UnboundedGirthClosure
 
@@ -820,7 +839,7 @@ theorem expander_ball_growth (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
       exact Finset.mem_coe.mpr (Finset.mem_sigma.mpr ⟨hv_ball, (G.mem_neighborFinset e.2 e.1).mpr he.2.symm⟩)
     · simp only [Sigma.mk.inj_iff] at heq
       rcases heq with ⟨h2, h1⟩
-      exact Prod.ext h1 h2
+      exact Prod.ext (eq_of_heq h1) h2
   have hT : Target.card = d * (ballStep G S \ S).card := by
     rw [Finset.card_sigma]
     have hconst : ∀ v ∈ ballStep G S \ S, (G.neighborFinset v).card = d := fun v _ => by
@@ -858,7 +877,7 @@ theorem cubic_girth9_unbounded_n_dichotomy
   · exact Or.inl hp
   · refine Or.inr fun S hdisj hne hcover hsize => ?_
     by_contra hall
-    push_neg at hall
+    push Not at hall
     exact hp (cubic_girth9_unbounded_n_clustered_hasPower G hreg hn hg S hdisj hne hcover hsize hall)
 
 /-- **Theorem 8 (`cubic_girth17_unbounded_n_dichotomy`)**:
@@ -881,7 +900,7 @@ theorem cubic_girth17_unbounded_n_dichotomy
   · exact Or.inl hp
   · refine Or.inr fun S hdisj hne hcover hsize => ?_
     by_contra hall
-    push_neg at hall
+    push Not at hall
     exact hp (cubic_girth17_unbounded_n_clustered_hasPower G hreg hn hg S hdisj hne hcover hsize hall)
 
 /-- Directed edges from `A` to `B` in `G`. -/
