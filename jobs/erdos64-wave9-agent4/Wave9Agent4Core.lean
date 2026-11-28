@@ -82,7 +82,7 @@ def FactorGraph.toSimpleGraph {ι : Type*} {k : ℕ} (G : FactorGraph ι k) :
 
 /-- A simple cycle of length `L ≥ 3` in a `SimpleGraph V`. -/
 def HasSimpleCycle {V : Type*} (G : SimpleGraph V) (L : ℕ) : Prop :=
-  3 ≤ L ∧ ∃ w : Fin L → V,
+  ∃ (hL : 3 ≤ L) (w : Fin L → V),
     Function.Injective w ∧
     ∀ j : Fin L, G.Adj (w j) (w ⟨(j.1 + 1) % L, Nat.mod_lt _ (by omega)⟩)
 
@@ -113,9 +113,9 @@ theorem dyadic_in_doubling_interval (a b : ℕ) (ha : 4 ≤ a) (hb : 2 * a ≤ b
     · exact ⟨2, le_rfl, by omega, by omega⟩
     · by_cases hlt : m ≤ 8
       · exact ⟨3, by omega, by omega, by omega⟩
-      · have hhalf : 4 ≤ m / 2 := by omega
-        have hlt2 : m / 2 < m := Nat.div_lt_self (by omega) (by omega)
-        rcases ih (m / 2) hlt2 hhalf with ⟨e, he, h1, h2⟩
+      · have hhalf : 4 ≤ (m + 1) / 2 := by omega
+        have hlt2 : (m + 1) / 2 < m := by omega
+        rcases ih ((m + 1) / 2) hlt2 hhalf with ⟨e, he, h1, h2⟩
         by_cases hge : m ≤ 2 ^ e
         · exact ⟨e, he, hge, by omega⟩
         · exact ⟨e + 1, by omega, by rw [pow_succ]; omega, by rw [pow_succ]; omega⟩
@@ -155,7 +155,11 @@ theorem frob_8_6_4 (a b c n : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c)
       by_cases hq : r / 2 ≤ a
       · exact ⟨r / 2, hq, 2 * t, by omega, r % 2, by omega, by omega⟩
       · exact ⟨a, le_rfl, 2 * t, by omega, r - 2 * a, by omega, by omega⟩
-  · have hm_sub : Even (m - 3) := by
+  · have hm3 : 3 ≤ m := by
+      rcases Nat.even_or_odd m with h | ⟨k, rfl⟩
+      · exact absurd h hpar
+      · omega
+    have hm_sub : Even (m - 3) := by
       rcases Nat.even_or_odd m with h | ⟨k, rfl⟩
       · exact absurd h hpar
       · exact ⟨k - 1, by omega⟩
@@ -202,7 +206,7 @@ def arcVertex (k : ℕ) (hk : 0 < k) (p : Fin k) (dir : Bool) (j : ℕ) : Fin k 
 
 lemma arcVertex_zero (k : ℕ) (hk : 0 < k) (p : Fin k) (dir : Bool) :
     arcVertex k hk p dir 0 = p := by
-  cases dir <;> simp [arcVertex, subPort, addPort, Fin.ext_iff, Nat.mod_eq_of_lt p.isLt]
+  cases dir <;> simp [arcVertex, subPort, addPort, Nat.mod_eq_of_lt p.isLt]
 
 lemma arcVertex_end (k : ℕ) (hk : 0 < k) (p q : Fin k) (hne : p ≠ q) (dir : Bool) :
     arcVertex k hk p dir (if dir then k - cwDist k p q else cwDist k p q) = q := by
@@ -284,19 +288,23 @@ lemma arcVertex_inj (k : ℕ) (hk : 0 < k) (p : Fin k) (dir : Bool)
     · rw [Nat.mod_eq_of_lt a1] at hval
       have : (p.1 + j2) % k = p.1 + j2 - k := by
         have e : p.1 + j2 = (p.1 + j2 - k) + k := by omega
-        rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        conv_lhs => rw [e]
+        rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       rw [this] at hval; omega
     · rw [Nat.mod_eq_of_lt a2] at hval
       have : (p.1 + j1) % k = p.1 + j1 - k := by
         have e : p.1 + j1 = (p.1 + j1 - k) + k := by omega
-        rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        conv_lhs => rw [e]
+        rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       rw [this] at hval; omega
     · have e1 : (p.1 + j1) % k = p.1 + j1 - k := by
         have e : p.1 + j1 = (p.1 + j1 - k) + k := by omega
-        rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        conv_lhs => rw [e]
+        rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       have e2 : (p.1 + j2) % k = p.1 + j2 - k := by
         have e : p.1 + j2 = (p.1 + j2 - k) + k := by omega
-        rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        conv_lhs => rw [e]
+        rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       rw [e1, e2] at hval; omega
   · simp only [arcVertex, subPort, ↓reduceIte] at hval
     rw [Nat.mod_eq_of_lt h1, Nat.mod_eq_of_lt h2] at hval
@@ -306,19 +314,23 @@ lemma arcVertex_inj (k : ℕ) (hk : 0 < k) (p : Fin k) (dir : Bool)
     · rw [Nat.mod_eq_of_lt a1] at hval
       have : (p.1 + k - j2) % k = p.1 - j2 := by
         have e : p.1 + k - j2 = (p.1 - j2) + k := by omega
-        rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        conv_lhs => rw [e]
+        rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       rw [this] at hval; omega
     · rw [Nat.mod_eq_of_lt a2] at hval
       have : (p.1 + k - j1) % k = p.1 - j1 := by
         have e : p.1 + k - j1 = (p.1 - j1) + k := by omega
-        rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        conv_lhs => rw [e]
+        rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       rw [this] at hval; omega
     · have e1 : (p.1 + k - j1) % k = p.1 - j1 := by
         have e : p.1 + k - j1 = (p.1 - j1) + k := by omega
-        rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        conv_lhs => rw [e]
+        rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       have e2 : (p.1 + k - j2) % k = p.1 - j2 := by
         have e : p.1 + k - j2 = (p.1 - j2) + k := by omega
-        rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+        conv_lhs => rw [e]
+        rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
       rw [e1, e2] at hval; omega
 
 lemma cwDist_pos_lt {k : ℕ} (p q : Fin k) (hne : p ≠ q) :
@@ -371,7 +383,7 @@ lemma exists_unique_block {r : ℕ} (lens : Fin r → ℕ) (idx : ℕ) (hidx : i
     have ht'_not : t' ∉ S := by
       intro hmem
       have hle := Finset.le_max' S t' hmem
-      change t'.1 ≤ t.1 at hle
+      change t.1 + 1 ≤ t.1 at hle
       omega
     have ht'_gt : idx < prefixSum lens t' := by
       simp only [S, Finset.mem_filter, Finset.mem_univ, true_and, not_le] at ht'_not
@@ -505,8 +517,8 @@ theorem factor_cycle_lift_simple {ι : Type*} {k : ℕ} (G : FactorGraph ι k)
     rw [(hblk_spec i1).2, (hblk_spec i2).2, hbt, hoff]
   · intro idx
     have ⟨ho, hidx⟩ := hblk_spec idx
-    let t := blk idx
-    let j := off idx
+    set t := blk idx
+    set j := off idx
     let idx' : Fin L := ⟨(idx.1 + 1) % L, Nat.mod_lt _ (by omega)⟩
     by_cases hj_last : j + 1 < lens t
     · have hltL : idx.1 + 1 < L := by
@@ -542,7 +554,8 @@ theorem factor_cycle_lift_simple {ι : Type*} {k : ℕ} (G : FactorGraph ι k)
       have ⟨hb', ho'⟩ := huniq idx' t' 0 (by have := hlen_ge2 t'; omega) hmod'
       show G.toSimpleGraph.Adj (w idx) (w idx')
       right
-      simp only [w, h_at_q, hb', ho', arcVertex_zero]
+      change G.M (cyc t, arcVertex k hk0 (pin t) (dir t) j) = (cyc (blk idx'), arcVertex k hk0 (pin (blk idx')) (dir (blk idx')) (off idx'))
+      rw [h_at_q, hb', ho', arcVertex_zero]
       exact hmatch t
 
 /-- Theorem 8: Every simple cycle in a bipartite graph has even length. -/
@@ -631,9 +644,11 @@ lemma lift_from_subset_choices {ι : Type*} {k : ℕ} (G : FactorGraph ι k)
     have ⟨hpos, hlt⟩ := cwDist_pos_lt (pin t) (qout t) (hpq t)
     simp only [dir, arcStepLen, minDist]
     by_cases h : cwDist k (pin t) (qout t) ≤ k - cwDist k (pin t) (qout t)
-    · simp only [h, ↓reduceIte, min_eq_left h]
+    · simp only [h, ↓reduceIte]
+      rw [min_eq_left h]
       by_cases ht : t ∈ S <;> simp [ht]
-    · simp only [h, ↓reduceIte, min_eq_right (by omega)]
+    · simp only [h, ↓reduceIte]
+      rw [min_eq_right (by omega)]
       by_cases ht : t ∈ S <;> simp [ht] <;> omega
   rw [← hsum]
   exact factor_cycle_lift_simple G r hr cyc hcyc pin qout hpq hmatch dir
@@ -642,7 +657,7 @@ lemma lift_from_subset_choices {ι : Type*} {k : ℕ} (G : FactorGraph ι k)
 lemma chord_gives_short_cycle {ι : Type*} {k : ℕ} (G : FactorGraph ι k) (c : ι) (p : Fin k)
     (hchord : (G.M (c, p)).1 = c) :
     HasSimpleCycle G.toSimpleGraph (minDist k p (G.M (c, p)).2 + 1) := by
-  let q := (G.M (c, p)).2
+  set q := (G.M (c, p)).2
   have hMq : G.M (c, p) = (c, q) := Prod.ext hchord rfl
   have hpq : p ≠ q := fun h => G.M_no_fix (c, p) (by rw [hMq, h])
   have hnot_adj := G.M_no_cycle_edge c p
@@ -652,7 +667,7 @@ lemma chord_gives_short_cycle {ι : Type*} {k : ℕ} (G : FactorGraph ι k) (c :
     · exact absurd hchord h2
   have hnot2 : p ≠ nextPort k (by have := G.hk; omega) q := by
     rcases hnot_adj with ⟨_, h1⟩ | h2
-    · intro heq; exact h1 (by simp [q, heq])
+    · intro heq; exact h1 (Prod.ext rfl heq)
     · exact absurd hchord h2
   have ⟨hpos, hlt⟩ := cwDist_pos_lt p q hpq
   have hd_ge2 : 2 ≤ minDist k p q := by
@@ -664,7 +679,7 @@ lemma chord_gives_short_cycle {ι : Type*} {k : ℕ} (G : FactorGraph ι k) (c :
       intro heq
       apply h1
       have : (p.1 + (q.1 + k - p.1)) % k = (p.1 + 1) % k := by
-        rw [Nat.add_mod, heq, ← Nat.add_mod]
+        rw [Nat.add_mod, heq, Nat.mod_eq_of_lt hp]
       have he2 : p.1 + (q.1 + k - p.1) = q.1 + k := by omega
       rw [he2, Nat.add_mod_right, Nat.mod_eq_of_lt hq] at this
       exact this
@@ -673,7 +688,8 @@ lemma chord_gives_short_cycle {ι : Type*} {k : ℕ} (G : FactorGraph ι k) (c :
       apply h2
       have : (q.1 + 1) % k = (p.1 + k) % k := by
         have hsum : (p.1 + (q.1 + k - p.1) + 1) % k = (p.1 + (k - 1) + 1) % k := by
-          rw [Nat.add_mod, Nat.add_mod p.1, heq, ← Nat.add_mod p.1, ← Nat.add_mod]
+          rw [Nat.add_mod (p.1 + (q.1 + k - p.1)) 1, Nat.add_mod p.1 (q.1 + k - p.1), heq,
+              Nat.mod_eq_of_lt hp, ← Nat.add_mod (p.1 + (k - 1)) 1]
         have e1 : p.1 + (q.1 + k - p.1) + 1 = (q.1 + 1) + k := by omega
         have e2 : p.1 + (k - 1) + 1 = p.1 + k := by omega
         rw [e1, e2, Nat.add_mod_right] at hsum
@@ -682,13 +698,15 @@ lemma chord_gives_short_cycle {ι : Type*} {k : ℕ} (G : FactorGraph ι k) (c :
       exact this.symm
     omega
   have hk0 : 0 < k := by have := G.hk; omega
-  let L := minDist k p q + 1
+  set L := minDist k p q + 1
   let dir : Bool := decide (¬ cwDist k p q ≤ k - cwDist k p q)
   have hlen : (if dir then k - cwDist k p q else cwDist k p q) = minDist k p q := by
     simp only [dir, minDist]
     by_cases h : cwDist k p q ≤ k - cwDist k p q
-    · simp [h, min_eq_left h]
-    · simp [h, min_eq_right (by omega)]
+    · simp only [h, not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte]
+      exact (min_eq_left h).symm
+    · simp only [h, not_false_eq_true, decide_true, ↓reduceIte]
+      exact (min_eq_right (by omega)).symm
   have hL_le : minDist k p q < k := by simp only [minDist]; omega
   refine ⟨by omega, fun j : Fin L => (c, arcVertex k hk0 p dir j.1), ?_, ?_⟩
   · intro j1 j2 heq
@@ -696,13 +714,15 @@ lemma chord_gives_short_cycle {ι : Type*} {k : ℕ} (G : FactorGraph ι k) (c :
   · intro j
     by_cases hj : j.1 + 1 < L
     · have hmod : (j.1 + 1) % L = j.1 + 1 := Nat.mod_eq_of_lt hj
-      simp only [hmod]
+      show G.toSimpleGraph.Adj (c, arcVertex k hk0 p dir j.1) (c, arcVertex k hk0 p dir ((j.1 + 1) % L))
+      rw [hmod]
       exact arcVertex_adj_step G c p dir j.1
     · have hj_eq : j.1 = minDist k p q := by omega
       have hmod : (j.1 + 1) % L = 0 := by
         have : j.1 + 1 = L := by omega
         rw [this, Nat.mod_self]
-      simp only [hj_eq, hmod, arcVertex_zero]
+      show G.toSimpleGraph.Adj (c, arcVertex k hk0 p dir j.1) (c, arcVertex k hk0 p dir ((j.1 + 1) % L))
+      rw [hmod, hj_eq, arcVertex_zero]
       have hend : arcVertex k hk0 p dir (minDist k p q) = q := by
         rw [← hlen]
         exact arcVertex_end k hk0 p q hpq dir
@@ -727,7 +747,7 @@ private lemma eq_of_mod_eq_lt {start p i j : ℕ} (hp : 0 < p)
   have hj := Nat.div_add_mod (start + j) p
   have hq : (start + i) / p ≤ (start + j) / p := Nat.div_le_div_right (by omega)
   by_cases hqe : (start + i) / p = (start + j) / p
-  · omega
+  · rw [hqe] at hi; omega
   · have hq1 : (start + i) / p + 1 ≤ (start + j) / p := by omega
     have hm : p * ((start + i) / p + 1) ≤ p * ((start + j) / p) := Nat.mul_le_mul_left p hq1
     rw [Nat.mul_add, Nat.mul_one] at hm
@@ -805,11 +825,11 @@ lemma walkPrefix_eq_of_le {α : Type*} (init : α) (step : (ℕ → α) → ℕ 
     {s t : ℕ} (h : s ≤ t) :
     walkPrefix init step t s = walkPrefix init step s s := by
   induction t with
-  | zero => have : s = 0 := by omega; subst this; rfl
+  | zero => have hs : s = 0 := by omega; rw [hs]
   | succ t ih =>
     by_cases hst : s ≤ t
     · simp only [walkPrefix, hst, ↓reduceIte]; exact ih hst
-    · have : s = t + 1 := by omega; subst this; rfl
+    · have hs : s = t + 1 := by omega; rw [hs]
 
 def evalWalk {α : Type*} (init : α) (step : (ℕ → α) → ℕ → α) (t : ℕ) : α :=
   walkPrefix init step t t
