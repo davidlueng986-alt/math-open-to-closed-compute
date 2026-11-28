@@ -510,9 +510,9 @@ private lemma subcase3a_c8_orbitA {G : Type*} [Group G] {S : Set G}
             _ = c * u ^ a * (c * c) * v ^ b * c := by rw [hc2]
             _ = (c * u ^ a * c) * (c * v ^ b * c) := by group
       _ = u ^ (-a) * v ^ (-b) := by rw [hcu', hcv']
-  have hstep_eo : ∀ a b du dv : ℤ,
-      (u ^ a * v ^ b)⁻¹ * (u ^ (a + du) * v ^ (b + dv) * c) = u ^ du * v ^ dv * c := by
-    intro a b du dv
+  have hstep_eo : ∀ a b a' b' du dv : ℤ, a' = a + du → b' = b + dv →
+      (u ^ a * v ^ b)⁻¹ * (u ^ a' * v ^ b' * c) = u ^ du * v ^ dv * c := by
+    rintro a b a' b' du dv rfl rfl
     have hc1 : Commute (v ^ (-b)) (u ^ du) := (huv_c.zpow_left du).zpow_right (-b) |>.symm
     have ha' : -a + (a + du) = du := by omega
     have hb' : -b + (b + dv) = dv := by omega
@@ -525,9 +525,9 @@ private lemma subcase3a_c8_orbitA {G : Type*} [Group G] {S : Set G}
             _ = (u ^ du * v ^ (-b)) * v ^ (b + dv) * c := by rw [hc1.eq]
             _ = u ^ du * (v ^ (-b) * v ^ (b + dv)) * c := by group
       _ = u ^ du * v ^ dv * c := by rw [← zpow_add, hb']
-  have hstep_oe : ∀ a b du dv : ℤ,
-      (u ^ a * v ^ b * c)⁻¹ * (u ^ (a - du) * v ^ (b - dv)) = u ^ du * v ^ dv * c := by
-    intro a b du dv
+  have hstep_oe : ∀ a b a' b' du dv : ℤ, a' = a - du → b' = b - dv →
+      (u ^ a * v ^ b * c)⁻¹ * (u ^ a' * v ^ b') = u ^ du * v ^ dv * c := by
+    rintro a b a' b' du dv rfl rfl
     have hc_inv : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
     have hcom : Commute (v ^ (-b)) (u ^ (-du)) := (huv_c.zpow_left (-du)).zpow_right (-b) |>.symm
     have ha' : -a + (a - du) = -du := by omega
@@ -573,16 +573,16 @@ private lemma subcase3a_c8_orbitA {G : Type*} [Group G] {S : Set G}
     (zpow_pair_ne_symm (by simpa using h1m1))
     (zpow_pair_ne_symm (by simpa using h2m1))
     (zpow_pair_ne_symm (by simpa using h10))
-  · simpa using (by rw [hstep_eo 0 0 1 0]; simpa using haS)
-  · simpa using (by rw [hstep_oe 1 0 0 1]; simpa using hbS)
-  · simpa using (by rw [hstep_eo 1 (-1) 0 0]; simpa using hcS)
-  · simpa using (by rw [hstep_oe 1 (-1) 0 1]; simpa using hbS)
-  · simpa using (by rw [hstep_eo 1 (-2) 1 0]; simpa using haS)
-  · simpa using (by rw [hstep_oe 2 (-2) 0 0]; simpa using hcS)
-  · simpa using (by rw [hstep_eo 2 (-2) 1 0]; simpa using haS)
-  · have heq0 : u ^ (0 : ℤ) * v ^ (0 : ℤ) = u ^ ((3 : ℤ) - 0) * v ^ ((-2 : ℤ) - 1) := by
-      simp [hrel]
-    rw [heq0, hstep_oe 3 (-2) 0 1]
+  · rw [hstep_eo 0 0 1 0 1 0 (by omega) (by omega)]; simpa using haS
+  · rw [hstep_oe 1 0 1 (-1) 0 1 (by omega) (by omega)]; simpa using hbS
+  · rw [hstep_eo 1 (-1) 1 (-1) 0 0 (by omega) (by omega)]; simpa using hcS
+  · rw [hstep_oe 1 (-1) 1 (-2) 0 1 (by omega) (by omega)]; simpa using hbS
+  · rw [hstep_eo 1 (-2) 2 (-2) 1 0 (by omega) (by omega)]; simpa using haS
+  · rw [hstep_oe 2 (-2) 2 (-2) 0 0 (by omega) (by omega)]; simpa using hcS
+  · rw [hstep_eo 2 (-2) 3 (-2) 1 0 (by omega) (by omega)]; simpa using haS
+  · have heq0 : u ^ (0 : ℤ) * v ^ (0 : ℤ) = u ^ (3 : ℤ) * v ^ (-3 : ℤ) := by
+      rw [zpow_zero, mul_one, hrel]
+    rw [heq0, hstep_oe 3 (-2) 3 (-3) 0 1 (by omega) (by omega)]
     simpa using hbS
 
 private lemma subcase3a_c8_orbitB {G : Type*} [Group G] {S : Set G}
@@ -612,9 +612,9 @@ private lemma subcase3a_c8_orbitB {G : Type*} [Group G] {S : Set G}
             _ = c * u ^ a * (c * c) * v ^ b * c := by rw [hc2]
             _ = (c * u ^ a * c) * (c * v ^ b * c) := by group
       _ = u ^ (-a) * v ^ (-b) := by rw [hcu', hcv']
-  have hstep_eo : ∀ a b du dv : ℤ,
-      (u ^ a * v ^ b)⁻¹ * (u ^ (a + du) * v ^ (b + dv) * c) = u ^ du * v ^ dv * c := by
-    intro a b du dv
+  have hstep_eo : ∀ a b a' b' du dv : ℤ, a' = a + du → b' = b + dv →
+      (u ^ a * v ^ b)⁻¹ * (u ^ a' * v ^ b' * c) = u ^ du * v ^ dv * c := by
+    rintro a b a' b' du dv rfl rfl
     have hc1 : Commute (v ^ (-b)) (u ^ du) := (huv_c.zpow_left du).zpow_right (-b) |>.symm
     have ha' : -a + (a + du) = du := by omega
     have hb' : -b + (b + dv) = dv := by omega
@@ -627,9 +627,9 @@ private lemma subcase3a_c8_orbitB {G : Type*} [Group G] {S : Set G}
             _ = (u ^ du * v ^ (-b)) * v ^ (b + dv) * c := by rw [hc1.eq]
             _ = u ^ du * (v ^ (-b) * v ^ (b + dv)) * c := by group
       _ = u ^ du * v ^ dv * c := by rw [← zpow_add, hb']
-  have hstep_oe : ∀ a b du dv : ℤ,
-      (u ^ a * v ^ b * c)⁻¹ * (u ^ (a - du) * v ^ (b - dv)) = u ^ du * v ^ dv * c := by
-    intro a b du dv
+  have hstep_oe : ∀ a b a' b' du dv : ℤ, a' = a - du → b' = b - dv →
+      (u ^ a * v ^ b * c)⁻¹ * (u ^ a' * v ^ b') = u ^ du * v ^ dv * c := by
+    rintro a b a' b' du dv rfl rfl
     have hc_inv : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
     have hcom : Commute (v ^ (-b)) (u ^ (-du)) := (huv_c.zpow_left (-du)).zpow_right (-b) |>.symm
     have ha' : -a + (a - du) = -du := by omega
@@ -678,16 +678,16 @@ private lemma subcase3a_c8_orbitB {G : Type*} [Group G] {S : Set G}
     (zpow_pair_ne_symm (by simpa using h01))
     (zpow_pair_ne (by simpa using h1m1))
     (zpow_pair_ne (by simpa using h10))
-  · simpa using (by rw [hstep_eo 0 0 0 0]; simpa using hcS)
-  · simpa using (by rw [hstep_oe 0 0 1 0]; simpa using haS)
-  · simpa using (by rw [hstep_eo (-1) 0 0 1]; simpa using hbS)
-  · simpa using (by rw [hstep_oe (-1) 1 0 0]; simpa using hcS)
-  · simpa using (by rw [hstep_eo (-1) 1 0 1]; simpa using hbS)
-  · simpa using (by rw [hstep_oe (-1) 2 1 0]; simpa using haS)
-  · simpa using (by rw [hstep_eo (-2) 2 0 0]; simpa using hcS)
-  · have heq0 : u ^ (0 : ℤ) * v ^ (0 : ℤ) = u ^ ((-2 : ℤ) - 1) * v ^ ((2 : ℤ) - 0) := by
-      simp [hrel_neg]
-    rw [heq0, hstep_oe (-2) 2 1 0]
+  · rw [hstep_eo 0 0 0 0 0 0 (by omega) (by omega)]; simpa using hcS
+  · rw [hstep_oe 0 0 (-1) 0 1 0 (by omega) (by omega)]; simpa using haS
+  · rw [hstep_eo (-1) 0 (-1) 1 0 1 (by omega) (by omega)]; simpa using hbS
+  · rw [hstep_oe (-1) 1 (-1) 1 0 0 (by omega) (by omega)]; simpa using hcS
+  · rw [hstep_eo (-1) 1 (-1) 2 0 1 (by omega) (by omega)]; simpa using hbS
+  · rw [hstep_oe (-1) 2 (-2) 2 1 0 (by omega) (by omega)]; simpa using haS
+  · rw [hstep_eo (-2) 2 (-2) 2 0 0 (by omega) (by omega)]; simpa using hcS
+  · have heq0 : u ^ (0 : ℤ) * v ^ (0 : ℤ) = u ^ (-3 : ℤ) * v ^ (2 : ℤ) := by
+      rw [zpow_zero, mul_one, hrel_neg]
+    rw [heq0, hstep_oe (-2) 2 (-3) 2 1 0 (by omega) (by omega)]
     simpa using haS
 
 private lemma subcase3a_c4_of_rel {G : Type*} [Group G] {S : Set G}
@@ -916,9 +916,9 @@ theorem index2_subcase3a_three_involutions {G : Type*} [Group G] {S : Set G}
             _ = c * u ^ x * (c * c) * v ^ y * c := by rw [hc2]
             _ = (c * u ^ x * c) * (c * v ^ y * c) := by group
       _ = u ^ (-x) * v ^ (-y) := by rw [hcu', hcv']
-  have hstep_eo : ∀ x y du dv : ℤ,
-      (u ^ x * v ^ y)⁻¹ * (u ^ (x + du) * v ^ (y + dv) * c) = u ^ du * v ^ dv * c := by
-    intro x y du dv
+  have hstep_eo : ∀ x y x' y' du dv : ℤ, x' = x + du → y' = y + dv →
+      (u ^ x * v ^ y)⁻¹ * (u ^ x' * v ^ y' * c) = u ^ du * v ^ dv * c := by
+    rintro x y x' y' du dv rfl rfl
     have hc1 : Commute (v ^ (-y)) (u ^ du) := (huv_c.zpow_left du).zpow_right (-y) |>.symm
     have hx' : -x + (x + du) = du := by omega
     have hy' : -y + (y + dv) = dv := by omega
@@ -931,9 +931,9 @@ theorem index2_subcase3a_three_involutions {G : Type*} [Group G] {S : Set G}
             _ = (u ^ du * v ^ (-y)) * v ^ (y + dv) * c := by rw [hc1.eq]
             _ = u ^ du * (v ^ (-y) * v ^ (y + dv)) * c := by group
       _ = u ^ du * v ^ dv * c := by rw [← zpow_add, hy']
-  have hstep_oe : ∀ x y du dv : ℤ,
-      (u ^ x * v ^ y * c)⁻¹ * (u ^ (x - du) * v ^ (y - dv)) = u ^ du * v ^ dv * c := by
-    intro x y du dv
+  have hstep_oe : ∀ x y x' y' du dv : ℤ, x' = x - du → y' = y - dv →
+      (u ^ x * v ^ y * c)⁻¹ * (u ^ x' * v ^ y') = u ^ du * v ^ dv * c := by
+    rintro x y x' y' du dv rfl rfl
     have hc_inv : c⁻¹ = c := inv_eq_of_mul_eq_one_right hc2
     have hcom : Commute (v ^ (-y)) (u ^ (-du)) := (huv_c.zpow_left (-du)).zpow_right (-y) |>.symm
     have hx' : -x + (x - du) = -du := by omega
@@ -1033,27 +1033,30 @@ theorem index2_subcase3a_three_involutions {G : Type*} [Group G] {S : Set G}
     by_contra hne; exact h_ne_pair (eC i) (eC j) (he_ok i j hne) hij
   have ho_inj : Function.Injective o := fun i j hij => by
     by_contra hne; exact h_ne_pair (oC i) (oC j) (ho_ok i j hne) hij
+  have haS' : u ^ (1 : ℤ) * v ^ (0 : ℤ) * c ∈ S := by simpa [← ha_eq] using haS
+  have hbS' : u ^ (0 : ℤ) * v ^ (1 : ℤ) * c ∈ S := by simpa [← hb_eq] using hbS
+  have hcS' : u ^ (0 : ℤ) * v ^ (0 : ℤ) * c ∈ S := by simpa using hcS
   refine mk_alt_c16 hcA e o (fun i => hmem _ _) (fun i => hmem _ _) he_inj ho_inj ?_ ?_
   · intro i
-    fin_cases i
-    · simpa [e, o, eC, oC] using (by rw [hstep_eo 0 0 1 0]; simpa [← ha_eq] using haS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_eo 1 (-1) 1 0]; simpa [← ha_eq] using haS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_eo 2 (-2) 1 0]; simpa [← ha_eq] using haS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_eo 3 (-3) 0 0]; simpa using hcS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_eo 2 (-3) 0 1]; simpa [← hb_eq] using hbS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_eo 1 (-2) 0 0]; simpa using hcS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_eo 0 (-2) 0 1]; simpa [← hb_eq] using hbS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_eo 0 (-1) 0 1]; simpa [← hb_eq] using hbS)
+    fin_cases i <;> dsimp only [e, o, eC, oC]
+    · rw [hstep_eo 0 0 1 0 1 0 (by omega) (by omega)]; exact haS'
+    · rw [hstep_eo 1 (-1) 2 (-1) 1 0 (by omega) (by omega)]; exact haS'
+    · rw [hstep_eo 2 (-2) 3 (-2) 1 0 (by omega) (by omega)]; exact haS'
+    · rw [hstep_eo 3 (-3) 3 (-3) 0 0 (by omega) (by omega)]; exact hcS'
+    · rw [hstep_eo 2 (-3) 2 (-2) 0 1 (by omega) (by omega)]; exact hbS'
+    · rw [hstep_eo 1 (-2) 1 (-2) 0 0 (by omega) (by omega)]; exact hcS'
+    · rw [hstep_eo 0 (-2) 0 (-1) 0 1 (by omega) (by omega)]; exact hbS'
+    · rw [hstep_eo 0 (-1) 0 0 0 1 (by omega) (by omega)]; exact hbS'
   · intro i
-    fin_cases i
-    · simpa [e, o, eC, oC] using (by rw [hstep_oe 1 0 0 1]; simpa [← hb_eq] using hbS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_oe 2 (-1) 0 1]; simpa [← hb_eq] using hbS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_oe 3 (-2) 0 1]; simpa [← hb_eq] using hbS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_oe 3 (-3) 1 0]; simpa [← ha_eq] using haS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_oe 2 (-2) 1 0]; simpa [← ha_eq] using haS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_oe 1 (-2) 1 0]; simpa [← ha_eq] using haS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_oe 0 (-1) 0 0]; simpa using hcS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_oe 0 0 0 0]; simpa using hcS)
+    fin_cases i <;> dsimp only [e, o, eC, oC]
+    · rw [hstep_oe 1 0 1 (-1) 0 1 (by omega) (by omega)]; exact hbS'
+    · rw [hstep_oe 2 (-1) 2 (-2) 0 1 (by omega) (by omega)]; exact hbS'
+    · rw [hstep_oe 3 (-2) 3 (-3) 0 1 (by omega) (by omega)]; exact hbS'
+    · rw [hstep_oe 3 (-3) 2 (-3) 1 0 (by omega) (by omega)]; exact haS'
+    · rw [hstep_oe 2 (-2) 1 (-2) 1 0 (by omega) (by omega)]; exact haS'
+    · rw [hstep_oe 1 (-2) 0 (-2) 1 0 (by omega) (by omega)]; exact haS'
+    · rw [hstep_oe 0 (-1) 0 (-1) 0 0 (by omega) (by omega)]; exact hcS'
+    · rw [hstep_oe 0 0 0 0 0 0 (by omega) (by omega)]; exact hcS'
 
 /-! ### Part 3: Subcase 3b(i) — Two Non-Involutions `r, t ∈ S \ A` (Universal `C_4` or `C_8`) -/
 
@@ -1270,10 +1273,12 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
     rw [ht_eq, this]; simp [z])
   have hcos : ∀ x ∈ A, ∀ y : G, y ∉ A → x ≠ y := fun x hx y hy heq => hy (heq ▸ hx)
   have hmem : ∀ c a : ℤ, z ^ c * u ^ a ∈ A := fun c a => A.mul_mem (A.zpow_mem hzA c) (A.zpow_mem huA a)
-  have hstep_R_eo : ∀ c a : ℤ, (z ^ c * u ^ a)⁻¹ * (z ^ c * u ^ a * r) = r := by
-    intro c a; group
-  have hstep_R_oe : ∀ c a : ℤ, (z ^ c * u ^ a * r)⁻¹ * (z ^ (c + 1) * u ^ a) = r := by
-    intro c a
+  have hstep_R_eo : ∀ c a c' a' : ℤ, c' = c → a' = a →
+      (z ^ c * u ^ a)⁻¹ * (z ^ c' * u ^ a' * r) = r := by
+    rintro c a c' a' rfl rfl; group
+  have hstep_R_oe : ∀ c a c' a' : ℤ, c' = c + 1 → a' = a →
+      (z ^ c * u ^ a * r)⁻¹ * (z ^ c' * u ^ a') = r := by
+    rintro c a c' a' rfl rfl
     calc (z ^ c * u ^ a * r)⁻¹ * (z ^ (c + 1) * u ^ a)
         = r⁻¹ * u ^ (-a) * (z ^ (-c) * z ^ (c + 1)) * u ^ a := by
           rw [mul_inv_rev, mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
@@ -1282,8 +1287,9 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
       _ = r⁻¹ * z * (u ^ (-a) * u ^ a) := by group
       _ = r⁻¹ * (r * r) := by rw [← zpow_add]; simp [z]
       _ = r := by group
-  have hstep_r_eo : ∀ c a : ℤ, (z ^ c * u ^ a)⁻¹ * (z ^ (c - 1) * u ^ a * r) = r⁻¹ := by
-    intro c a
+  have hstep_r_eo : ∀ c a c' a' : ℤ, c' = c - 1 → a' = a →
+      (z ^ c * u ^ a)⁻¹ * (z ^ c' * u ^ a' * r) = r⁻¹ := by
+    rintro c a c' a' rfl rfl
     have hc' : -c + (c - 1) = -1 := by omega
     calc (z ^ c * u ^ a)⁻¹ * (z ^ (c - 1) * u ^ a * r)
         = u ^ (-a) * (z ^ (-c) * z ^ (c - 1)) * u ^ a * r := by
@@ -1293,18 +1299,21 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
       _ = z⁻¹ * (u ^ (-a) * u ^ a) * r := by simp [mul_assoc]
       _ = (r * r)⁻¹ * r := by rw [← zpow_add]; simp [z]
       _ = r⁻¹ := by group
-  have hstep_r_oe : ∀ c a : ℤ, (z ^ c * u ^ a * r)⁻¹ * (z ^ c * u ^ a) = r⁻¹ := by
-    intro c a; group
-  have hstep_T_eo : ∀ c a : ℤ, (z ^ c * u ^ a)⁻¹ * (z ^ c * u ^ (a + 1) * r) = t := by
-    intro c a
+  have hstep_r_oe : ∀ c a c' a' : ℤ, c' = c → a' = a →
+      (z ^ c * u ^ a * r)⁻¹ * (z ^ c' * u ^ a') = r⁻¹ := by
+    rintro c a c' a' rfl rfl; group
+  have hstep_T_eo : ∀ c a c' a' : ℤ, c' = c → a' = a + 1 →
+      (z ^ c * u ^ a)⁻¹ * (z ^ c' * u ^ a' * r) = t := by
+    rintro c a c' a' rfl rfl
     rw [ht_eq]
     calc (z ^ c * u ^ a)⁻¹ * (z ^ c * u ^ (a + 1) * r)
         = u ^ (-a) * (z ^ (-c) * z ^ c) * u ^ (a + 1) * r := by
           rw [mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
       _ = (u ^ (-a) * u ^ (a + 1)) * r := by rw [← zpow_add]; simp [mul_assoc]
       _ = u * r := by rw [← zpow_add]; simp
-  have hstep_T_oe : ∀ c a : ℤ, (z ^ c * u ^ a * r)⁻¹ * (z ^ c * u ^ (a - 1)) = t := by
-    intro c a
+  have hstep_T_oe : ∀ c a c' a' : ℤ, c' = c → a' = a - 1 →
+      (z ^ c * u ^ a * r)⁻¹ * (z ^ c' * u ^ a') = t := by
+    rintro c a c' a' rfl rfl
     have hti : t = t⁻¹ := (inv_eq_of_mul_eq_one_right ht2).symm
     have h1 : (z ^ c * u ^ a * r)⁻¹ * (z ^ c * u ^ (a - 1)) = r⁻¹ * u⁻¹ := by
       calc (z ^ c * u ^ a * r)⁻¹ * (z ^ c * u ^ (a - 1))
@@ -1440,15 +1449,15 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
       (zpow_pair_ne_symm (by simpa using h10))
       (zpow_pair_ne_symm (by simpa using h1m1'))
       (zpow_pair_ne (by simpa using h01))
-    · rw [hstep_R_eo]; exact hrS
-    · rw [hstep_R_oe]; exact hrS
-    · rw [hstep_T_eo]; exact htS
-    · rw [hstep_R_oe]; exact hrS
-    · rw [hstep_R_eo]; exact hrS
-    · rw [hstep_T_oe]; exact htS
-    · rw [hstep_R_eo]; exact hrS
-    · have : z ^ (0 : ℤ) * u ^ (0 : ℤ) = z ^ ((2 : ℤ) + 1) * u ^ (0 : ℤ) := by simp [h30]
-      rw [this, hstep_R_oe]; exact hrS
+    · rw [hstep_R_eo 0 0 0 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_oe 0 0 1 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_T_eo 1 0 1 1 (by omega) (by omega)]; exact htS
+    · rw [hstep_R_oe 1 1 2 1 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_eo 2 1 2 1 (by omega) (by omega)]; exact hrS
+    · rw [hstep_T_oe 2 1 2 0 (by omega) (by omega)]; exact htS
+    · rw [hstep_R_eo 2 0 2 0 (by omega) (by omega)]; exact hrS
+    · have heq0 : z ^ (0 : ℤ) * u ^ (0 : ℤ) = z ^ (3 : ℤ) * u ^ (0 : ℤ) := by rw [zpow_zero, h30]
+      rw [heq0, hstep_R_oe 2 0 3 0 (by omega) (by omega)]; exact hrS
   by_cases h31 : z ^ (3 : ℤ) * u = 1
   · right; left
     refine mk_alt_c8 hrA
@@ -1471,15 +1480,16 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
       (zpow_pair_ne_symm (by simpa using h11))
       (zpow_pair_ne_symm (by simpa using h22))
       (zpow_pair_ne_symm (by simpa using h11))
-    · rw [hstep_R_eo]; exact hrS
-    · rw [hstep_T_oe]; exact htS
-    · rw [hstep_R_eo]; exact hrS
-    · rw [hstep_R_oe]; exact hrS
-    · rw [hstep_T_eo]; exact htS
-    · rw [hstep_R_oe]; exact hrS
-    · rw [hstep_T_eo]; exact htS
-    · have : z ^ (0 : ℤ) * u ^ (0 : ℤ) = z ^ ((2 : ℤ) + 1) * u ^ (1 : ℤ) := by simp [h31]
-      rw [this, hstep_R_oe]; exact hrS
+    · rw [hstep_R_eo 0 0 0 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_T_oe 0 0 0 (-1) (by omega) (by omega)]; exact htS
+    · rw [hstep_R_eo 0 (-1) 0 (-1) (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_oe 0 (-1) 1 (-1) (by omega) (by omega)]; exact hrS
+    · rw [hstep_T_eo 1 (-1) 1 0 (by omega) (by omega)]; exact htS
+    · rw [hstep_R_oe 1 0 2 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_T_eo 2 0 2 1 (by omega) (by omega)]; exact htS
+    · have heq0 : z ^ (0 : ℤ) * u ^ (0 : ℤ) = z ^ (3 : ℤ) * u ^ (1 : ℤ) := by
+        rw [zpow_zero, zpow_zero, one_mul, zpow_one, h31]
+      rw [heq0, hstep_R_oe 2 1 3 1 (by omega) (by omega)]; exact hrS
   by_cases h32 : z ^ (3 : ℤ) * u ^ (2 : ℤ) = 1
   · right; left
     refine mk_alt_c8 hrA
@@ -1502,15 +1512,16 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
       (zpow_pair_ne_symm (by simpa using h11))
       (zpow_pair_ne_symm (by simpa using h12'))
       (zpow_pair_ne_symm (by simpa using h01))
-    · rw [hstep_R_eo]; exact hrS
-    · rw [hstep_R_oe]; exact hrS
-    · rw [hstep_R_eo]; exact hrS
-    · rw [hstep_R_oe]; exact hrS
-    · rw [hstep_T_eo]; exact htS
-    · rw [hstep_r_oe]; exact hriS
-    · rw [hstep_T_eo]; exact htS
-    · have : z ^ (0 : ℤ) * u ^ (0 : ℤ) = z ^ ((2 : ℤ) + 1) * u ^ (2 : ℤ) := by simp [h32]
-      rw [this, hstep_R_oe]; exact hrS
+    · rw [hstep_R_eo 0 0 0 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_oe 0 0 1 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_eo 1 0 1 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_oe 1 0 2 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_T_eo 2 0 2 1 (by omega) (by omega)]; exact htS
+    · rw [hstep_r_oe 2 1 2 1 (by omega) (by omega)]; exact hriS
+    · rw [hstep_T_eo 2 1 2 2 (by omega) (by omega)]; exact htS
+    · have heq0 : z ^ (0 : ℤ) * u ^ (0 : ℤ) = z ^ (3 : ℤ) * u ^ (2 : ℤ) := by
+        rw [zpow_zero, zpow_zero, one_mul, h32]
+      rw [heq0, hstep_R_oe 2 2 3 2 (by omega) (by omega)]; exact hrS
   by_cases h2m1 : z ^ (2 : ℤ) * u ^ (-1 : ℤ) = 1
   · right; left
     refine mk_alt_c8 hrA
@@ -1533,15 +1544,16 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
       (zpow_pair_ne_symm (by simpa using h10))
       (zpow_pair_ne_symm (by simpa using h1m1'))
       (zpow_pair_ne (by simpa using h01))
-    · rw [hstep_R_eo]; exact hrS
-    · rw [hstep_R_oe]; exact hrS
-    · rw [hstep_T_eo]; exact htS
-    · rw [hstep_R_oe]; exact hrS
-    · rw [hstep_R_eo]; exact hrS
-    · rw [hstep_T_oe]; exact htS
-    · rw [hstep_R_eo]; exact hrS
-    · have : z ^ (0 : ℤ) * u ^ (0 : ℤ) = z ^ (2 : ℤ) * u ^ ((0 : ℤ) - 1) := by simp [h2m1]
-      rw [this, hstep_T_oe]; exact htS
+    · rw [hstep_R_eo 0 0 0 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_oe 0 0 1 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_T_eo 1 0 1 1 (by omega) (by omega)]; exact htS
+    · rw [hstep_R_oe 1 1 2 1 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_eo 2 1 2 1 (by omega) (by omega)]; exact hrS
+    · rw [hstep_T_oe 2 1 2 0 (by omega) (by omega)]; exact htS
+    · rw [hstep_R_eo 2 0 2 0 (by omega) (by omega)]; exact hrS
+    · have heq0 : z ^ (0 : ℤ) * u ^ (0 : ℤ) = z ^ (2 : ℤ) * u ^ (-1 : ℤ) := by
+        rw [zpow_zero, zpow_zero, one_mul, h2m1]
+      rw [heq0, hstep_T_oe 2 0 2 (-1) (by omega) (by omega)]; exact htS
   right; right
   have h30' : z ^ (3 : ℤ) * u ^ (0 : ℤ) ≠ 1 := by simpa using h30
   have h31' : z ^ (3 : ℤ) * u ^ (1 : ℤ) ≠ 1 := by simpa using h31
@@ -1619,25 +1631,25 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
     by_contra hne; exact h_ne_pair (oC i) (oC j) (ho_ok i j hne) hij
   refine mk_alt_c16 hrA e o (fun i => hmem _ _) (fun i => hmem _ _) he_inj ho_inj ?_ ?_
   · intro i
-    fin_cases i
-    · simpa [e, o, eC, oC] using (by rw [hstep_R_eo 0 0]; exact hrS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_R_eo 1 0]; exact hrS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_R_eo 2 0]; exact hrS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_r_eo 2 (-1)]; exact hriS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_r_eo 1 (-1)]; exact hriS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_r_eo 0 (-2)]; exact hriS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_T_eo (-1) (-2)]; exact htS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_T_eo (-1) (-1)]; exact htS)
+    fin_cases i <;> dsimp only [e, o, eC, oC]
+    · rw [hstep_R_eo 0 0 0 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_eo 1 0 1 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_eo 2 0 2 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_r_eo 2 (-1) 1 (-1) (by omega) (by omega)]; exact hriS
+    · rw [hstep_r_eo 1 (-1) 0 (-1) (by omega) (by omega)]; exact hriS
+    · rw [hstep_r_eo 0 (-2) (-1) (-2) (by omega) (by omega)]; exact hriS
+    · rw [hstep_T_eo (-1) (-2) (-1) (-1) (by omega) (by omega)]; exact htS
+    · rw [hstep_T_eo (-1) (-1) (-1) 0 (by omega) (by omega)]; exact htS
   · intro i
-    fin_cases i
-    · simpa [e, o, eC, oC] using (by rw [hstep_R_oe 0 0]; exact hrS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_R_oe 1 0]; exact hrS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_T_oe 2 0]; exact htS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_r_oe 1 (-1)]; exact hriS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_T_oe 0 (-1)]; exact htS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_r_oe (-1) (-2)]; exact hriS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_r_oe (-1) (-1)]; exact hriS)
-    · simpa [e, o, eC, oC] using (by rw [hstep_R_oe (-1) 0]; exact hrS)
+    fin_cases i <;> dsimp only [e, o, eC, oC]
+    · rw [hstep_R_oe 0 0 1 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_R_oe 1 0 2 0 (by omega) (by omega)]; exact hrS
+    · rw [hstep_T_oe 2 0 2 (-1) (by omega) (by omega)]; exact htS
+    · rw [hstep_r_oe 1 (-1) 1 (-1) (by omega) (by omega)]; exact hriS
+    · rw [hstep_T_oe 0 (-1) 0 (-2) (by omega) (by omega)]; exact htS
+    · rw [hstep_r_oe (-1) (-2) (-1) (-2) (by omega) (by omega)]; exact hriS
+    · rw [hstep_r_oe (-1) (-1) (-1) (-1) (by omega) (by omega)]; exact hriS
+    · rw [hstep_R_oe (-1) 0 0 0 (by omega) (by omega)]; exact hrS
 
 /-! ### Part 5: MASTER THEOREM — Complete Closure of All Index-2 Abelian Cayley Graphs & Corollaries -/
 
@@ -1663,7 +1675,7 @@ theorem index2_abelian_cayley_c4_c8_or_c16 {G : Type*} [Group G] {S : Set G}
     HasSimpleCycle (cayleyGraph G S hS_sym hS_one) 4 ∨
     HasSimpleCycle (cayleyGraph G S hS_sym hS_one) 8 ∨
     HasSimpleCycle (cayleyGraph G S hS_sym hS_one) 16 := by
-  haveI : A.Normal := index2_subgroup_normal A hidx2
+  have : A.Normal := index2_subgroup_normal A hidx2
   by_cases hinter : ∃ x ∈ S, x ∈ A
   · rcases normal_abelian_intersect_erdos_gyarfas hS_sym hS_one A hAb h1 h2 h3 h12 h13 h23 hinter
       with h4 | h8
