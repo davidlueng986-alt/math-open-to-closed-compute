@@ -99,7 +99,7 @@ For any `d ≥ 4` with `d ≡ 1 (mod 3)` and any `k ∈ {4, 7, ..., d - 3}` atta
 critical slope `λ_* > 1/(2d - 1)`, its `3`-adic valuation satisfies
 `v_3(c_k) < -(d - k)/(2d - 1) ≤ -3/(2d - 1) < 0` (strictly doubling Wave 4's Theorem 8). -/
 theorem doubled_three_adic_valuation_bound_all_d_mod3_1 (d k : ℕ) (hd : 4 ≤ d)
-    (hmod_d : d % 3 = 1) (hk1 : 2 ≤ k) (hk2 : k < d) (hmod_k : k % 3 = 1)
+    (hmod_d : d % 3 = 1) (_hk1 : 2 ≤ k) (hk2 : k < d) (hmod_k : k % 3 = 1)
     (lam v : ℚ) (hlam : 1 / (2 * (d : ℚ) - 1) < lam)
     (hval : v + ((d : ℚ) - (k : ℚ)) * lam = 0) :
     v < -((d : ℚ) - (k : ℚ)) / (2 * (d : ℚ) - 1) ∧
@@ -121,6 +121,8 @@ theorem doubled_three_adic_valuation_bound_all_d_mod3_1 (d k : ℕ) (hd : 4 ≤ 
         < ((d : ℚ) - (k : ℚ)) * lam := mul_lt_mul_of_pos_left hlam hdk_pos
     have hrew : ((d : ℚ) - (k : ℚ)) * (1 / (2 * (d : ℚ) - 1))
         = ((d : ℚ) - (k : ℚ)) / (2 * (d : ℚ) - 1) := by ring
+    have hneg_div : -((d : ℚ) - (k : ℚ)) / (2 * (d : ℚ) - 1)
+        = -(((d : ℚ) - (k : ℚ)) / (2 * (d : ℚ) - 1)) := by ring
     linarith
   have h2 : -((d : ℚ) - (k : ℚ)) / (2 * (d : ℚ) - 1)
       ≤ -(3 : ℚ) / (2 * (d : ℚ) - 1) := by
@@ -138,6 +140,10 @@ In characteristic 3, `A^3*(4*W*A' - A)` splits cleanly into its `W^(0 mod 3)` pa
 theorem mod3_a3_4wa_minus_a_zero_a2_dependence (W a0 a1 a2 A3 : ZMod 3) :
     A3 * (4 * (W * a1 + 2 * W ^ 2 * a2) - (a0 + W * a1 + W ^ 2 * a2))
     = (-A3 * a0) + W ^ 2 * (A3 * a2) := by
+  have h3 : (3 : ZMod 3) = 0 := by decide
+  have h7 : (7 : ZMod 3) = 1 := by decide
+  ring_nf
+  rw [h3, h7]
   ring
 
 /-- Theorem 10 (Exact `ZMod 3` Quadratic `a2`-Perturbation Cancellation at `v_3 = 1/2`):
@@ -146,10 +152,13 @@ identically in `ZMod 3`. -/
 theorem mod3_quadratic_a2_perturbation_cancellation (X c a1 a2 : ZMod 3) :
     (-10 : ZMod 3) * X ^ 2 * a2 ^ 2 * (c * a1 ^ 2)
       - 8 * X * a1 * a2 * (c * X * a1 * a2) = 0 := by
+  have h18 : (18 : ZMod 3) = 0 := by decide
+  ring_nf
+  rw [h18]
   ring
 
 /-- Theorem 11 (Exact Vanishing of the Naive `v_3 = 1/2` Linearized Shift `Y1 = -A0^2`):
-For every `b ≡ 1 (mod 3)`, `2*(1 - 4*b) ≡ 0 (mod 3)`, proving that `(A1, Y1) = (0, -A0^2)`
+For every `b ≡ 1 (mod 3)`, `2*(4*b) - 2 ≡ 0 (mod 3)`, proving that `(A1, Y1) = (0, -A0^2)`
 solves the naive `v_3 = 1/2` linearized equation `2*W*(Y0*Y1)' - 4*A0^3*A1 + 2*Y0*A0^2 = 0`
 identically in characteristic 3. -/
 theorem naive_v3_half_linearized_shift_vanishes (b : ℕ) (hb : b % 3 = 1) :
