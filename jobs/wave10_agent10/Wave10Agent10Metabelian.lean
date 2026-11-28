@@ -1663,11 +1663,11 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
           by_cases e1 : w1 = z
           · subst e1
             have ne2 : w2 ≠ w1 := h12.symm
-            have ne3 : w3 ≠ w1 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-            have ne4 : w4 ≠ w1 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-            have ne5 : w5 ≠ w1 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-            have ne6 : w6 ≠ w1 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-            have ne7 : w7 ≠ w1 := h17.symm
+            have ne3 : w3 ≠ w1 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+            have ne4 : w4 ≠ w1 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+            have ne5 : w5 ≠ w1 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+            have ne6 : w6 ≠ w1 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+            have ne7 : w7 ≠ w1 := (Ne.symm h17)
             exact hbase w2 w3 w4 w5 w6 w7
               (hother w2 (by simp) ne2) (hother w3 (by simp) ne3) (hother w4 (by simp) ne4)
               (hother w5 (by simp) ne5) (hother w6 (by simp) ne6) (hother w7 (by simp) ne7)
@@ -1675,35 +1675,35 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
           · by_cases e2 : w2 = z
             · subst e2
               have ne1 : w1 ≠ w2 := h12; have ne3 : w3 ≠ w2 := h23.symm
-              have ne4 : w4 ≠ w2 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-              have ne5 : w5 ≠ w2 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-              have ne6 : w6 ≠ w2 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-              have ne7 : w7 ≠ w2 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+              have ne4 : w4 ≠ w2 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+              have ne5 : w5 ≠ w2 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+              have ne6 : w6 ≠ w2 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+              have ne7 : w7 ≠ w2 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
               exact hbase w3 w4 w5 w6 w7 w1
                 (hother w3 (by simp) ne3) (hother w4 (by simp) ne4) (hother w5 (by simp) ne5)
                 (hother w6 (by simp) ne6) (hother w7 (by simp) ne7) (hother w1 (by simp) ne1)
-                h34 h45 h56 h67 h17.symm (hrot7 _ _ _ _ _ _ _ (hsq w1 (by simp)) hprod_flat)
+                h34 h45 h56 h67 (Ne.symm h17) (hrot7 _ _ _ _ _ _ _ (hsq w1 (by simp)) hprod_flat)
             · by_cases e3 : w3 = z
               · subst e3
                 have ne1 : w1 ≠ w3 := e1; have ne2 : w2 ≠ w3 := h23; have ne4 : w4 ≠ w3 := h34.symm
-                have ne5 : w5 ≠ w3 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-                have ne6 : w6 ≠ w3 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-                have ne7 : w7 ≠ w3 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+                have ne5 : w5 ≠ w3 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+                have ne6 : w6 ≠ w3 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+                have ne7 : w7 ≠ w3 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
                 exact hbase w4 w5 w6 w7 w1 w2
                   (hother w4 (by simp) ne4) (hother w5 (by simp) ne5) (hother w6 (by simp) ne6)
                   (hother w7 (by simp) ne7) (hother w1 (by simp) ne1) (hother w2 (by simp) ne2)
-                  h45 h56 h67 h17.symm h12
+                  h45 h56 h67 (Ne.symm h17) h12
                   (hrot7 _ _ _ _ _ _ _ (hsq w2 (by simp)) (hrot7 _ _ _ _ _ _ _ (hsq w1 (by simp)) hprod_flat))
               · by_cases e4 : w4 = z
                 · subst e4
                   have ne1 : w1 ≠ w4 := e1; have ne2 : w2 ≠ w4 := e2; have ne3 : w3 ≠ w4 := h34
                   have ne5 : w5 ≠ w4 := h45.symm
-                  have ne6 : w6 ≠ w4 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
-                  have ne7 : w7 ≠ w4 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+                  have ne6 : w6 ≠ w4 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
+                  have ne7 : w7 ≠ w4 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
                   exact hbase w5 w6 w7 w1 w2 w3
                     (hother w5 (by simp) ne5) (hother w6 (by simp) ne6) (hother w7 (by simp) ne7)
                     (hother w1 (by simp) ne1) (hother w2 (by simp) ne2) (hother w3 (by simp) ne3)
-                    h56 h67 h17.symm h12 h23
+                    h56 h67 (Ne.symm h17) h12 h23
                     (hrot7 _ _ _ _ _ _ _ (hsq w3 (by simp))
                       (hrot7 _ _ _ _ _ _ _ (hsq w2 (by simp))
                         (hrot7 _ _ _ _ _ _ _ (hsq w1 (by simp)) hprod_flat)))
@@ -1711,11 +1711,11 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
                   · subst e5
                     have ne1 : w1 ≠ w5 := e1; have ne2 : w2 ≠ w5 := e2; have ne3 : w3 ≠ w5 := e3
                     have ne4 : w4 ≠ w5 := h45; have ne6 : w6 ≠ w5 := h56.symm
-                    have ne7 : w7 ≠ w5 := by intro h; rw [h] at hcntz; simp only [if_pos rfl] at hcntz; omega
+                    have ne7 : w7 ≠ w5 := by intro h; rw [h] at hcntz; simp only [↓reduceIte] at hcntz; omega
                     exact hbase w6 w7 w1 w2 w3 w4
                       (hother w6 (by simp) ne6) (hother w7 (by simp) ne7) (hother w1 (by simp) ne1)
                       (hother w2 (by simp) ne2) (hother w3 (by simp) ne3) (hother w4 (by simp) ne4)
-                      h67 h17.symm h12 h23 h34
+                      h67 (Ne.symm h17) h12 h23 h34
                       (hrot7 _ _ _ _ _ _ _ (hsq w4 (by simp))
                         (hrot7 _ _ _ _ _ _ _ (hsq w3 (by simp))
                           (hrot7 _ _ _ _ _ _ _ (hsq w2 (by simp))
@@ -1727,13 +1727,13 @@ theorem metabelian_inv3_no_len7 {G : Type*} [Group G]
                       exact hbase w7 w1 w2 w3 w4 w5
                         (hother w7 (by simp) ne7) (hother w1 (by simp) ne1) (hother w2 (by simp) ne2)
                         (hother w3 (by simp) ne3) (hother w4 (by simp) ne4) (hother w5 (by simp) ne5)
-                        h17.symm h12 h23 h34 h45
+                        (Ne.symm h17) h12 h23 h34 h45
                         (hrot7 _ _ _ _ _ _ _ (hsq w5 (by simp))
                           (hrot7 _ _ _ _ _ _ _ (hsq w4 (by simp))
                             (hrot7 _ _ _ _ _ _ _ (hsq w3 (by simp))
                               (hrot7 _ _ _ _ _ _ _ (hsq w2 (by simp))
                                 (hrot7 _ _ _ _ _ _ _ (hsq w1 (by simp)) hprod_flat)))))
-                    · have e7 : w7 = z := by by_contra h7; simp only [if_neg e1, if_neg e2, if_neg e3, if_neg e4, if_neg e5, if_neg e6, if_neg h7] at hcntz; omega
+                    · have e7 : w7 = z := by by_contra h7; simp only [e1, e2, e3, e4, e5, e6, h7, ↓reduceIte] at hcntz; omega
                       subst e7
                       exact hbase w1 w2 w3 w4 w5 w6
                         (hother w1 (by simp) e1) (hother w2 (by simp) e2) (hother w3 (by simp) e3)
