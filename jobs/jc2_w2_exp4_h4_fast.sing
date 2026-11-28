@@ -1,8 +1,4 @@
-// Standalone Exact Q Singular Proof for SECANT-HEIGHT-FOUR-REALIZATION:
-//   d = 5 (j = 4), a0 = 0 (forces mu3 = mu1 = 0 by all-d theorem, mu2 = 1, a5 = 1).
-// Exact homogeneous weights under V -> t^{-2} V, a1 -> t^{-1} a1, X -> t^{-2} X:
-//   wt(mu0) = 2, wt(a2) = 3, wt(a3) = 5, wt(a4) = 7 (with a5 = 1 of wt 9).
-
+// Fast F_32003 + Exact Q (dp, slimgb + modStd) proof for H4 d=5 (j=4), a0=0!
 LIB "modstd.lib";
 system("--ticks-per-sec", 1000);
 int t0_clk = timer;
@@ -23,7 +19,7 @@ proc polyMul(list A, list B) {
   return(C);
 }
 
-ring R5z = 0, (mu0, a2, a3, a4), wp(2, 3, 5, 7);
+ring R5z = 0, (mu0, a2, a3, a4), dp;
 list a1_5 = list(poly(0), poly(0), a2, a3, a4, poly(1));
 list a1_5_2 = polyMul(a1_5, a1_5);
 list a1_5_4 = polyMul(a1_5_2, a1_5_2);
@@ -70,19 +66,21 @@ for (m = 0; m <= 20; m++) {
   if (m >= 12) { I5z = I5z, eqm; }
 }
 I5z = simplify(I5z, 2);
-printf("[%s ms] Built d=5 a0=0 ideal (9 eqs in 4 vars, true wp(2,3,5,7)).", timer - t0_clk);
+printf("[%s ms] Built d=5 a0=0 ideal (9 eqs in 4 vars).", timer - t0_clk);
 
-// Check F_32003 first
+// Check F_32003 with wp(2,3,5,7)
 ring R5p = 32003, (mu0, a2, a3, a4), wp(2, 3, 5, 7);
 ideal I5p = imap(R5z, I5z);
 ideal G5p = slimgb(I5p);
-printf("[%s ms] F_32003 G5p: size=%s, dim=%s, G5p[1]=%s", timer - t0_clk, size(G5p), dim(G5p), G5p[1]);
+printf("[%s ms] F_32003 wp G5p: size=%s, dim=%s, G5p[1]=%s", timer - t0_clk, size(G5p), dim(G5p), G5p[1]);
 
-setring R5z;
-printf("[%s ms] Running EXACT Q-verified modStd(I5z, 1)...", timer - t0_clk);
-ideal G5z = modStd(I5z, 1);
-printf("[%s ms] EXACT Q G5z: size=%s, G5z[1]=%s", timer - t0_clk, size(G5z), G5z[1]);
-if (size(G5z) == 1 && G5z[1] == 1) {
+// Exact Q via direct slimgb on wp(2,3,5,7) (NO modStd on wp!)
+ring R5w = 0, (mu0, a2, a3, a4), wp(2, 3, 5, 7);
+ideal I5w = imap(R5z, I5z);
+printf("[%s ms] Running EXACT Q direct slimgb(I5w) on wp(2,3,5,7)...", timer - t0_clk);
+ideal G5w = slimgb(I5w);
+printf("[%s ms] EXACT Q direct slimgb G5w: size=%s, G5w[1]=%s", timer - t0_clk, size(G5w), G5w[1]);
+if (size(G5w) == 1 && G5w[1] == 1) {
   printf("CERTIFIED_Q_EXACT: H4_D5_A0_ZERO_EMPTY_OVER_C");
 }
 quit;
