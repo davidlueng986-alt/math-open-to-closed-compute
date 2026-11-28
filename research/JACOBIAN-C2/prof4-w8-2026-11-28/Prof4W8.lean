@@ -49,12 +49,9 @@ theorem pullback_curve_eq {K : Type*} [Field K] [CharZero K]
 
 private lemma derivative_comp_X_cube {K : Type*} [Field K] [CharZero K] (f : K[X]) :
     derivative (f.comp (X ^ 3)) = (derivative f).comp (X ^ 3) * (3 * X ^ 2) := by
-  rw [derivative_comp]
-  simp [derivative_pow, derivative_X]
-
-private lemma comp_ofNat_X_cube {K : Type*} [Field K] [CharZero K] (n : ℕ) :
-    ((n : K[X])).comp (X ^ 3) = (n : K[X]) := by
-  rw [show (n : K[X]) = C (n : K) by simp, C_comp]
+  rw [derivative_comp, derivative_pow, derivative_X]
+  simp only [Nat.cast_ofNat, Nat.add_one_sub_one, map_ofNat, mul_one]
+  ring
 
 /-- Exact `ℤ/3ℤ`-symmetric pullback reduction of the normalized Wronskian system:
 any `(6, 9, 5)` normalized Wronskian solution `(P, g₁, A₁, C₁, H₁, r₁)` pulls back under `t = X³`
@@ -78,9 +75,9 @@ theorem pullback_wronskian_reduction {K : Type*} [Field K] [CharZero K]
       2 * Ht * derivative Ct - Ct * derivative Ht =
         4 * At * (derivative At * r - At * derivative r) := by
   intro t p gt At Ct Ht r
-  have h2c : (2 : K[X]).comp (X ^ 3) = 2 := by simpa using comp_ofNat_X_cube (K := K) 2
-  have h4c : (4 : K[X]).comp (X ^ 3) = 4 := by simpa using comp_ofNat_X_cube (K := K) 4
-  have h6c : (6 : K[X]).comp (X ^ 3) = 6 := by simpa using comp_ofNat_X_cube (K := K) 6
+  have h2c : (2 : K[X]).comp (X ^ 3) = 2 := by simp
+  have h4c : (4 : K[X]).comp (X ^ 3) = 4 := by simp
+  have h6c : (6 : K[X]).comp (X ^ 3) = 6 := by simp
   refine ⟨?_, ?_, ?_⟩
   · dsimp [p, gt, At, t]
     rw [derivative_comp_X_cube, hP']
@@ -102,7 +99,7 @@ theorem pullback_wronskian_reduction {K : Type*} [Field K] [CharZero K]
     have hdH : derivative (X ^ 2 * H1.comp (X ^ 3)) =
         2 * X * H1.comp (X ^ 3) + X ^ 2 * ((derivative H1).comp (X ^ 3) * (3 * X ^ 2)) := by
       rw [derivative_mul, derivative_pow, derivative_X, derivative_comp_X_cube]
-      simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one]
+      simp only [Nat.cast_ofNat, Nat.add_one_sub_one, pow_one, mul_one, map_ofNat]
     have hdA : derivative (X * A1.comp (X ^ 3)) =
         A1.comp (X ^ 3) + X * ((derivative A1).comp (X ^ 3) * (3 * X ^ 2)) := by
       rw [derivative_mul, derivative_X, one_mul, derivative_comp_X_cube]

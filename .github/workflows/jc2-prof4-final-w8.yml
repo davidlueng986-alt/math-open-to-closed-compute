@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'ci/jc2-prof4-final-w8-20261128'
+      - 'ci/jc2-prof4-7var-w9-20261128'
     paths:
       - 'research/JACOBIAN-C2/prof4-w8-2026-11-28/**'
       - '.github/workflows/jc2-prof4-final-w8.yml'
