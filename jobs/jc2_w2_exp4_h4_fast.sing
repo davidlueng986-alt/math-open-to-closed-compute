@@ -1,10 +1,10 @@
-// Fast Exact Q Singular Proofs for SECANT-HEIGHT-FOUR-REALIZATION:
-//   (A) d = 5 (j = 4), a0 = 0 (mu3 = mu1 = 0 by all-d theorem, mu2 = 1, a5 = 1):
-//       Bottom-up constant pivots 16*(2k-1) => ONLY 4 variables (mu0, a2, a3, a4)!
-//   (B) d = 6 (j = 5), a0 = 0 (mu3 = mu1 = 0, mu2 = 1, a6 = 1):
-//       ONLY 5 variables (mu0, a2, a3, a4, a5)!
-//   (C) d = 5 (j = 4), a0 = 1 (general a0 != 0, mu2 = 1, mu1 = -mu0*mu3):
-//       Direct degree-4 ODE with x0=(1-2*mu3)/4, x1=1, weighted ordering wp!
+// Fast Exact Q Singular Proofs for SECANT-HEIGHT-FOUR-REALIZATION (a0 = 0):
+// True weighted homogeneity under V -> t^{-2} V, a1 -> t^{-1} a1, X -> t^{-2} X:
+//   wt(mu0) = 2, wt(a2) = 3, wt(a3) = 5, wt(a4) = 7, wt(a5) = 9, wt(a6) = 11!
+// (A) d = 5 (j = 4), a0 = 0 (forces mu3 = mu1 = 0 by all-d theorem, mu2 = 1, a5 = 1):
+//     4 variables (mu0, a2, a3, a4) with EXACT weights wp(2, 3, 5, 7)!
+// (B) d = 6 (j = 5), a0 = 0 (mu3 = mu1 = 0, mu2 = 1, a6 = 1):
+//     5 variables (mu0, a2, a3, a4, a5) with EXACT weights wp(2, 3, 5, 7, 9)!
 
 LIB "modstd.lib";
 system("--ticks-per-sec", 1000);
@@ -29,7 +29,7 @@ proc polyMul(list A, list B) {
 // =========================================================================
 // (A) d = 5 (j = 4), a0 = 0, mu3 = mu1 = 0, mu2 = 1, a5 = 1 (4 vars!)
 // =========================================================================
-ring R5z = 0, (mu0, a2, a3, a4), wp(17, 3, 2, 1);
+ring R5z = 0, (mu0, a2, a3, a4), wp(2, 3, 5, 7);
 list a1_5 = list(poly(0), poly(0), a2, a3, a4, poly(1));
 list a1_5_2 = polyMul(a1_5, a1_5);
 list a1_5_4 = polyMul(a1_5_2, a1_5_2);
@@ -49,11 +49,6 @@ for (m = 0; m <= 10; m++) {
   P5[m + 1] = cc;
 }
 
-// Bottom-up solve X5[k+1] for k = 2..10 from V^{k+1} (pivot 16*(2k - 3) + 16*2? Check!)
-// Wait: X = V + x2*V^2 + ..., Y = 2*V*X' - 3*X + P5 = -V + (2-3)*x2*V^2 + ... + (2k-3)*x_k*V^k + ... + V + ...
-// At V^{k+1}: 16*(1 * (2k-3)*x_k + x_k * (2*1 - 3 + 1)) = 16*(2k-3)*x_k! Wait: check at k=2:
-// Y[2] (coeff of V^1) = (2*1 - 3)*1 + 1 = 0! So X_k * Y[2] = 0!
-// Only X[2] * Y[k+1] = 1 * (2k - 3) * x_k contributes! Wait: 16*(2k - 3) = 16, 48, 80, ...!
 list X5;
 for (m = 1; m <= 11; m++) { X5[m] = poly(0); }
 X5[2] = poly(1);
@@ -68,7 +63,6 @@ for (k = 2; k <= 10; k++) {
       rest = rest + 16 * X5[i + 1] * yj;
     }
   }
-  // i = 1, j = k contributes 16 * 1 * ((2k-3)*x_k + P5[k+1])
   rest = rest + 16 * P5[k + 1];
   X5[k + 1] = (RHS5[d_eq + 1] - rest) / number(16 * (2 * k - 3));
 }
@@ -82,7 +76,7 @@ for (m = 0; m <= 20; m++) {
   if (m >= 12) { I5z = I5z, eqm; }
 }
 I5z = simplify(I5z, 2);
-printf("[%s ms] (A) Built d=5 a0=0 ideal (9 eqs in 4 vars). Running modStd over EXACT Q...", timer - t0_clk);
+printf("[%s ms] (A) Built d=5 a0=0 ideal (9 eqs in 4 vars, true wp(2,3,5,7)). Running modStd...", timer - t0_clk);
 ideal G5z = modStd(I5z, 1);
 printf("[%s ms] (A) EXACT Q G5z: size=%s, G5z[1]=%s", timer - t0_clk, size(G5z), G5z[1]);
 if (size(G5z) == 1 && G5z[1] == 1) {
@@ -92,7 +86,7 @@ if (size(G5z) == 1 && G5z[1] == 1) {
 // =========================================================================
 // (B) d = 6 (j = 5), a0 = 0, mu3 = mu1 = 0, mu2 = 1, a6 = 1 (5 vars!)
 // =========================================================================
-ring R6z = 0, (mu0, a2, a3, a4, a5), wp(21, 4, 3, 2, 1);
+ring R6z = 0, (mu0, a2, a3, a4, a5), wp(2, 3, 5, 7, 9);
 list a1_6 = list(poly(0), poly(0), a2, a3, a4, a5, poly(1));
 list a1_6_2 = polyMul(a1_6, a1_6);
 list a1_6_4 = polyMul(a1_6_2, a1_6_2);
@@ -136,10 +130,20 @@ for (m = 0; m <= 24; m++) {
   if (m >= 14) { I6z = I6z, eqm; }
 }
 I6z = simplify(I6z, 2);
-printf("[%s ms] (B) Built d=6 a0=0 ideal (11 eqs in 5 vars). Running modStd over EXACT Q...", timer - t0_clk);
-ideal G6z = modStd(I6z, 1);
-printf("[%s ms] (B) EXACT Q G6z: size=%s, G6z[1]=%s", timer - t0_clk, size(G6z), G6z[1]);
-if (size(G6z) == 1 && G6z[1] == 1) {
-  printf("CERTIFIED_Q_EXACT: H4_D6_A0_ZERO_EMPTY_OVER_C");
+
+// Fast F_32003 test for d=6 first, then exact Q modStd!
+ring R6p = 32003, (mu0, a2, a3, a4, a5), wp(2, 3, 5, 7, 9);
+ideal I6p = imap(R6z, I6z);
+printf("[%s ms] (B) Built d=6 a0=0 ideal (11 eqs in 5 vars, true wp(2,3,5,7,9)). Running F_32003 slimgb...", timer - t0_clk);
+ideal G6p = slimgb(I6p);
+printf("[%s ms] (B) F_32003 G6p: size=%s, dim=%s, G6p[1]=%s", timer - t0_clk, size(G6p), dim(G6p), G6p[1]);
+if (size(G6p) == 1 && G6p[1] == 1) {
+  setring R6z;
+  printf("[%s ms] (B) Running EXACT Q modStd(I6z, 1)...", timer - t0_clk);
+  ideal G6z = modStd(I6z, 1);
+  printf("[%s ms] (B) EXACT Q G6z: size=%s, G6z[1]=%s", timer - t0_clk, size(G6z), G6z[1]);
+  if (size(G6z) == 1 && G6z[1] == 1) {
+    printf("CERTIFIED_Q_EXACT: H4_D6_A0_ZERO_EMPTY_OVER_C");
+  }
 }
 quit;
