@@ -1,0 +1,48 @@
+name: E64 Wave 9 Agent 4 — Unconditional C_k-Factor Closures (Lean 4.36.0 + OpenMP C++20)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Wave9Agent4FactorCycles (22 theorems, -DwarningAsError=true, transitive axioms)
+        run: bash jobs/erdos64-wave9-agent4/verify_lean.sh
+
+      - name: Upload Lean verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave9-agent4-lean
+          path: out/
+          retention-days: 90
+
+  cpp-siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile and run OpenMP C++20 Empirical Verifier & Counterexample Hunter
+        run: |
+          mkdir -p out
+          g++ -O3 -std=c++20 -fopenmp -Wall -Wextra -Werror \
+            jobs/erdos64-wave9-agent4/wave9_agent4_siege.cpp -o wave9_agent4_siege
+          ./wave9_agent4_siege | tee out/cpp_siege.log
+
+      - name: Upload OpenMP C++20 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave9-agent4-cpp
+          path: out/
+          retention-days: 90
