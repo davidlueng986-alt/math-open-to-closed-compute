@@ -305,8 +305,8 @@ theorem uv_cycle_cross_bridge_cut_ge_one {V : Type*} [Fintype V] [DecidableEq V]
     (hH : IsCubic H) (h3 : IsKEdgeConn H 3)
     {u v : V} (huv : H.Adj u v)
     (A B : Finset V)
-    (hA : A.Nonempty) (hB : B.Nonempty)
-    (huA : u ∉ A) (hvA : v ∉ A) (huB : u ∉ B) (hvB : v ∉ B)
+    (hA : A.Nonempty) (_hB : B.Nonempty)
+    (huA : u ∉ A) (hvA : v ∉ A) (_huB : u ∉ B) (_hvB : v ∉ B)
     (hdisj : Disjoint A B)
     (hcov : ∀ w : V, w = u ∨ w = v ∨ w ∈ A ∨ w ∈ B)
     (hu_in_B : ∃ b ∈ B, (H.deleteEdges {s(u, v)}).Adj u b)
@@ -323,7 +323,6 @@ theorem uv_cycle_cross_bridge_cut_ge_one {V : Type*} [Fintype V] [DecidableEq V]
   have hsame : u ∈ A ↔ v ∈ A := ⟨fun h => absurd h huA, fun h => absurd h hvA⟩
   have hcutEq : (CutEdges G A).card = (CutEdges H A).card :=
     cutEdges_deleteEdge_card_eq_of_same_side H u v A hsame
-  -- Every edge in CutEdges G A goes to u or v
   have hpart : CutEdges G A ⊆
       ((A.filter (G.Adj u)).image fun a => (a, u)) ∪
       ((A.filter (G.Adj v)).image fun a => (a, v)) := by
@@ -435,12 +434,11 @@ theorem k4_subdivision_seven_cycles_parity (x1 x2 x3 x4 q1 q2 : ℕ) :
 /-! ### Section 4: Dyadic-Octave, Brown, Even-Brown, & Signed-Detour Forcing -/
 
 theorem exists_pow2_in_dyadic_interval {a b : ℕ}
-    (ha : 3 ≤ a) (hb : 4 ≤ b) (hspan : 2 * a ≤ b + 2) :
+    (_ha : 3 ≤ a) (hb : 4 ≤ b) (hspan : 2 * a ≤ b + 2) :
     ∃ L : ℕ, a ≤ L ∧ L ≤ b ∧ IsPow2Ge4 L := by
   by_cases ha4 : a ≤ 4
   · exact ⟨4, ha4, hb, ⟨2, le_rfl, rfl⟩⟩
-  · have ha5 : 5 ≤ a := by omega
-    have hne : a - 1 ≠ 0 := by omega
+  · have hne : a - 1 ≠ 0 := by omega
     set k := Nat.log 2 (a - 1) + 1
     have hlog_le : 2 ^ Nat.log 2 (a - 1) ≤ a - 1 := Nat.pow_log_le_self 2 hne
     have hlt_pow : a - 1 < 2 ^ k := Nat.lt_pow_succ_log_self (by norm_num) (a - 1)
@@ -597,30 +595,26 @@ lemma exists_mask_of_subsetSum_abs (deltas : List ℤ) {t : ℕ}
     rcases ht with hskip | ⟨hle, htake⟩
     · rcases ih hskip with ⟨mask, hlen, hsum⟩
       by_cases hneg : d < 0
-      · -- To skip |d| in unsigned sum when d < 0, we MUST include d in signed sum!
-        refine ⟨true :: mask, by simp [hlen], ?_⟩
+      · refine ⟨true :: mask, by simp [hlen], ?_⟩
         simp only [signedSum, ite_true, negSum, List.filter_cons, decide_eq_true hneg,
           List.map_cons, List.sum_cons, Nat.cast_add]
         have hd_eq : d = - (d.natAbs : ℤ) := by omega
         rw [hsum]
         simp only [negSum] at *
         omega
-      · -- When d ≥ 0, skipping |d| means excluding d (false)
-        refine ⟨false :: mask, by simp [hlen], ?_⟩
+      · refine ⟨false :: mask, by simp [hlen], ?_⟩
         simp only [signedSum, Bool.false_eq_true, ite_false, zero_add, negSum, List.filter_cons,
           decide_eq_false hneg]
         exact hsum
     · rcases ih htake with ⟨mask, hlen, hsum⟩
       by_cases hneg : d < 0
-      · -- To take |d| when d < 0, we exclude d (false) in signed sum!
-        refine ⟨false :: mask, by simp [hlen], ?_⟩
+      · refine ⟨false :: mask, by simp [hlen], ?_⟩
         simp only [signedSum, Bool.false_eq_true, ite_false, zero_add, negSum, List.filter_cons,
           decide_eq_true hneg, List.map_cons, List.sum_cons, Nat.cast_add]
         rw [hsum]
         simp only [negSum] at *
         omega
-      · -- When d ≥ 0, taking |d| means including d (true) in signed sum!
-        refine ⟨true :: mask, by simp [hlen], ?_⟩
+      · refine ⟨true :: mask, by simp [hlen], ?_⟩
         simp only [signedSum, ite_true, negSum, List.filter_cons, decide_eq_false hneg]
         have hd_eq : d = (d.natAbs : ℤ) := by omega
         rw [hsum]
@@ -728,6 +722,45 @@ theorem egrob_signed_detour_slack_edge_avoidance (L : ℕ) (d0 : ℤ) (rest : Li
 
 /-! ### Section 5: Graph-Level Realization on `SimpleGraph V` (Alternating Choice-Slot Rings) -/
 
+private lemma walk_getVert_eq_support_getElem {V : Type*} {G : SimpleGraph V} :
+    ∀ {u v : V} (p : G.Walk u v) (i : ℕ) (hi : i < p.support.length),
+      p.getVert i = p.support[i]'hi
+  | _, _, .nil, 0, _ => rfl
+  | _, _, .nil, _ + 1, hi => by simp at hi
+  | _, _, .cons _ _, 0, _ => rfl
+  | _, _, .cons _ q, i + 1, hi => by
+    simpa [SimpleGraph.Walk.getVert, SimpleGraph.Walk.support_cons] using
+      walk_getVert_eq_support_getElem q i (by simpa [SimpleGraph.Walk.support_cons] using hi)
+
+private lemma walk_edges_getElem {V : Type*} {G : SimpleGraph V} :
+    ∀ {u v : V} (p : G.Walk u v) (i : ℕ) (hi : i < p.edges.length),
+      p.edges[i]'hi = s(p.getVert i, p.getVert (i + 1))
+  | _, _, .nil, _, hi => by simp at hi
+  | _, _, .cons _ _, 0, _ => by simp [SimpleGraph.Walk.getVert]
+  | _, _, .cons _ q, i + 1, hi => by
+    simpa [SimpleGraph.Walk.getVert, SimpleGraph.Walk.edges_cons] using
+      walk_edges_getElem q i (by simpa [SimpleGraph.Walk.edges_cons] using hi)
+
+private lemma walk_support_cons_tail {V : Type*} {G : SimpleGraph V} :
+    ∀ {u v : V} (q : G.Walk u v), q.support = u :: q.support.tail
+  | _, _, .nil => rfl
+  | _, _, .cons _ _ => rfl
+
+private lemma walk_support_tail_append {V : Type*} {G : SimpleGraph V} :
+    ∀ {u w v : V} (p : G.Walk u w) (q : G.Walk w v),
+      (p.append q).support.tail = p.support.tail ++ q.support.tail
+  | _, _, _, .nil, _ => by simp
+  | _, _, _, .cons _ .nil, q => by
+    simp only [SimpleGraph.Walk.cons_append, SimpleGraph.Walk.nil_append,
+      SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil, List.tail_cons,
+      List.singleton_append]
+    exact walk_support_cons_tail q
+  | _, _, _, .cons _ (.cons h' p'), q => by
+    have ih := walk_support_tail_append (.cons h' p') q
+    simp only [SimpleGraph.Walk.cons_append, SimpleGraph.Walk.support_cons,
+      List.tail_cons, List.cons_append] at ih ⊢
+    rw [ih]
+
 /-- A closed walk of length `≥ 3` with `p.support.tail.Nodup` is a genuine simple cycle. -/
 theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
     (p : G.Walk v v) (hlen : 3 ≤ p.length) (hnodup : p.support.tail.Nodup) :
@@ -737,8 +770,7 @@ theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
     subst h
     simp at hlen
   have htrail : p.IsTrail := by
-    rw [SimpleGraph.Walk.isTrail_def]
-    rw [List.nodup_iff_injective_get]
+    rw [SimpleGraph.Walk.isTrail_def, List.nodup_iff_injective_get]
     intro i j hij
     by_contra hneq
     wlog hlt : i.val < j.val generalizing i j
@@ -746,11 +778,11 @@ theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
     have hi_len : i.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using i.isLt
     have hj_len : j.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using j.isLt
     have he_i : p.edges.get i = s(p.getVert i.val, p.getVert (i.val + 1)) := by
-      have := SimpleGraph.Walk.getElem_edges p hi_len
-      simpa using this
+      rw [List.get_eq_getElem]
+      exact walk_edges_getElem p i.val i.isLt
     have he_j : p.edges.get j = s(p.getVert j.val, p.getVert (j.val + 1)) := by
-      have := SimpleGraph.Walk.getElem_edges p hj_len
-      simpa using this
+      rw [List.get_eq_getElem]
+      exact walk_edges_getElem p j.val j.isLt
     rw [he_i, he_j, Sym2.eq_iff] at hij
     have htail_inj : ∀ a b : ℕ, a < p.length → b < p.length →
         p.getVert (a + 1) = p.getVert (b + 1) → a = b := by
@@ -759,13 +791,16 @@ theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
         simp [SimpleGraph.Walk.length_support]
       have ha' : a < p.support.tail.length := by omega
       have hb' : b < p.support.tail.length := by omega
-      have hga : p.support.tail[a]'ha' = p.getVert (a + 1) := by
-        rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
-      have hgb : p.support.tail[b]'hb' = p.getVert (b + 1) := by
-        rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
-      have hget : p.support.tail[a]'ha' = p.support.tail[b]'hb' := by
+      have hga : p.support.tail.get ⟨a, ha'⟩ = p.getVert (a + 1) := by
+        rw [List.get_eq_getElem, List.getElem_tail,
+          walk_getVert_eq_support_getElem p (a + 1) (by rw [SimpleGraph.Walk.length_support]; omega)]
+      have hgb : p.support.tail.get ⟨b, hb'⟩ = p.getVert (b + 1) := by
+        rw [List.get_eq_getElem, List.getElem_tail,
+          walk_getVert_eq_support_getElem p (b + 1) (by rw [SimpleGraph.Walk.length_support]; omega)]
+      have hget : p.support.tail.get ⟨a, ha'⟩ = p.support.tail.get ⟨b, hb'⟩ := by
         rw [hga, hgb, heq]
-      exact (List.nodup_iff_injective_getElem.mp hnodup) hget
+      have hfin := (List.nodup_iff_injective_get.mp hnodup) hget
+      exact congrArg Fin.val hfin
     rcases hij with ⟨_, h2⟩ | ⟨h1, h2⟩
     · have := htail_inj i.val j.val hi_len hj_len h2
       omega
@@ -797,8 +832,7 @@ theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
   exact SimpleGraph.Walk.IsCycle.mk (SimpleGraph.Walk.IsCircuit.mk htrail hne) hnodup
 
 /-- Inductive Alternating Choice-Slot Chain from `u` to `v` in `G`.
-    Each slot offers two walks `p0, p1 : G.Walk u w` with `p0.length ≤ p1.length`
-    (representing the shorter and longer alternative for that detour/arc). -/
+    Each slot offers two walks `p0, p1 : G.Walk u w` with `p0.length ≤ p1.length`. -/
 inductive SlotChain {V : Type*} (G : SimpleGraph V) : V → V → Type _
   | nil (u : V) : SlotChain G u u
   | cons {u w v : V} (p0 p1 : G.Walk u w) (rest : SlotChain G w v) : SlotChain G u v
@@ -821,13 +855,10 @@ def AllMonotone {V : Type*} {G : SimpleGraph V} : ∀ {u v : V}, SlotChain G u v
   | _, _, .nil _ => True
   | _, _, .cons p0 p1 rest => p0.length ≤ p1.length ∧ rest.AllMonotone
 
-/-- All vertices appearing in `support.tail` of either alternative of any slot in the chain. -/
 def tailVerts {V : Type*} {G : SimpleGraph V} : ∀ {u v : V}, SlotChain G u v → List V
   | _, _, .nil _ => []
   | _, _, .cons p0 p1 rest => p0.support.tail ++ p1.support.tail ++ rest.tailVerts
 
-/-- Disjointness invariant: every slot's `p0.support.tail` and `p1.support.tail` are `Nodup`
-    and completely disjoint from `rest.tailVerts`. -/
 def IsDisjoint {V : Type*} {G : SimpleGraph V} : ∀ {u v : V}, SlotChain G u v → Prop
   | _, _, .nil _ => True
   | _, _, .cons p0 p1 rest =>
@@ -836,33 +867,30 @@ def IsDisjoint {V : Type*} {G : SimpleGraph V} : ∀ {u v : V}, SlotChain G u v 
     List.Disjoint p1.support.tail rest.tailVerts ∧
     rest.IsDisjoint
 
-/-- Evaluate a `SlotChain` along a boolean choice list `mask`. -/
 def evalWalk {V : Type*} {G : SimpleGraph V} :
     ∀ {u v : V}, SlotChain G u v → List Bool → G.Walk u v
   | _, _, .nil _, _ => SimpleGraph.Walk.nil
-  | _, _, .cons p0 p1 rest, [] => p0.append (rest.evalWalk [])
+  | _, _, .cons p0 _p1 rest, [] => p0.append (rest.evalWalk [])
   | _, _, .cons p0 p1 rest, b :: bs => (if b then p1 else p0).append (rest.evalWalk bs)
 
 lemma evalWalk_support_tail_subset {V : Type*} {G : SimpleGraph V}
     {u v : V} (c : SlotChain G u v) (mask : List Bool) :
     ∀ x ∈ (c.evalWalk mask).support.tail, x ∈ c.tailVerts := by
   induction c generalizing mask with
-  | nil u =>
+  | nil _ =>
     intro x hx
     simp [evalWalk] at hx
-  | cons p0 p1 rest ih =>
+  | cons _ _ rest ih =>
     cases mask with
     | nil =>
       intro x hx
-      simp only [evalWalk, SimpleGraph.Walk.support_append, List.tail_append_of_ne_nil
-        (SimpleGraph.Walk.support_ne_nil _), List.mem_append, tailVerts] at hx ⊢
+      simp only [evalWalk, walk_support_tail_append, List.mem_append, tailVerts] at hx ⊢
       rcases hx with h1 | h2
       · exact Or.inl (Or.inl h1)
       · exact Or.inr (ih [] x h2)
     | cons b bs =>
       intro x hx
-      simp only [evalWalk, SimpleGraph.Walk.support_append, List.tail_append_of_ne_nil
-        (SimpleGraph.Walk.support_ne_nil _), List.mem_append, tailVerts] at hx ⊢
+      simp only [evalWalk, walk_support_tail_append, List.mem_append, tailVerts] at hx ⊢
       cases b
       · simp only [Bool.false_eq_true, ite_false] at hx
         rcases hx with h1 | h2
@@ -877,20 +905,18 @@ lemma evalWalk_support_tail_nodup {V : Type*} {G : SimpleGraph V}
     {u v : V} (c : SlotChain G u v) (hD : c.IsDisjoint) (mask : List Bool) :
     (c.evalWalk mask).support.tail.Nodup := by
   induction c generalizing mask with
-  | nil u => simp [evalWalk]
-  | cons p0 p1 rest ih =>
+  | nil _ => simp [evalWalk]
+  | cons _ _ rest ih =>
     rcases hD with ⟨hn0, hn1, hd0, hd1, hrest⟩
     cases mask with
     | nil =>
-      simp only [evalWalk, SimpleGraph.Walk.support_append,
-        List.tail_append_of_ne_nil (SimpleGraph.Walk.support_ne_nil _)]
+      simp only [evalWalk, walk_support_tail_append]
       refine List.nodup_append.mpr ⟨hn0, ih hrest [], ?_⟩
       intro x hx y hy hxy
       subst hxy
       exact hd0 hx (evalWalk_support_tail_subset rest [] x hy)
     | cons b bs =>
-      simp only [evalWalk, SimpleGraph.Walk.support_append,
-        List.tail_append_of_ne_nil (SimpleGraph.Walk.support_ne_nil _)]
+      simp only [evalWalk, walk_support_tail_append]
       cases b
       · simp only [Bool.false_eq_true, ite_false]
         refine List.nodup_append.mpr ⟨hn0, ih hrest bs, ?_⟩
@@ -908,11 +934,11 @@ lemma exists_evalWalk_length_of_subsetSum {V : Type*} {G : SimpleGraph V}
     (ht : SubsetSumOf c.shiftList t) :
     ∃ mask : List Bool, (c.evalWalk mask).length = c.baseLen + t := by
   induction c generalizing t with
-  | nil u =>
+  | nil _ =>
     simp only [shiftList, SubsetSumOf] at ht
     subst ht
     exact ⟨[], by simp [evalWalk, baseLen]⟩
-  | cons p0 p1 rest ih =>
+  | cons _ _ rest ih =>
     rcases hM with ⟨hle01, hrestM⟩
     simp only [shiftList, SubsetSumOf] at ht
     rcases ht with hskip | ⟨hdle, htake⟩
