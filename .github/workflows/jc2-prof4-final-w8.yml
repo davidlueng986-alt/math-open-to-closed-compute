@@ -65,4 +65,17 @@ jobs:
           grep -q "JACOBIAN_C2.Prof4W8.cubic_phase_g2_elim" lean.out
           grep -q "JACOBIAN_C2.Prof4W8.deg4_r3_r2_n3_r0_zero_impossible" lean.out
           grep -q "JACOBIAN_C2.Prof4W8.deg4_r3_r2_n3_r0_zero_forces_term_res_zero" lean.out
-          ! grep -E "depends on axioms:" lean.out | grep -vE "^'.*' depends on axioms: \[(propext|Classical\.choice|Quot\.sound|, )+\]$"
+          python3 - << 'PY'
+          import re
+          text = open("lean.out").read()
+          joined = re.sub(r"\n\s+", " ", text)
+          lines = [l for l in joined.splitlines() if "depends on axioms:" in l]
+          assert len(lines) == 12, f"Expected 12 axiom reports, got {len(lines)}"
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          for l in lines:
+              m = re.search(r"depends on axioms: \[(.*)\]$", l)
+              assert m, f"Unparseable axiom line: {l}"
+              axs = {a.strip() for a in m.group(1).split(",") if a.strip()}
+              assert axs <= allowed, f"Forbidden axioms in {l}: {axs - allowed}"
+          print(f"Axiom audit PASSED for all {len(lines)} theorems.")
+          PY
