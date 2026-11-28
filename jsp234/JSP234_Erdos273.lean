@@ -26,6 +26,39 @@ Zero `sorry`, zero `native_decide`, standard Lean axioms only.
 
 namespace JSP234
 
+/-! ## Helper Finset Sum Lemmas -/
+
+lemma sum_union_le_of_nonneg {α : Type*} [DecidableEq α] (s t : Finset α) (g : α → ℚ)
+    (hg : ∀ x, 0 ≤ g x) : ∑ x ∈ s ∪ t, g x ≤ ∑ x ∈ s, g x + ∑ x ∈ t, g x := by
+  have h := Finset.sum_union_inter (s₁ := s) (s₂ := t) (f := g)
+  have hi : 0 ≤ ∑ x ∈ s ∩ t, g x := Finset.sum_nonneg fun x _ => hg x
+  linarith
+
+lemma sum_image_le_of_nonneg {α β : Type*} [DecidableEq β] (s : Finset α) (f : α → β) (g : β → ℚ)
+    (hg : ∀ b, 0 ≤ g b) : ∑ b ∈ s.image f, g b ≤ ∑ a ∈ s, g (f a) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.image_insert, Finset.sum_insert ha]
+    by_cases hmem : f a ∈ s.image f
+    · rw [Finset.insert_eq_of_mem hmem]
+      linarith [hg (f a)]
+    · rw [Finset.sum_insert hmem]
+      linarith
+
+lemma sum_biUnion_le_of_nonneg_real {α β : Type*} [DecidableEq β] (I : Finset α)
+    (B : α → Finset β) (g : β → ℝ) (hg : ∀ b, 0 ≤ g b) :
+    ∑ b ∈ I.biUnion B, g b ≤ ∑ k ∈ I, ∑ b ∈ B k, g b := by
+  classical
+  induction I using Finset.induction_on with
+  | empty => simp
+  | insert k I hk ih =>
+    rw [Finset.biUnion_insert, Finset.sum_insert hk]
+    have hu := Finset.sum_union_inter (s₁ := B k) (s₂ := I.biUnion B) (f := g)
+    have hi : 0 ≤ ∑ b ∈ B k ∩ I.biUnion B, g b := Finset.sum_nonneg fun b _ => hg b
+    linarith
+
 /-! ## Part 1: Definitions & Parity Splitting Equivalence -/
 
 /-- A distinct covering system of `ℤ` with modulus set `M` and residue map `a`. -/
@@ -514,12 +547,16 @@ theorem no_5smooth_shifted_prime_covering (M : Finset ℕ) (a : ℕ → ℤ)
         ≤ ∑ m ∈ (T1 ∪ T2 ∪ T3).image f, (1 : ℚ) / (m : ℚ) :=
             Finset.sum_le_sum_of_subset_of_nonneg htail_sub (fun _ _ _ => by positivity)
       _ ≤ ∑ t ∈ T1 ∪ T2 ∪ T3, (1 : ℚ) / (f t : ℚ) :=
-            Finset.sum_image_le_of_nonneg (fun _ _ => by positivity)
+            sum_image_le_of_nonneg (T1 ∪ T2 ∪ T3) f (fun m => (1 : ℚ) / (m : ℚ))
+              (fun _ => by positivity)
       _ ≤ (∑ t ∈ T1 ∪ T2, (1 : ℚ) / (f t : ℚ)) + ∑ t ∈ T3, (1 : ℚ) / (f t : ℚ) :=
-            Finset.sum_union_le (fun _ _ => by positivity)
+            sum_union_le_of_nonneg (T1 ∪ T2) T3 (fun t => (1 : ℚ) / (f t : ℚ))
+              (fun _ => by positivity)
       _ ≤ (∑ t ∈ T1, (1 : ℚ) / (f t : ℚ)) + (∑ t ∈ T2, (1 : ℚ) / (f t : ℚ)) +
             ∑ t ∈ T3, (1 : ℚ) / (f t : ℚ) :=
-            add_le_add_right (Finset.sum_union_le (fun _ _ => by positivity)) _
+            add_le_add_right
+              (sum_union_le_of_nonneg T1 T2 (fun t => (1 : ℚ) / (f t : ℚ))
+                (fun _ => by positivity)) _
       _ ≤ 15 / 256 + 5 / 216 + 3 / 200 := by linarith
   linarith
 
@@ -558,7 +595,7 @@ theorem bbmst_nonneg (P_prev : Q → ℝ) (B : Q × S → Prop) [DecidablePred B
     0 ≤ bbmstMeasure P_prev B δ z := by
   unfold bbmstMeasure
   dsimp only
-  split_ifs with hle hB hB'
+  split_ifs with hle _ _
   · exact le_refl 0
   · have h1mα : 0 < 1 - fiberDensity B z.1 := by linarith
     exact mul_nonneg (by positivity) (div_nonneg (hP z.1) (Nat.cast_nonneg _))
@@ -579,23 +616,30 @@ theorem bbmst_fiber_preservation (P_prev : Q → ℝ) (B : Q × S → Prop) [Dec
   have hn : 0 < n := by exact_mod_cast Fintype.card_pos (α := S)
   have hα : α = k / n := rfl
   have hcompl : ((Finset.univ.filter (fun y : S => ¬ B (x, y))).card : ℝ) = n - k := by
-    have hsum := Finset.filter_card_add_filter_neg_card_eq_card
-      (s := (Finset.univ : Finset S)) (p := fun y => B (x, y))
-    have hcast : k + ((Finset.univ.filter (fun y : S => ¬ B (x, y))).card : ℝ) = n := by
-      exact_mod_cast hsum
+    have hsum := Finset.sum_filter_add_sum_filter_not (Finset.univ : Finset S)
+      (fun y => B (x, y)) (fun _ => (1 : ℝ))
+    simp only [Finset.sum_const, nsmul_eq_mul, mul_one, Finset.card_univ] at hsum
     linarith
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun y : S => B (x, y))]
   by_cases hle : α ≤ δ
   · have h1 : ∑ y ∈ Finset.univ.filter (fun y : S => B (x, y)),
         bbmstMeasure P_prev B δ (x, y) = 0 := by
       refine Finset.sum_eq_zero fun y hy => ?_
-      simp only [bbmstMeasure, hle, (Finset.mem_filter.mp hy).2, ↓reduceIte]
+      unfold bbmstMeasure
+      dsimp only
+      rw [if_pos hle, if_pos (Finset.mem_filter.mp hy).2]
     have h2 : ∑ y ∈ Finset.univ.filter (fun y : S => ¬ B (x, y)),
         bbmstMeasure P_prev B δ (x, y) =
         (n - k) * ((1 / (1 - α)) * (P_prev x / n)) := by
-      rw [Finset.sum_congr rfl fun y hy => by
-        simp only [bbmstMeasure, hle, (Finset.mem_filter.mp hy).2, ↓reduceIte]; rfl]
-      rw [Finset.sum_const, nsmul_eq_mul, hcompl]
+      have hcongr : ∑ y ∈ Finset.univ.filter (fun y : S => ¬ B (x, y)),
+          bbmstMeasure P_prev B δ (x, y) =
+          ∑ _y ∈ Finset.univ.filter (fun y : S => ¬ B (x, y)),
+            ((1 / (1 - α)) * (P_prev x / n)) := by
+        refine Finset.sum_congr rfl fun y hy => ?_
+        unfold bbmstMeasure
+        dsimp only
+        rw [if_pos hle, if_neg (Finset.mem_filter.mp hy).2]
+      rw [hcongr, Finset.sum_const, nsmul_eq_mul, hcompl]
     rw [h1, h2, zero_add, hα]
     have hnk : n - k ≠ 0 := by
       have : α < 1 := lt_of_le_of_lt hle hδ1
@@ -612,15 +656,27 @@ theorem bbmst_fiber_preservation (P_prev : Q → ℝ) (B : Q × S → Prop) [Dec
     have h1 : ∑ y ∈ Finset.univ.filter (fun y : S => B (x, y)),
         bbmstMeasure P_prev B δ (x, y) =
         k * (((α - δ) / (α * (1 - δ))) * (P_prev x / n)) := by
-      rw [Finset.sum_congr rfl fun y hy => by
-        simp only [bbmstMeasure, not_le.mpr hle, (Finset.mem_filter.mp hy).2, ↓reduceIte]; rfl]
-      rw [Finset.sum_const, nsmul_eq_mul]
+      have hcongr : ∑ y ∈ Finset.univ.filter (fun y : S => B (x, y)),
+          bbmstMeasure P_prev B δ (x, y) =
+          ∑ _y ∈ Finset.univ.filter (fun y : S => B (x, y)),
+            (((α - δ) / (α * (1 - δ))) * (P_prev x / n)) := by
+        refine Finset.sum_congr rfl fun y hy => ?_
+        unfold bbmstMeasure
+        dsimp only
+        rw [if_neg (not_le.mpr hle), if_pos (Finset.mem_filter.mp hy).2]
+      rw [hcongr, Finset.sum_const, nsmul_eq_mul]
     have h2 : ∑ y ∈ Finset.univ.filter (fun y : S => ¬ B (x, y)),
         bbmstMeasure P_prev B δ (x, y) =
         (n - k) * ((1 / (1 - δ)) * (P_prev x / n)) := by
-      rw [Finset.sum_congr rfl fun y hy => by
-        simp only [bbmstMeasure, not_le.mpr hle, (Finset.mem_filter.mp hy).2, ↓reduceIte]; rfl]
-      rw [Finset.sum_const, nsmul_eq_mul, hcompl]
+      have hcongr : ∑ y ∈ Finset.univ.filter (fun y : S => ¬ B (x, y)),
+          bbmstMeasure P_prev B δ (x, y) =
+          ∑ _y ∈ Finset.univ.filter (fun y : S => ¬ B (x, y)),
+            ((1 / (1 - δ)) * (P_prev x / n)) := by
+        refine Finset.sum_congr rfl fun y hy => ?_
+        unfold bbmstMeasure
+        dsimp only
+        rw [if_neg (not_le.mpr hle), if_neg (Finset.mem_filter.mp hy).2]
+      rw [hcongr, Finset.sum_const, nsmul_eq_mul, hcompl]
     rw [h1, h2, hα]
     field_simp [hn.ne', hkpos, h1mδ.ne']
     ring
@@ -634,7 +690,7 @@ theorem bbmst_distortion_cap (P_prev : Q → ℝ) (B : Q × S → Prop) [Decidab
     div_nonneg (hP z.1) (Nat.cast_nonneg _)
   unfold bbmstMeasure
   dsimp only
-  split_ifs with hle hB hB'
+  split_ifs with hle _ _
   · exact mul_nonneg (by positivity) hfac
   · refine mul_le_mul_of_nonneg_right ?_ hfac
     exact one_div_le_one_div_of_le h1mδ (by linarith)
@@ -668,7 +724,9 @@ theorem bbmst_lemma_3_2 (P_prev : Q → ℝ) (B : Q × S → Prop) [DecidablePre
   · have hzero : ∑ y ∈ Finset.univ.filter (fun y : S => B (x, y)),
         bbmstMeasure P_prev B δ (x, y) = 0 := by
       refine Finset.sum_eq_zero fun y hy => ?_
-      simp only [bbmstMeasure, hle, (Finset.mem_filter.mp hy).2, ↓reduceIte]
+      unfold bbmstMeasure
+      dsimp only
+      rw [if_pos hle, if_pos (Finset.mem_filter.mp hy).2]
     rw [hzero]
     exact mul_nonneg (by positivity) (mul_nonneg (sq_nonneg _) (hP x))
   · push_neg at hle
@@ -679,9 +737,15 @@ theorem bbmst_lemma_3_2 (P_prev : Q → ℝ) (B : Q × S → Prop) [DecidablePre
       exact lt_irrefl 0 hαpos
     have hsum_eq : ∑ y ∈ Finset.univ.filter (fun y : S => B (x, y)),
         bbmstMeasure P_prev B δ (x, y) = ((α - δ) / (1 - δ)) * P_prev x := by
-      rw [Finset.sum_congr rfl fun y hy => by
-        simp only [bbmstMeasure, not_le.mpr hle, (Finset.mem_filter.mp hy).2, ↓reduceIte]; rfl]
-      rw [Finset.sum_const, nsmul_eq_mul, hα]
+      have hcongr : ∑ y ∈ Finset.univ.filter (fun y : S => B (x, y)),
+          bbmstMeasure P_prev B δ (x, y) =
+          ∑ _y ∈ Finset.univ.filter (fun y : S => B (x, y)),
+            (((α - δ) / (α * (1 - δ))) * (P_prev x / n)) := by
+        refine Finset.sum_congr rfl fun y hy => ?_
+        unfold bbmstMeasure
+        dsimp only
+        rw [if_neg (not_le.mpr hle), if_pos (Finset.mem_filter.mp hy).2]
+      rw [hcongr, Finset.sum_const, nsmul_eq_mul, hα]
       field_simp [hn.ne', hkpos, h1mδ.ne']
     rw [hsum_eq]
     have hquad : α - δ ≤ α ^ 2 / (4 * δ) :=
@@ -714,7 +778,7 @@ theorem bbmst_multistage_uncovered {Ω ι : Type*} [Fintype Ω] [DecidableEq Ω]
       _ ≤ ∑ z ∈ I.biUnion B, P z :=
           Finset.sum_le_sum_of_subset_of_nonneg hcov (fun z _ _ => hP_nonneg z)
       _ ≤ ∑ k ∈ I, ∑ z ∈ B k, P z :=
-          Finset.sum_biUnion_le_sum_of_nonneg (fun z => hP_nonneg z)
+          sum_biUnion_le_of_nonneg_real I B P hP_nonneg
   linarith
 
 end BBMST
