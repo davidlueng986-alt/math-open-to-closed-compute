@@ -886,8 +886,7 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
             prefixProd_append_left α (invWord β) j.val (le_of_lt hj)] at hij
         have hfin : (⟨i.val, hi⟩ : Fin α.length) = ⟨j.val, hj⟩ :=
           hα_inj (congrArg (QuotientGroup.mk (s := A)) hij)
-        have hv : i.val = j.val := congrArg Fin.val hfin
-        exact Fin.ext hv
+        exact Fin.ext (Fin.mk.inj hfin)
       · have hj' : j.val - α.length < β.length := by omega
         rw [prefixProd_append_left α (invWord β) i.val (le_of_lt hi)] at hij
         have hj_split : j.val = α.length + (j.val - α.length) := by omega
@@ -977,8 +976,7 @@ theorem abelian_figure_eight_lift_pow2_cycle {G : Type*} [Group G] {S : Set G}
             prefixProd_append_left α β j.val (le_of_lt hj)] at hij
         have hfin : (⟨i.val, hi⟩ : Fin α.length) = ⟨j.val, hj⟩ :=
           hα_inj (congrArg (QuotientGroup.mk (s := A)) hij)
-        have hv : i.val = j.val := congrArg Fin.val hfin
-        exact Fin.ext hv
+        exact Fin.ext (Fin.mk.inj hfin)
       · have hj' : j.val - α.length < β.length := by omega
         rw [prefixProd_append_left α β i.val (le_of_lt hi)] at hij
         have hj_split : j.val = α.length + (j.val - α.length) := by omega
@@ -1556,19 +1554,23 @@ theorem metabelian_type1_girth7_has_pow2_cycle {G : Type*} [Group G]
       have hcases : j.val - i.val = 7 ∨ j.val - i.val = 8 ∨ j.val - i.val = 9 := by omega
       rcases hcases with h7 | h8 | h9
       · exfalso
-        have : j.val = i.val + 7 := by omega
-        fin_cases i <;> fin_cases j <;> try omega
+        have hi9 : i.val < 9 := by omega
+        have hu7 : u = (w.drop i.val).take 7 := by simp only [u, h7]
+        rw [hu7] at hφ_u
+        interval_cases hi_v : i.val
         all_goals
-          simp only [u, w, List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
+          simp only [hi_v, w, List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
             List.prod_cons, List.prod_nil, mul_one, map_mul, hφa, hφb, hφc,
             ← ofAdd_add] at hφ_u
           exact absurd hφ_u (by decide)
       · exact h8
       · exfalso
-        have : j.val = i.val + 9 := by omega
-        fin_cases i <;> fin_cases j <;> try omega
+        have hi7 : i.val < 7 := by omega
+        have hu9 : u = (w.drop i.val).take 9 := by simp only [u, h9]
+        rw [hu9] at hφ_u
+        interval_cases hi_v : i.val
         all_goals
-          simp only [u, w, List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
+          simp only [hi_v, w, List.drop_succ_cons, List.drop_zero, List.take_succ_cons, List.take_zero,
             List.prod_cons, List.prod_nil, mul_one, map_mul, hφa, hφb, hφc,
             ← ofAdd_add] at hφ_u
           exact absurd hφ_u (by decide)
