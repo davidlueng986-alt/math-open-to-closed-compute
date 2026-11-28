@@ -318,7 +318,7 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
           · simp only [hi0, ↓reduceDIte]
             have : i = 0 := Fin.ext hi0; rw [this, w.property.1]
           · simp only [hi0, ↓reduceDIte]
-            congr 1; exact Fin.ext (by omega)
+            exact congrArg w.val (Fin.ext (by dsimp; omega))
         right_inv := fun ⟨w', ⟨x, hux, hne⟩⟩ => by
           apply Sigma.ext
           · apply Subtype.ext; funext i; simp
@@ -608,10 +608,11 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
           · simp only [hi0, ↓reduceDIte]
             have : i = 0 := Fin.ext hi0; rw [this, w.property.1]
           · by_cases hiL : i.val = L
+            · have : i = Fin.last L := Fin.ext (by simp only [Fin.val_last, hiL])
+              rw [this, w.property.2.1]
+              simp only [Fin.val_last, show ¬ (L = 0) by omega, ↓reduceDIte]
             · simp only [hi0, hiL, ↓reduceDIte]
-              have : i = Fin.last L := Fin.ext (by simp only [Fin.val_last, hiL]); rw [this, w.property.2.1]
-            · simp only [hi0, hiL, ↓reduceDIte]
-              congr 1; exact Fin.ext (by omega)
+              exact congrArg w.val (Fin.ext (by dsimp; omega))
         right_inv := fun ⟨⟨u, w'⟩, ⟨v, huv, hne1, hne2⟩⟩ => by
           refine Sigma.ext ?_ ?_
           · apply Sigma.ext
@@ -619,7 +620,7 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
             · refine (Subtype.heq_iff_coe_eq (fun _ => by
                 simp [show ¬ ((1 : ℕ) = 0) by omega, show ¬ ((1 : ℕ) = L) by omega, w'.property.1])).mpr ?_
               funext i
-              simp [show ¬ (i.val + 1 = 0) by omega, show ¬ (i.val + 1 = L) by omega]
+              simp [show ¬ (i.val + 1 = L) by omega]
           · refine (Subtype.heq_iff_coe_eq ?_).mpr rfl
             intro x
             have h1 : (⟨if hi0 : (1 : ℕ) = 0 then v else if hiL : (1 : ℕ) = L then v else w'.val ⟨1 - 1, by omega⟩,
@@ -629,7 +630,7 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
               · refine (Subtype.heq_iff_coe_eq (fun _ => by
                   simp [show ¬ ((1 : ℕ) = 0) by omega, show ¬ ((1 : ℕ) = L) by omega, w'.property.1])).mpr ?_
                 funext i
-                simp [show ¬ (i.val + 1 = 0) by omega, show ¬ (i.val + 1 = L) by omega]
+                simp [show ¬ (i.val + 1 = L) by omega]
             simp only [TailedFiber, h1] }
     rw [Fintype.card_congr eStrip, Fintype.card_sigma]
   have hfiber_card : ∀ p' : Closed (L - 2),
