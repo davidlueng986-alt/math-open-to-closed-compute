@@ -184,7 +184,7 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · have hdiff_pos : 0 < j / L - i / L := by omega
-        have hdiff_lt : j / L - i / L < M := by omega
+        have hdiff_lt : j / L - i / L < 2 ^ r := by change j / L - i / L < M; omega
         have h1' : w ^ (j / L - i / L) = 1 := by
           have hadd : i / L + (j / L - i / L) = j / L := by omega
           have := hpow_eq
@@ -192,16 +192,14 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
           exact mul_left_cancel (a := w ^ (i / L)) (by rw [mul_one]; exact this.symm)
         exact hord_min (j / L - i / L) hdiff_pos hdiff_lt h1'
       · have hdiff_pos : 0 < i / L - j / L := by omega
-        have hdiff_lt : i / L - j / L < M := by omega
+        have hdiff_lt : i / L - j / L < 2 ^ r := by change i / L - j / L < M; omega
         have h1' : w ^ (i / L - j / L) = 1 := by
           have hadd : j / L + (i / L - j / L) = i / L := by omega
           have := hpow_eq
           rw [← hadd, pow_add] at this
           exact mul_left_cancel (a := w ^ (j / L)) (by rw [mul_one]; exact this)
         exact hord_min (i / L - j / L) hdiff_pos hdiff_lt h1'
-    have hri := Nat.div_add_mod i L
-    have hrj := Nat.div_add_mod j L
-    omega
+    rw [← Nat.div_add_mod i L, ← Nat.div_add_mod j L, hdiv_eq, hmod_eq]
   have hadj : ∀ i (hi : i < verts.length),
       (VoltageLift G Vφ).Adj (verts[i]'hi)
         (verts[(i + 1) % verts.length]'(Nat.mod_lt _ (by omega))) := by
@@ -212,7 +210,7 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
     have hmod_step : ((i + 1) % N) % L = (i % L + 1) % L := by
       have hdivL : L ∣ N := ⟨M, by simp [N, mul_comm]⟩
       rw [Nat.mod_mod_of_dvd (i + 1) hdivL]
-      rw [Nat.add_mod, Nat.mod_mod, Nat.mod_eq_of_lt (show 1 < L by omega)]
+      rw [Nat.add_mod, Nat.mod_eq_of_lt (show 1 < L by omega)]
     have hadjG : G.Adj (C.verts[i % L]'(Nat.mod_lt i hLpos))
         (C.verts[((i + 1) % N) % L]'(Nat.mod_lt _ hLpos)) := by
       have hC := C.adj_cycle (i % L) (Nat.mod_lt i hLpos)
@@ -241,7 +239,9 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
       simp only [hmodN, hdiv_same, hmod_inc]
       rw [cyclePrefixVolt_step Vφ C (i % L) (Nat.mod_lt i hLpos), mul_assoc]
       have hmod_next : (i % L + 1) % L = i % L + 1 := Nat.mod_eq_of_lt hwrap_block
-      simp only [hmod_next]
+      have hget_eq : C.verts[(i % L + 1) % L]'(Nat.mod_lt _ hLpos) = C.verts[i % L + 1]'hwrap_block := by
+        simp only [hmod_next]
+      rw [hget_eq]
     · have hlast : i % L = L - 1 := by have := Nat.mod_lt i hLpos; omega
       have hmod_zero : ((i + 1) % N) % L = 0 := by rw [hmod_step, hlast, Nat.sub_add_cancel (by omega), Nat.mod_self]
       have hstep_w : cyclePrefixVolt Vφ C (i % L) *
@@ -426,10 +426,10 @@ private lemma liftBackward_chain {V A : Type*} [Group A] {G : SimpleGraph V}
     have hstep := cyclePrefixVolt_step Vφ C (C.verts.length - 1) hsub
     simp only [hwrap] at hstep
     have hlen_eq : C.verts.length - 1 + 1 = C.verts.length := by have := C.len_ge_three; omega
-    rw [hlen_eq] at hstep
     have hw : cycleNetVolt Vφ C =
         cyclePrefixVolt Vφ C (C.verts.length - 1) *
-          Vφ.φ (C.verts[C.verts.length - 1]'hsub) (C.verts[0]'(by have := C.len_ge_three; omega)) := hstep
+          Vφ.φ (C.verts[C.verts.length - 1]'hsub) (C.verts[0]'(by have := C.len_ge_three; omega)) := by
+      rw [cycleNetVolt, ← hlen_eq]; exact hstep
     rw [hw, mul_inv_rev, mul_assoc, mul_assoc, inv_mul_cancel_left]
   · simp only [hi0, ↓reduceIte, VoltageLift]
     have hsub1 : C.verts.length - i < C.verts.length := by omega
@@ -445,8 +445,9 @@ private lemma liftBackward_chain {V A : Type*} [Group A] {G : SimpleGraph V}
     refine ⟨G.symm.1 _ _ hC, ?_⟩
     rw [Vφ.skew _ _ hC]
     have hstep := cyclePrefixVolt_step Vφ C (C.verts.length - (i + 1)) hsub2
-    simp only [hmod_s, hsucc] at hstep
-    rw [hstep, mul_assoc, mul_assoc, mul_inv_cancel_right]
+    simp only [hsucc, hmod1] at hstep
+    rw [hstep]
+    group
 
 private lemma liftForward_ne_nil {V A : Type*} [Group A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) :
@@ -502,8 +503,11 @@ private lemma liftForward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
   have hstep := cyclePrefixVolt_step Vφ C (C.verts.length - 1) hsub
   simp only [hwrap] at hstep
   have hlen_eq : C.verts.length - 1 + 1 = C.verts.length := by have := C.len_ge_three; omega
-  rw [hlen_eq] at hstep
-  rw [mul_assoc, ← hstep]; rfl
+  have hw : cycleNetVolt Vφ C =
+      cyclePrefixVolt Vφ C (C.verts.length - 1) *
+        Vφ.φ (C.verts[C.verts.length - 1]'hsub) (C.verts[0]'(by have := C.len_ge_three; omega)) := by
+    rw [cycleNetVolt, ← hlen_eq]; exact hstep
+  rw [mul_assoc, ← hw]
 
 private lemma liftBackward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
     (Vφ : VoltageAssignment G A) (C : SimpleCycle G) (g0 : A) :
@@ -522,8 +526,13 @@ private lemma liftBackward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
   simp only [zero_add, hmod] at hC
   refine ⟨G.symm.1 _ _ hC, ?_⟩
   rw [Vφ.skew _ _ hC]
-  have hstep := cyclePrefixVolt_step Vφ C 0 (by have := C.len_ge_three; omega)
-  simp only [zero_add, hmod, cyclePrefixVolt, one_mul] at hstep
+  have hstep : cyclePrefixVolt Vφ C 1 =
+      Vφ.φ (C.verts[0]'(by have := C.len_ge_three; omega)) (C.verts[1]'h1lt) := by
+    have hs := cyclePrefixVolt_step Vφ C 0 (by have := C.len_ge_three; omega)
+    rw [zero_add] at hs
+    simp only [hmod] at hs
+    change cyclePrefixVolt Vφ C 1 = 1 * Vφ.φ _ _ at hs
+    simpa only [one_mul] using hs
   rw [hstep, mul_assoc, mul_inv_cancel_right]
 
 private lemma mem_liftForward {V A : Type*} [Group A] {G : SimpleGraph V}
@@ -695,7 +704,7 @@ theorem abelian_voltage_lift_figure_eight {V A : Type*} [CommGroup A] {G : Simpl
               simpa [A1, a] using liftForward_exit Vφ F.α 1))
           (by intro h; exact hneα 1 (List.append_eq_nil_iff.mp h).1)
           (by
-            rw [List.getLast_append_of_ne_nil (hneβb a), List.head_append_of_ne_nil (hneα 1)]
+            rw [List.getLast_append_of_ne_nil _ (hneβb a), List.head_append_of_ne_nil (hneα 1)]
             rw [liftForward_head, F.base_eq]
             have h1 : a * b⁻¹ = 1 := by rw [hab, mul_inv_cancel]
             simpa [B1, b, h1] using liftBackward_exit Vφ F.β a)
@@ -716,7 +725,7 @@ theorem abelian_voltage_lift_figure_eight {V A : Type*} [CommGroup A] {G : Simpl
                 simpa [A1, a] using liftForward_exit Vφ F.α 1))
             (by intro h; exact hneα 1 (List.append_eq_nil_iff.mp h).1)
             (by
-              rw [List.getLast_append_of_ne_nil (hneβ a), List.head_append_of_ne_nil (hneα 1)]
+              rw [List.getLast_append_of_ne_nil _ (hneβ a), List.head_append_of_ne_nil (hneα 1)]
               rw [liftForward_head, F.base_eq]
               have h1 : a * b = 1 := by rw [hab_inv, inv_mul_cancel]
               simpa [B1, b, h1] using liftForward_exit Vφ F.β a)
@@ -732,7 +741,10 @@ theorem abelian_voltage_lift_figure_eight {V A : Type*} [CommGroup A] {G : Simpl
           let P4 := liftBackward Vφ F.β b
           have h12 : List.Disjoint P1 P2 := disj_fα_fβ 1 a (fun h => ha1 h.symm)
           have h13 : List.Disjoint P1 P3 := disj_f_b_same F.α 1 (a * b)
-            (fun h => hab1 h.symm) (by intro h; have : 1 = b := by simpa [a, mul_comm, mul_assoc] using h; exact hb1 this.symm)
+            (fun h => hab1 h.symm) (by
+              intro h
+              have h1b : 1 = b := by simpa [a, mul_comm, mul_assoc] using h
+              exact hb1 h1b.symm)
           have h14 : List.Disjoint P1 P4 := disj_fα_bβ 1 b (fun h => hb1 h.symm)
           have h23 : List.Disjoint P2 P3 := fun x hx2 hx3 => disj_bα_fβ (a * b) a ha_ne_ab.symm hx3 hx2
           have h24 : List.Disjoint P2 P4 := disj_f_b_same F.β a b hab
@@ -765,12 +777,12 @@ theorem abelian_voltage_lift_figure_eight {V A : Type*} [CommGroup A] {G : Simpl
                 · exact h23 hx2 hx3
                 · exact h24 hx2 hx4⟩)
             (isChain_append_link hch12 hch34 hne12 hne34 (by
-              rw [List.getLast_append_of_ne_nil (hneβ a), List.head_append_of_ne_nil (hneαb (a * b))]
+              rw [List.getLast_append_of_ne_nil _ (hneβ a), List.head_append_of_ne_nil (hneαb (a * b))]
               rw [liftBackward_head, F.base_eq]
               simpa [P2, b] using liftForward_exit Vφ F.β a))
             (by intro h; exact hne12 (List.append_eq_nil_iff.mp h).1)
             (by
-              rw [List.getLast_append_of_ne_nil hne34, List.getLast_append_of_ne_nil (hneβb b)]
+              rw [List.getLast_append_of_ne_nil _ hne34, List.getLast_append_of_ne_nil _ (hneβb b)]
               rw [List.head_append_of_ne_nil hne12, List.head_append_of_ne_nil (hneα 1)]
               rw [liftForward_head, F.base_eq]
               have hbb : b * b⁻¹ = 1 := mul_inv_cancel b
@@ -829,9 +841,9 @@ theorem generalized_petersen_has_c4_or_c8 {n k : ℕ} (hn : 5 ≤ n) (hk : 1 ≤
       (by
         simp only [L, List.isChain_cons_cons, List.isChain_singleton, and_true]
         refine ⟨?_, ?_, ?_⟩
-        · left; simp [u0, u1, Nat.mod_eq_of_lt (show 1 < n by omega)]
+        · left; simp [Nat.mod_eq_of_lt (show 1 < n by omega)]
         · rfl
-        · right; simp [v1, v0, hk1, Nat.mod_eq_of_lt (show 1 < n by omega)])
+        · right; simp [hk1, Nat.mod_eq_of_lt (show 1 < n by omega)])
       (by simp [L])
       (by rfl)
     exact ⟨hC, 2, le_rfl, rfl⟩
@@ -853,13 +865,13 @@ theorem generalized_petersen_has_c4_or_c8 {n k : ℕ} (hn : 5 ≤ n) (hk : 1 ≤
     have hch : L.IsChain G.Adj := by
       simp only [L, List.isChain_cons_cons, List.isChain_singleton, and_true]
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · left; simp [u0, u1, Nat.mod_eq_of_lt (show 1 < n by omega)]
+      · left; simp [Nat.mod_eq_of_lt (show 1 < n by omega)]
       · rfl
-      · left; simp [v1, v1k, Nat.mod_eq_of_lt (show 1 + k < n by omega)]
+      · left; simp [Nat.mod_eq_of_lt (show 1 + k < n by omega)]
       · rfl
-      · right; simp [u1k, uk, Nat.mod_eq_of_lt (show k + 1 < n by omega)]; omega
+      · right; simp [Nat.mod_eq_of_lt (show k + 1 < n by omega)]; omega
       · rfl
-      · right; simp [vk, v0, Nat.mod_eq_of_lt (show k < n by omega)]
+      · right; simp [Nat.mod_eq_of_lt (show k < n by omega)]
     let hC : SimpleCycle G := SimpleCycle.ofList L (by simp [L]) hnd hch (by simp [L]) (by rfl)
     exact ⟨hC, 3, by omega, rfl⟩
 
@@ -1015,7 +1027,9 @@ theorem cayley_nonbacktracking_closed_walk_simple_of_girth {G : Type*} [Group G]
       have hmod2 : (i0 % L + 1) % L = (i0 + 1) % L := by
         rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
       have hnb0 := hnb (i0 % L) (Nat.mod_lt i0 hLpos)
-      simp only [hmod2] at hnb0
+      have hW_eq : W[(i0 % L + 1) % L]'(Nat.mod_lt _ hLpos) = W[(i0 + 1) % L]'(Nat.mod_lt _ hLpos) := by
+        simp only [hmod2]
+      rw [hW_eq] at hnb0
       exact hnb0 hmul
     have hd3 : 3 ≤ d := by omega
     let Q : List G := (List.range d).map (fun t => P (i0 + t))
@@ -1237,7 +1251,6 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
       simpa [mul_assoc] using hcoll.symm
     calc c * (a * b) * c
         = (b * a * b * a) * (a * b * a * b * (c * (a * b) * c) * (b * a)) * (a * b) := by
-          simp only [mul_assoc]
           have : b * (a * (b * (a * (a * (b * (a * b)))))) = 1 := by
             calc b * (a * (b * (a * (a * (b * (a * b))))))
                 = b * (a * (b * ((a * a) * (b * (a * b))))) := by group
@@ -1308,7 +1321,7 @@ theorem three_involution_W16_c2cubed_collision_collapse {G : Type*} [Group G]
       _ = (b * a) * 1 * (a * b * a * b) := by rw [hstep]
       _ = a * b := by
           calc (b * a) * 1 * (a * b * a * b) = b * (a * a) * b * a * b := by group
-            _ = (b * b) * a * b := by rw [ha, mul_one]; group
+            _ = (b * b) * a * b := by rw [ha, mul_one]
             _ = a * b := by rw [hb, one_mul]
   · right; left
     have hstep : b * (c * (a * b) * c) * (b * a * b) = 1 := by
@@ -1415,7 +1428,7 @@ theorem metabelian_one_involution_W32_prod_eq_one {G : Type*} [Group G]
     simp only [v1, v2, v3, htinv, inv_inv]
     calc (s⁻¹ * t * s * t) * (s * t * s⁻¹ * t) * (t * s⁻¹ * t * s)
         = s⁻¹ * t * s * t * s * t * s⁻¹ * (t * t) * s⁻¹ * t * s := by group
-      _ = s⁻¹ * t * s * t * s * t * s⁻¹ * s⁻¹ * t * s := by rw [ht, mul_one]; group
+      _ = s⁻¹ * t * s * t * s * t * s⁻¹ * s⁻¹ * t * s := by rw [ht, mul_one]
   have hu_inv : u⁻¹ = s * s * t * s⁻¹ * s⁻¹ * t := by
     rw [hu_eq]; simp only [mul_inv_rev, htinv, inv_inv]; group
   have hv_inv : (v1 * v2 * v3)⁻¹ = s⁻¹ * t * s * s * t * s⁻¹ * t * s⁻¹ * t * s := by
@@ -1624,10 +1637,14 @@ theorem two_involution_pow2_order_cycle {G : Type*} [Group G] (SG : SymGenSet G)
   have hnot_a : ∀ k : ℕ, (a * b) ^ k ≠ a := by
     intro k hk
     have hcomm : a * (a * b) = (a * b) * a := by
-      rw [← hk, ← pow_succ', ← pow_succ]
+      calc a * (a * b) = (a * b) ^ k * (a * b) := congrArg (· * (a * b)) hk.symm
+        _ = (a * b) ^ (k + 1) := (pow_succ _ _).symm
+        _ = (a * b) * (a * b) ^ k := pow_succ' _ _
+        _ = (a * b) * a := congrArg ((a * b) * ·) hk
     have hab2 : (a * b) ^ 2 = 1 := by
       calc (a * b) ^ 2 = (a * b) * (a * b) := sq (a * b)
-        _ = (a * (a * b)) * b := by rw [← hcomm]; group
+        _ = ((a * b) * a) * b := by group
+        _ = (a * (a * b)) * b := by rw [hcomm]
         _ = ((a * a) * b) * b := by group
         _ = 1 := by rw [ha, one_mul]; exact hb
     have hmod : (a * b) ^ (k % 2) = a := by
