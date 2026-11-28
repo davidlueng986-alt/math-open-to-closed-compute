@@ -1,0 +1,70 @@
+name: ABC Wave 4 Explorer 1 Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/abc-w4-exp1-verify.yml'
+      - 'jobs/abc-w4-exp1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean@sha256:44c699d748a9ff12ed4567acc24ce4f8c33ef6c41df3648d3404a362349b497b
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile and audit RootEquivalenceAndBarriers.lean
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cd /opt/mathlib4
+          lean --version | tee "$GITHUB_WORKSPACE/out/lean-version.txt"
+          git rev-parse HEAD > "$GITHUB_WORKSPACE/out/mathlib-commit.txt"
+          lean_source="$(mktemp /opt/mathlib4/ABCW4Exp1_XXXXXXXX.lean)"
+          trap 'rm -f "$lean_source"' EXIT
+          cp "$GITHUB_WORKSPACE/jobs/abc-w4-exp1/RootEquivalenceAndBarriers.lean" "$lean_source"
+          lake env lean -o "$GITHUB_WORKSPACE/out/RootEquivalenceAndBarriers.olean" "$lean_source" 2>&1 | tee "$GITHUB_WORKSPACE/out/kernel.log"
+          python3 "$GITHUB_WORKSPACE/jobs/abc-w4-exp1/audit.py" "$GITHUB_WORKSPACE/jobs/abc-w4-exp1/RootEquivalenceAndBarriers.lean" "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: abc-w4-exp1-lean
+          path: out/
+          retention-days: 14
+
+  sage-and-exact-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-sage@sha256:9b252d8fef6ebbfc47c0158c435395d7e39a73384d4113ebe6e54cd3ba7690cb
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run certified Sage Mordell curve proof and exact zero-float checks
+        run: |
+          set -euo pipefail
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          sage -python "$GITHUB_WORKSPACE/jobs/abc-w4-exp1/verify_sage_mordell.py" "$GITHUB_WORKSPACE/out"
+          python3 "$GITHUB_WORKSPACE/jobs/abc-w4-exp1/verify_cubic_and_barrier.py" "$GITHUB_WORKSPACE/out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: abc-w4-exp1-sage-exact
+          path: out/
+          retention-days: 14
