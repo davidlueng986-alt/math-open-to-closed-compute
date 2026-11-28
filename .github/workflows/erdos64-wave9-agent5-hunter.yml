@@ -1,0 +1,22 @@
+name: E64 Wave 9 Agent 5 OpenMP PSL_2(p) Cubic Expander Hunter
+
+on:
+  workflow_dispatch:
+
+jobs:
+  hunt:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build and run OpenMP C++20 cubic Cayley expander hunter
+        run: |
+          mkdir -p out
+          g++ -O3 -std=c++20 -fopenmp jobs/wave9_agent5/wave9_agent5_cayley_hunter.cpp -o wave9_agent5_cayley_hunter
+          ./wave9_agent5_cayley_hunter 37 40 | tee out/hunter_log.txt
+      - name: Upload hunter results
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave9-agent5-hunter
+          path: out/
+          retention-days: 90
