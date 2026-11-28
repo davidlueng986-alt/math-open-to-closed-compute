@@ -78,8 +78,8 @@ theorem edge_minimal_host_reduction [Fintype W] [DecidableEq W]
   obtain ⟨L, hLsub, hLcard⟩ := Finset.exists_subset_card_eq hLbig
   let G' : SimpleGraph W :=
     { Adj := fun x y => G.Adj x y ∧ (x ∈ L ∨ y ∈ L)
-      symm := fun x y ⟨hxy, hmem⟩ => ⟨G.symm hxy, hmem.symm⟩
-      loopless := fun x ⟨hxx, _⟩ => G.loopless x hxx }
+      symm := ⟨fun x y h => ⟨G.symm.symm x y h.1, h.2.symm⟩⟩
+      loopless := ⟨fun x h => G.loopless.irrefl x h.1⟩ }
   refine ⟨L, G', inferInstance, hLsub, fun _ _ h => h.1, ?_, ?_, ?_⟩
   · refine ⟨hLcard, fun v hv => ?_⟩
     have hEq : G'.neighborFinset v = G.neighborFinset v := by
@@ -124,24 +124,24 @@ theorem bipartite_embeds_in_complete_biclique [Fintype V] [DecidableEq V] [Decid
   refine ⟨f, ?_, ?_⟩
   · intro x y hxy
     by_cases hx : x ∈ A <;> by_cases hy : y ∈ A
-    · simp only [f, dif_pos hx, dif_pos hy] at hxy
+    · simp only [f, dite_eq_left, hx, hy] at hxy
       exact congrArg Subtype.val (hfA_inj hxy)
-    · simp only [f, dif_pos hx, dif_neg hy] at hxy
+    · simp only [f, dite_eq_left, dite_eq_right, hx, hy] at hxy
       exfalso
       exact Finset.disjoint_left.mp hdisj (hfA_mem ⟨x, hx⟩) (hxy ▸ hfB_mem ⟨y, hmemB y hy⟩)
-    · simp only [f, dif_neg hx, dif_pos hy] at hxy
+    · simp only [f, dite_eq_right, dite_eq_left, hx, hy] at hxy
       exfalso
       exact Finset.disjoint_left.mp hdisj (hfA_mem ⟨y, hy⟩) (hxy.symm ▸ hfB_mem ⟨x, hmemB x hx⟩)
-    · simp only [f, dif_neg hx, dif_neg hy] at hxy
+    · simp only [f, dite_eq_right, hx, hy] at hxy
       exact congrArg Subtype.val (hfB_inj hxy)
   · intro u v huv
     rcases hbip.2.2 u v huv with ⟨huA, hvB⟩ | ⟨huB, hvA⟩
     · have hvA : v ∉ A := Finset.disjoint_right.mp hbip.1 hvB
-      simp only [f, dif_pos huA, dif_neg hvA]
+      simp only [f, dite_eq_left, dite_eq_right, huA, hvA]
       exact hcomplete _ (hfA_mem ⟨u, huA⟩) _ (hfB_mem ⟨v, hmemB v hvA⟩)
     · have huA : u ∉ A := Finset.disjoint_right.mp hbip.1 huB
-      simp only [f, dif_neg huA, dif_pos hvA]
-      exact G.symm (hcomplete _ (hfA_mem ⟨v, hvA⟩) _ (hfB_mem ⟨u, hmemB u huA⟩))
+      simp only [f, dite_eq_right, dite_eq_left, huA, hvA]
+      exact G.symm.symm _ _ (hcomplete _ (hfA_mem ⟨v, hvA⟩) _ (hfB_mem ⟨u, hmemB u huA⟩))
 
 /-! ### Theorem 3: Independent `L` Implies `K_{m,m}` and Universal Bipartite Embedding -/
 
@@ -160,6 +160,7 @@ theorem independent_L_embeds_all_bipartite [Fintype V] [DecidableEq V] [Fintype 
     have h1 := Finset.card_sdiff_add_card_inter (Finset.univ : Finset W) L
     have h2 : (Finset.univ : Finset W) ∩ L = L := Finset.univ_inter L
     rw [h2, Finset.card_univ, hW, hLoebl.1] at h1
+    dsimp only [S]
     omega
   have hcomplete : ∀ u ∈ L, ∀ s ∈ S, G.Adj u s := by
     intro u hu s hs
@@ -189,7 +190,11 @@ private lemma choose_absorption (n j : ℕ) :
   | zero =>
     cases j with
     | zero => simp
-    | succ j' => simp
+    | succ j' =>
+      have h0 : Nat.choose 0 (j' + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+      have h1 : Nat.choose 1 (j' + 1 + 1) = 0 := Nat.choose_eq_zero_of_lt (by omega)
+      rw [h0, h1]
+      simp
   | succ n ih =>
     cases j with
     | zero => simp
@@ -287,6 +292,7 @@ theorem delta_le_one_bipartite_averaging [Fintype V] [DecidableEq V] [Fintype W]
     have h1 := Finset.card_sdiff_add_card_inter (Finset.univ : Finset W) L
     have h2 : (Finset.univ : Finset W) ∩ L = L := Finset.univ_inter L
     rw [h2, Finset.card_univ, hW, hLoebl.1] at h1
+    dsimp only [S]
     omega
   have hABsum : A'.card + B'.card ≤ m := by
     have h1 : (A' ∪ B').card = A'.card + B'.card := Finset.card_union_of_disjoint hbip'.1
@@ -369,6 +375,7 @@ theorem delta_le_one_bipartite_averaging [Fintype V] [DecidableEq V] [Fintype W]
       have h1 := Finset.card_sdiff_add_card_inter L Bad
       have h2 : (L ∩ Bad).card ≤ Bad.card := Finset.card_le_card Finset.inter_subset_right
       rw [hLoebl.1] at h1
+      dsimp only [L0]
       omega
     have hdisj : Disjoint L0 S0 :=
       Finset.disjoint_left.mpr fun x hxL0 hxS0 =>
@@ -406,7 +413,8 @@ theorem core_in_L_leaf_completion [Fintype V] [DecidableEq V] [Fintype W] [Decid
       intro _
       refine ⟨fun x => f0 ⟨x.1, by simpa using x.2⟩, ?_, ?_, ?_⟩
       · intro x y h
-        exact Subtype.ext (congrArg Subtype.val (hf0_inj h))
+        have hval : x.1 = y.1 := congrArg Subtype.val (hf0_inj h)
+        exact Subtype.ext hval
       · intro x y h
         exact hf0_adj _ _ h
       · intro x hx
@@ -435,8 +443,8 @@ theorem core_in_L_leaf_completion [Fintype V] [DecidableEq V] [Fintype W] [Decid
         omega
       have hfp_in_used : f ⟨p, hpU⟩ ∈ used :=
         Finset.mem_image.mpr ⟨⟨p, hpU⟩, Finset.mem_attach U _, rfl⟩
-      have hfp_not_nbr : f ⟨p, hpU⟩ ∉ G.neighborFinset (f ⟨p, hpU⟩) := by
-        simp [G.mem_neighborFinset]
+      have hfp_not_nbr : f ⟨p, hpU⟩ ∉ G.neighborFinset (f ⟨p, hpU⟩) := fun h =>
+        G.loopless.irrefl _ ((G.mem_neighborFinset _ _).mp h)
       have hfree_pos : 0 < (G.neighborFinset (f ⟨p, hpU⟩) \ used).card := by
         have hsub_inter : (G.neighborFinset (f ⟨p, hpU⟩) ∩ used) ⊆ used.erase (f ⟨p, hpU⟩) := by
           intro y hy
@@ -465,41 +473,45 @@ theorem core_in_L_leaf_completion [Fintype V] [DecidableEq V] [Fintype W] [Decid
       · intro x1 x2 heq
         by_cases h1 : x1.1 = w <;> by_cases h2 : x2.1 = w
         · exact Subtype.ext (h1.trans h2.symm)
-        · simp only [f', dif_pos h1, dif_neg h2] at heq
+        · simp only [f', dite_eq_left, dite_eq_right, h1, h2] at heq
           exfalso
           apply hy_not_used
           rw [heq]
           exact Finset.mem_image.mpr ⟨⟨x2.1, (hmem_split x2.1 x2.2).resolve_left h2⟩,
             Finset.mem_attach U _, rfl⟩
-        · simp only [f', dif_neg h1, dif_pos h2] at heq
+        · simp only [f', dite_eq_right, dite_eq_left, h1, h2] at heq
           exfalso
           apply hy_not_used
           rw [← heq]
           exact Finset.mem_image.mpr ⟨⟨x1.1, (hmem_split x1.1 x1.2).resolve_left h1⟩,
             Finset.mem_attach U _, rfl⟩
-        · simp only [f', dif_neg h1, dif_neg h2] at heq
-          exact Subtype.ext (congrArg Subtype.val (hf_inj heq))
+        · simp only [f', dite_eq_right, h1, h2] at heq
+          have hval : x1.1 = x2.1 := congrArg Subtype.val (hf_inj heq)
+          exact Subtype.ext hval
       · intro x1 x2 hadj
         by_cases h1 : x1.1 = w <;> by_cases h2 : x2.1 = w
         · exfalso
-          exact T.loopless w (h1 ▸ h2 ▸ hadj)
-        · simp only [f', dif_pos h1, dif_neg h2]
-          have hx2p : x2.1 = p := hp_uniq x2.1 (h1 ▸ hadj)
+          rw [h1, h2] at hadj
+          exact T.loopless.irrefl w hadj
+        · simp only [f', dite_eq_left, dite_eq_right, h1, h2]
+          have h1' : T.Adj w x2.1 := by rw [← h1]; exact hadj
+          have hx2p : x2.1 = p := hp_uniq x2.1 h1'
           have hsub_eq : (⟨x2.1, (hmem_split x2.1 x2.2).resolve_left h2⟩ : {x // x ∈ U}) = ⟨p, hpU⟩ :=
             Subtype.ext hx2p
           rw [hsub_eq]
-          exact G.symm hAdj_py
-        · simp only [f', dif_neg h1, dif_pos h2]
-          have hx1p : x1.1 = p := hp_uniq x1.1 (h2 ▸ T.symm hadj)
+          exact G.symm.symm _ _ hAdj_py
+        · simp only [f', dite_eq_right, dite_eq_left, h1, h2]
+          have h2' : T.Adj w x1.1 := by rw [← h2]; exact T.symm.symm _ _ hadj
+          have hx1p : x1.1 = p := hp_uniq x1.1 h2'
           have hsub_eq : (⟨x1.1, (hmem_split x1.1 x1.2).resolve_left h1⟩ : {x // x ∈ U}) = ⟨p, hpU⟩ :=
             Subtype.ext hx1p
           rw [hsub_eq]
           exact hAdj_py
-        · simp only [f', dif_neg h1, dif_neg h2]
+        · simp only [f', dite_eq_right, h1, h2]
           exact hf_adj _ _ hadj
       · intro x hx
         have hxw : x ≠ w := fun heq => hw_not_core (heq ▸ hx)
-        simp only [f', dif_neg hxw]
+        simp only [f', dite_eq_right, hxw]
         exact hf_L x hx
   obtain ⟨f, hf_inj, hf_adj, _⟩ := hstep (Finset.univ \ core) Finset.disjoint_sdiff
   have huniv : core ∪ (Finset.univ \ core) = Finset.univ :=
@@ -527,6 +539,7 @@ theorem loebl_high_delta_star_core [Fintype V] [DecidableEq V] [Fintype W] [Deci
   let nbrL : Finset W := (G.neighborFinset v0) ∩ L
   have hrest_card : (core.erase c).card ≤ nbrL.card := by
     rw [Finset.card_erase_of_mem hstar.1]
+    dsimp only [nbrL]
     omega
   obtain ⟨g, hg_inj, hg_mem⟩ := exists_inj_into_finset (core.erase c) nbrL hrest_card
   let f0 : {x // x ∈ core} → W := fun x =>
@@ -535,34 +548,39 @@ theorem loebl_high_delta_star_core [Fintype V] [DecidableEq V] [Fintype W] [Deci
   · intro x1 x2 heq
     by_cases h1 : x1.1 = c <;> by_cases h2 : x2.1 = c
     · exact Subtype.ext (h1.trans h2.symm)
-    · simp only [f0, dif_pos h1, dif_neg h2] at heq
+    · simp only [f0, dite_eq_left, dite_eq_right, h1, h2] at heq
       exfalso
       have hmem := hg_mem ⟨x2.1, Finset.mem_erase.mpr ⟨h2, x2.2⟩⟩
-      have hadj : G.Adj v0 v0 := by
-        rw [heq]
-        exact (G.mem_neighborFinset v0 _).mp (Finset.mem_inter.mp hmem).1
-      exact G.loopless v0 hadj
-    · simp only [f0, dif_neg h1, dif_pos h2] at heq
+      have hadj : G.Adj v0 (g ⟨x2.1, Finset.mem_erase.mpr ⟨h2, x2.2⟩⟩) :=
+        (G.mem_neighborFinset v0 _).mp (Finset.mem_inter.mp hmem).1
+      rw [← heq] at hadj
+      exact G.loopless.irrefl v0 hadj
+    · simp only [f0, dite_eq_right, dite_eq_left, h1, h2] at heq
       exfalso
       have hmem := hg_mem ⟨x1.1, Finset.mem_erase.mpr ⟨h1, x1.2⟩⟩
-      have hadj : G.Adj v0 v0 := by
-        rw [← heq]
-        exact (G.mem_neighborFinset v0 _).mp (Finset.mem_inter.mp hmem).1
-      exact G.loopless v0 hadj
-    · simp only [f0, dif_neg h1, dif_neg h2] at heq
-      exact Subtype.ext (congrArg Subtype.val (hg_inj heq))
+      have hadj : G.Adj v0 (g ⟨x1.1, Finset.mem_erase.mpr ⟨h1, x1.2⟩⟩) :=
+        (G.mem_neighborFinset v0 _).mp (Finset.mem_inter.mp hmem).1
+      rw [heq] at hadj
+      exact G.loopless.irrefl v0 hadj
+    · simp only [f0, dite_eq_right, h1, h2] at heq
+      have hval : x1.1 = x2.1 := congrArg Subtype.val (hg_inj heq)
+      exact Subtype.ext hval
   · intro x1 x2 hadj
     rcases hstar.2 x1.1 x1.2 x2.1 x2.2 hadj with h1 | h2
-    · have h2 : x2.1 ≠ c := fun h => T.loopless c (h1 ▸ h ▸ hadj)
-      simp only [f0, dif_pos h1, dif_neg h2]
+    · have h2 : x2.1 ≠ c := fun h => by
+        rw [h1, h] at hadj
+        exact T.loopless.irrefl c hadj
+      simp only [f0, dite_eq_left, dite_eq_right, h1, h2]
       exact (G.mem_neighborFinset v0 _).mp (Finset.mem_inter.mp (hg_mem _)).1
-    · have h1 : x1.1 ≠ c := fun h => T.loopless c (h2 ▸ h ▸ hadj)
-      simp only [f0, dif_neg h1, dif_pos h2]
-      exact G.symm ((G.mem_neighborFinset v0 _).mp (Finset.mem_inter.mp (hg_mem _)).1)
+    · have h1 : x1.1 ≠ c := fun h => by
+        rw [h, h2] at hadj
+        exact T.loopless.irrefl c hadj
+      simp only [f0, dite_eq_right, dite_eq_left, h1, h2]
+      exact G.symm.symm _ _ ((G.mem_neighborFinset v0 _).mp (Finset.mem_inter.mp (hg_mem _)).1)
   · intro x
     by_cases hxc : x.1 = c
-    · simp only [f0, dif_pos hxc]; exact hv0L
-    · simp only [f0, dif_neg hxc]; exact (Finset.mem_inter.mp (hg_mem _)).2
+    · simp only [f0, dite_eq_left, hxc]; exact hv0L
+    · simp only [f0, dite_eq_right, hxc]; exact (Finset.mem_inter.mp (hg_mem _)).2
 
 /-! ### Theorem 6: Universal Closure for All Star-Core (`|core| ≤ 3`) Trees at Every `m ≥ 1` -/
 
@@ -580,7 +598,7 @@ theorem loebl_core_le_three_closure [Fintype V] [DecidableEq V] [Fintype W] [Dec
     Embeds T G := by
   by_cases hdelta : ∀ v ∈ L, ((G.neighborFinset v) ∩ L).card ≤ 1
   · exact delta_le_one_bipartite_averaging G hm hW hLoebl hdelta T hbip hV
-  · push_neg at hdelta
+  · push Not at hdelta
     obtain ⟨v, hvL, hv2⟩ := hdelta
     exact loebl_high_delta_star_core G hLoebl.2 T hV hleaf hstar hcore_card ⟨v, hvL, hv2⟩
 
