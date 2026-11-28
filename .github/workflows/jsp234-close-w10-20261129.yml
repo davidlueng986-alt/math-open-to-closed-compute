@@ -1,0 +1,33 @@
+name: jsp234-close-w10-20261129
+
+on:
+  push:
+    branches:
+      - ci/jsp234-close-w10-20261129
+  workflow_dispatch:
+
+jobs:
+  jsp234-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Lean 4.36.0 Proof (-DwarningAsError=true)
+        run: |
+          cd /opt/mathlib4
+          lake env lean -DwarningAsError=true "$GITHUB_WORKSPACE/jsp234/JSP234_Erdos273.lean"
+
+      - name: Run Track A (BBMST Distortion & Smooth-Impossibility Audit)
+        run: |
+          python3 jsp234/bbmst_distortion_audit.py
+
+      - name: Run Track B (C++ Smooth-LCM Constructive Search up to L=21,621,600)
+        run: |
+          g++ -O3 -std=c++17 jsp234/track_b_smooth_search.cpp -o /tmp/track_b_smooth_search
+          /tmp/track_b_smooth_search
