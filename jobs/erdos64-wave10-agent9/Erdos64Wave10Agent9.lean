@@ -64,15 +64,15 @@ theorem HasPow2CycleLe16.toHasPow2Cycle {V : Type*} {G : SimpleGraph V}
 def CayleyGraph (G : Type*) [Group G] (S : Set G)
     (h1 : (1 : G) ∉ S) (hsym : ∀ s ∈ S, s⁻¹ ∈ S) : SimpleGraph G where
   Adj x y := ∃ s ∈ S, y = x * s
-  symm x y := by
+  symm := ⟨fun x y => by
     rintro ⟨s, hs, rfl⟩
-    exact ⟨s⁻¹, hsym s hs, by simp⟩
-  loopless x := by
+    exact ⟨s⁻¹, hsym s hs, by simp⟩⟩
+  loopless := ⟨fun x => by
     rintro ⟨s, hs, h⟩
     have hs1 : s = 1 := by
       have := congrArg (x⁻¹ * ·) h
       simpa using this.symm
-    exact h1 (hs1 ▸ hs)
+    exact h1 (hs1 ▸ hs)⟩
 
 /-! ### 2. Derived Subgroup and Metabelian Infrastructure -/
 
@@ -174,6 +174,18 @@ private lemma subwordProd_shift_eq {G : Type*} [Group G] {L m : ℕ} (hL : 0 < L
       rw [Nat.add_mod, Nat.mod_mod, ← Nat.add_mod, add_assoc]
     simp only [u, hmod1, hmod2]
 
+private lemma subwordProd_wrap_eq_one_iff {G : Type*} [Group G] {m : ℕ} (hm : 0 < m)
+    (u : Fin m → G) (hu1 : wordPrefix hm u m = 1) (k d : ℕ) (hk : k < m) (hd : d ≤ m) (hgt : m < k + d) :
+    subwordProd hm u k d = 1 → subwordProd hm u (k + d - m) (m - d) = 1 := by
+  intro h
+  have hkd : k + d = m + (k + d - m) := by omega
+  have hkr : (k + d - m) + (m - d) = k := by omega
+  simp only [subwordProd, hkd, wordPrefix_add_L hm u hu1] at h
+  have hinv : (wordPrefix hm u (k + d - m))⁻¹ * wordPrefix hm u k = 1 := by
+    have := congrArg (·⁻¹) h
+    simpa [mul_inv_rev] using this
+  simpa only [subwordProd, hkr] using hinv
+
 /-- Theorem 4 (Word-to-Simple-Cycle Engine):
 A closed word `w : Fin L → G` (`L ≥ 3`) with steps in `S` and no nonempty cyclic subword
 of length `≤ L / 2` equal to `1` yields a simple `L`-cycle in `Cay(G, S)`. -/
@@ -242,12 +254,19 @@ theorem word_len8_has_c4_or_c8 {G : Type*} [Group G] {S : Set G}
       rw [hsh2, hi0]
     exact simpleCycle_of_word (by omega : 3 ≤ 4) u (fun k => hwS _) hu1 (by
       intro k d hd1 hd2
-      have hsh := subwordProd_shift_eq (by omega : 0 < 8) (by omega : 0 < 4) w i0.val k.val d (by omega)
-      change subwordProd (by omega : 0 < 4) u k.val d ≠ 1
-      rw [hsh]
-      exact hno ⟨(i0.val + k.val) % 8, Nat.mod_lt _ (by omega)⟩ d hd1 (by omega))
+      by_cases hle : k.val + d ≤ 4
+      · have hsh := subwordProd_shift_eq (by omega : 0 < 8) (by omega : 0 < 4) w i0.val k.val d hle
+        change subwordProd (by omega : 0 < 4) u k.val d ≠ 1
+        rw [hsh]
+        exact hno ⟨(i0.val + k.val) % 8, Nat.mod_lt _ (by omega)⟩ d hd1 (by omega)
+      · intro hwrap
+        have hcomp := subwordProd_wrap_eq_one_iff (by omega : 0 < 4) u hu1 k.val d k.isLt (by omega) (by omega) hwrap
+        have hsh := subwordProd_shift_eq (by omega : 0 < 8) (by omega : 0 < 4) w i0.val (k.val + d - 4) (4 - d) (by omega)
+        change subwordProd (by omega : 0 < 4) u (k.val + d - 4) (4 - d) = 1 at hcomp
+        rw [hsh] at hcomp
+        exact hno ⟨(i0.val + (k.val + d - 4)) % 8, Nat.mod_lt _ (by omega)⟩ (4 - d) (by omega) (by omega) hcomp)
   · right
-    push_neg at h4
+    push Not at h4
     exact simpleCycle_of_word (by omega : 3 ≤ 8) w hwS hw1 (by
       intro i d hd1 hd2
       by_cases hd4 : d = 4
@@ -276,11 +295,18 @@ theorem word_len16_has_c4_or_c8_or_c16 {G : Type*} [Group G] {S : Set G}
       rw [hsh2, hi0]
     exact simpleCycle_of_word (by omega : 3 ≤ 4) u (fun k => hwS _) hu1 (by
       intro k d hd1 hd2
-      have hsh := subwordProd_shift_eq (by omega : 0 < 16) (by omega : 0 < 4) w i0.val k.val d (by omega)
-      change subwordProd (by omega : 0 < 4) u k.val d ≠ 1
-      rw [hsh]
-      exact hno ⟨(i0.val + k.val) % 16, Nat.mod_lt _ (by omega)⟩ d (by omega))
-  · push_neg at h4
+      by_cases hle : k.val + d ≤ 4
+      · have hsh := subwordProd_shift_eq (by omega : 0 < 16) (by omega : 0 < 4) w i0.val k.val d hle
+        change subwordProd (by omega : 0 < 4) u k.val d ≠ 1
+        rw [hsh]
+        exact hno ⟨(i0.val + k.val) % 16, Nat.mod_lt _ (by omega)⟩ d (by omega)
+      · intro hwrap
+        have hcomp := subwordProd_wrap_eq_one_iff (by omega : 0 < 4) u hu1 k.val d k.isLt (by omega) (by omega) hwrap
+        have hsh := subwordProd_shift_eq (by omega : 0 < 16) (by omega : 0 < 4) w i0.val (k.val + d - 4) (4 - d) (by omega)
+        change subwordProd (by omega : 0 < 4) u (k.val + d - 4) (4 - d) = 1 at hcomp
+        rw [hsh] at hcomp
+        exact hno ⟨(i0.val + (k.val + d - 4)) % 16, Nat.mod_lt _ (by omega)⟩ (4 - d) (by omega) hcomp)
+  · push Not at h4
     by_cases h8 : ∃ i : Fin 16, subwordProd (by omega : 0 < 16) w i.val 8 = 1
     · right; left
       rcases h8 with ⟨i0, hi0⟩
@@ -293,14 +319,23 @@ theorem word_len16_has_c4_or_c8_or_c16 {G : Type*} [Group G] {S : Set G}
         rw [hsh2, hi0]
       exact simpleCycle_of_word (by omega : 3 ≤ 8) u (fun k => hwS _) hu1 (by
         intro k d hd1 hd2
-        have hsh := subwordProd_shift_eq (by omega : 0 < 16) (by omega : 0 < 8) w i0.val k.val d (by omega)
-        change subwordProd (by omega : 0 < 8) u k.val d ≠ 1
-        rw [hsh]
-        by_cases hd4 : d = 4
-        · subst hd4; exact h4 ⟨(i0.val + k.val) % 16, Nat.mod_lt _ (by omega)⟩
-        · exact hno ⟨(i0.val + k.val) % 16, Nat.mod_lt _ (by omega)⟩ d (by omega))
+        by_cases hle : k.val + d ≤ 8
+        · have hsh := subwordProd_shift_eq (by omega : 0 < 16) (by omega : 0 < 8) w i0.val k.val d hle
+          change subwordProd (by omega : 0 < 8) u k.val d ≠ 1
+          rw [hsh]
+          by_cases hd4 : d = 4
+          · subst hd4; exact h4 ⟨(i0.val + k.val) % 16, Nat.mod_lt _ (by omega)⟩
+          · exact hno ⟨(i0.val + k.val) % 16, Nat.mod_lt _ (by omega)⟩ d (by omega)
+        · intro hwrap
+          have hcomp := subwordProd_wrap_eq_one_iff (by omega : 0 < 8) u hu1 k.val d k.isLt (by omega) (by omega) hwrap
+          have hsh := subwordProd_shift_eq (by omega : 0 < 16) (by omega : 0 < 8) w i0.val (k.val + d - 8) (8 - d) (by omega)
+          change subwordProd (by omega : 0 < 8) u (k.val + d - 8) (8 - d) = 1 at hcomp
+          rw [hsh] at hcomp
+          by_cases hd4 : 8 - d = 4
+          · rw [hd4] at hcomp; exact h4 ⟨(i0.val + (k.val + d - 8)) % 16, Nat.mod_lt _ (by omega)⟩ hcomp
+          · exact hno ⟨(i0.val + (k.val + d - 8)) % 16, Nat.mod_lt _ (by omega)⟩ (8 - d) (by omega) hcomp)
     · right; right
-      push_neg at h8
+      push Not at h8
       exact simpleCycle_of_word (by omega : 3 ≤ 16) w hwS hw1 (by
         intro i d hd1 hd2
         by_cases hd4 : d = 4
@@ -329,26 +364,25 @@ theorem cayley_c4_of_commuting {G : Type*} [Group G] {S : Set G}
     intro i d hd1 hd2
     have hd : d = 1 ∨ d = 2 := by omega
     rcases hd with rfl | rfl
-    · fin_cases i <;> simp [subwordProd, wordPrefix, w, ha1, hb1]
-    · fin_cases i <;> simp only [subwordProd, wordPrefix, w]
-      · simpa [mul_assoc] using hab1
-      · intro h; apply hab
-        have h' : b * a⁻¹ = 1 := by simpa [mul_assoc] using h
-        exact (eq_of_mul_inv_eq_one h').symm
+    · fin_cases i <;> simp only [subwordProd_succ, subwordProd_zero, one_mul, w]
+      · exact ha1
+      · exact hb1
+      · simpa using ha1
+      · simpa using hb1
+    · fin_cases i <;> simp only [subwordProd_succ, subwordProd_zero, one_mul, w]
+      · exact hab1
+      · intro h; exact hab (eq_of_mul_inv_eq_one h).symm
       · intro h; apply hab1
-        have h' : a⁻¹ * b⁻¹ = 1 := by simpa [mul_assoc] using h
-        have : (b * a)⁻¹ = 1 := by simpa [mul_inv_rev] using h'
+        have : (b * a)⁻¹ = 1 := by simpa [mul_inv_rev] using h
         have hba : b * a = 1 := inv_eq_one.mp this
         rwa [hcomm]
-      · intro h; apply hab
-        have h' : b⁻¹ * a = 1 := by simpa [mul_assoc] using h
-        exact (eq_of_inv_mul_eq_one h').symm)
+      · intro h; exact hab (eq_of_inv_mul_eq_one h).symm)
 
 /-! ### 4. Helper Lemmas for Length-1, 2, 3, 5, 6, 7 Subword Evaluation -/
 
 private lemma subwordProd_1 {G : Type*} [Group G] {L : ℕ} (hL : 0 < L) (w : Fin L → G) (i : ℕ) :
     subwordProd hL w i 1 = w ⟨i % L, Nat.mod_lt _ hL⟩ := by
-  rw [subwordProd_succ, subwordProd_zero, one_mul]
+  rw [subwordProd_succ, subwordProd_zero, one_mul, add_zero]
 
 private lemma subwordProd_2 {G : Type*} [Group G] {L : ℕ} (hL : 0 < L) (w : Fin L → G) (i : ℕ) :
     subwordProd hL w i 2 =
@@ -408,7 +442,7 @@ theorem metabelian_type0_of_mem_derived {G : Type*} [Group G] (hmet : IsMetabeli
   have ha1 : a ≠ 1 := fun h => h1 (h ▸ ha)
   have hb1 : b ≠ 1 := fun h => h1 (h ▸ hb)
   have hbaD : b * a * b⁻¹ ∈ derivedSubgroup G :=
-    Subgroup.Normal.conj_mem (derivedSubgroup_normal G) a haD b
+    (derivedSubgroup_normal G).conj_mem a haD b
   have hU8 : a * (b * a * b⁻¹) = (b * a * b⁻¹) * a := hmet a haD (b * a * b⁻¹) hbaD
   let w : Fin 8 → G := fun i => match i.val with
     | 0 => a | 1 => b | 2 => a | 3 => b⁻¹ | 4 => a⁻¹ | 5 => b | 6 => a⁻¹ | _ => b⁻¹
@@ -460,7 +494,7 @@ theorem metabelian_type0_of_mul_mem_derived {G : Type*} [Group G] (hmet : IsMeta
   have ha1 : a ≠ 1 := fun h => h1 (h ▸ ha)
   have hb1 : b ≠ 1 := fun h => h1 (h ▸ hb)
   have hbaD : b * a ∈ derivedSubgroup G := by
-    have hconj := Subgroup.Normal.conj_mem (derivedSubgroup_normal G) (a * b) habD b
+    have hconj := (derivedSubgroup_normal G).conj_mem (a * b) habD b
     simpa [mul_assoc] using hconj
   have hU8 : (a * b) * (b * a) = (b * a) * (a * b) := hmet (a * b) habD (b * a) hbaD
   let w : Fin 8 → G := fun i => match i.val with
@@ -485,7 +519,7 @@ theorem metabelian_type0_of_mul_mem_derived {G : Type*} [Group G] (hmet : IsMeta
       · exact habinv (by have := inv_eq_one.mp (show (a * b)⁻¹ = 1 by simpa [mul_inv_rev] using h); exact eq_inv_of_mul_eq_one_left this)
       · exact ha2 (inv_eq_one.mp (by simpa [mul_inv_rev] using h))
       · exact habinv (by have := inv_eq_one.mp (show (b * a)⁻¹ = 1 by simpa [mul_inv_rev] using h); exact eq_inv_of_mul_eq_one_right this)
-      · exact hab (eq_of_inv_mul_eq_one h)
+      · exact hab (eq_of_inv_mul_eq_one h).symm
     · fin_cases i <;> simp only [subwordProd_3, w] <;> intro h
       · exact hcomm (comm_of_eq_inv_pow2 (show a = b⁻¹ * b⁻¹ by
           have := congrArg (fun z => z * b⁻¹ * b⁻¹) h; simpa [mul_assoc] using this))
@@ -493,10 +527,10 @@ theorem metabelian_type0_of_mul_mem_derived {G : Type*} [Group G] (hmet : IsMeta
           have := congrArg (fun z => b⁻¹ * b⁻¹ * z) h; simpa [mul_assoc] using this))
       · exact ha1 (by have := congrArg (fun z => b⁻¹ * z * b) h; simpa [mul_assoc] using this)
       · exact hb1 (inv_eq_one.mp (by have := congrArg (fun z => a⁻¹ * z * a) h; simpa [mul_assoc] using this))
-      · exact hcomm (comm_of_eq_pow2 (show b = a * a by
-          have := congrArg (fun z => b * z * a * a) h; simpa [mul_assoc] using this)).symm
-      · exact hcomm (comm_of_eq_pow2 (show b = a * a by
-          have := congrArg (fun z => a * a * z * b) h; simpa [mul_assoc] using this)).symm
+      · exact hcomm (comm_of_eq_inv_pow2 (show b = a⁻¹ * a⁻¹ by
+          have := congrArg (fun z => b * z) h; simpa [mul_assoc] using this.symm)).symm
+      · exact hcomm (comm_of_eq_inv_pow2 (show b = a⁻¹ * a⁻¹ by
+          have := congrArg (fun z => z * b) h; simpa [mul_assoc] using this.symm)).symm
       · exact hb1 (inv_eq_one.mp (by have := congrArg (fun z => a * z * a⁻¹) h; simpa [mul_assoc] using this))
       · exact ha1 (by have := congrArg (fun z => b * z * b⁻¹) h; simpa [mul_assoc] using this))
 
@@ -542,7 +576,7 @@ theorem cayley_type0_of_klein_rel {G : Type*} [Group G]
       · exact ha2 h
       · exact hab (eq_of_mul_inv_eq_one h)
       · exact hb2 (inv_eq_one.mp (by simpa [mul_inv_rev] using h))
-      · exact hab (eq_of_inv_mul_eq_one h)
+      · exact hab (eq_of_inv_mul_eq_one h).symm
     · fin_cases i <;> simp only [subwordProd_3, w] <;> intro h
       · exact hcomm (comm_of_eq_inv_pow2 (show b = a⁻¹ * a⁻¹ by
           have := congrArg (fun z => a⁻¹ * a⁻¹ * z) h; simpa [mul_assoc] using this)).symm
@@ -553,13 +587,13 @@ theorem cayley_type0_of_klein_rel {G : Type*} [Group G]
       · exact hcomm (comm_of_eq_inv_pow2 (show b = a⁻¹ * a⁻¹ by
           have := congrArg (fun z => z * a⁻¹ * a⁻¹) h; simpa [mul_assoc] using this)).symm
       · exact hcomm (comm_of_eq_pow2 (show b = a * a by
-          have := congrArg (fun z => z * b) h; simpa [mul_assoc] using this)).symm
+          have := congrArg (fun z => z * b) h; simpa [mul_assoc] using this.symm)).symm
       · exact hcomm (comm_of_eq_pow2 (show a = b * b by
           have := congrArg (fun z => z * b * b) h; simpa [mul_assoc] using this))
       · exact hcomm (comm_of_eq_pow2 (show a = b * b by
           have := congrArg (fun z => b * b * z) h; simpa [mul_assoc] using this))
       · exact hcomm (comm_of_eq_pow2 (show b = a * a by
-          have := congrArg (fun z => b * z) h; simpa [mul_assoc] using this)).symm)
+          have := congrArg (fun z => b * z) h; simpa [mul_assoc] using this.symm)).symm)
 
 /-- Theorem 11 (Type-0 Fallback 4 — Cyclotomic-6 Metabelian Relation):
 If `a * b * b * a = b` in a metabelian group, then `a⁻¹ b⁻¹ a b⁻¹ a b a⁻¹ b = 1`,
@@ -581,8 +615,8 @@ theorem metabelian_type0_of_cyclo6_rel {G : Type*} [Group G] (hmet : IsMetabelia
     have hq : ((a * b * b * a : G) : G ⧸ derivedSubgroup G) = (b : G ⧸ derivedSubgroup G) :=
       congrArg (QuotientGroup.mk' (derivedSubgroup G)) hcyc
     simp only [c0, QuotientGroup.mk_mul] at hq ⊢
-    set qa : G ⧸ derivedSubgroup G := a
-    set qb : G ⧸ derivedSubgroup G := b
+    set qa : G ⧸ derivedSubgroup G := QuotientGroup.mk a
+    set qb : G ⧸ derivedSubgroup G := QuotientGroup.mk b
     have hre : qb * (qb * qa * qa) = qb * 1 := by
       calc qb * (qb * qa * qa)
           = (qb * qb * qa) * qa := by group
@@ -599,7 +633,7 @@ theorem metabelian_type0_of_cyclo6_rel {G : Type*} [Group G] (hmet : IsMetabelia
   let c4 : G := conjA c3
   let c5 : G := conjA c4
   have hconjD : ∀ x ∈ derivedSubgroup G, conjA x ∈ derivedSubgroup G :=
-    fun x hx => Subgroup.Normal.conj_mem (derivedSubgroup_normal G) x hx a
+    fun x hx => (derivedSubgroup_normal G).conj_mem x hx a
   have hc1D : c1 ∈ derivedSubgroup G := hconjD c0 hc0D
   have hc2D : c2 ∈ derivedSubgroup G := hconjD c1 hc1D
   have hb_eq : b = c0 * a⁻¹ * a⁻¹ := by simp only [c0]; group
@@ -713,8 +747,8 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
     hno48 (metabelian_type0_of_cyclo6_rel hmet ha hb hab habinv h)
   have hcycB : b * a * a * b ≠ a := fun h =>
     hno48 (metabelian_type0_of_cyclo6_rel hmet hb ha hba hbainv h)
-  set qa : G ⧸ derivedSubgroup G := a
-  set qb : G ⧸ derivedSubgroup G := b
+  set qa : G ⧸ derivedSubgroup G := QuotientGroup.mk a
+  set qb : G ⧸ derivedSubgroup G := QuotientGroup.mk b
   have hqa1 : qa ≠ 1 := fun h => haD (mem_derived_of_quot_eq_one h)
   have hqb1 : qb ≠ 1 := fun h => hbD (mem_derived_of_quot_eq_one h)
   have hqab1 : qa * qb ≠ 1 := fun h => habD (mem_derived_of_quot_eq_one (by simpa [qa, qb] using h))
@@ -766,7 +800,7 @@ theorem metabelian_type0_erdos_gyarfas {G : Type*} [Group G] (hmet : IsMetabelia
       · exact hcomm (comm_of_eq_inv_pow2 (show a = b⁻¹ * b⁻¹ by
           have := congrArg (fun z => b * z * b) h; simpa [mul_assoc] using this))
       · exact hb1 (inv_eq_one.mp (by have := congrArg (fun z => a * z * a⁻¹) h; simpa [mul_assoc] using this))
-      · exact ha1 (by have := congrArg (fun z => b * z * b⁻¹) h; simpa [mul_assoc] using this)
+      · exact ha1 (by have := congrArg (fun z => b * z * b⁻¹) h; simpa [mul_assoc] using this))
       · exact hcomm (comm_of_eq_inv_pow2 (show a = b⁻¹ * b⁻¹ by
           have := congrArg (fun z => z * b⁻¹ * b⁻¹) h; simpa [mul_assoc] using this))
       · exact hcomm (comm_of_eq_inv_pow2 (show a = b⁻¹ * b⁻¹ by
@@ -1047,27 +1081,33 @@ private lemma inv_cancel_1 {G : Type*} [Group G] {x : G} (hx : x * x = 1) (y : G
     x * (x * y) = y := by
   rw [← mul_assoc, hx, one_mul]
 
-macro "inv_finish1 " h1:term " using " e:term : tactic =>
+macro "inv_finish1 " h1:ident " using " e:term : tactic =>
   `(tactic| (
     have htmp := $e
+    have hr1 := $h1
     try simp only [mul_assoc] at htmp ⊢
-    repeat (first | rw [$h1] at htmp | rw [inv_cancel_1 $h1] at htmp | rw [one_mul] at htmp | rw [mul_one] at htmp)
+    repeat (first | rw [hr1] at htmp | rw [inv_cancel_1 hr1] at htmp | rw [one_mul] at htmp | rw [mul_one] at htmp)
     try simp only [mul_assoc] at htmp ⊢
     exact htmp))
 
-macro "inv_finish2 " h1:term h2:term " using " e:term : tactic =>
+macro "inv_finish2 " h1:ident h2:ident " using " e:term : tactic =>
   `(tactic| (
     have htmp := $e
+    have hr1 := $h1
+    have hr2 := $h2
     try simp only [mul_assoc] at htmp ⊢
-    repeat (first | rw [$h1] at htmp | rw [$h2] at htmp | rw [inv_cancel_1 $h1] at htmp | rw [inv_cancel_1 $h2] at htmp | rw [one_mul] at htmp | rw [mul_one] at htmp)
+    repeat (first | rw [hr1] at htmp | rw [hr2] at htmp | rw [inv_cancel_1 hr1] at htmp | rw [inv_cancel_1 hr2] at htmp | rw [one_mul] at htmp | rw [mul_one] at htmp)
     try simp only [mul_assoc] at htmp ⊢
     exact htmp))
 
-macro "inv_finish3 " h1:term h2:term h3:term " using " e:term : tactic =>
+macro "inv_finish3 " h1:ident h2:ident h3:ident " using " e:term : tactic =>
   `(tactic| (
     have htmp := $e
+    have hr1 := $h1
+    have hr2 := $h2
+    have hr3 := $h3
     try simp only [mul_assoc] at htmp ⊢
-    repeat (first | rw [$h1] at htmp | rw [$h2] at htmp | rw [$h3] at htmp | rw [inv_cancel_1 $h1] at htmp | rw [inv_cancel_1 $h2] at htmp | rw [inv_cancel_1 $h3] at htmp | rw [one_mul] at htmp | rw [mul_one] at htmp)
+    repeat (first | rw [hr1] at htmp | rw [hr2] at htmp | rw [hr3] at htmp | rw [inv_cancel_1 hr1] at htmp | rw [inv_cancel_1 hr2] at htmp | rw [inv_cancel_1 hr3] at htmp | rw [one_mul] at htmp | rw [mul_one] at htmp)
     try simp only [mul_assoc] at htmp ⊢
     exact htmp))
 
@@ -1121,7 +1161,7 @@ theorem metabelian_inv_of_mem_derived {G : Type*} [Group G] (hmet : IsMetabelian
     Nonempty (SimpleCycle (CayleyGraph G S h1 hsym) 8) := by
   have hb_inv : b⁻¹ = b := inv_eq_self_of_mul_self_eq_one hb2
   have hbaD : b * a * b ∈ derivedSubgroup G := by
-    have := Subgroup.Normal.conj_mem (derivedSubgroup_normal G) a haD b
+    have := (derivedSubgroup_normal G).conj_mem a haD b
     simpa [hb_inv] using this
   have hcomm : a * (b * a * b) = (b * a * b) * a := hmet a haD (b * a * b) hbaD
   have hpow4 : (a * b) * (a * b) * (a * b) * (a * b) = 1 := by
@@ -1300,11 +1340,8 @@ theorem cayley_inv_c4_or_c8_of_cube_rel {G : Type*} [Group G]
   have hc1 : c ≠ 1 := fun h => h1 (h ▸ hc)
   have hxy : (a * b) * (b * c) = (b * c) * (a * b) := by
     have hinv_eq : c * a = b * a * c * b := by
-      calc c * a = (a * a) * c * a := by rw [ha2, one_mul]
-        _ = a * (a * (b * b) * c) * a := by rw [hb2, mul_one]
-        _ = (a * a * b * a) * (a * b * c * a) := by rw [ha2]; group
-        _ = (b * a) * (c * b * a * a) := by rw [ha2, one_mul, hgd]
-        _ = b * a * c * b := by rw [mul_assoc, mul_assoc, ha2, mul_one]; group
+      have h1' := congrArg (fun z => b * a * z * a) hgd
+      inv_finish2 ha2 hb2 using h1'
     have hinv2 := congrArg (·⁻¹) hinv_eq
     have hac_eq : a * c = b * c * a * b := by
       simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
@@ -1324,10 +1361,6 @@ theorem cayley_inv_c4_or_c8_of_cube_rel {G : Type*} [Group G]
       calc (c * b) * (b * c) = c * (b * b) * c := by group
         _ = c * c := by rw [hb2, mul_one]
         _ = 1 := hc2
-    have hbc_cb : (b * c) * (c * b) = 1 := by
-      calc (b * c) * (c * b) = b * (c * c) * b := by group
-        _ = b * b := by rw [hc2, mul_one]
-        _ = 1 := hb2
     have hcomm_cb_ab : (c * b) * (a * b) = (a * b) * (c * b) := by
       have h1' := congrArg (fun z => (c * b) * z * (c * b)) hxy
       inv_finish2 hb2 hc2 using h1'.symm
@@ -1406,11 +1439,9 @@ theorem gendih_three_involution_erdos_gyarfas {G : Type*} [Group G]
   have hxy_eq_ac : x * y = a * c := by simp only [x, y]; rw [mul_assoc, ← mul_assoc b b c, hb2, one_mul]
   have hxy : x * y = y * x := by
     have hinv_eq : c * a = b * a * c * b := by
-      calc c * a = (a * a) * c * a := by rw [ha2, one_mul]
-        _ = a * (a * (b * b) * c) * a := by rw [hb2, mul_one]
-        _ = (a * a * b * a) * (a * b * c * a) := by rw [ha2]; group
-        _ = (b * a) * (c * b * a * a) := by rw [ha2, one_mul, hgd]
-        _ = b * a * c * b := by rw [mul_assoc, mul_assoc, ha2, mul_one]; group
+      have h1' := congrArg (fun z => b * a * z * a) hgd
+      simp only [x] at h1'
+      inv_finish2 ha2 hb2 using h1'
     have hinv2 := congrArg (·⁻¹) hinv_eq
     have hac_eq : a * c = b * c * a * b := by
       simpa [mul_inv_rev, inv_eq_self_of_mul_self_eq_one ha2,
@@ -1819,9 +1850,9 @@ private theorem metabelian_three_involution_of_not_comm_ab_c {G : Type*} [Group 
     hno48 (metabelian_inv_of_mem_derived hmet hc ha hac.symm hc2 ha2 h)
   have hgd : a * b * c ≠ c * b * a := fun h =>
     hno (gendih_three_involution_erdos_gyarfas ha hb hc hab hac hbc ha2 hb2 hc2 h)
-  set qa : G ⧸ derivedSubgroup G := a
-  set qb : G ⧸ derivedSubgroup G := b
-  set qc : G ⧸ derivedSubgroup G := c
+  set qa : G ⧸ derivedSubgroup G := QuotientGroup.mk a
+  set qb : G ⧸ derivedSubgroup G := QuotientGroup.mk b
+  set qc : G ⧸ derivedSubgroup G := QuotientGroup.mk c
   have hqa1 : qa ≠ 1 := fun h => haD (mem_derived_of_quot_eq_one h)
   have hqb1 : qb ≠ 1 := fun h => hbD (mem_derived_of_quot_eq_one h)
   have hqc1 : qc ≠ 1 := fun h => hcD (mem_derived_of_quot_eq_one h)
@@ -2240,8 +2271,10 @@ theorem metabelian_deg_ge_5_erdos_gyarfas {G : Type*} [Group G] [DecidableEq G]
   let invs := T.filter (fun s => s * s = 1)
   let noninvs := T.filter (fun s => s * s ≠ 1)
   have hsum : invs.card + noninvs.card = T.card := by
-    have := Finset.filter_card_add_filter_neg_card_eq_card (s := T) (p := fun s => s * s = 1)
-    simpa [invs, noninvs] using this
+    rw [← Finset.card_union_of_disjoint]
+    · congr 1; ext x; simp only [invs, noninvs, Finset.mem_union, Finset.mem_filter]; tauto
+    · rw [Finset.disjoint_left]; intro x hx1 hx2
+      exact (Finset.mem_filter.mp hx2).2 (Finset.mem_filter.mp hx1).2
   by_cases hinv3 : 3 ≤ invs.card
   · obtain ⟨a, ha, b, hb, hab⟩ := Finset.one_lt_card.mp (by omega : 1 < invs.card)
     have hcard_er : 0 < ((invs.erase a).erase b).card := by
