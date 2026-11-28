@@ -34,7 +34,7 @@ def cayley3Inv {G : Type*} [Group G] {a b c : G}
     (ha_ne : a ≠ 1) (hb_ne : b ≠ 1) (hc_ne : c ≠ 1)
     (ha2 : a * a = 1) (hb2 : b * b = 1) (hc2 : c * c = 1) : SimpleGraph G where
   Adj x y := x⁻¹ * y = a ∨ x⁻¹ * y = b ∨ x⁻¹ * y = c
-  symm x y h := by
+  symm := ⟨fun x y h => by
     have hinv : ∀ s : G, s * s = 1 → x⁻¹ * y = s → y⁻¹ * x = s := by
       intro s hs hxy
       have h1 : x * s = y := by rw [← hxy]; group
@@ -44,7 +44,7 @@ def cayley3Inv {G : Type*} [Group G] {a b c : G}
     rcases h with h | h | h
     · exact Or.inl (hinv a ha2 h)
     · exact Or.inr (Or.inl (hinv b hb2 h))
-    · exact Or.inr (Or.inr (hinv c hc2 h))
+    · exact Or.inr (Or.inr (hinv c hc2 h))⟩
   loopless := ⟨fun x h => by
     simp only [inv_mul_cancel] at h
     rcases h with h | h | h
@@ -56,7 +56,7 @@ def cayley3Inv {G : Type*} [Group G] {a b c : G}
 def cayley1Inv {G : Type*} [Group G] {a b : G}
     (ha_ne : a ≠ 1) (hb_ne : b ≠ 1) (hb2 : b * b = 1) : SimpleGraph G where
   Adj x y := x⁻¹ * y = a ∨ x⁻¹ * y = a⁻¹ ∨ x⁻¹ * y = b
-  symm x y h := by
+  symm := ⟨fun x y h => by
     rcases h with h | h | h
     · right; left
       have h1 : x * a = y := by rw [← h]; group
@@ -68,7 +68,7 @@ def cayley1Inv {G : Type*} [Group G] {a b : G}
       have h1 : x * b = y := by rw [← h]; group
       calc y⁻¹ * x = (x * b)⁻¹ * x := by rw [h1]
         _ = b⁻¹ := by group
-        _ = b := inv_eq_of_mul_eq_one_right hb2
+        _ = b := inv_eq_of_mul_eq_one_right hb2⟩
   loopless := ⟨fun x h => by
     simp only [inv_mul_cancel] at h
     rcases h with h | h | h
@@ -103,7 +103,7 @@ private lemma sq_mul {G : Type*} [Group G] {s : G} (hs : s * s = 1) (x : G) :
 private lemma inv3_eq_of_mul_eq_one {G : Type*} [Group G] {x y : G}
     (hx2 : x * x = 1) (hxy : x * y = 1) : x = y := by
   have h1 := congrArg (x * ·) hxy
-  simpa only [mul_assoc, hx2, one_mul, mul_one] using h1.symm
+  simpa only [sq_mul hx2, mul_one] using h1.symm
 
 private def vec8 {G : Type*} (x0 x1 x2 x3 x4 x5 x6 x7 : G) (i : Fin 8) : G :=
   match i.val with
@@ -134,7 +134,7 @@ theorem inv3_cayley_c4_of_word4 {G : Type*} [Group G] {a b c : G}
     | _ => s0 * s1 * s2
   refine ⟨by omega, f, ?_, ?_⟩
   · intro i j hij
-    have hmul_ne : ∀ x y, x * x = 1 → x ≠ y → x * y ≠ 1 := fun x y hx hne h =>
+    have hmul_ne : ∀ x y : G, x * x = 1 → x ≠ y → x * y ≠ 1 := fun x y hx hne h =>
       hne (inv3_eq_of_mul_eq_one hx h)
     fin_cases i <;> fin_cases j <;> simp [f] at hij ⊢
     · exact False.elim (h0_ne hij.symm)
