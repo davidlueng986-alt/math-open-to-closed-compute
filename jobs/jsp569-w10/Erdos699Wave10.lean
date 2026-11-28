@@ -70,6 +70,7 @@ private lemma div_add_div_le_div_add (j k m : ℕ) : j / m + k / m ≤ (j + k) /
 theorem kummer_mod_le_of_not_dvd_choose {n j p e : ℕ}
     (hjn : j ≤ n) (hp : p.Prime) (he : 1 ≤ e) (hndvd : ¬ p ∣ n.choose j) :
     j % p ^ e ≤ n % p ^ e := by
+  have : Fact p.Prime := ⟨hp⟩
   set b := max (e + 1) (n + 1)
   have hlt_pow : ∀ m ≤ n, m < p ^ b := by
     intro m hm
@@ -88,14 +89,14 @@ theorem kummer_mod_le_of_not_dvd_choose {n j p e : ℕ}
         multiplicity p n.factorial := by
     have h1 : multiplicity p (n.choose j * j.factorial * (n - j).factorial) =
         multiplicity p n.factorial := by rw [hfac_eq]
-    rw [Nat.multiplicity_mul hp.prime (mul_ne_zero hcho_pos (Nat.factorial_ne_zero j))
+    rw [Nat.multiplicity_mul (mul_ne_zero hcho_pos (Nat.factorial_ne_zero j))
           (Nat.factorial_ne_zero (n - j)),
-        Nat.multiplicity_mul hp.prime hcho_pos (Nat.factorial_ne_zero j),
+        Nat.multiplicity_mul hcho_pos (Nat.factorial_ne_zero j),
         hv_cho, zero_add] at h1
     exact h1
-  rw [multiplicity_factorial hp (hlt_pow j hjn),
-      multiplicity_factorial hp (hlt_pow (n - j) (Nat.sub_le n j)),
-      multiplicity_factorial hp (hlt_pow n le_rfl),
+  rw [multiplicity_factorial (hlt_pow j hjn),
+      multiplicity_factorial (hlt_pow (n - j) (Nat.sub_le n j)),
+      multiplicity_factorial (hlt_pow n le_rfl),
       ← Finset.sum_add_distrib] at hv_sum
   have hle_term : ∀ k ∈ Finset.Ico 1 b,
       j / p ^ k + (n - j) / p ^ k ≤ n / p ^ k := by
@@ -655,15 +656,16 @@ theorem erdos_699_i3_of_not_dvd16 {n j : ℕ}
           have : n * (n - 1) * (n - 2) = (n - 1) * (n * (n - 2)) := by ring
           rw [this] at h32
           exact hcop1.dvd_of_dvd_mul_left h32
-        have h16_mul : 16 ∣ n * ((n - 2) / 2) := by
-          have h2m : n - 2 = 2 * ((n - 2) / 2) := by omega
-          have heq : n * (n - 2) = 2 * (n * ((n - 2) / 2)) := by
-            calc n * (n - 2) = n * (2 * ((n - 2) / 2)) := by rw [h2m]
-              _ = 2 * (n * ((n - 2) / 2)) := by ring
+        set m2 := (n - 2) / 2
+        have h2m : n - 2 = 2 * m2 := by omega
+        have h16_mul : 16 ∣ n * m2 := by
+          have heq : n * (n - 2) = 2 * (n * m2) := by
+            calc n * (n - 2) = n * (2 * m2) := by rw [h2m]
+              _ = 2 * (n * m2) := by ring
           rw [heq] at h32'
           exact (Nat.mul_dvd_mul_iff_left (by decide : 0 < 2)).mp h32'
-        have hcop2 : Nat.Coprime 16 ((n - 2) / 2) := by
-          have h2 : Nat.Coprime 2 ((n - 2) / 2) := Nat.prime_two.coprime_iff_not_dvd.mpr (by omega)
+        have hcop2 : Nat.Coprime 16 m2 := by
+          have h2 : Nat.Coprime 2 m2 := Nat.prime_two.coprime_iff_not_dvd.mpr (by omega)
           simpa [show (16 : ℕ) = 2 ^ 4 by norm_num] using h2.pow_left 4
         exact h16 (hcop2.dvd_of_dvd_mul_right h16_mul)
       have hv_le3 : (n.choose 3).factorization 2 ≤ 3 := by
