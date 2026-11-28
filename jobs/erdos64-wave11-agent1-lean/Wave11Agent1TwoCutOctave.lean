@@ -69,8 +69,7 @@ theorem even_stride2_octave_contains_pow2 (Lmin Lmax : ℕ)
   · rw [hkeq] at hk_ge ⊢
     norm_num at hk_ge ⊢
     omega
-  · have hk3 : 3 ≤ k := by omega
-    have hprev_lt : 2 ^ (k - 1) < Lmin :=
+  · have hprev_lt : 2 ^ (k - 1) < Lmin :=
       Nat.lt_of_not_ge (Nat.find_min (exists_pow2_ge Lmin) (by omega))
     have hprev_even : (2 ^ (k - 1)) % 2 = 0 := pow2_even_of_ge_one (by omega)
     have hprev_step : 2 ^ (k - 1) + 2 ≤ Lmin := by omega
@@ -86,8 +85,8 @@ a crossing cycle of length `pA + pB + 2 = 2^k` (`k ≥ 2`). -/
 theorem dual_parity_odd_octave_sync (PA PB : ℕ → Prop) (dA dB : ℕ)
     (hA : SingleSideOddOctave PA dA) (hB : SingleSideOddOctave PB dB) :
     ∃ pA pB k : ℕ, PA pA ∧ PB pB ∧ 2 ≤ k ∧ pA + pB + 2 = 2 ^ k := by
-  rcases hA with ⟨hdA_mem, hdA_odd, yA1, yA2, hyA1_ge, hyA1_odd, ⟨hyA_le, hyA_iv⟩, hyA_span⟩
-  rcases hB with ⟨hdB_mem, hdB_odd, yB1, yB2, hyB1_ge, hyB1_odd, ⟨hyB_le, hyB_iv⟩, hyB_span⟩
+  rcases hA with ⟨hdA_mem, hdA_odd, yA1, yA2, hyA1_ge, hyA1_odd, ⟨_, hyA_iv⟩, hyA_span⟩
+  rcases hB with ⟨hdB_mem, hdB_odd, yB1, yB2, hyB1_ge, hyB1_odd, ⟨_, hyB_iv⟩, hyB_span⟩
   by_cases hord : dA ≤ dB
   · have hLmin : 4 ≤ yB1 + dA + 2 := by omega
     have hLeven : (yB1 + dA + 2) % 2 = 0 := by omega
@@ -97,8 +96,7 @@ theorem dual_parity_odd_octave_sync (PA PB : ℕ → Prop) (dA dB : ℕ)
     refine ⟨dA, 2 ^ k - dA - 2, k, hdA_mem, ?_, hk2, by omega⟩
     apply hyB_iv (2 ^ k - dA - 2) (by omega) (by omega)
     omega
-  · have hord' : dB ≤ dA := by omega
-    have hLmin : 4 ≤ yA1 + dB + 2 := by omega
+  · have hLmin : 4 ≤ yA1 + dB + 2 := by omega
     have hLeven : (yA1 + dB + 2) % 2 = 0 := by omega
     have hLspan : 2 * (yA1 + dB + 2) - 4 ≤ yA2 + dB + 2 := by omega
     obtain ⟨k, hk2, hlo, hhi, hkeven⟩ :=
@@ -113,8 +111,8 @@ a crossing cycle of length `pA + pB + 2 = 2^k` (`k ≥ 2`). -/
 theorem dual_parity_even_octave_sync (PA PB : ℕ → Prop) (dA dB : ℕ)
     (hA : SingleSideEvenOctave PA dA) (hB : SingleSideEvenOctave PB dB) :
     ∃ pA pB k : ℕ, PA pA ∧ PB pB ∧ 2 ≤ k ∧ pA + pB + 2 = 2 ^ k := by
-  rcases hA with ⟨hdA_mem, hdA_even, hdA_ge, xA1, xA2, hxA1_ge, hxA1_even, ⟨hxA_le, hxA_iv⟩, hxA_span⟩
-  rcases hB with ⟨hdB_mem, hdB_even, hdB_ge, xB1, xB2, hxB1_ge, hxB1_even, ⟨hxB_le, hxB_iv⟩, hxB_span⟩
+  rcases hA with ⟨hdA_mem, hdA_even, _, xA1, xA2, hxA1_ge, hxA1_even, ⟨_, hxA_iv⟩, hxA_span⟩
+  rcases hB with ⟨hdB_mem, hdB_even, _, xB1, xB2, hxB1_ge, hxB1_even, ⟨_, hxB_iv⟩, hxB_span⟩
   by_cases hord : dA ≤ dB
   · have hLmin : 4 ≤ xB1 + dA + 2 := by omega
     have hLeven : (xB1 + dA + 2) % 2 = 0 := by omega
@@ -124,8 +122,7 @@ theorem dual_parity_even_octave_sync (PA PB : ℕ → Prop) (dA dB : ℕ)
     refine ⟨dA, 2 ^ k - dA - 2, k, hdA_mem, ?_, hk2, by omega⟩
     apply hxB_iv (2 ^ k - dA - 2) (by omega) (by omega)
     omega
-  · have hord' : dB ≤ dA := by omega
-    have hLmin : 4 ≤ xA1 + dB + 2 := by omega
+  · have hLmin : 4 ≤ xA1 + dB + 2 := by omega
     have hLeven : (xA1 + dB + 2) % 2 = 0 := by omega
     have hLspan : 2 * (xA1 + dB + 2) - 4 ≤ xA2 + dB + 2 := by omega
     obtain ⟨k, hk2, hlo, hhi, hkeven⟩ :=
@@ -147,16 +144,13 @@ theorem single_side_odd_octave_impossible_of_bound (P : ℕ → Prop) (n d_odd :
   rintro ⟨_, _, y1, y2, _, hy1_odd, ⟨hy_le, hy_iv⟩, hy_span⟩
   have hy1_mem : P y1 := hy_iv y1 le_rfl hy_le rfl
   have hy1_ge : d_odd ≤ y1 := hd y1 hy1_mem hy1_odd
-  have hy2_odd : y2 % 2 = y1 % 2 := by
-    have : 2 * y1 + d_odd - 2 ≤ y2 := hy_span
-    by_cases h2 : y2 % 2 = 1
-    · omega
-    · have hy2_mem : P (y2 - 1) := hy_iv (y2 - 1) (by omega) (by omega) (by omega)
-      have hy2_le : y2 - 1 ≤ n - 1 := hmax (y2 - 1) hy2_mem
-      omega
-  have hy2_mem : P y2 := hy_iv y2 hy_le le_rfl hy2_odd
-  have hy2_le : y2 ≤ n - 1 := hmax y2 hy2_mem
-  omega
+  by_cases h2 : y2 % 2 = 1
+  · have hy2_mem : P y2 := hy_iv y2 hy_le le_rfl (by omega)
+    have hy2_le : y2 ≤ n - 1 := hmax y2 hy2_mem
+    omega
+  · have hy2_mem : P (y2 - 1) := hy_iv (y2 - 1) (by omega) (by omega) (by omega)
+    have hy2_le : y2 - 1 ≤ n - 1 := hmax (y2 - 1) hy2_mem
+    omega
 
 /-- Analytical impossibility criterion for `SingleSideEvenOctave`. -/
 theorem single_side_even_octave_impossible_of_bound (P : ℕ → Prop) (n d_even : ℕ)
@@ -211,12 +205,7 @@ theorem menger_girth_r1_r2_r3_thresholds (n d_min : ℕ) :
 
 /-! ### Explicit All-Order Infinite Family `G5ZeroSerialOddImp s` (`n = 6s + 18`, `s ≥ 1`) -/
 
-/-- Distance potential `distA` on the `6*s + 18` vertices of `G5ZeroSerialOddImp s`.
-- Left cap `0..7`: `a = 0` (`distA = 0`), ports `4, 6` (`distA = 2`), `7` (`distA = 3`).
-- Rail 0 (`8 .. 8 + 2s`): `distA = 3 + i`.
-- Rail 1 (`9 + 2s .. 9 + 4s`): `distA = 3 + i`.
-- Rail 2 (`10 + 4s .. 9 + 6s`): `distA = 4 + i`.
-- Right cap `R .. R + 7` (`R = 10 + 6s`): `b = R` (`distA = 2s + 6`), `R+4, R+6` (`2s + 4`), `R+7` (`2s + 3`). -/
+/-- Distance potential `distA` on the `6*s + 18` vertices of `G5ZeroSerialOddImp s`. -/
 def g5DistA (s : ℕ) (v : ℕ) : ℕ :=
   if v = 0 then 0
   else if v = 1 ∨ v = 2 then 1
@@ -230,32 +219,76 @@ def g5DistA (s : ℕ) (v : ℕ) : ℕ :=
   else if v = 13 + 6 * s ∨ v = 14 + 6 * s ∨ v = 15 + 6 * s ∨ v = 16 + 6 * s then 2 * s + 4
   else 2 * s + 3
 
+private lemma g5DistA_capL (s v : ℕ) (hv : v ≤ 7) :
+    g5DistA s v =
+      if v = 0 then 0
+      else if v = 1 ∨ v = 2 then 1
+      else if v = 3 ∨ v = 4 ∨ v = 5 ∨ v = 6 then 2
+      else 3 := by
+  unfold g5DistA
+  interval_cases v <;> simp
+
+private lemma g5DistA_rail0 (s v : ℕ) (hlo : 8 ≤ v) (hhi : v < 9 + 2 * s) :
+    g5DistA s v = 3 + (v - 8) := by
+  unfold g5DistA
+  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hhi]
+
+private lemma g5DistA_rail1 (s v : ℕ) (hlo : 9 + 2 * s ≤ v) (hhi : v < 10 + 4 * s) :
+    g5DistA s v = 3 + (v - (9 + 2 * s)) := by
+  unfold g5DistA
+  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_pos hhi]
+
+private lemma g5DistA_rail2 (s v : ℕ) (hlo : 10 + 4 * s ≤ v) (hhi : v < 10 + 6 * s) :
+    g5DistA s v = 4 + (v - (10 + 4 * s)) := by
+  unfold g5DistA
+  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_neg (by omega), if_pos hhi]
+
+private lemma g5DistA_capR0 (s : ℕ) : g5DistA s (10 + 6 * s) = 2 * s + 6 := by
+  unfold g5DistA
+  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos rfl]
+
+private lemma g5DistA_capR1 (s v : ℕ) (hv : v = 11 + 6 * s ∨ v = 12 + 6 * s) :
+    g5DistA s v = 2 * s + 5 := by
+  unfold g5DistA
+  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega), if_pos hv]
+
+private lemma g5DistA_capR2 (s v : ℕ)
+    (hv : v = 13 + 6 * s ∨ v = 14 + 6 * s ∨ v = 15 + 6 * s ∨ v = 16 + 6 * s) :
+    g5DistA s v = 2 * s + 4 := by
+  unfold g5DistA
+  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_pos hv]
+
+private lemma g5DistA_capR3 (s : ℕ) : g5DistA s (17 + 6 * s) = 2 * s + 3 := by
+  unfold g5DistA
+  rw [if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_neg (by omega), if_neg (by omega), if_neg (by omega),
+      if_neg (by omega), if_neg (by omega)]
+
 /-- Directed edge relation of `X(s) = G5ZeroSerialOddImp(s) - ab` on `{0, ..., 6s + 17}`. -/
 def g5DirAdj (s : ℕ) (u v : ℕ) : Prop :=
-  -- Left cap (10 edges)
   (u = 0 ∧ (v = 1 ∨ v = 2)) ∨
   (u = 1 ∧ (v = 3 ∨ v = 4)) ∨
   (u = 2 ∧ (v = 5 ∨ v = 6)) ∨
   (u = 7 ∧ (v = 3 ∨ v = 5)) ∨
   (u = 3 ∧ v = 6) ∨ (u = 4 ∧ v = 5) ∨
-  -- Right cap (10 edges, offset R = 10 + 6*s)
   (u = 10 + 6 * s ∧ (v = 11 + 6 * s ∨ v = 12 + 6 * s)) ∨
   (u = 11 + 6 * s ∧ (v = 13 + 6 * s ∨ v = 14 + 6 * s)) ∨
   (u = 12 + 6 * s ∧ (v = 15 + 6 * s ∨ v = 16 + 6 * s)) ∨
   (u = 17 + 6 * s ∧ (v = 13 + 6 * s ∨ v = 15 + 6 * s)) ∨
   (u = 13 + 6 * s ∧ v = 16 + 6 * s) ∨ (u = 14 + 6 * s ∧ v = 15 + 6 * s) ∨
-  -- Rail 0 edges: (8+i, 8+i+1) for i < 2*s
   (∃ i, i < 2 * s ∧ u = 8 + i ∧ v = 9 + i) ∨
-  -- Rail 1 edges: (9+2s+i, 10+2s+i) for i < 2*s
   (∃ i, i < 2 * s ∧ u = 9 + 2 * s + i ∧ v = 10 + 2 * s + i) ∨
-  -- Rail 2 edges: (10+4s+i, 11+4s+i) for i < 2*s - 1
   (∃ i, i + 1 < 2 * s ∧ u = 10 + 4 * s + i ∧ v = 11 + 4 * s + i) ∨
-  -- Cap-to-rail edges (6 edges)
   (u = 4 ∧ v = 8) ∨ (u = 6 ∧ v = 9 + 2 * s) ∨ (u = 7 ∧ v = 10 + 4 * s) ∨
   (u = 8 + 2 * s ∧ v = 17 + 6 * s) ∨
   (u = 9 + 4 * s ∧ v = 14 + 6 * s) ∨
   (u = 9 + 6 * s ∧ v = 16 + 6 * s) ∨
-  -- Cross-matching edges
   (u = 8 ∧ v = 9 + 2 * s) ∨
   (∃ t, t < s ∧ u = 9 + 2 * t ∧ v = 11 + 2 * s + 2 * t) ∨
   (∃ t, t < s ∧ u = 10 + 2 * s + 2 * t ∧ v = 11 + 4 * s + 2 * t) ∨
@@ -275,9 +308,40 @@ private lemma g5DirAdj_lip (s u v : ℕ) (hs : 1 ≤ s) (h : g5DirAdj s u v) :
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
     ⟨i, hi, rfl, rfl⟩ | ⟨i, hi, rfl, rfl⟩ | ⟨i, hi, rfl, rfl⟩ |
     ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ |
-    ⟨rfl, rfl⟩ | ⟨t, ht, rfl, rfl⟩ | ⟨t, ht, rfl, rfl⟩ | ⟨t, ht, rfl, rfl⟩ <;>
-  · unfold g5DistA
-    split_ifs <;> omega
+    ⟨rfl, rfl⟩ | ⟨t, ht, rfl, rfl⟩ | ⟨t, ht, rfl, rfl⟩ | ⟨t, ht, rfl, rfl⟩
+  · rw [g5DistA_capL s 0 (by omega), g5DistA_capL s 1 (by omega)]; norm_num
+  · rw [g5DistA_capL s 0 (by omega), g5DistA_capL s 2 (by omega)]; norm_num
+  · rw [g5DistA_capL s 1 (by omega), g5DistA_capL s 3 (by omega)]; norm_num
+  · rw [g5DistA_capL s 1 (by omega), g5DistA_capL s 4 (by omega)]; norm_num
+  · rw [g5DistA_capL s 2 (by omega), g5DistA_capL s 5 (by omega)]; norm_num
+  · rw [g5DistA_capL s 2 (by omega), g5DistA_capL s 6 (by omega)]; norm_num
+  · rw [g5DistA_capL s 7 (by omega), g5DistA_capL s 3 (by omega)]; norm_num
+  · rw [g5DistA_capL s 7 (by omega), g5DistA_capL s 5 (by omega)]; norm_num
+  · rw [g5DistA_capL s 3 (by omega), g5DistA_capL s 6 (by omega)]; norm_num
+  · rw [g5DistA_capL s 4 (by omega), g5DistA_capL s 5 (by omega)]; norm_num
+  · rw [g5DistA_capR0, g5DistA_capR1 s _ (Or.inl rfl)]; omega
+  · rw [g5DistA_capR0, g5DistA_capR1 s _ (Or.inr rfl)]; omega
+  · rw [g5DistA_capR1 s _ (Or.inl rfl), g5DistA_capR2 s _ (Or.inl rfl)]; omega
+  · rw [g5DistA_capR1 s _ (Or.inl rfl), g5DistA_capR2 s _ (Or.inr (Or.inl rfl))]; omega
+  · rw [g5DistA_capR1 s _ (Or.inr rfl), g5DistA_capR2 s _ (Or.inr (Or.inr (Or.inl rfl)))]; omega
+  · rw [g5DistA_capR1 s _ (Or.inr rfl), g5DistA_capR2 s _ (Or.inr (Or.inr (Or.inr rfl)))]; omega
+  · rw [g5DistA_capR3, g5DistA_capR2 s _ (Or.inl rfl)]; omega
+  · rw [g5DistA_capR3, g5DistA_capR2 s _ (Or.inr (Or.inr (Or.inl rfl)))]; omega
+  · rw [g5DistA_capR2 s _ (Or.inl rfl), g5DistA_capR2 s _ (Or.inr (Or.inr (Or.inr rfl)))]; omega
+  · rw [g5DistA_capR2 s _ (Or.inr (Or.inl rfl)), g5DistA_capR2 s _ (Or.inr (Or.inr (Or.inl rfl)))]; omega
+  · rw [g5DistA_rail0 s _ (by omega) (by omega), g5DistA_rail0 s _ (by omega) (by omega)]; omega
+  · rw [g5DistA_rail1 s _ (by omega) (by omega), g5DistA_rail1 s _ (by omega) (by omega)]; omega
+  · rw [g5DistA_rail2 s _ (by omega) (by omega), g5DistA_rail2 s _ (by omega) (by omega)]; omega
+  · rw [g5DistA_capL s 4 (by omega), g5DistA_rail0 s 8 (by omega) (by omega)]; norm_num
+  · rw [g5DistA_capL s 6 (by omega), g5DistA_rail1 s _ (by omega) (by omega)]; norm_num
+  · rw [g5DistA_capL s 7 (by omega), g5DistA_rail2 s _ (by omega) (by omega)]; norm_num
+  · rw [g5DistA_rail0 s _ (by omega) (by omega), g5DistA_capR3]; omega
+  · rw [g5DistA_rail1 s _ (by omega) (by omega), g5DistA_capR2 s _ (Or.inr (Or.inl rfl))]; omega
+  · rw [g5DistA_rail2 s _ (by omega) (by omega), g5DistA_capR2 s _ (Or.inr (Or.inr (Or.inr rfl)))]; omega
+  · rw [g5DistA_rail0 s 8 (by omega) (by omega), g5DistA_rail1 s _ (by omega) (by omega)]; omega
+  · rw [g5DistA_rail0 s _ (by omega) (by omega), g5DistA_rail1 s _ (by omega) (by omega)]; omega
+  · rw [g5DistA_rail1 s _ (by omega) (by omega), g5DistA_rail2 s _ (by omega) (by omega)]; omega
+  · rw [g5DistA_rail2 s _ (by omega) (by omega), g5DistA_rail0 s _ (by omega) (by omega)]; omega
 
 /-- Every edge of `X(s) = G5ZeroSerialOddImp(s) - ab` changes `g5DistA` by at most 1. -/
 theorem g5_zero_serial_edge_lip (s u v : ℕ) (hs : 1 ≤ s) (h : g5Adj s u v) :
@@ -338,23 +402,13 @@ theorem g5_zero_serial_refutes_single_side_odd_octave (s : ℕ) (hs : 1 ≤ s) (
   have hmin : ∀ x, G5OddImpPathLen s x → 2 * s + 6 ≤ x := by
     rintro x ⟨w, hw, _, _, hhd, hlt, rfl⟩
     have hlb := g5_zero_serial_walk_lower_bound s hs w 0 (10 + 6 * s) hw hhd hlt
-    have h0 : g5DistA s 0 = 0 := by unfold g5DistA; simp
-    have hb : g5DistA s (10 + 6 * s) = 2 * s + 6 := by
-      unfold g5DistA
-      split_ifs <;> omega
+    have h0 : g5DistA s 0 = 0 := by rw [g5DistA_capL s 0 (by omega)]; simp
+    have hb : g5DistA s (10 + 6 * s) = 2 * s + 6 := g5DistA_capR0 s
     omega
-  intro hodd
-  have hd_mem : G5OddImpPathLen s d_odd := hodd.1
-  have hd_parity : d_odd % 2 = 1 := hodd.2.1
+  rintro ⟨hd_mem, hd_parity, y1, y2, _, hy1_odd, ⟨hy_le, hy_iv⟩, hy_span⟩
   have hd_ge_even : 2 * s + 6 ≤ d_odd := hmin d_odd hd_mem
-  have hd_ge : 2 * s + 7 ≤ d_odd := by omega
-  have hviol : (6 * s + 18) - 1 < 3 * d_odd - 2 := by omega
-  -- Apply the general impossibility bound with d_odd_min = 2*s + 7
-  rcases hodd with ⟨_, _, y1, y2, _, hy1_odd, ⟨hy_le, hy_iv⟩, hy_span⟩
   have hy1_mem : G5OddImpPathLen s y1 := hy_iv y1 le_rfl hy_le rfl
-  have hy1_ge : 2 * s + 7 ≤ y1 := by
-    have := hmin y1 hy1_mem
-    omega
+  have hy1_ge_even : 2 * s + 6 ≤ y1 := hmin y1 hy1_mem
   by_cases h2 : y2 % 2 = 1
   · have hy2_mem : G5OddImpPathLen s y2 := hy_iv y2 hy_le le_rfl (by omega)
     have hy2_le : y2 ≤ (6 * s + 18) - 1 := hmax y2 hy2_mem
