@@ -162,7 +162,7 @@ theorem connected_d_regular_extreme_eigenvector_edge (G : SimpleGraph V) [Decida
       have := (Finset.sum_eq_zero_iff_of_nonneg hle).mp hsum w
         (Finset.mem_filter.mpr ⟨Finset.mem_univ w, hadj⟩)
       linarith
-    · push_neg at hxu
+    · push Not at hxu
       have hle : ∀ y ∈ Finset.univ.filter (G.Adj u), 0 ≤ x y - x u := by
         intro y _
         have := neg_le_abs (x y); rw [hconst_u y, abs_of_neg hxu] at this; linarith
@@ -182,7 +182,7 @@ theorem connected_d_regular_extreme_eigenvector_edge (G : SimpleGraph V) [Decida
       have := (Finset.sum_eq_zero_iff_of_nonneg hle).mp hsum w
         (Finset.mem_filter.mpr ⟨Finset.mem_univ w, hadj⟩)
       linarith
-    · push_neg at hxu
+    · push Not at hxu
       have hle : ∀ y ∈ Finset.univ.filter (G.Adj u), 0 ≤ -x u - x y := by
         intro y _
         have := le_abs_self (x y); rw [hconst_u y, abs_of_neg hxu] at this; linarith
@@ -227,7 +227,7 @@ theorem connected_d_regular_extreme_eigenvalue_info (G : SimpleGraph V) [Decidab
     let w : V → ℝ := star U *ᵥ (fun _ : V => (1 : ℝ))
     have hw_ne : ∃ i₀ : V, w i₀ ≠ 0 := by
       by_contra hall
-      push_neg at hall
+      push Not at hall
       have hU1 : U * star U = 1 := Matrix.mem_unitaryGroup_iff.mp hA.eigenvectorUnitary.property
       have h1 : (fun _ : V => (1 : ℝ)) = 0 := by
         calc (fun _ : V => (1 : ℝ)) = (1 : Matrix V V ℝ) *ᵥ (fun _ : V => (1 : ℝ)) := (Matrix.one_mulVec _).symm
@@ -330,7 +330,7 @@ lemma exists_complex_roots_bounded {q Λ x : ℝ} (hq : 0 < q) (hΛ : 2 * Real.s
           simp only [β]; nlinarith [hy2]
         rw [hsum]
       linarith
-  · push_neg at hcase
+  · push Not at hcase
     let s : ℝ := Real.sqrt (x ^ 2 - 4 * q)
     let r1 : ℝ := (x + s) / 2
     let r2 : ℝ := (x - s) / 2

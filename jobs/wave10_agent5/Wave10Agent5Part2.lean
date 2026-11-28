@@ -1,7 +1,7 @@
 import Wave10Agent5Part1
 
 /-!
-# Wave 10 Agent 5 (Part 2) — Exact `d`-Regular NB Matrix Recurrence & 1-Step Tail-Stripping Identity
+# Wave 10 Agent 5 (Part 2) — Adjacency Matrix, NB/Lucas Polynomials & Exact d-Regular Algebra
 -/
 
 open scoped BigOperators Matrix
@@ -9,20 +9,25 @@ open Matrix Polynomial
 
 namespace E64Wave10Agent5
 
-/-- Non-backtracking walk polynomials `p_k(x)` for `q = d - 1`. -/
+/-! ## Section 2: Exact `d`-Regular NB Matrix Recurrence & 1-Step Tail-Stripping Identity -/
+
+/-- Non-backtracking walk polynomials `p_k(x)` for `q = d - 1`:
+`p_0 = 1`, `p_1 = X`, `p_2 = X^2 - (q + 1)`, `p_{k+3} = X p_{k+2} - q p_{k+1}`. -/
 noncomputable def nbPoly (q : ℝ) : ℕ → Polynomial ℝ
   | 0 => 1
   | 1 => X
   | 2 => X ^ 2 - C (q + 1)
   | k + 3 => X * nbPoly q (k + 2) - C q * nbPoly q (k + 1)
 
-/-- Lucas / Hashimoto trace polynomials `t_k(x)` for `q = d - 1`. -/
+/-- Lucas / Hashimoto trace polynomials `t_k(x)` for `q = d - 1`:
+`t_0 = 2`, `t_1 = X`, `t_{k+2} = X t_{k+1} - q t_k`. -/
 noncomputable def lucasPoly (q : ℝ) : ℕ → Polynomial ℝ
   | 0 => C 2
   | 1 => X
   | k + 2 => X * lucasPoly q (k + 1) - C q * lucasPoly q k
 
-/-- Pure algebraic telescoping identity linking `lucasPoly` and `nbPoly` at even indices `2*m`. -/
+/-- Pure algebraic telescoping identity linking `lucasPoly` and `nbPoly` at even indices `2*m`:
+`t_{2m}(x) + (q - 1) = p_{2m}(x) - (q - 1) * ∑_{j=1}^{m-1} p_{2j}(x)`. -/
 theorem lucasPoly_add_eq_nbPoly_sub_sum (q : ℝ) : ∀ m : ℕ, 1 ≤ m →
     lucasPoly q (2 * m) + C (q - 1) =
       nbPoly q (2 * m) - C (q - 1) * ∑ j ∈ Finset.Icc 1 (m - 1), nbPoly q (2 * j) := by
@@ -32,8 +37,12 @@ theorem lucasPoly_add_eq_nbPoly_sub_sum (q : ℝ) : ∀ m : ℕ, 1 ≤ m →
     induction k using Nat.strong_induction_on with
     | h k ih =>
       match k with
-      | 0 => simp only [lucasPoly, nbPoly, map_add, map_one, map_ofNat]; ring
-      | 1 => simp only [lucasPoly, nbPoly, map_add, map_one, map_ofNat]; ring
+      | 0 =>
+        simp only [lucasPoly, nbPoly, map_add, map_one, map_ofNat]
+        ring
+      | 1 =>
+        simp only [lucasPoly, nbPoly, map_add, map_one, map_ofNat]
+        ring
       | k + 2 =>
         have h1 := ih (k + 1) (by omega)
         have h0 := ih k (by omega)
@@ -59,9 +68,10 @@ theorem lucasPoly_add_eq_nbPoly_sub_sum (q : ℝ) : ∀ m : ℕ, 1 ≤ m →
       have hstep := hdiff (2 * m)
       have hIcc : Finset.Icc 1 m = insert m (Finset.Icc 1 (m - 1)) := by
         ext x; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
+      have hnotmem : m ∉ Finset.Icc 1 (m - 1) := by simp
       have hsum : ∑ j ∈ Finset.Icc 1 m, nbPoly q (2 * j) =
           nbPoly q (2 * m) + ∑ j ∈ Finset.Icc 1 (m - 1), nbPoly q (2 * j) := by
-        rw [hIcc, Finset.sum_insert (by simp)]
+        rw [hIcc, Finset.sum_insert hnotmem]
       simp only [Nat.add_sub_cancel]
       rw [hsum]
       have h2m : 2 * (m + 1) = 2 * m + 2 := by ring
@@ -95,7 +105,9 @@ lemma nbCount_zero (u v : V) : nbCount G 0 u v = if u = v then 1 else 0 := by
   · subst huv
     simp only [if_true, nbCount]
     refine Fintype.card_eq_one_iff.mpr ⟨⟨fun _ => u, rfl, rfl, fun i => i.elim0, fun i => i.elim0⟩, ?_⟩
-    intro w; apply Subtype.ext; funext i
+    intro w
+    apply Subtype.ext
+    funext i
     have hi : i = 0 := Subsingleton.elim i 0
     rw [hi]; exact w.property.1
   · simp only [if_neg huv, nbCount]
@@ -109,7 +121,10 @@ lemma nbCount_one (u v : V) : nbCount G 1 u v = if G.Adj u v then 1 else 0 := by
     refine Fintype.card_eq_one_iff.mpr
       ⟨⟨fun i => if i.val = 0 then u else v, rfl, rfl,
         fun i => by fin_cases i; simpa using hadj, fun i => i.elim0⟩, ?_⟩
-    intro w; apply Subtype.ext; funext i; fin_cases i
+    intro w
+    apply Subtype.ext
+    funext i
+    fin_cases i
     · exact w.property.1
     · exact w.property.2.1
   · simp only [if_neg hadj, nbCount]
@@ -121,6 +136,8 @@ lemma nbCount_one (u v : V) : nbCount G 1 u v = if G.Adj u v then 1 else 0 := by
         w.property.1, w.property.2.1] at h
     exact h
 
+/-- **THEOREM 3A (`nbCount_two`)**: In any `d`-regular graph,
+`nbCount G 2 u v = (A^2)_{u,v} - (if u = v then d else 0)`. -/
 lemma nbCount_two {d : ℕ} (hreg : ∀ u : V, (Finset.univ.filter (G.Adj u)).card = d) (u v : V) :
     (nbCount G 2 u v : ℝ) = (adjMatrix G * adjMatrix G) u v - (if u = v then (d : ℝ) else 0) := by
   classical
@@ -128,7 +145,8 @@ lemma nbCount_two {d : ℕ} (hreg : ∀ u : V, (Finset.univ.filter (G.Adj u)).ca
       ((Finset.univ.filter (fun x => G.Adj u x ∧ G.Adj x v)).card : ℝ) := by
     simp only [Matrix.mul_apply, adjMatrix, of_apply, mul_ite, mul_one, mul_zero, ite_mul,
       one_mul, zero_mul, Finset.sum_boole]
-    congr 1; ext x; simp [and_comm]
+    congr 1
+    ext x; simp [and_comm]
   rw [hmul]
   by_cases huv : u = v
   · subst huv
@@ -162,6 +180,7 @@ lemma nbCount_two {d : ℕ} (hreg : ∀ u : V, (Finset.univ.filter (G.Adj u)).ca
         right_inv := fun x => rfl }
     rw [nbCount, Fintype.card_congr e, Fintype.card_subtype]
 
+/-- **THEOREM 3B (`nbCount_succ_succ`)**: Exact NB walk recurrence for `k ≥ 2` in any `d`-regular graph. -/
 lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
     (hreg : ∀ u : V, (Finset.univ.filter (G.Adj u)).card = d)
     (k : ℕ) (hk : 2 ≤ k) (u v : V) :
@@ -191,19 +210,14 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
               · simp only [Fin.val_castSucc, Fin.val_succ, hi0, ↓reduceDIte,
                   show ¬ (i.val + 1 = 0) by omega]
                 have hstep := w.property.2.2.1 ⟨i.val - 1, by omega⟩
-                have h1 : (⟨i.val - 1, by omega⟩ : Fin k).castSucc = ⟨i.val - 1, by omega⟩ := rfl
-                have h2 : (⟨i.val - 1, by omega⟩ : Fin k).succ = ⟨i.val + 1 - 1, by omega⟩ :=
-                  Fin.ext (by simp [Fin.val_succ]; omega)
-                rw [h1, h2] at hstep; exact hstep
+                convert hstep using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))
             · intro i
               by_cases hi0 : i.val = 0
               · simp only [hi0, ↓reduceDIte, show ¬ (0 + 2 = 0) by omega]
                 exact Ne.symm hnb
               · simp only [hi0, ↓reduceDIte, show ¬ (i.val + 2 = 0) by omega]
                 have hstep := w.property.2.2.2 ⟨i.val - 1, by omega⟩
-                have h2 : (⟨i.val - 1 + 2, by omega⟩ : Fin (k + 1)) = ⟨i.val + 2 - 1, by omega⟩ :=
-                  Fin.ext (by omega)
-                rw [h2] at hstep; exact hstep⟩
+                convert hstep using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))⟩
         invFun := fun w =>
           ⟨⟨⟨w.val ⟨1, by omega⟩, by
               have h := w.property.2.2.1 ⟨0, by omega⟩
@@ -238,22 +252,13 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
     let eBad : {p : S // isBad p} ≃ B :=
       { toFun := fun ⟨⟨⟨x, hux⟩, w⟩, hbad⟩ =>
           ⟨⟨fun i => w.val ⟨i.val + 1, by omega⟩, by
-              refine ⟨hbad, ?_, ?_, ?_⟩
-              · have hlast : (⟨(Fin.last (k - 1)).val + 1, by omega⟩ : Fin (k + 1)) = Fin.last k :=
-                  Fin.ext (by simp [Fin.val_last]; omega)
-                rw [hlast]; exact w.property.2.1
+              refine ⟨hbad, by convert w.property.2.1 using 1; congr 1; exact Fin.ext (by simp only [Fin.val_last]; omega), ?_, ?_⟩
               · intro i
                 have h := w.property.2.2.1 ⟨i.val + 1, by omega⟩
-                have h1 : (⟨i.val + 1, by omega⟩ : Fin k).castSucc = ⟨i.castSucc.val + 1, by omega⟩ :=
-                  Fin.ext (by simp [Fin.val_castSucc])
-                have h2 : (⟨i.val + 1, by omega⟩ : Fin k).succ = ⟨i.succ.val + 1, by omega⟩ :=
-                  Fin.ext (by simp [Fin.val_succ])
-                rw [h1, h2] at h; exact h
+                convert h using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))
               · intro i
                 have h := w.property.2.2.2 ⟨i.val + 1, by omega⟩
-                have h2 : (⟨i.val + 1 + 2, by omega⟩ : Fin (k + 1)) = ⟨i.val + 2 + 1, by omega⟩ :=
-                  Fin.ext (by omega)
-                rw [h2] at h; exact h⟩,
+                convert h using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))⟩,
             ⟨x, hux, by
               have h := w.property.2.2.2 ⟨0, by omega⟩
               rw [show (⟨0, by omega⟩ : Fin (k + 1)) = 0 from rfl, w.property.1] at h
@@ -263,9 +268,7 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
             ⟨fun i => if hi : i.val = 0 then x else w'.val ⟨i.val - 1, by omega⟩, by
               refine ⟨by simp, ?_, ?_, ?_⟩
               · simp only [Fin.val_last, show ¬ (k = 0) by omega, ↓reduceDIte]
-                have hlast : (⟨k - 1, by omega⟩ : Fin (k - 1 + 1)) = Fin.last (k - 1) :=
-                  Fin.ext (by simp [Fin.val_last])
-                rw [hlast]; exact w'.property.2.1
+                convert w'.property.2.1 using 1; congr 1; exact Fin.ext (by simp only [Fin.val_last]; omega)
               · intro i
                 by_cases hi0 : i.val = 0
                 · simp only [Fin.val_castSucc, Fin.val_succ, hi0, ↓reduceDIte, Nat.add_sub_cancel]
@@ -274,19 +277,14 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
                 · simp only [Fin.val_castSucc, Fin.val_succ, hi0, ↓reduceDIte,
                     show ¬ (i.val + 1 = 0) by omega]
                   have h := w'.property.2.2.1 ⟨i.val - 1, by omega⟩
-                  have h1 : (⟨i.val - 1, by omega⟩ : Fin (k - 1)).castSucc = ⟨i.val - 1, by omega⟩ := rfl
-                  have h2 : (⟨i.val - 1, by omega⟩ : Fin (k - 1)).succ = ⟨i.val + 1 - 1, by omega⟩ :=
-                    Fin.ext (by simp [Fin.val_succ]; omega)
-                  rw [h1, h2] at h; exact h
+                  convert h using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))
               · intro i
                 by_cases hi0 : i.val = 0
                 · simp only [hi0, ↓reduceDIte, show ¬ (0 + 2 = 0) by omega]
                   exact hne
                 · simp only [hi0, ↓reduceDIte, show ¬ (i.val + 2 = 0) by omega]
                   have h := w'.property.2.2.2 ⟨i.val - 1, by omega⟩
-                  have h2 : (⟨i.val - 1 + 2, by omega⟩ : Fin (k - 1 + 1)) = ⟨i.val + 2 - 1, by omega⟩ :=
-                    Fin.ext (by omega)
-                  rw [h2] at h; exact h⟩⟩,
+                  convert h using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))⟩⟩,
             by simp [isBad, w'.property.1]⟩
         left_inv := fun ⟨⟨⟨x, hux⟩, w⟩, hbad⟩ => by
           apply Subtype.ext; apply Sigma.ext rfl
@@ -316,6 +314,8 @@ lemma nbCount_succ_succ {d : ℕ} (hd : 1 ≤ d)
       rw [herase, Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hadj1⟩), hreg u]
     simp only [hfiber, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_comm]
 
+/-- **THEOREM 4 (`nbMatrix_eq_aeval_nbPoly`)**: In any `d`-regular graph (`d ≥ 1`),
+`nbMatrix G k = Polynomial.aeval (adjMatrix G) (nbPoly (d - 1) k)` for ALL `k : ℕ`. -/
 theorem nbMatrix_eq_aeval_nbPoly {d : ℕ} (hd : 1 ≤ d)
     (hreg : ∀ u : V, (Finset.univ.filter (G.Adj u)).card = d) :
     ∀ k : ℕ, nbMatrix G k = Polynomial.aeval (adjMatrix G) (nbPoly ((d : ℝ) - 1) k) := by
@@ -323,8 +323,12 @@ theorem nbMatrix_eq_aeval_nbPoly {d : ℕ} (hd : 1 ≤ d)
   induction k using Nat.strong_induction_on with
   | h k ih =>
     match k with
-    | 0 => ext u v; simp [nbMatrix, nbPoly, nbCount_zero, Matrix.one_apply]
-    | 1 => ext u v; simp [nbMatrix, nbPoly, nbCount_one, adjMatrix]
+    | 0 =>
+      ext u v
+      simp [nbMatrix, nbPoly, nbCount_zero, Matrix.one_apply]
+    | 1 =>
+      ext u v
+      simp [nbMatrix, nbPoly, nbCount_one, adjMatrix]
     | 2 =>
       ext u v
       simp only [nbMatrix, nbPoly, of_apply, map_sub, map_pow, aeval_X, aeval_C,
@@ -355,6 +359,9 @@ theorem nbMatrix_eq_aeval_nbPoly {d : ℕ} (hd : 1 ≤ d)
       simp only [nbMatrix, of_apply] at hmul_lhs ⊢
       linarith
 
+/-- **THEOREM 6 (`d_regular_one_step_tail_strip`)**: Exact 1-step tail-stripping bijection in any
+`d`-regular graph (`d ≥ 3`) for any `L ≥ 4`:
+`W_L + T_{L-2} = T_L + (d - 1) * W_{L-2}`. -/
 theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
     (hreg : ∀ u : V, (Finset.univ.filter (G.Adj u)).card = d)
     (L : ℕ) (hL : 4 ≤ L) :
@@ -380,37 +387,40 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
             refine ⟨?_, ?_⟩
             · intro i
               by_cases hlast : i.val + 1 < M
-              · rw [Nat.mod_eq_of_lt hlast]; exact w.property.2.2.1 i
+              · have hidx : (⟨(i.val + 1) % M, by omega⟩ : Fin (M + 1)) = i.succ :=
+                  Fin.ext (by simp [Nat.mod_eq_of_lt hlast])
+                rw [hidx]; exact w.property.2.2.1 i
               · have heq : i.val + 1 = M := by omega
-                rw [heq, Nat.mod_self]
+                have hidx : (⟨(i.val + 1) % M, by omega⟩ : Fin (M + 1)) = ⟨0, by omega⟩ :=
+                  Fin.ext (by simp [heq])
+                rw [hidx]
                 have h := w.property.2.2.1 i
                 have hlast' : w.val i.succ = w.val ⟨0, by omega⟩ := by
-                  have h1 : i.succ = Fin.last M := Fin.ext (by simp [Fin.val_succ, Fin.val_last, heq])
+                  have h1 : i.succ = Fin.last M := Fin.ext (by simp only [Fin.val_succ, Fin.val_last, heq])
                   rw [h1, w.property.2.1, w.property.1]
                 simpa [hlast'] using h
             · intro i
               by_cases h2 : i.val + 2 < M
-              · rw [Nat.mod_eq_of_lt h2]; exact w.property.2.2.2 ⟨i.val, by omega⟩
+              · have hidx : (⟨(i.val + 2) % M, by omega⟩ : Fin (M + 1)) = ⟨i.val + 2, by omega⟩ :=
+                  Fin.ext (by simp [Nat.mod_eq_of_lt h2])
+                rw [hidx]; exact w.property.2.2.2 ⟨i.val, by omega⟩
               · by_cases h1 : i.val + 1 = M - 1
                 · have hmod : (i.val + 2) % M = 0 := by
                     have : i.val + 2 = M := by omega
                     rw [this, Nat.mod_self]
-                  rw [hmod]
+                  have hidx : (⟨(i.val + 2) % M, by omega⟩ : Fin (M + 1)) = ⟨0, by omega⟩ := Fin.ext hmod
+                  rw [hidx]
                   have h := w.property.2.2.2 ⟨M - 2, by omega⟩
                   have hi_eq : i.val = M - 2 := by omega
-                  have hlast' : w.val ⟨M, by omega⟩ = w.val ⟨0, by omega⟩ := by
-                    have hMlast : (⟨M, by omega⟩ : Fin (M + 1)) = Fin.last M :=
-                      Fin.ext (by simp [Fin.val_last])
-                    rw [hMlast]; exact w.property.2.1.trans w.property.1.symm
-                  have h2M : (⟨M - 2 + 2, by omega⟩ : Fin (M + 1)) = ⟨M, by omega⟩ := Fin.ext (by omega)
-                  rw [h2M, hlast'] at h
-                  have hi_fin : (⟨i.val, by omega⟩ : Fin (M + 1)) = ⟨M - 2, by omega⟩ := Fin.ext hi_eq
-                  rw [hi_fin]; exact h
+                  have hlast' : w.val ⟨M, by omega⟩ = w.val ⟨0, by omega⟩ :=
+                    w.property.2.1.trans w.property.1.symm
+                  simpa [hi_eq, hlast'] using h
                 · have hi_eq : i.val = M - 1 := by omega
                   have hmod : (i.val + 2) % M = 1 := by
                     have : i.val + 2 = M + 1 := by omega
                     rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-                  rw [hmod]
+                  have hidx : (⟨(i.val + 2) % M, by omega⟩ : Fin (M + 1)) = ⟨1, by omega⟩ := Fin.ext hmod
+                  rw [hidx]
                   exact Ne.symm (by simpa [hi_eq] using hnt)⟩
         invFun := fun w =>
           ⟨⟨w.val ⟨0, by omega⟩,
@@ -419,33 +429,47 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
               · intro i
                 by_cases hlast : i.val + 1 < M
                 · simp only [Fin.val_castSucc, Fin.val_succ, i.isLt, hlast, ↓reduceDIte]
-                  have h := w.property.1 i; rwa [Nat.mod_eq_of_lt hlast] at h
+                  have h := w.property.1 i
+                  have hidx : (⟨(i.val + 1) % M, Nat.mod_lt _ (by omega)⟩ : Fin M) = ⟨i.val + 1, hlast⟩ :=
+                    Fin.ext (Nat.mod_eq_of_lt hlast)
+                  rwa [hidx] at h
                 · have heq : i.val + 1 = M := by omega
                   simp only [Fin.val_castSucc, Fin.val_succ, i.isLt,
                     show ¬ (i.val + 1 < M) by omega, ↓reduceDIte]
-                  have h := w.property.1 i; rwa [heq, Nat.mod_self] at h
+                  have h := w.property.1 i
+                  have hidx : (⟨(i.val + 1) % M, Nat.mod_lt _ (by omega)⟩ : Fin M) = ⟨0, by omega⟩ :=
+                    Fin.ext (by simp [heq])
+                  rwa [hidx] at h
               · intro i
                 by_cases h2 : i.val + 2 < M
                 · simp only [show i.val < M by omega, h2, ↓reduceDIte]
-                  have h := w.property.2 ⟨i.val, by omega⟩; rwa [Nat.mod_eq_of_lt h2] at h
+                  have h := w.property.2 ⟨i.val, by omega⟩
+                  have hidx : (⟨(i.val + 2) % M, Nat.mod_lt _ (by omega)⟩ : Fin M) = ⟨i.val + 2, h2⟩ :=
+                    Fin.ext (Nat.mod_eq_of_lt h2)
+                  rwa [hidx] at h
                 · have heq : i.val + 2 = M := by omega
                   simp only [show i.val < M by omega,
                     show ¬ (i.val + 2 < M) by omega, ↓reduceDIte]
-                  have h := w.property.2 ⟨i.val, by omega⟩; rwa [heq, Nat.mod_self] at h⟩⟩,
+                  have h := w.property.2 ⟨i.val, by omega⟩
+                  have hidx : (⟨(i.val + 2) % M, Nat.mod_lt _ (by omega)⟩ : Fin M) = ⟨0, by omega⟩ :=
+                    Fin.ext (by simp [heq])
+                  rwa [hidx] at h⟩⟩,
             by
               simp only [show (1 : ℕ) < M by omega, show M - 1 < M by omega, ↓reduceDIte]
               have h := w.property.2 ⟨M - 1, by omega⟩
               have hmod : (M - 1 + 2) % M = 1 := by
                 have : M - 1 + 2 = M + 1 := by omega
                 rw [this, Nat.add_mod_left, Nat.mod_eq_of_lt (by omega)]
-              rw [hmod] at h; exact Ne.symm h⟩
+              have hidx : (⟨(M - 1 + 2) % M, Nat.mod_lt _ (by omega)⟩ : Fin M) = ⟨1, by omega⟩ :=
+                Fin.ext hmod
+              rw [hidx] at h; exact Ne.symm h⟩
         left_inv := fun ⟨⟨v, w⟩, hnt⟩ => by
           apply Subtype.ext; apply Sigma.ext w.property.1
           simp only [heq_eq_eq]
           apply Subtype.ext; funext i
           by_cases hi : i.val < M
           · simp [hi]
-          · have heq : i = Fin.last M := Fin.ext (by simp [Fin.val_last]; omega)
+          · have heq : i = Fin.last M := Fin.ext (by simp only [Fin.val_last]; omega)
             simp [hi, heq, w.property.1, w.property.2.1]
         right_inv := fun w => by
           apply Subtype.ext; funext i; simp [i.isLt] }
@@ -461,21 +485,15 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
           let u := w.val ⟨1, by omega⟩
           ⟨⟨u, ⟨fun i => w.val ⟨i.val + 1, by omega⟩, by
               refine ⟨rfl, ?_, ?_, ?_⟩
-              · have h1 : (⟨(Fin.last (L - 2)).val + 1, by omega⟩ : Fin (L + 1)) = ⟨L - 1, by omega⟩ :=
-                  Fin.ext (by simp [Fin.val_last]; omega)
-                rw [h1]; exact ht.symm
+              · change w.val ⟨L - 2 + 1, by omega⟩ = u
+                have h1 : L - 2 + 1 = L - 1 := by omega
+                simpa [h1, u] using ht.symm
               · intro i
                 have h := w.property.2.2.1 ⟨i.val + 1, by omega⟩
-                have h1 : (⟨i.val + 1, by omega⟩ : Fin L).castSucc = ⟨i.castSucc.val + 1, by omega⟩ :=
-                  Fin.ext (by simp [Fin.val_castSucc])
-                have h2 : (⟨i.val + 1, by omega⟩ : Fin L).succ = ⟨i.succ.val + 1, by omega⟩ :=
-                  Fin.ext (by simp [Fin.val_succ])
-                rw [h1, h2] at h; exact h
+                convert h using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))
               · intro i
                 have h := w.property.2.2.2 ⟨i.val + 1, by omega⟩
-                have h2 : (⟨i.val + 1 + 2, by omega⟩ : Fin (L + 1)) = ⟨i.val + 2 + 1, by omega⟩ :=
-                  Fin.ext (by omega)
-                rw [h2] at h; exact h⟩⟩,
+                convert h using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))⟩⟩,
             ⟨v,
               by
                 have h := w.property.2.2.1 ⟨0, by omega⟩
@@ -487,12 +505,11 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                 exact h,
               by
                 have h := w.property.2.2.2 ⟨L - 2, by omega⟩
-                have hlast : (⟨L - 2 + 2, by omega⟩ : Fin (L + 1)) = Fin.last L :=
-                  Fin.ext (by simp [Fin.val_last]; omega)
-                have hprev : (⟨L - 2, by omega⟩ : Fin (L + 1)) = ⟨L - 3 + 1, by omega⟩ :=
-                  Fin.ext (by omega)
-                rw [hlast, w.property.2.1, hprev] at h
-                exact Ne.symm h⟩⟩
+                have hlast : w.val ⟨L - 2 + 2, by omega⟩ = v := by
+                  have : (⟨L - 2 + 2, by omega⟩ : Fin (L + 1)) = Fin.last L := Fin.ext (by simp only [Fin.val_last]; omega)
+                  rw [this, w.property.2.1]
+                rw [hlast] at h
+                exact Ne.symm (by convert h using 1; congr 1; exact Fin.ext (by omega))⟩⟩
         invFun := fun ⟨⟨u, w'⟩, ⟨v, huv, hne1, hne2⟩⟩ =>
           ⟨⟨v, ⟨fun i => if hi0 : i.val = 0 then v else if hiL : i.val = L then v
                   else w'.val ⟨i.val - 1, by omega⟩, by
@@ -506,37 +523,30 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
                 · by_cases hiL : i.val + 1 = L
                   · simp only [Fin.val_castSucc, Fin.val_succ, hi0, hiL, ↓reduceDIte,
                       show ¬ (i.val = L) by omega, show ¬ (L = 0) by omega]
-                    have hlast : (⟨i.val - 1, by omega⟩ : Fin (L - 2 + 1)) = Fin.last (L - 2) :=
-                      Fin.ext (by simp [Fin.val_last]; omega)
-                    rw [hlast, w'.property.2.1]; exact huv
+                    have : w'.val ⟨i.val - 1, by omega⟩ = u := by
+                      convert w'.property.2.1 using 1; congr 1; exact Fin.ext (by simp only [Fin.val_last]; omega)
+                    rw [this]; exact huv
                   · simp only [Fin.val_castSucc, Fin.val_succ, hi0, hiL, ↓reduceDIte,
                       show ¬ (i.val = L) by omega, show ¬ (i.val + 1 = 0) by omega]
                     have h := w'.property.2.2.1 ⟨i.val - 1, by omega⟩
-                    have h1 : (⟨i.val - 1, by omega⟩ : Fin (L - 2)).castSucc = ⟨i.val - 1, by omega⟩ := rfl
-                    have h2 : (⟨i.val - 1, by omega⟩ : Fin (L - 2)).succ = ⟨i.val + 1 - 1, by omega⟩ :=
-                      Fin.ext (by simp [Fin.val_succ]; omega)
-                    rw [h1, h2] at h; exact h
+                    convert h using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))
               · intro i
                 by_cases hi0 : i.val = 0
                 · simp only [hi0, ↓reduceDIte, show ¬ (0 + 2 = 0) by omega, show ¬ (0 + 2 = L) by omega]
                   exact hne1
                 · by_cases hiL : i.val + 2 = L
                   · simp only [hi0, hiL, ↓reduceDIte, show ¬ (i.val = L) by omega, show ¬ (L = 0) by omega]
-                    have h1 : (⟨i.val - 1, by omega⟩ : Fin (L - 2 + 1)) = ⟨L - 3, by omega⟩ :=
-                      Fin.ext (by omega)
-                    rw [h1]; exact Ne.symm hne2
+                    exact Ne.symm (by convert hne2 using 1; congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))
                   · simp only [hi0, hiL, ↓reduceDIte, show ¬ (i.val = L) by omega, show ¬ (i.val + 2 = 0) by omega]
                     have h := w'.property.2.2.2 ⟨i.val - 1, by omega⟩
-                    have h2 : (⟨i.val - 1 + 2, by omega⟩ : Fin (L - 2 + 1)) = ⟨i.val + 2 - 1, by omega⟩ :=
-                      Fin.ext (by omega)
-                    rw [h2] at h; exact h⟩⟩,
+                    convert h using 2 <;> (congr 1; exact Fin.ext (by simp only [Fin.val_castSucc, Fin.val_succ]; omega))⟩⟩,
             by
               simp only [isTailed, show ¬ ((1 : ℕ) = 0) by omega, show ¬ ((1 : ℕ) = L) by omega,
                 show ¬ (L - 1 = 0) by omega, show ¬ (L - 1 = L) by omega, ↓reduceDIte]
               have h0 : w'.val ⟨0, by omega⟩ = u := w'.property.1
-              have hlast : (⟨L - 1 - 1, by omega⟩ : Fin (L - 2 + 1)) = Fin.last (L - 2) :=
-                Fin.ext (by simp [Fin.val_last]; omega)
-              rw [hlast, w'.property.2.1]; exact h0⟩
+              have hL' : w'.val ⟨L - 1 - 1, by omega⟩ = u := by
+                convert w'.property.2.1 using 1; congr 1; exact Fin.ext (by simp only [Fin.val_last]; omega)
+              exact h0.trans hL'.symm⟩
         left_inv := fun ⟨⟨v, w⟩, ht⟩ => by
           apply Subtype.ext; apply Sigma.ext rfl
           simp only [heq_eq_eq]
@@ -546,7 +556,7 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
             have : i = 0 := Fin.ext hi0; rw [this, w.property.1]
           · by_cases hiL : i.val = L
             · simp only [hi0, hiL, ↓reduceDIte]
-              have : i = Fin.last L := Fin.ext (by simp [Fin.val_last, hiL]); rw [this, w.property.2.1]
+              have : i = Fin.last L := Fin.ext (by simp only [Fin.val_last, hiL]); rw [this, w.property.2.1]
             · simp only [hi0, hiL, ↓reduceDIte]
               congr 1; exact Fin.ext (by omega)
         right_inv := fun ⟨⟨u, w'⟩, ⟨v, huv, hne1, hne2⟩⟩ => by
@@ -567,9 +577,9 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
       have h := w'.property.2.2.1 ⟨0, by omega⟩; simpa [w'.property.1] using h
     have ha2 : G.Adj u (w'.val ⟨L - 3, by omega⟩) := by
       have h := w'.property.2.2.1 ⟨L - 3, by omega⟩
-      have hlast : (⟨L - 3, by omega⟩ : Fin (L - 2)).succ = Fin.last (L - 2) :=
-        Fin.ext (by simp [Fin.val_succ, Fin.val_last]; omega)
-      rw [hlast, w'.property.2.1] at h; exact G.symm h
+      have hlast : w'.val ⟨L - 3 + 1, by omega⟩ = u := by
+        convert w'.property.2.1 using 1; congr 1; exact Fin.ext (by simp only [Fin.val_last]; omega)
+      rw [hlast] at h; exact G.symm h
     by_cases hne : w'.val ⟨1, by omega⟩ ≠ w'.val ⟨L - 3, by omega⟩
     · simp only [if_pos hne]
       have hset : Finset.univ.filter (fun v => G.Adj u v ∧ v ≠ w'.val ⟨1, by omega⟩ ∧ v ≠ w'.val ⟨L - 3, by omega⟩) =
@@ -579,7 +589,7 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
       · omega
       · exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha1⟩
       · exact Finset.mem_erase.mpr ⟨hne.symm, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ha2⟩⟩
-    · push_neg at hne
+    · push Not at hne
       simp only [if_neg (not_not.mpr hne), add_zero]
       have hset : Finset.univ.filter (fun v => G.Adj u v ∧ v ≠ w'.val ⟨1, by omega⟩ ∧ v ≠ w'.val ⟨L - 3, by omega⟩) =
           (Finset.univ.filter (G.Adj u)).erase (w'.val ⟨1, by omega⟩) := by
@@ -610,6 +620,9 @@ theorem d_regular_one_step_tail_strip {d : ℕ} (hd : 3 ≤ d)
     exact hsum
   omega
 
+/-- **THEOREM 7 (`d_regular_tailless_trace_eq_lucas_poly`)**:
+For EVERY `d`-regular finite simple graph (`d ≥ 3`) and EVERY even `L = 2 * m` (`m ≥ 2`):
+`(taillessCount G (2 * m) _ : ℝ) = (Polynomial.aeval (adjMatrix G) (lucasPoly (d - 1) (2 * m))).trace + (d - 2) * n`. -/
 theorem d_regular_tailless_trace_eq_lucas_poly {d : ℕ} (hd : 3 ≤ d)
     (hreg : ∀ u : V, (Finset.univ.filter (G.Adj u)).card = d) :
     ∀ m : ℕ, (hm : 2 ≤ m) →

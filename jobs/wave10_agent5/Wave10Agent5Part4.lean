@@ -170,7 +170,7 @@ theorem spectral_expander_vertex_nb_bound (G : SimpleGraph V) [DecidableRel G.Ad
         (2 * (a : ℝ) * ρ ^ a) * (U v i) ^ 2 := by
       intro i hi
       have hni := (Finset.mem_filter.mp hi).2
-      push_neg at hni
+      push Not at hni
       have hle := hexp.2.2 i hni.1 hni.2
       have hbd := nbPoly_complex_root_bound hq1 hΛ hle ha
       exact mul_le_mul_of_nonneg_right (le_trans (le_abs_self _) hbd) (sq_nonneg _)
@@ -263,7 +263,7 @@ theorem exists_pow2_in_dyadic_interval {M : ℝ} (hM : 4 ≤ M) :
     rcases h01 with h0 | h1 <;> rw [h0] at hk_ge <;> norm_num at hk_ge <;> linarith
   have hk_prev : (2 ^ (k - 1) : ℝ) < M := by
     by_contra hge
-    push_neg at hge
+    push Not at hge
     exact Nat.find_min hex (by omega) hge
   refine ⟨k, hk2, hk_ge, ?_⟩
   have hpow : (2 ^ k : ℝ) = 2 * (2 ^ (k - 1) : ℝ) := by
@@ -344,7 +344,7 @@ theorem spectral_expander_loglog_girth_erdos_gyarfas {d : ℕ} {Λ : ℝ}
     have h4 : ∀ᶠ n : ℕ in Filter.atTop, 2 * (n : ℝ) * Real.exp (-γ * ((4 / γ) * Real.log (n : ℝ))) ≤ 1 / 4 := by
       filter_upwards [h2, hinv_n.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 8))] with n hn hinv
       have hn_pos : (0 : ℝ) < (n : ℝ) := by
-        by_contra hle; push_neg at hle
+        by_contra hle; push Not at hle
         have h0 : (n : ℝ) = 0 := le_antisymm hle (Nat.cast_nonneg n)
         rw [h0, Real.log_zero] at hn; linarith
       have hexp : Real.exp (-γ * ((4 / γ) * Real.log (n : ℝ))) = ((n : ℝ) ^ 4)⁻¹ := by
@@ -379,7 +379,7 @@ theorem spectral_expander_loglog_girth_erdos_gyarfas {d : ℕ} {Λ : ℝ}
         simpa using h3pow.const_mul (6 * (8 / γ) ^ 3)
       filter_upwards [h2, hlim.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 8))] with n hn hlt
       have hn_pos : (0 : ℝ) < (n : ℝ) := by
-        by_contra hle; push_neg at hle
+        by_contra hle; push Not at hle
         have h0 : (n : ℝ) = 0 := le_antisymm hle (Nat.cast_nonneg n)
         rw [h0, Real.log_zero] at hn; linarith
       have hexp : Real.exp (-γ * ((4 / γ) * Real.log (n : ℝ)) / 2) = ((n : ℝ) ^ 2)⁻¹ := by
@@ -416,7 +416,7 @@ theorem spectral_expander_loglog_girth_erdos_gyarfas {d : ℕ} {Λ : ℝ}
         simpa using hlog_div_n.const_mul (4 * (8 / γ) ^ 4)
       filter_upwards [h2, hlim.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1 / 8))] with n hn hlt
       have hn_pos : (0 : ℝ) < (n : ℝ) := by
-        by_contra hle; push_neg at hle
+        by_contra hle; push Not at hle
         have h0 : (n : ℝ) = 0 := le_antisymm hle (Nat.cast_nonneg n)
         rw [h0, Real.log_zero] at hn; linarith
       have hn1 : (1 : ℝ) ≤ (n : ℝ) := by
