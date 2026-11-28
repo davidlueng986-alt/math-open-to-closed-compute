@@ -147,7 +147,7 @@ private theorem flatten_getLast_eq {V : Type*} (L : List (List V))
         exact absurd hb (hne b (by simp))
       have h1 : (a :: b :: t').flatten.getLast hf = (b :: t').flatten.getLast hf_t := by
         simp only [List.flatten_cons]
-        exact List.getLast_append_of_ne_nil hf_t
+        exact List.getLast_append_of_ne_nil _ hf_t
       rw [h1]
       exact ih (by simp) hne_t hf_t
 
@@ -482,7 +482,9 @@ private theorem subsetSum_map_two_mul (hs : List ℕ) (mask : List Bool) :
     | cons b bs =>
       simp only [List.map_cons, subsetSum]
       rw [ih bs]
-      cases b <;> (simp; omega)
+      cases b
+      · simp
+      · simp; omega
 
 private theorem subsetSum_replicate_false (l : List ℕ) :
     subsetSum l (List.replicate l.length false) = 0 := by
@@ -952,7 +954,7 @@ theorem igraph_has_pow2_cycle (n j k : ℕ) (hn : 3 ≤ n)
       [Sum.inl v0, Sum.inl vj, Sum.inr vj, Sum.inr vjk,
        Sum.inl vjk, Sum.inl vk, Sum.inr vk, Sum.inr v0]
     have hnd : cyc.Nodup := by
-      simp [cyc, h0j, h0k, hvjk_ne_0, hvjk_ne_0.symm, hvjk_ne_j, hvjk_ne_j.symm,
+      simp [cyc, h0j, h0k, hvjk_ne_0, hvjk_ne_0.symm, hvjk_ne_j.symm,
             hvjk_ne_k, hvj_ne_k, h0j.symm, h0k.symm]
     have hadj : ∀ (i : ℕ) (hi : i < cyc.length),
         (IGraph n j k).Adj cyc[i] (cyc[(i + 1) % cyc.length]'(Nat.mod_lt _ (by omega))) := by
@@ -1026,16 +1028,15 @@ theorem abelian_cubic_cayley_has_c4 {A : Type*} [AddCommGroup A] (a b : A)
     have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
     rcases this with rfl | rfl | rfl | rfl
     · refine ⟨h0a, Or.inl ?_⟩
-      dsimp only [List.getElem_cons_succ, List.getElem_cons_zero]
+      change a = 0 + a
       abel
     · refine ⟨ha_ab, Or.inr (Or.inr (Or.inl ?_))⟩
-      dsimp only [List.getElem_cons_succ, List.getElem_cons_zero]
-      abel
+      rfl
     · refine ⟨hab_b, Or.inr (Or.inl ?_)⟩
-      dsimp only [List.getElem_cons_succ, List.getElem_cons_zero]
+      change b = (a + b) - a
       abel
     · refine ⟨h0b.symm, Or.inr (Or.inr (Or.inr ?_))⟩
-      dsimp only [List.getElem_cons_succ, List.getElem_cons_zero]
+      change (0 : A) = b - b
       abel
   exact ⟨⟨cyc, by simp [cyc], hnd, hadj⟩, 2, le_rfl, by simp [cyc]⟩
 
