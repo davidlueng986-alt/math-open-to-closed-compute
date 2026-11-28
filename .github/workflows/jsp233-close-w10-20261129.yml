@@ -1,0 +1,39 @@
+name: JSP-000233 Wave 10 Closure Verification
+
+on:
+  push:
+    branches:
+      - ci/jsp233-close-w10-20261129
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check zero sorry in Lean proofs
+        shell: bash
+        run: |
+          if grep -rn '\bsorry\b' lean/Erdos272W10*.lean; then
+            echo "ERROR: sorry found in Lean proofs!"
+            exit 1
+          fi
+          echo "OK: zero sorry found."
+
+      - name: Verify Erdos272W10AP.lean (Lean 4.36.0, -DwarningAsError=true)
+        shell: bash
+        run: |
+          SRC="$GITHUB_WORKSPACE/lean/Erdos272W10AP.lean"
+          cd /opt/mathlib4
+          lake env lean -DwarningAsError=true "$SRC"
+
+      - name: Verify Erdos272W10SizeLe3.lean (Lean 4.36.0, -DwarningAsError=true)
+        shell: bash
+        run: |
+          SRC="$GITHUB_WORKSPACE/lean/Erdos272W10SizeLe3.lean"
+          cd /opt/mathlib4
+          lake env lean -DwarningAsError=true "$SRC"
