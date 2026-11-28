@@ -102,7 +102,9 @@ def VoltageLift {V A : Type*} [Group A] (G : SimpleGraph V) (Vφ : VoltageAssign
     SimpleGraph (V × A) where
   Adj p q := G.Adj p.1 q.1 ∧ q.2 = p.2 * Vφ.φ p.1 q.1
   symm := ⟨by
-    rintro ⟨u, a⟩ ⟨v, b⟩ ⟨huv, rfl⟩
+    rintro ⟨u, a⟩ ⟨v, b⟩ ⟨huv, hb⟩
+    dsimp only at huv hb ⊢
+    subst hb
     refine ⟨G.symm.1 _ _ huv, ?_⟩
     rw [Vφ.skew u v huv, mul_inv_cancel_right]⟩
   loopless := ⟨by
@@ -184,7 +186,7 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
       by_contra hne
       rcases lt_or_gt_of_ne hne with hlt | hgt
       · have hdiff_pos : 0 < j / L - i / L := by omega
-        have hdiff_lt : j / L - i / L < 2 ^ r := by change j / L - i / L < M; omega
+        have hdiff_lt : j / L - i / L < 2 ^ r := lt_of_le_of_lt (Nat.sub_le _ _) hj_div
         have h1' : w ^ (j / L - i / L) = 1 := by
           have hadd : i / L + (j / L - i / L) = j / L := by omega
           have := hpow_eq
@@ -192,7 +194,7 @@ theorem two_group_voltage_lift_pow2_cycle {V P : Type*} [Group P] {G : SimpleGra
           exact mul_left_cancel (a := w ^ (i / L)) (by rw [mul_one]; exact this.symm)
         exact hord_min (j / L - i / L) hdiff_pos hdiff_lt h1'
       · have hdiff_pos : 0 < i / L - j / L := by omega
-        have hdiff_lt : i / L - j / L < 2 ^ r := by change i / L - j / L < M; omega
+        have hdiff_lt : i / L - j / L < 2 ^ r := lt_of_le_of_lt (Nat.sub_le _ _) hi_div
         have h1' : w ^ (i / L - j / L) = 1 := by
           have hadd : j / L + (i / L - j / L) = i / L := by omega
           have := hpow_eq
@@ -429,8 +431,10 @@ private lemma liftBackward_chain {V A : Type*} [Group A] {G : SimpleGraph V}
     have hw : cycleNetVolt Vφ C =
         cyclePrefixVolt Vφ C (C.verts.length - 1) *
           Vφ.φ (C.verts[C.verts.length - 1]'hsub) (C.verts[0]'(by have := C.len_ge_three; omega)) := by
-      rw [cycleNetVolt, ← hlen_eq]; exact hstep
-    rw [hw, mul_inv_rev, mul_assoc, mul_assoc, inv_mul_cancel_left]
+      conv_lhs => rw [cycleNetVolt, ← hlen_eq]
+      exact hstep
+    rw [hw, zero_add]
+    group
   · simp only [hi0, ↓reduceIte, VoltageLift]
     have hsub1 : C.verts.length - i < C.verts.length := by omega
     have hsub2 : C.verts.length - (i + 1) < C.verts.length := by omega
@@ -506,7 +510,8 @@ private lemma liftForward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
   have hw : cycleNetVolt Vφ C =
       cyclePrefixVolt Vφ C (C.verts.length - 1) *
         Vφ.φ (C.verts[C.verts.length - 1]'hsub) (C.verts[0]'(by have := C.len_ge_three; omega)) := by
-    rw [cycleNetVolt, ← hlen_eq]; exact hstep
+    conv_lhs => rw [cycleNetVolt, ← hlen_eq]
+    exact hstep
   rw [mul_assoc, ← hw]
 
 private lemma liftBackward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
@@ -533,7 +538,8 @@ private lemma liftBackward_exit {V A : Type*} [Group A] {G : SimpleGraph V}
     simp only [hmod] at hs
     change cyclePrefixVolt Vφ C 1 = 1 * Vφ.φ _ _ at hs
     simpa only [one_mul] using hs
-  rw [hstep, mul_assoc, mul_inv_cancel_right]
+  rw [hstep]
+  group
 
 private lemma mem_liftForward {V A : Type*} [Group A] {G : SimpleGraph V}
     {Vφ : VoltageAssignment G A} {C : SimpleCycle G} {g0 : A} {x : V × A}
