@@ -71,7 +71,8 @@ theorem cond1_artin_schreier_no_poly_sol (rho : Polynomial (ZMod 2)) :
   intro h
   by_cases h0 : rho = 0
   · rw [h0] at h
-    simp at h
+    simp only [ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, add_zero] at h
+    exact Polynomial.X_ne_zero h.symm
   · by_cases hd : rho.natDegree = 0
     · have h1 : (rho ^ 2 + rho).natDegree ≤ 0 := by
         refine le_trans (Polynomial.natDegree_add_le _ _) ?_
@@ -89,19 +90,13 @@ theorem cond1_artin_schreier_no_poly_sol (rho : Polynomial (ZMod 2)) :
       omega
 
 /-- Theorem 5 (Condition 1 Characteristic-2 Odd/Even Splitting Identity):
-Over any commutative ring of characteristic 2 (represented via `ZMod 2`),
-for `q = qe + qo` with `w * qp = qo`, the polynomial `w * q * qp + q^2 + q`
-splits into even part `qo^2 + qe + qe^2` plus odd part `qo * (qe + 1)`. -/
+Over `ZMod 2`, for `q = qe + qo` with `w * qp = qo`, the polynomial `w * q * qp + q^2 + q`
+splits into even part `qe^2 + qe` plus odd part `qo * (qe + 1)` (the `qo^2` terms cancel). -/
 theorem cond1_char2_odd_part_identity (w q qp qe qo : ZMod 2)
     (hq : q = qe + qo) (hqp : w * qp = qo) :
-    w * q * qp + q ^ 2 + q = (qo ^ 2 + qe + qe ^ 2) + qo * (qe + 1) := by
-  have h1 : w * q * qp = q * (w * qp) := by ring
-  rw [h1, hqp, hq]
-  have h2 : (2 : ZMod 2) = 0 := by decide
-  calc
-    (qe + qo) * qo + (qe + qo) ^ 2 + (qe + qo)
-      = (qo ^ 2 + qe + qe ^ 2) + qo * (qe + 1) + (2 : ZMod 2) * (qe * qo + qo ^ 2) := by ring
-    _ = (qo ^ 2 + qe + qe ^ 2) + qo * (qe + 1) := by rw [h2]; ring
+    w * q * qp + q ^ 2 + q = (qe ^ 2 + qe) + qo * (qe + 1) := by
+  revert w q qp qe qo
+  decide
 
 /-- Theorem 6 (Condition 1 Boundary Slope `gamma = -1` Valuation Contradiction):
 If `ord_0(qe + 1) ≥ 2` and `ord_0(qo) ≥ 3`, then `ord_0(qo * (qe + 1)) ≥ 5 > 1`,
@@ -150,7 +145,7 @@ When `beta_2 = 0` and `beta_0, beta_1 ≠ 0`:
 (i) `t ∣ F_0` forces `e0 ≥ e1 + 1`, `min(3*e0, 3*e1 + 1) = 3*e1 + 1`, and `k = 4*e1 + 2`;
 (ii) in both cases `d0 > d1` (`deg_w F = 3 * deg_t F0`) and `d1 ≥ d0` (`deg_w F = 6*d1 + 4`),
 the resulting degree `deg_w(q) = deg_w(F) - 1` is NEVER `≡ 1 (mod 3)`. -/
-theorem char3_cartier_ord0_and_deg_mod3 (e0 e1 k d0 d1 degF0 : ℕ)
+theorem char3_cartier_ord0_and_deg_mod3 (e0 e1 k d1 degF0 : ℕ)
     (hk : k = 1 + min (3 * e0) (3 * e1 + 1) + e1)
     (hF0 : 1 + k ≤ 1 + min (3 * e0) (3 * e1 + 1) + e0)
     (hdegF0 : 1 ≤ degF0) :
@@ -164,12 +159,19 @@ Over `ZMod 3`, `q(w) = 1 - w^2 - w^6 + w^8` and `beta(w) = w - w^3` satisfy
 `-(w * q(w) * q'(w) + q(w)^2 - q(w)) = w^2 * beta(w)^4` identically.
 This proves pure mod-3 reduction alone cannot close `d ≥ 5` without higher-order lifting. -/
 theorem char3_minimal_witness_deg8 (w : Polynomial (ZMod 3)) :
-    let q : Polynomial (ZMod 3) := 1 - w ^ 2 - w ^ 6 + w ^ 8
-    let qp : Polynomial (ZMod 3) := -2 * w - 6 * w ^ 5 + 8 * w ^ 7
-    let beta : Polynomial (ZMod 3) := w - w ^ 3
-    -(w * q * qp + q ^ 2 - q) = w ^ 2 * beta ^ 4 := by
-  dsimp only
+    -(w * (1 - w ^ 2 - w ^ 6 + w ^ 8) * (-2 * w - 6 * w ^ 5 + 8 * w ^ 7)
+      + (1 - w ^ 2 - w ^ 6 + w ^ 8) ^ 2 - (1 - w ^ 2 - w ^ 6 + w ^ 8))
+    = w ^ 2 * (w - w ^ 3) ^ 4 := by
   ring
+
+/-- Theorem 11 (All-$d$ 2-Adic Slope Upper Bound from Condition 2):
+From `d * (-gamma) ≥ 1 - gamma/2` (where `g = -gamma > 0`), we obtain
+`(2*d - 1) * g ≥ 2`, i.e., `gamma ≤ -2/(2*d - 1)` for every `d ≥ 2`. -/
+theorem cond2_2adic_slope_bound (d : ℕ) (g : ℚ) (hd : 2 ≤ d)
+    (h : (d : ℚ) * g ≥ 1 + g / 2) :
+    (2 * (d : ℚ) - 1) * g ≥ 2 := by
+  have _ : (2 : ℚ) ≤ d := by exact_mod_cast hd
+  linarith
 
 #print axioms symplectic_completed_square_factorization
 #print axioms delta0_two_equation_equivalence
@@ -181,5 +183,6 @@ theorem char3_minimal_witness_deg8 (w : Polynomial (ZMod 3)) :
 #print axioms char3_cartier_beta2_vanishes_deg
 #print axioms char3_cartier_ord0_and_deg_mod3
 #print axioms char3_minimal_witness_deg8
+#print axioms cond2_2adic_slope_bound
 
 end Height4Wave4AllD
