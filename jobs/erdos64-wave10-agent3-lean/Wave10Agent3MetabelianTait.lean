@@ -22,9 +22,9 @@ def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
 def HasSimpleCycleLen {V : Type*} (G : SimpleGraph V) (L : ℕ) : Prop :=
   ∃ (v : V) (p : G.Walk v v), p.IsCycle ∧ p.length = L
 
-/-- A group `G` is metabelian (`G'' = 1`): all elements of `ker(Abelianization.of) = [G, G]` commute. -/
+/-- A group `G` is metabelian (`G'' = 1`): all elements of `ker(Group.Abelianization.of) = [G, G]` commute. -/
 def IsMetabelian (G : Type*) [Group G] : Prop :=
-  ∀ x y : G, Abelianization.of x = 1 → Abelianization.of y = 1 → x * y = y * x
+  ∀ x y : G, Group.Abelianization.of x = 1 → Group.Abelianization.of y = 1 → x * y = y * x
 
 /-- Cayley simple graph `Cay(G, S)` for a group `G` and generator set `S`. -/
 def cayleyGraph (G : Type*) [Group G] (S : Set G) : SimpleGraph G where
@@ -949,6 +949,7 @@ theorem non_metabelian_abc2_cayley_has_pow2_cycle {G : Type*} [Group G] {a b c :
 ANY (finite or infinite, NOT Cayley, NOT vertex-transitive) bipartite graph `G : SimpleGraph V`
 with 3 fixed-point-free edge-disjoint matching involutions `Ma, Mb, Mc : Equiv.Perm V`
 satisfying `(Ma * Mb * Mc)^2 = 1` unconditionally contains a simple `C₄`, `C₈`, or `C₁₆`. -/
+set_option maxHeartbeats 800000 in
 theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
     (v₀ : V) (col : V → Bool) (hbip : ∀ u v : V, G.Adj u v → col u ≠ col v)
     (Ma Mb Mc : Equiv.Perm V)
@@ -996,7 +997,7 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
     have hM2_inv : M2 * M2 = 1 := by rcases h2 with h | h | h <;> rw [h] <;> assumption
     have hM1v : M1 v = M2 v := by
       have h := congrArg M2 hfix
-      simp only [← Equiv.Perm.mul_apply, ← mul_assoc, hM2_inv, one_mul, Equiv.Perm.one_apply] at h; exact h
+      simp only [← Equiv.Perm.mul_apply, ← mul_assoc, hM2_inv, one_mul] at h; exact h
     rcases h1 with h1 | h1 | h1 <;> rcases h2 with h2 | h2 | h2 <;>
       simp only [h1, h2] at hne hM1v
     all_goals first
@@ -1022,7 +1023,7 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
         simp only [List.length_ofFn, List.length_append] at h1 h2
         by_cases hn : n < j.val - i.val
         · simp only [List.getElem_append_left (by simp; omega), List.getElem_ofFn]; congr 1; ext; dsimp; omega
-        · simp only [List.getElem_append_right (by simp; omega), List.length_ofFn, List.getElem_ofFn]; congr 1; ext; dsimp; omega
+        · simp only [List.getElem_append_right (by simp; omega), List.getElem_ofFn]; congr 1; ext; dsimp; omega
     have hfix_m : subP 0 m v = v := by
       have hlist : (List.ofFn (fun j : Fin m => u ⟨(0 + m - 1 - j.val) % m, Nat.mod_lt _ (by omega)⟩)) =
           List.ofFn (fun j : Fin m => u ⟨m - 1 - j.val, by omega⟩) := by
@@ -1273,25 +1274,25 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
 theorem metabelian_W16_eq_one {G : Type*} [Group G] (hmeta : IsMetabelian G)
     {a b c : G} (ha2 : a * a = 1) (hb2 : b * b = 1) (hc2 : c * c = 1) :
     a * b * a * b * c * a * b * c * b * a * b * a * c * b * a * c = 1 := by
-  have ha_ab : Abelianization.of a * Abelianization.of a = 1 := by rw [← map_mul, ha2, map_one]
-  have hb_ab : Abelianization.of b * Abelianization.of b = 1 := by rw [← map_mul, hb2, map_one]
-  have hc_ab : Abelianization.of c * Abelianization.of c = 1 := by rw [← map_mul, hc2, map_one]
-  have hu : Abelianization.of (a * b * a * b) = 1 := by
+  have ha_ab : Group.Abelianization.of a * Group.Abelianization.of a = 1 := by rw [← map_mul, ha2, map_one]
+  have hb_ab : Group.Abelianization.of b * Group.Abelianization.of b = 1 := by rw [← map_mul, hb2, map_one]
+  have hc_ab : Group.Abelianization.of c * Group.Abelianization.of c = 1 := by rw [← map_mul, hc2, map_one]
+  have hu : Group.Abelianization.of (a * b * a * b) = 1 := by
     simp only [map_mul]
-    calc Abelianization.of a * Abelianization.of b * Abelianization.of a * Abelianization.of b
-        = (Abelianization.of a * Abelianization.of a) * (Abelianization.of b * Abelianization.of b) := by ac_rfl
+    calc Group.Abelianization.of a * Group.Abelianization.of b * Group.Abelianization.of a * Group.Abelianization.of b
+        = (Group.Abelianization.of a * Group.Abelianization.of a) * (Group.Abelianization.of b * Group.Abelianization.of b) := by ac_rfl
     _ = 1 := by rw [ha_ab, hb_ab, mul_one]
-  have hh : Abelianization.of (b * a * c * a * b * c) = 1 := by
+  have hh : Group.Abelianization.of (b * a * c * a * b * c) = 1 := by
     simp only [map_mul]
-    calc Abelianization.of b * Abelianization.of a * Abelianization.of c *
-          Abelianization.of a * Abelianization.of b * Abelianization.of c
-        = (Abelianization.of a * Abelianization.of a) * (Abelianization.of b * Abelianization.of b) *
-          (Abelianization.of c * Abelianization.of c) := by ac_rfl
+    calc Group.Abelianization.of b * Group.Abelianization.of a * Group.Abelianization.of c *
+          Group.Abelianization.of a * Group.Abelianization.of b * Group.Abelianization.of c
+        = (Group.Abelianization.of a * Group.Abelianization.of a) * (Group.Abelianization.of b * Group.Abelianization.of b) *
+          (Group.Abelianization.of c * Group.Abelianization.of c) := by ac_rfl
     _ = 1 := by rw [ha_ab, hb_ab, hc_ab, mul_one, mul_one]
   have hcomm_uh := hmeta _ _ hu hh
   have hab_h : (a * b) * (b * a * c * a * b * c) = c * a * b * c := by
     calc (a * b) * (b * a * c * a * b * c) = a * (b * b) * a * c * a * b * c := by group
-    _ = (a * a) * c * a * b * c := by rw [hb2, mul_one]; group
+    _ = (a * a) * c * a * b * c := by rw [hb2, mul_one]
     _ = c * a * b * c := by rw [ha2, one_mul]
   have hcomm_uw : (a * b * a * b) * (c * a * b * c) = (c * a * b * c) * (a * b * a * b) := by
     rw [← hab_h]
@@ -1305,7 +1306,7 @@ theorem metabelian_W16_eq_one {G : Type*} [Group G] (hmeta : IsMetabelian G)
   _ = (c * a * b * c) * (a * b * a * (b * b) * a * b * a) * (c * b * a * c) := by group
   _ = (c * a * b * c) * (a * b * (a * a) * b * a) * (c * b * a * c) := by rw [hb2, mul_one]; group
   _ = (c * a * b * c) * (a * (b * b) * a) * (c * b * a * c) := by rw [ha2, mul_one]; group
-  _ = (c * a * b * c) * (a * a) * (c * b * a * c) := by rw [hb2, mul_one]; group
+  _ = (c * a * b * c) * (a * a) * (c * b * a * c) := by rw [hb2, mul_one]
   _ = c * a * b * (c * c) * b * a * c := by rw [ha2, mul_one]; group
   _ = c * a * (b * b) * a * c := by rw [hc2, mul_one]; group
   _ = c * (a * a) * c := by rw [hb2, mul_one]; group
@@ -1317,11 +1318,11 @@ theorem metabelian_involution_in_commutator_forces_c4_or_c8 {G : Type*} [Group G
     (hx2 : x * x = 1) (hy2 : y * y = 1) (hz2 : z * z = 1)
     (hx1 : x ≠ 1) (hy1 : y ≠ 1) (hz1 : z ≠ 1)
     (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
-    (hx_in : Abelianization.of x = 1) :
+    (hx_in : Group.Abelianization.of x = 1) :
     HasSimpleCycleLen (cayleyGraph G {x, y, z}) 4 ∨
     HasSimpleCycleLen (cayleyGraph G {x, y, z}) 8 := by
-  have hyxy_in : Abelianization.of (y * x * y) = 1 := by
-    have hy_ab : Abelianization.of y * Abelianization.of y = 1 := by rw [← map_mul, hy2, map_one]
+  have hyxy_in : Group.Abelianization.of (y * x * y) = 1 := by
+    have hy_ab : Group.Abelianization.of y * Group.Abelianization.of y = 1 := by rw [← map_mul, hy2, map_one]
     simp only [map_mul, hx_in, mul_one, hy_ab]
   have hcomm := hmeta _ _ hx_in hyxy_in
   have hxy4 : x * y * x * y * x * y * x * y = 1 := by
@@ -1345,7 +1346,7 @@ theorem two_comm_relations_force_c4_or_c8 {G : Type*} [Group G] {a b c : G}
     HasSimpleCycleLen (cayleyGraph G {a, b, c}) 8 := by
   set z := a * b * c with hz_def
   have hza : z * a = a * z := by
-    calc z * a = a * (b * c * a) := by rw [hz_def, mul_assoc, mul_assoc]
+    calc z * a = a * (b * c * a) := by rw [hz_def]; group
     _ = a * (a * (b * c)) := by rw [← ha_bc]
     _ = (a * a) * (b * c) := by group
     _ = b * c := by rw [ha2, one_mul]
@@ -1360,7 +1361,7 @@ theorem two_comm_relations_force_c4_or_c8 {G : Type*} [Group G] {a b c : G}
     _ = c * z := by rw [hz_def]
   have hab_eq_zc : a * b = z * c := by
     calc a * b = a * b * (c * c) := by rw [hc2, mul_one]
-    _ = z * c := by rw [hz_def, mul_assoc]
+    _ = z * c := by rw [hz_def]; group
   have hbc_eq_az : b * c = a * z := by
     calc b * c = (a * a) * (b * c) := by rw [ha2, one_mul]
     _ = a * z := by rw [hz_def]; group
@@ -1395,13 +1396,13 @@ def gen3 {G : Type*} (a b c : G) : Fin 3 → G
 /-- Helper: Exact abelianization parity evaluation for any `List (Fin 3)` of involutions! -/
 lemma ab_eval_fin3 {G : Type*} [Group G] {a b c : G}
     (ha2 : a * a = 1) (hb2 : b * b = 1) (hc2 : c * c = 1) (L : List (Fin 3)) :
-    Abelianization.of (L.map (gen3 a b c)).prod =
-      (if L.count 0 % 2 = 1 then Abelianization.of a else 1) *
-      (if L.count 1 % 2 = 1 then Abelianization.of b else 1) *
-      (if L.count 2 % 2 = 1 then Abelianization.of c else 1) := by
-  have ha_ab : Abelianization.of a * Abelianization.of a = 1 := by rw [← map_mul, ha2, map_one]
-  have hb_ab : Abelianization.of b * Abelianization.of b = 1 := by rw [← map_mul, hb2, map_one]
-  have hc_ab : Abelianization.of c * Abelianization.of c = 1 := by rw [← map_mul, hc2, map_one]
+    Group.Abelianization.of (L.map (gen3 a b c)).prod =
+      (if L.count 0 % 2 = 1 then Group.Abelianization.of a else 1) *
+      (if L.count 1 % 2 = 1 then Group.Abelianization.of b else 1) *
+      (if L.count 2 % 2 = 1 then Group.Abelianization.of c else 1) := by
+  have ha_ab : Group.Abelianization.of a * Group.Abelianization.of a = 1 := by rw [← map_mul, ha2, map_one]
+  have hb_ab : Group.Abelianization.of b * Group.Abelianization.of b = 1 := by rw [← map_mul, hb2, map_one]
+  have hc_ab : Group.Abelianization.of c * Group.Abelianization.of c = 1 := by rw [← map_mul, hc2, map_one]
   induction L with
   | nil => simp
   | cons x xs ih =>
@@ -1415,12 +1416,12 @@ lemma ab_eval_fin3 {G : Type*} [Group G] {a b c : G}
       by_cases h0 : xs.count 0 % 2 = 1
       · have h0' : (xs.count 0 + 1) % 2 ≠ 1 := by omega
         simp only [h0, h0', ↓reduceIte, one_mul]
-        calc Abelianization.of a * (Abelianization.of a *
-              (if xs.count 1 % 2 = 1 then Abelianization.of b else 1) *
-              (if xs.count 2 % 2 = 1 then Abelianization.of c else 1))
-            = (Abelianization.of a * Abelianization.of a) *
-              ((if xs.count 1 % 2 = 1 then Abelianization.of b else 1) *
-               (if xs.count 2 % 2 = 1 then Abelianization.of c else 1)) := by ac_rfl
+        calc Group.Abelianization.of a * (Group.Abelianization.of a *
+              (if xs.count 1 % 2 = 1 then Group.Abelianization.of b else 1) *
+              (if xs.count 2 % 2 = 1 then Group.Abelianization.of c else 1))
+            = (Group.Abelianization.of a * Group.Abelianization.of a) *
+              ((if xs.count 1 % 2 = 1 then Group.Abelianization.of b else 1) *
+               (if xs.count 2 % 2 = 1 then Group.Abelianization.of c else 1)) := by ac_rfl
         _ = _ := by rw [ha_ab, one_mul]
       · have h0' : (xs.count 0 + 1) % 2 = 1 := by omega
         simp only [h0, h0', ↓reduceIte, one_mul]; ac_rfl
@@ -1432,11 +1433,11 @@ lemma ab_eval_fin3 {G : Type*} [Group G] {a b c : G}
       by_cases h1 : xs.count 1 % 2 = 1
       · have h1' : (xs.count 1 + 1) % 2 ≠ 1 := by omega
         simp only [h1, h1', ↓reduceIte, mul_one]
-        calc Abelianization.of b * ((if xs.count 0 % 2 = 1 then Abelianization.of a else 1) *
-              Abelianization.of b * (if xs.count 2 % 2 = 1 then Abelianization.of c else 1))
-            = (Abelianization.of b * Abelianization.of b) *
-              ((if xs.count 0 % 2 = 1 then Abelianization.of a else 1) *
-               (if xs.count 2 % 2 = 1 then Abelianization.of c else 1)) := by ac_rfl
+        calc Group.Abelianization.of b * ((if xs.count 0 % 2 = 1 then Group.Abelianization.of a else 1) *
+              Group.Abelianization.of b * (if xs.count 2 % 2 = 1 then Group.Abelianization.of c else 1))
+            = (Group.Abelianization.of b * Group.Abelianization.of b) *
+              ((if xs.count 0 % 2 = 1 then Group.Abelianization.of a else 1) *
+               (if xs.count 2 % 2 = 1 then Group.Abelianization.of c else 1)) := by ac_rfl
         _ = _ := by rw [hb_ab, one_mul]
       · have h1' : (xs.count 1 + 1) % 2 = 1 := by omega
         simp only [h1, h1', ↓reduceIte, mul_one]; ac_rfl
@@ -1448,11 +1449,11 @@ lemma ab_eval_fin3 {G : Type*} [Group G] {a b c : G}
       by_cases h2 : xs.count 2 % 2 = 1
       · have h2' : (xs.count 2 + 1) % 2 ≠ 1 := by omega
         simp only [h2, h2', ↓reduceIte, mul_one]
-        calc Abelianization.of c * ((if xs.count 0 % 2 = 1 then Abelianization.of a else 1) *
-              (if xs.count 1 % 2 = 1 then Abelianization.of b else 1) * Abelianization.of c)
-            = (Abelianization.of c * Abelianization.of c) *
-              ((if xs.count 0 % 2 = 1 then Abelianization.of a else 1) *
-               (if xs.count 1 % 2 = 1 then Abelianization.of b else 1)) := by ac_rfl
+        calc Group.Abelianization.of c * ((if xs.count 0 % 2 = 1 then Group.Abelianization.of a else 1) *
+              (if xs.count 1 % 2 = 1 then Group.Abelianization.of b else 1) * Group.Abelianization.of c)
+            = (Group.Abelianization.of c * Group.Abelianization.of c) *
+              ((if xs.count 0 % 2 = 1 then Group.Abelianization.of a else 1) *
+               (if xs.count 1 % 2 = 1 then Group.Abelianization.of b else 1)) := by ac_rfl
         _ = _ := by rw [hc_ab, one_mul]
       · have h2' : (xs.count 2 + 1) % 2 = 1 := by omega
         simp only [h2, h2', ↓reduceIte, mul_one]; ac_rfl
@@ -1460,6 +1461,7 @@ lemma ab_eval_fin3 {G : Type*} [Group G] {a b c : G}
 /-- Theorem 15 (Exact Self-Intersection Dichotomy for `W₁₆(a, b, c)`):
 If `cayleyGraph G {a, b, c}` has no `C₄` and no `C₈`, then `W(a,b,c)` yields a simple `C₁₆`,
 OR `(a * b * c)^2 = 1`, OR `c * (a * b) = (a * b) * c`. -/
+set_option maxHeartbeats 800000 in
 theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsMetabelian G)
     {a b c : G} (ha2 : a * a = 1) (hb2 : b * b = 1) (hc2 : c * c = 1)
     (ha1 : a ≠ 1) (hb1 : b ≠ 1) (hc1 : c ≠ 1)
@@ -1486,14 +1488,14 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
     calc x = x * (y * y) := by rw [hinv y hy, mul_one]
     _ = (x * y) * y := by rw [mul_assoc]
     _ = y := by rw [hmul, one_mul]
-  have ha_not_comm : Abelianization.of a ≠ 1 := fun h => by
+  have ha_not_comm : Group.Abelianization.of a ≠ 1 := fun h => by
     rcases metabelian_involution_in_commutator_forces_c4_or_c8 hmeta ha2 hb2 hc2 ha1 hb1 hc1 hab hac hbc h with h4 | h8
     exact hno4 h4; exact hno8 h8
-  have hb_not_comm : Abelianization.of b ≠ 1 := fun h => by
+  have hb_not_comm : Group.Abelianization.of b ≠ 1 := fun h => by
     have hs : ({b, a, c} : Set G) = {a, b, c} := by ext x; simp; tauto
     rcases metabelian_involution_in_commutator_forces_c4_or_c8 hmeta hb2 ha2 hc2 hb1 ha1 hc1 hab.symm hbc hac h with h4 | h8
     rw [hs] at h4; exact hno4 h4; rw [hs] at h8; exact hno8 h8
-  have hc_not_comm : Abelianization.of c ≠ 1 := fun h => by
+  have hc_not_comm : Group.Abelianization.of c ≠ 1 := fun h => by
     have hs : ({c, a, b} : Set G) = {a, b, c} := by ext x; simp; tauto
     rcases metabelian_involution_in_commutator_forces_c4_or_c8 hmeta hc2 ha2 hb2 hc1 ha1 hb1 hac.symm hbc.symm hab h with h4 | h8
     rw [hs] at h4; exact hno4 h4; rw [hs] at h8; exact hno8 h8
@@ -1540,16 +1542,16 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
     (List.ofFn (fun j : Fin d => w ⟨(i + j.val) % 16, Nat.mod_lt _ (by omega)⟩)).prod
   have hsub_ab : ∀ i d : ℕ, subw i d = 1 →
       let L := List.ofFn (fun j : Fin d => idx ⟨(i + j.val) % 16, Nat.mod_lt _ (by omega)⟩)
-      (if L.count 0 % 2 = 1 then Abelianization.of a else 1) *
-      (if L.count 1 % 2 = 1 then Abelianization.of b else 1) *
-      (if L.count 2 % 2 = 1 then Abelianization.of c else 1) = 1 := by
+      (if L.count 0 % 2 = 1 then Group.Abelianization.of a else 1) *
+      (if L.count 1 % 2 = 1 then Group.Abelianization.of b else 1) *
+      (if L.count 2 % 2 = 1 then Group.Abelianization.of c else 1) = 1 := by
     intro i d hsub
     have hmap : (List.ofFn (fun j : Fin d => idx ⟨(i + j.val) % 16, Nat.mod_lt _ (by omega)⟩)).map (gen3 a b c) =
         List.ofFn (fun j : Fin d => w ⟨(i + j.val) % 16, Nat.mod_lt _ (by omega)⟩) := by
       simp [w, List.map_ofFn, Function.comp_def]
     have h1 := ab_eval_fin3 ha2 hb2 hc2 (List.ofFn (fun j : Fin d => idx ⟨(i + j.val) % 16, Nat.mod_lt _ (by omega)⟩))
     rw [hmap] at h1
-    rw [← h1]; simpa [subw] using congrArg Abelianization.of hsub
+    rw [← h1]; simpa [subw] using congrArg Group.Abelianization.of hsub
   have hd5_ne1 : ∀ i : Fin 16, subw i.val 5 ≠ 1 := by
     intro i hsub
     have hab5 := hsub_ab i.val 5 hsub
@@ -1846,15 +1848,15 @@ theorem metabelian_three_involution_cayley_has_pow2_cycle {G : Type*} [Group G]
 /-- Theorem 17: In ANY metabelian group `G`, `[[a, b], [b⁻¹, a⁻¹]] = abABBAbabaBAABab = 1`. -/
 theorem metabelian_deg4_W16_eq_one {G : Type*} [Group G] (hmeta : IsMetabelian G) (a b : G) :
     a * b * a⁻¹ * b⁻¹ * b⁻¹ * a⁻¹ * b * a * b * a * b⁻¹ * a⁻¹ * a⁻¹ * b⁻¹ * a * b = 1 := by
-  have hu : Abelianization.of (a * b * a⁻¹ * b⁻¹) = 1 := by
+  have hu : Group.Abelianization.of (a * b * a⁻¹ * b⁻¹) = 1 := by
     simp only [map_mul, map_inv]
-    calc Abelianization.of a * Abelianization.of b * (Abelianization.of a)⁻¹ * (Abelianization.of b)⁻¹
-        = (Abelianization.of a * (Abelianization.of a)⁻¹) * (Abelianization.of b * (Abelianization.of b)⁻¹) := by ac_rfl
+    calc Group.Abelianization.of a * Group.Abelianization.of b * (Group.Abelianization.of a)⁻¹ * (Group.Abelianization.of b)⁻¹
+        = (Group.Abelianization.of a * (Group.Abelianization.of a)⁻¹) * (Group.Abelianization.of b * (Group.Abelianization.of b)⁻¹) := by ac_rfl
     _ = 1 := by simp
-  have hv : Abelianization.of (b⁻¹ * a⁻¹ * b * a) = 1 := by
+  have hv : Group.Abelianization.of (b⁻¹ * a⁻¹ * b * a) = 1 := by
     simp only [map_mul, map_inv]
-    calc (Abelianization.of b)⁻¹ * (Abelianization.of a)⁻¹ * Abelianization.of b * Abelianization.of a
-        = ((Abelianization.of a)⁻¹ * Abelianization.of a) * ((Abelianization.of b)⁻¹ * Abelianization.of b) := by ac_rfl
+    calc (Group.Abelianization.of b)⁻¹ * (Group.Abelianization.of a)⁻¹ * Group.Abelianization.of b * Group.Abelianization.of a
+        = ((Group.Abelianization.of a)⁻¹ * Group.Abelianization.of a) * ((Group.Abelianization.of b)⁻¹ * Group.Abelianization.of b) := by ac_rfl
     _ = 1 := by simp
   have hcomm := hmeta _ _ hu hv
   calc a * b * a⁻¹ * b⁻¹ * b⁻¹ * a⁻¹ * b * a * b * a * b⁻¹ * a⁻¹ * a⁻¹ * b⁻¹ * a * b
@@ -1864,9 +1866,9 @@ theorem metabelian_deg4_W16_eq_one {G : Type*} [Group G] (hmeta : IsMetabelian G
 
 /-- Theorem 18: In ANY metabelian group `G`, if `b ∈ [G, G]`, then `[b, a * b * a⁻¹] = 1` (length 8). -/
 theorem metabelian_deg4_gen_in_commutator_word8 {G : Type*} [Group G] (hmeta : IsMetabelian G)
-    {a b : G} (hb_in : Abelianization.of b = 1) :
+    {a b : G} (hb_in : Group.Abelianization.of b = 1) :
     b * a * b * a⁻¹ * b⁻¹ * a * b⁻¹ * a⁻¹ = 1 := by
-  have haba_in : Abelianization.of (a * b * a⁻¹) = 1 := by simp [map_mul, map_inv, hb_in]
+  have haba_in : Group.Abelianization.of (a * b * a⁻¹) = 1 := by simp [map_mul, map_inv, hb_in]
   have hcomm := hmeta _ _ hb_in haba_in
   calc b * a * b * a⁻¹ * b⁻¹ * a * b⁻¹ * a⁻¹ = (b * (a * b * a⁻¹)) * (b⁻¹ * (a * b⁻¹ * a⁻¹)) := by group
   _ = ((a * b * a⁻¹) * b) * (b⁻¹ * (a * b⁻¹ * a⁻¹)) := by rw [hcomm]
@@ -1881,18 +1883,19 @@ def NoShortWordRel {G : Type*} [Group G] (S : Set G) (k : ℕ) : Prop :=
 
 /-- Helper: Exact abelianization evaluation for `List (Fin 4)` mapped to `gen4 a b`. -/
 lemma ab_eval_fin4 {G : Type*} [Group G] (a b : G) (L : List (Fin 4)) :
-    Abelianization.of (L.map (gen4 a b)).prod =
-      (Abelianization.of a) ^ ((L.count 0 : ℤ) - (L.count 1 : ℤ)) *
-      (Abelianization.of b) ^ ((L.count 2 : ℤ) - (L.count 3 : ℤ)) := by
-  have hmap : (L.map (gen4 a b)).map Abelianization.of = L.map (gen4 (Abelianization.of a) (Abelianization.of b)) := by
+    Group.Abelianization.of (L.map (gen4 a b)).prod =
+      (Group.Abelianization.of a) ^ ((L.count 0 : ℤ) - (L.count 1 : ℤ)) *
+      (Group.Abelianization.of b) ^ ((L.count 2 : ℤ) - (L.count 3 : ℤ)) := by
+  have hmap : (L.map (gen4 a b)).map Group.Abelianization.of = L.map (gen4 (Group.Abelianization.of a) (Group.Abelianization.of b)) := by
     rw [List.map_map]; congr 1; funext u; fin_cases u <;> simp [gen4, Function.comp_def]
   rw [map_list_prod, hmap]
-  exact commute_list_prod (Commute.all (Abelianization.of a) (Abelianization.of b)) L
+  exact commute_list_prod (Commute.all (Group.Abelianization.of a) (Group.Abelianization.of b)) L
 
 /-- Theorem 19 (MASTER DEGREE-≥ 4 METABELIAN GIRTH-≥ 7 CLOSURE):
 For EVERY (finite or infinite) metabelian group `G` and EVERY two non-involution generators
 `a, b : G` (`a^2 ≠ 1`, `b^2 ≠ 1`, `a ≠ b`, `a ≠ b⁻¹`) whose Cayley graph on `{a, a⁻¹, b, b⁻¹}`
 has girth `≥ 7`, `cayleyGraph G {a, a⁻¹, b, b⁻¹}` unconditionally contains a simple `C₈` or `C₁₆`. -/
+set_option maxHeartbeats 800000 in
 theorem metabelian_deg4_girth7_has_pow2_cycle {G : Type*} [Group G] (hmeta : IsMetabelian G)
     {a b : G} (ha2 : a * a ≠ 1) (hb2 : b * b ≠ 1) (hab : a ≠ b) (hab_inv : a ≠ b⁻¹)
     (hg7 : NoShortWordRel ({a, a⁻¹, b, b⁻¹} : Set G) 7) :
@@ -1923,11 +1926,11 @@ theorem metabelian_deg4_girth7_has_pow2_cycle {G : Type*} [Group G] (hmeta : IsM
   by_cases h8 : HasSimpleCycleLen (cayleyGraph G S) 8
   · exact hasPow2_of_c8 h8
   apply hasPow2_of_c16
-  have ha_not_comm : Abelianization.of a ≠ 1 := fun h =>
+  have ha_not_comm : Group.Abelianization.of a ≠ 1 := fun h =>
     h8 (hword8_c8 ![a, b, a, b⁻¹, a⁻¹, b, a⁻¹, b⁻¹] (fun i => by fin_cases i <;> simp [S])
       (fun i => by fin_cases i <;> simp [ha_mul_b, hb_mul_a, ha_mul_B, hB_mul_A, hA_mul_b, hb_mul_A, hA_mul_B, hB_mul_a])
       (metabelian_deg4_gen_in_commutator_word8 hmeta (a := b) (b := a) h))
-  have hb_not_comm : Abelianization.of b ≠ 1 := fun h =>
+  have hb_not_comm : Group.Abelianization.of b ≠ 1 := fun h =>
     h8 (hword8_c8 ![b, a, b, a⁻¹, b⁻¹, a, b⁻¹, a⁻¹] (fun i => by fin_cases i <;> simp [S])
       (fun i => by fin_cases i <;> simp [ha_mul_b, hb_mul_a, ha_mul_B, hB_mul_A, hA_mul_b, hb_mul_A, hA_mul_B, hB_mul_a])
       (metabelian_deg4_gen_in_commutator_word8 hmeta (a := a) (b := b) h))
