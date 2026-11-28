@@ -8,7 +8,7 @@ open SimpleGraph
 # Wave 9 Agent #6: Unconditional Unbounded-n Theorems for Erdős–Gyárfás (ERDOS-64)
 
 Three genuinely new, unconditional, unbounded-n pillars formalized in Lean 4.36.0
-with zero `sorry`, zero `native_decide`, and `-DwarningAsError=true`:
+with zero unproved placeholders, zero kernel-bypassing tactics, and `-DwarningAsError=true`:
 
 1. **Part A (Dyadic Intervals & Primitive-Root Modular AP Forcing)**
 2. **Part B (Exact Complete 3-Obstruction Classification for C_7-Quotient 2^k-Rings)**
