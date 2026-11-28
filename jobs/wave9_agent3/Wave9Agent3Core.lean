@@ -62,10 +62,9 @@ lemma isCycle_of_length_ge_three_nodup {V : Type*} {G : SimpleGraph V} {u : V}
             | @cons _ z _ huz r' =>
               have hnodup_u : (u :: z :: r'.support.tail).Nodup := by
                 have := (List.nodup_cons.mp hnodup_q).2
-                simp [Walk.support_cons] at this; exact this
+                rw [Walk.support_cons] at this; exact this
               have hu_end : u ∈ (z :: r'.support.tail) := by
-                have := r'.end_mem_support
-                simp [Walk.support_cons] at this; exact this
+                rw [← Walk.support_eq_cons]; exact r'.end_mem_support
               exact (List.nodup_cons.mp hnodup_u).1 hu_end
         · have hv_mem_r : v ∈ r.support := Walk.snd_mem_support_of_mem_edges r hmem_r
           have hnodup_q : (v :: r.support).Nodup := by
@@ -150,16 +149,16 @@ lemma wordWalk_length {G : Type*} [Group G] {S : Set G}
     (g : G) (ws : List G) (hws : ∀ s ∈ ws, s ∈ S) :
     (wordWalk hS_symm hS_one g ws hws).length = ws.length := by
   induction ws generalizing g with
-  | nil => simp only [wordWalk, Walk.length_copy, Walk.length_nil, List.length_nil]
-  | cons s ts ih => simp only [wordWalk, Walk.length_copy, Walk.length_cons, List.length_cons, ih]
+  | nil => unfold wordWalk; rw [Walk.length_copy, Walk.length_nil, List.length_nil]
+  | cons s ts ih => unfold wordWalk; rw [Walk.length_copy, Walk.length_cons, List.length_cons, ih]
 
 lemma wordWalk_support {G : Type*} [Group G] {S : Set G}
     (hS_symm : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : G) ∉ S)
     (g : G) (ws : List G) (hws : ∀ s ∈ ws, s ∈ S) :
     (wordWalk hS_symm hS_one g ws hws).support = prefixProds g ws := by
   induction ws generalizing g with
-  | nil => simp only [wordWalk, prefixProds, Walk.support_copy, Walk.support_nil]
-  | cons s ts ih => simp only [wordWalk, prefixProds, Walk.support_copy, Walk.support_cons, ih]
+  | nil => unfold wordWalk prefixProds; rw [Walk.support_copy, Walk.support_nil]
+  | cons s ts ih => unfold wordWalk prefixProds; rw [Walk.support_copy, Walk.support_cons, ih]
 
 /-- Any word `ws` in `S` with `ws.prod = 1`, `ws.length ≥ 3`, and `Nodup` tail of `prefixProds 1 ws`
 produces a simple cycle of length `ws.length` in `CayleyGraph G S`. -/

@@ -73,15 +73,15 @@ lemma liftGroupWalk_length {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (α : GroupVoltage V Γ) {u v : V} (p : G.Walk u v) (g : Γ) :
     (liftGroupWalk α p g).length = p.length := by
   induction p generalizing g with
-  | nil => simp only [liftGroupWalk, Walk.length_copy, Walk.length_nil]
-  | cons _ q ih => simp only [liftGroupWalk, Walk.length_copy, Walk.length_cons, ih]
+  | nil => unfold liftGroupWalk; rw [Walk.length_copy, Walk.length_nil]
+  | cons _ q ih => unfold liftGroupWalk; rw [Walk.length_copy, Walk.length_cons, ih]
 
 lemma liftGroupWalk_support_map_fst {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (α : GroupVoltage V Γ) {u v : V} (p : G.Walk u v) (g : Γ) :
     (liftGroupWalk α p g).support.map Prod.fst = p.support := by
   induction p generalizing g with
-  | nil => simp only [liftGroupWalk, Walk.support_copy, Walk.support_nil, List.map_cons, List.map_nil]
-  | cons _ q ih => simp only [liftGroupWalk, Walk.support_copy, Walk.support_cons, List.map_cons, ih]
+  | nil => unfold liftGroupWalk; rw [Walk.support_copy, Walk.support_nil, List.map_cons, List.map_nil]
+  | cons _ q ih => unfold liftGroupWalk; rw [Walk.support_copy, Walk.support_cons, List.map_cons, Walk.support_cons, ih]
 
 lemma liftGroupWalk_support_tail_map_fst {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (α : GroupVoltage V Γ) {u v : V} (p : G.Walk u v) (g : Γ) :
@@ -94,9 +94,10 @@ lemma liftGroupWalk_support_shift {V Γ : Type*} [Group Γ] {G : SimpleGraph V}
     (liftGroupWalk α p (δ * g)).support =
       (liftGroupWalk α p g).support.map (fun x => (x.1, δ * x.2)) := by
   induction p generalizing g with
-  | nil => simp only [liftGroupWalk, Walk.support_copy, Walk.support_nil, List.map_cons, List.map_nil]
+  | nil => unfold liftGroupWalk; rw [Walk.support_copy, Walk.support_copy, Walk.support_nil, List.map_cons, List.map_nil]
   | cons _ q ih =>
-    simp only [liftGroupWalk, Walk.support_copy, Walk.support_cons, List.map_cons]
+    unfold liftGroupWalk
+    rw [Walk.support_copy, Walk.support_copy, Walk.support_cons, Walk.support_cons, List.map_cons]
     congr 1
     rw [mul_assoc, ih]
 
