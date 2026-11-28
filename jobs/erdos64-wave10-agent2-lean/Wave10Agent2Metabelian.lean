@@ -12,6 +12,8 @@ import Mathlib.Tactic.FinCases
 
 namespace E64Wave10Agent2
 
+set_option linter.unusedSimpArgs false
+
 /-- A simple cycle of length `L ≥ 3` in a simple graph `G`. -/
 def HasSimpleCycle {V : Type*} (G : SimpleGraph V) (L : ℕ) : Prop :=
   3 ≤ L ∧ ∃ f : Fin L → V, Function.Injective f ∧
@@ -103,15 +105,10 @@ private lemma inv3_eq_of_mul_eq_one {G : Type*} [Group G] {x y : G}
   have h1 := congrArg (x * ·) hxy
   simpa only [mul_assoc, hx2, one_mul, mul_one] using h1.symm
 
-private def vec8 {G : Type*} (x0 x1 x2 x3 x4 x5 x6 x7 : G) : Fin 8 → G
-  | ⟨0, _⟩ => x0
-  | ⟨1, _⟩ => x1
-  | ⟨2, _⟩ => x2
-  | ⟨3, _⟩ => x3
-  | ⟨4, _⟩ => x4
-  | ⟨5, _⟩ => x5
-  | ⟨6, _⟩ => x6
-  | ⟨7, _⟩ => x7
+private def vec8 {G : Type*} (x0 x1 x2 x3 x4 x5 x6 x7 : G) (i : Fin 8) : G :=
+  match i.val with
+  | 0 => x0 | 1 => x1 | 2 => x2 | 3 => x3
+  | 4 => x4 | 5 => x5 | 6 => x6 | _ => x7
 
 /-- Any cyclically non-backtracking length-4 word in `{a, b, c}` equal to `1` yields a simple `C_4`. -/
 theorem inv3_cayley_c4_of_word4 {G : Type*} [Group G] {a b c : G}
@@ -130,11 +127,11 @@ theorem inv3_cayley_c4_of_word4 {G : Type*} [Group G] {a b c : G}
   have h0_ne := hs_ne s0 hs0; have h1_ne := hs_ne s1 hs1
   have h2_ne := hs_ne s2 hs2; have h3_ne := hs_ne s3 hs3
   have h0_sq := hs_sq s0 hs0; have h1_sq := hs_sq s1 hs1
-  let f : Fin 4 → G := fun i => match i with
-    | ⟨0, _⟩ => 1
-    | ⟨1, _⟩ => s0
-    | ⟨2, _⟩ => s0 * s1
-    | ⟨3, _⟩ => s0 * s1 * s2
+  let f : Fin 4 → G := fun i => match i.val with
+    | 0 => 1
+    | 1 => s0
+    | 2 => s0 * s1
+    | _ => s0 * s1 * s2
   refine ⟨by omega, f, ?_, ?_⟩
   · intro i j hij
     have hmul_ne : ∀ x y, x * x = 1 → x ≠ y → x * y ≠ 1 := fun x y hx hne h =>
@@ -227,15 +224,15 @@ theorem inv3_cayley_c4_or_c8_of_word8 {G : Type*} [Group G] {a b c : G}
     (hprod : w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6 * w 7 = 1) :
     HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
     HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := by
-  let f : Fin 8 → G := fun i => match i with
-    | ⟨0, _⟩ => 1
-    | ⟨1, _⟩ => w 0
-    | ⟨2, _⟩ => w 0 * w 1
-    | ⟨3, _⟩ => w 0 * w 1 * w 2
-    | ⟨4, _⟩ => w 0 * w 1 * w 2 * w 3
-    | ⟨5, _⟩ => w 0 * w 1 * w 2 * w 3 * w 4
-    | ⟨6, _⟩ => w 0 * w 1 * w 2 * w 3 * w 4 * w 5
-    | ⟨7, _⟩ => w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6
+  let f : Fin 8 → G := fun i => match i.val with
+    | 0 => 1
+    | 1 => w 0
+    | 2 => w 0 * w 1
+    | 3 => w 0 * w 1 * w 2
+    | 4 => w 0 * w 1 * w 2 * w 3
+    | 5 => w 0 * w 1 * w 2 * w 3 * w 4
+    | 6 => w 0 * w 1 * w 2 * w 3 * w 4 * w 5
+    | _ => w 0 * w 1 * w 2 * w 3 * w 4 * w 5 * w 6
   by_cases hinj : Function.Injective f
   · right
     refine ⟨by omega, f, hinj, ?_⟩
@@ -489,11 +486,12 @@ private lemma inv3_c4_or_c8_of_ababcb {G : Type*} [Group G] {a b c : G}
   · simpa [vec8] using hw8
 
 -- Generalized Dihedral Closure for `(a*b*c)^2 = 1` via `D16 = abababcacababcbc`:
-private def d16_let {G : Type*} (a b c : G) : Fin 16 → G
-  | ⟨0, _⟩  => a | ⟨1, _⟩  => b | ⟨2, _⟩  => a | ⟨3, _⟩  => b
-  | ⟨4, _⟩  => a | ⟨5, _⟩  => b | ⟨6, _⟩  => c | ⟨7, _⟩  => a
-  | ⟨8, _⟩  => c | ⟨9, _⟩  => a | ⟨10, _⟩ => b | ⟨11, _⟩ => a
-  | ⟨12, _⟩ => b | ⟨13, _⟩ => c | ⟨14, _⟩ => b | ⟨15, _⟩ => c
+private def d16_let {G : Type*} (a b c : G) (i : Fin 16) : G :=
+  match i.val with
+  | 0  => a | 1  => b | 2  => a | 3  => b
+  | 4  => a | 5  => b | 6  => c | 7  => a
+  | 8  => c | 9  => a | 10 => b | 11 => a
+  | 12 => b | 13 => c | 14 => b | _  => c
 
 private def d16_sub {G : Type*} [Group G] (a b c : G) (s : Fin 16) : ℕ → G
   | 0 => 1
@@ -511,7 +509,7 @@ private lemma d16_sub_add {G : Type*} [Group G] (a b c : G) (s : Fin 16) (m n : 
     rw [← Nat.add_assoc, d16_sub, ih, d16_sub, mul_assoc]
     have hidx : (⟨(s.val + (m + n)) % 16, Nat.mod_lt _ (by omega)⟩ : Fin 16) =
         ⟨((s.val + m) % 16 + n) % 16, Nat.mod_lt _ (by omega)⟩ :=
-      Fin.ext (by simp [Nat.add_assoc, Nat.add_mod])
+      Fin.ext (by dsimp; omega)
     rw [hidx]
 
 private lemma d16_let_mem {G : Type*} (a b c : G) (i : Fin 16) :
@@ -735,7 +733,8 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
     have hsq : ∀ t, (t = a ∨ t = b ∨ t = c) → t * t = 1 := by rintro t (rfl | rfl | rfl) <;> assumption
     have hcomm_xy : ∀ m n : ℤ, x ^ m * y ^ n = y ^ n * x ^ m := fun m n =>
       (hxy.zpow_left m).zpow_right n |>.eq
-    have hneg : ∀ (dx dy : ℤ), x ^ dx * y ^ dy = 1 → x ^ (-dx) * y ^ (-dy) = 1 := fun dx dy hde => by
+    have hneg : ∀ (dx dy : ℤ) {cx cy : ℤ}, cx = -dx → cy = -dy → x ^ dx * y ^ dy = 1 → x ^ cx * y ^ cy = 1 := by
+      rintro dx dy _ _ rfl rfl hde
       have h1 : (x ^ dx * y ^ dy)⁻¹ = 1 := by rw [hde, inv_one]
       rw [mul_inv_rev, ← zpow_neg, ← zpow_neg, ← hcomm_xy] at h1
       exact h1
@@ -889,26 +888,26 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
       have hp_ca : c * a = x ^ (0 : ℤ) * y ^ (-1 : ℤ) := by simp [y, hca_eq]
       have hp_bc : b * c = x ^ (-1 : ℤ) * y ^ (1 : ℤ) := by simp [x, y, hbc_eq]
       have hp_cb : c * b = x ^ (1 : ℤ) * y ^ (-1 : ℤ) := by
-        rw [zpow_one, zpow_neg_one, ← hxy_inv, ← hcb_eq]
+        rw [zpow_one, zpow_neg_one, hxy_inv, ← hcb_eq]
       have hres6 : HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
           HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := by
         fin_cases s <;> simp [d16_sub, d16_let] at hsub
         · exact h_z30 (by rw [show a * b * a * b * a * b = (a * b) * (a * b) * (a * b) by group, hp_ab, hpair_eval] at hsub; exact hsub)
-        · exact h_z3m1 (hneg (-3) (1) (by rw [show b * a * b * a * b * c = (b * a) * (b * a) * (b * c) by group, hp_ba, hp_bc, hpair_eval] at hsub; exact hsub))
+        · exact h_z3m1 (hneg (-3) (1) (by omega) (by omega) (by rw [show b * a * b * a * b * c = (b * a) * (b * a) * (b * c) by group, hp_ba, hp_bc, hpair_eval] at hsub; exact hsub))
         · exact h_z2m1 (by rw [show a * b * a * b * c * a = (a * b) * (a * b) * (c * a) by group, hp_ab, hp_ca, hpair_eval] at hsub; exact hsub)
-        · exact h_z2m2 (hneg (-2) (2) (by rw [show b * a * b * c * a * c = (b * a) * (b * c) * (a * c) by group, hp_ba, hp_bc, hp_ac, hpair_eval] at hsub; exact hsub))
+        · exact h_z2m2 (hneg (-2) (2) (by omega) (by omega) (by rw [show b * a * b * c * a * c = (b * a) * (b * c) * (a * c) by group, hp_ba, hp_bc, hp_ac, hpair_eval] at hsub; exact hsub))
         · exact h_z1m2 (by rw [show a * b * c * a * c * a = (a * b) * (c * a) * (c * a) by group, hp_ab, hp_ca, hpair_eval] at hsub; exact hsub)
         · exact h_z02 (by rw [show b * c * a * c * a * b = (b * c) * (a * c) * (a * b) by group, hp_bc, hp_ac, hp_ab, hpair_eval] at hsub; exact hsub)
-        · exact h_z12 (hneg (-1) (-2) (by rw [show c * a * c * a * b * a = (c * a) * (c * a) * (b * a) by group, hp_ca, hp_ba, hpair_eval] at hsub; exact hsub))
+        · exact h_z12 (hneg (-1) (-2) (by omega) (by omega) (by rw [show c * a * c * a * b * a = (c * a) * (c * a) * (b * a) by group, hp_ca, hp_ba, hpair_eval] at hsub; exact hsub))
         · exact h_z21 (by rw [show a * c * a * b * a * b = (a * c) * (a * b) * (a * b) by group, hp_ac, hp_ab, hpair_eval] at hsub; exact hsub)
-        · exact h_z20 (hneg (-2) (0) (by rw [show c * a * b * a * b * c = (c * a) * (b * a) * (b * c) by group, hp_ca, hp_ba, hp_bc, hpair_eval] at hsub; exact hsub))
+        · exact h_z20 (hneg (-2) (0) (by omega) (by omega) (by rw [show c * a * b * a * b * c = (c * a) * (b * a) * (b * c) by group, hp_ca, hp_ba, hp_bc, hpair_eval] at hsub; exact hsub))
         · exact h_z3m1 (by rw [show a * b * a * b * c * b = (a * b) * (a * b) * (c * b) by group, hp_ab, hp_cb, hpair_eval] at hsub; exact hsub)
-        · exact h_z3m2 (hneg (-3) (2) (by rw [show b * a * b * c * b * c = (b * a) * (b * c) * (b * c) by group, hp_ba, hp_bc, hpair_eval] at hsub; exact hsub))
+        · exact h_z3m2 (hneg (-3) (2) (by omega) (by omega) (by rw [show b * a * b * c * b * c = (b * a) * (b * c) * (b * c) by group, hp_ba, hp_bc, hpair_eval] at hsub; exact hsub))
         · exact h_z2m2 (by rw [show a * b * c * b * c * a = (a * b) * (c * b) * (c * a) by group, hp_ab, hp_cb, hp_ca, hpair_eval] at hsub; exact hsub)
-        · exact h_z1m2 (hneg (-1) (2) (by rw [show b * c * b * c * a * b = (b * c) * (b * c) * (a * b) by group, hp_bc, hp_ab, hpair_eval] at hsub; exact hsub))
-        · exact h_z02 (hneg (0) (-2) (by rw [show c * b * c * a * b * a = (c * b) * (c * a) * (b * a) by group, hp_cb, hp_ca, hp_ba, hpair_eval] at hsub; exact hsub))
+        · exact h_z1m2 (hneg (-1) (2) (by omega) (by omega) (by rw [show b * c * b * c * a * b = (b * c) * (b * c) * (a * b) by group, hp_bc, hp_ab, hpair_eval] at hsub; exact hsub))
+        · exact h_z02 (hneg (0) (-2) (by omega) (by omega) (by rw [show c * b * c * a * b * a = (c * b) * (c * a) * (b * a) by group, hp_cb, hp_ca, hp_ba, hpair_eval] at hsub; exact hsub))
         · exact h_z11 (by rw [show b * c * a * b * a * b = (b * c) * (a * b) * (a * b) by group, hp_bc, hp_ab, hpair_eval] at hsub; exact hsub)
-        · exact h_z21 (hneg (-2) (-1) (by rw [show c * a * b * a * b * a = (c * a) * (b * a) * (b * a) by group, hp_ca, hp_ba, hpair_eval] at hsub; exact hsub))
+        · exact h_z21 (hneg (-2) (-1) (by omega) (by omega) (by rw [show c * a * b * a * b * a = (c * a) * (b * a) * (b * a) by group, hp_ca, hp_ba, hpair_eval] at hsub; exact hsub))
       rcases hres6 with h4 | h8
       · exact Or.inl h4
       · exact Or.inr (Or.inl h8)
@@ -930,26 +929,26 @@ theorem inv3_c4_c8_or_c16_of_abcabc {G : Type*} [Group G] {a b c : G}
       have hp_ca : c * a = x ^ (0 : ℤ) * y ^ (-1 : ℤ) := by simp [y, hca_eq]
       have hp_bc : b * c = x ^ (-1 : ℤ) * y ^ (1 : ℤ) := by simp [x, y, hbc_eq]
       have hp_cb : c * b = x ^ (1 : ℤ) * y ^ (-1 : ℤ) := by
-        rw [zpow_one, zpow_neg_one, ← hxy_inv, ← hcb_eq]
+        rw [zpow_one, zpow_neg_one, hxy_inv, ← hcb_eq]
       have hres8 : HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 4 ∨
           HasSimpleCycle (cayley3Inv ha_ne hb_ne hc_ne ha2 hb2 hc2) 8 := by
         fin_cases s <;> simp [d16_sub, d16_let] at hsub
         · exact h_z3m1 (by rw [show a * b * a * b * a * b * c * a = (a * b) * (a * b) * (a * b) * (c * a) by group, hp_ab, hp_ca, hpair_eval4] at hsub; exact hsub)
-        · exact h_z3m2 (hneg (-3) (2) (by rw [show b * a * b * a * b * c * a * c = (b * a) * (b * a) * (b * c) * (a * c) by group, hp_ba, hp_bc, hp_ac, hpair_eval4] at hsub; exact hsub))
+        · exact h_z3m2 (hneg (-3) (2) (by omega) (by omega) (by rw [show b * a * b * a * b * c * a * c = (b * a) * (b * a) * (b * c) * (a * c) by group, hp_ba, hp_bc, hp_ac, hpair_eval4] at hsub; exact hsub))
         · exact h_z2m2 (by rw [show a * b * a * b * c * a * c * a = (a * b) * (a * b) * (c * a) * (c * a) by group, hp_ab, hp_ca, hpair_eval4] at hsub; exact hsub)
-        · exact h_z1m2 (hneg (-1) (2) (by rw [show b * a * b * c * a * c * a * b = (b * a) * (b * c) * (a * c) * (a * b) by group, hp_ba, hp_bc, hp_ac, hp_ab, hpair_eval4] at hsub; exact hsub))
-        · exact h_z02 (hneg (0) (-2) (by rw [show a * b * c * a * c * a * b * a = (a * b) * (c * a) * (c * a) * (b * a) by group, hp_ab, hp_ca, hp_ba, hpair_eval4] at hsub; exact hsub))
+        · exact h_z1m2 (hneg (-1) (2) (by omega) (by omega) (by rw [show b * a * b * c * a * c * a * b = (b * a) * (b * c) * (a * c) * (a * b) by group, hp_ba, hp_bc, hp_ac, hp_ab, hpair_eval4] at hsub; exact hsub))
+        · exact h_z02 (hneg (0) (-2) (by omega) (by omega) (by rw [show a * b * c * a * c * a * b * a = (a * b) * (c * a) * (c * a) * (b * a) by group, hp_ab, hp_ca, hp_ba, hpair_eval4] at hsub; exact hsub))
         · exact h_z12 (by rw [show b * c * a * c * a * b * a * b = (b * c) * (a * c) * (a * b) * (a * b) by group, hp_bc, hp_ac, hp_ab, hpair_eval4] at hsub; exact hsub)
-        · exact h_z21 (hneg (-2) (-1) (by rw [show c * a * c * a * b * a * b * c = (c * a) * (c * a) * (b * a) * (b * c) by group, hp_ca, hp_ba, hp_bc, hpair_eval4] at hsub; exact hsub))
+        · exact h_z21 (hneg (-2) (-1) (by omega) (by omega) (by rw [show c * a * c * a * b * a * b * c = (c * a) * (c * a) * (b * a) * (b * c) by group, hp_ca, hp_ba, hp_bc, hpair_eval4] at hsub; exact hsub))
         · exact h_z30 (by rw [show a * c * a * b * a * b * c * b = (a * c) * (a * b) * (a * b) * (c * b) by group, hp_ac, hp_ab, hp_cb, hpair_eval4] at hsub; exact hsub)
-        · exact h_z3m1 (hneg (-3) (1) (by rw [show c * a * b * a * b * c * b * c = (c * a) * (b * a) * (b * c) * (b * c) by group, hp_ca, hp_ba, hp_bc, hpair_eval4] at hsub; exact hsub))
+        · exact h_z3m1 (hneg (-3) (1) (by omega) (by omega) (by rw [show c * a * b * a * b * c * b * c = (c * a) * (b * a) * (b * c) * (b * c) by group, hp_ca, hp_ba, hp_bc, hpair_eval4] at hsub; exact hsub))
         · exact h_z3m2 (by rw [show a * b * a * b * c * b * c * a = (a * b) * (a * b) * (c * b) * (c * a) by group, hp_ab, hp_cb, hp_ca, hpair_eval4] at hsub; exact hsub)
-        · exact h_z2m2 (hneg (-2) (2) (by rw [show b * a * b * c * b * c * a * b = (b * a) * (b * c) * (b * c) * (a * b) by group, hp_ba, hp_bc, hp_ab, hpair_eval4] at hsub; exact hsub))
+        · exact h_z2m2 (hneg (-2) (2) (by omega) (by omega) (by rw [show b * a * b * c * b * c * a * b = (b * a) * (b * c) * (b * c) * (a * b) by group, hp_ba, hp_bc, hp_ab, hpair_eval4] at hsub; exact hsub))
         · exact h_z1m2 (by rw [show a * b * c * b * c * a * b * a = (a * b) * (c * b) * (c * a) * (b * a) by group, hp_ab, hp_cb, hp_ca, hp_ba, hpair_eval4] at hsub; exact hsub)
         · exact h_z02 (by rw [show b * c * b * c * a * b * a * b = (b * c) * (b * c) * (a * b) * (a * b) by group, hp_bc, hp_ab, hpair_eval4] at hsub; exact hsub)
-        · exact h_z12 (hneg (-1) (-2) (by rw [show c * b * c * a * b * a * b * a = (c * b) * (c * a) * (b * a) * (b * a) by group, hp_cb, hp_ca, hp_ba, hpair_eval4] at hsub; exact hsub))
+        · exact h_z12 (hneg (-1) (-2) (by omega) (by omega) (by rw [show c * b * c * a * b * a * b * a = (c * b) * (c * a) * (b * a) * (b * a) by group, hp_cb, hp_ca, hp_ba, hpair_eval4] at hsub; exact hsub))
         · exact h_z21 (by rw [show b * c * a * b * a * b * a * b = (b * c) * (a * b) * (a * b) * (a * b) by group, hp_bc, hp_ab, hpair_eval4] at hsub; exact hsub)
-        · exact h_z30 (hneg (-3) (0) (by rw [show c * a * b * a * b * a * b * c = (c * a) * (b * a) * (b * a) * (b * c) by group, hp_ca, hp_ba, hp_bc, hpair_eval4] at hsub; exact hsub))
+        · exact h_z30 (hneg (-3) (0) (by omega) (by omega) (by rw [show c * a * b * a * b * a * b * c = (c * a) * (b * a) * (b * a) * (b * c) by group, hp_ca, hp_ba, hp_bc, hpair_eval4] at hsub; exact hsub))
       rcases hres8 with h4 | h8
       · exact Or.inl h4
       · exact Or.inr (Or.inl h8)
@@ -1108,11 +1107,12 @@ theorem inv3_triple_commute_forces_c4_or_c8 {G : Type*} [Group G] {a b c : G}
   · simpa [vec8] using hw8
 
 /-- The 16 letters of `W_c = ababcabcbabacbac`. -/
-def w16_let {G : Type*} (a b c : G) : Fin 16 → G
-  | ⟨0, _⟩  => a | ⟨1, _⟩  => b | ⟨2, _⟩  => a | ⟨3, _⟩  => b
-  | ⟨4, _⟩  => c | ⟨5, _⟩  => a | ⟨6, _⟩  => b | ⟨7, _⟩  => c
-  | ⟨8, _⟩  => b | ⟨9, _⟩  => a | ⟨10, _⟩ => b | ⟨11, _⟩ => a
-  | ⟨12, _⟩ => c | ⟨13, _⟩ => b | ⟨14, _⟩ => a | ⟨15, _⟩ => c
+def w16_let {G : Type*} (a b c : G) (i : Fin 16) : G :=
+  match i.val with
+  | 0  => a | 1  => b | 2  => a | 3  => b
+  | 4  => c | 5  => a | 6  => b | 7  => c
+  | 8  => b | 9  => a | 10 => b | 11 => a
+  | 12 => c | 13 => b | 14 => a | _  => c
 
 /-- Cyclic subword product of length `L` starting at index `s` in `W_c`. -/
 def w16_sub {G : Type*} [Group G] (a b c : G) (s : Fin 16) : ℕ → G
@@ -1132,7 +1132,7 @@ private lemma w16_sub_add {G : Type*} [Group G] (a b c : G) (s : Fin 16) (m n : 
     rw [← Nat.add_assoc, w16_sub, ih, w16_sub, mul_assoc]
     have hidx : (⟨(s.val + (m + n)) % 16, Nat.mod_lt _ (by omega)⟩ : Fin 16) =
         ⟨((s.val + m) % 16 + n) % 16, Nat.mod_lt _ (by omega)⟩ :=
-      Fin.ext (by simp [Nat.add_assoc, Nat.add_mod])
+      Fin.ext (by dsimp; omega)
     rw [hidx]
 
 private lemma w16_let_mem {G : Type*} (a b c : G) (i : Fin 16) :
