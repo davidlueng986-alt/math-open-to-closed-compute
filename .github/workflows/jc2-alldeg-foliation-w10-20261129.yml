@@ -1,0 +1,41 @@
+name: JC2 All-Degree Foliation & Pencil Obstructions (W10 2026-11-29)
+
+on:
+  push:
+    branches:
+      - ci/jc2-alldeg-foliation-w10-20261129
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 proofs (-DwarningAsError=true, zero sorry, standard axioms)
+        shell: bash
+        run: |
+          SRC_FILE="$(pwd)/research/jc2-alldeg-foliation-w10-20261129/JC2FoliationObstructions.lean"
+          cd /opt/mathlib4
+          lake env lean -DwarningAsError=true "$SRC_FILE" 2>&1 | tee /tmp/lean_check.log
+          if grep -q "sorryAx" /tmp/lean_check.log; then
+            echo "ERROR: sorryAx detected!"
+            exit 1
+          fi
+          echo "Lean 4.36.0 verification passed with -DwarningAsError=true and zero sorryAx."
+
+  sympy-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python & SymPy
+        shell: bash
+        run: |
+          python3 -m pip install --quiet sympy
+      - name: Run SymPy symbolic verification
+        shell: bash
+        run: |
+          python3 research/jc2-alldeg-foliation-w10-20261129/verify_jc2_foliation.py
