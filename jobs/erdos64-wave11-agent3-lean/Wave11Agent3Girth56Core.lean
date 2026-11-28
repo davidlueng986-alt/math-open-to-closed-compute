@@ -14,7 +14,8 @@ zero finite-order gadget catalogs). All graph-theoretic theorems apply to arbitr
 unsymmetric `SimpleGraph V` of constant girth g >= 5 (covering C-N-R and Near2 / EG2-CORE).
 -/
 
-/-- Power-of-two cycle length predicate (`L = 2^k` with `k ≥ 2`). -/\ndef IsPow2CycleLen (L : ℕ) : Prop :=
+/-- Power-of-two cycle length predicate (`L = 2^k` with `k ≥ 2`). -/
+def IsPow2CycleLen (L : ℕ) : Prop :=
   ∃ k : ℕ, 2 ≤ k ∧ L = 2 ^ k
 
 /-- A simple graph `G` contains a simple cycle of exact length `L`. -/
@@ -184,11 +185,8 @@ theorem fin_cycle_to_hasSimpleCycleLen {V : Type*} {G : SimpleGraph V} {m : ℕ}
 lemma hasC3_of_adj {V : Type*} {G : SimpleGraph V} {a b c : V}
     (hab : G.Adj a b) (hbc : G.Adj b c) (hca : G.Adj c a) :
     HasSimpleCycleLen G 3 := by
-  have hne_ab : a ≠ b := hab.ne
-  have hne_bc : b ≠ c := hbc.ne
-  have hne_ac : a ≠ c := hca.ne.symm
   have hch : ChainAdj G a [b, c] a := ⟨hab, hbc, hca⟩
-  have hnd : ([a, b, c] : List V).Nodup := by simp [hne_ab, hne_ac, hne_bc]
+  have hnd : ([a, b, c] : List V).Nodup := by simp [hab.ne, hca.ne.symm, hbc.ne]
   obtain ⟨hcyc, hlen⟩ := walkOfChain_isCycle a [b, c] hch (by simp) hnd
   exact ⟨a, walkOfChain a [b, c] a hch, hcyc, hlen⟩
 
@@ -235,13 +233,13 @@ theorem c5_single_edge_sharing_forces_c8 {V : Type*} {G : SimpleGraph V}
     List.nodup_nil, and_true] at hnd1 hnd2
   rcases hnd1 with ⟨⟨huv_ne, hua, hub, huc⟩, ⟨hva_ne, hvb, hvc⟩, ⟨hab_ne, hac⟩, hbc_ne⟩
   rcases hnd2 with ⟨⟨_, hux, huy, huz⟩, ⟨hvx_ne, hvy, hvz⟩, ⟨hxy_ne, hxz⟩, hyz_ne⟩
-  have hay : a ≠ y := fun h => hg5.1 (hasC3_of_adj hva (h ▸ hxy.symm) hvx.symm)
-  have haz : a ≠ z := fun h => hg5.1 (hasC3_of_adj huv hva (h ▸ hzu))
-  have hbx : b ≠ x := fun h => hg5.1 (hasC3_of_adj hva hab (h ▸ hvx.symm))
-  have hby : b ≠ y := fun h => hg5.2 (hasC4_of_adj hva hab (h ▸ hxy.symm) hvx.symm hvb hax)
-  have hbz : b ≠ z := fun h => hg5.1 (hasC3_of_adj hcu.symm hbc.symm (h ▸ hzu))
-  have hcx : c ≠ x := fun h => hg5.1 (hasC3_of_adj huv (h ▸ hvx) hcu)
-  have hcy : c ≠ y := fun h => hg5.1 (hasC3_of_adj hcu.symm (h ▸ hyz) hzu)
+  have hay : a ≠ y := fun h => hg5.1 (hasC3_of_adj hva (by rw [h]; exact hxy.symm) hvx.symm)
+  have haz : a ≠ z := fun h => hg5.1 (hasC3_of_adj huv hva (by rw [h]; exact hzu))
+  have hbx : b ≠ x := fun h => hg5.1 (hasC3_of_adj hva hab (by rw [h]; exact hvx.symm))
+  have hby : b ≠ y := fun h => hg5.2 (hasC4_of_adj hva hab (by rw [h]; exact hxy.symm) hvx.symm hvb hax)
+  have hbz : b ≠ z := fun h => hg5.1 (hasC3_of_adj hcu.symm hbc.symm (by rw [h]; exact hzu))
+  have hcx : c ≠ x := fun h => hg5.1 (hasC3_of_adj huv (by rw [h]; exact hvx) hcu)
+  have hcy : c ≠ y := fun h => hg5.1 (hasC3_of_adj hcu.symm (by rw [h]; exact hyz) hzu)
   have h8 : HasSimpleCycleLen G 8 := by
     apply hasC8_of_list hcu.symm hbc.symm hab.symm hva.symm hvx hxy hyz hzu
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
@@ -269,17 +267,15 @@ theorem c6_p3_sharing_forces_c8 {V : Type*} {G : SimpleGraph V}
     HasSimpleCycleLen G 8 ∧ HasPow2Cycle G := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
     List.nodup_nil, and_true] at hnd1 hnd2
-  rcases hnd1 with ⟨⟨_, huw, hua, hub, huc⟩, _, ⟨hwa_ne, hwb, hwc⟩, ⟨hab_ne, hac⟩, hbc_ne⟩
+  rcases hnd1 with ⟨⟨_, huw, hua, hub, huc⟩, ⟨_, hva_ne, _, hvc_ne⟩, ⟨hwa_ne, hwb, hwc⟩, ⟨hab_ne, hac⟩, hbc_ne⟩
   rcases hnd2 with ⟨⟨_, _, hux, huy, huz⟩, _, ⟨hwx_ne, hwy, hwz⟩, ⟨hxy_ne, hxz⟩, hyz_ne⟩
-  have hay : a ≠ y := fun h => hg5.1 (hasC3_of_adj hwa (h ▸ hxy.symm) hwx.symm)
-  have haz : a ≠ z := fun h => hg5.2 (hasC4_of_adj huv hvw hwa (h ▸ hzu) huw (by
-    intro hv; exact (by rwa [hv] at hwa : G.Adj w v).ne.symm (hvw.ne)))
-  have hbx : b ≠ x := fun h => hg5.1 (hasC3_of_adj hwa hab (h ▸ hwx.symm))
-  have hby : b ≠ y := fun h => hg5.2 (hasC4_of_adj hwa hab (h ▸ hxy.symm) hwx.symm hwb hax)
-  have hbz : b ≠ z := fun h => hg5.1 (hasC3_of_adj hcu.symm hbc.symm (h ▸ hzu))
-  have hcx : c ≠ x := fun h => hg5.2 (hasC4_of_adj huv hvw (h ▸ hwx) hcu huw (by
-    intro hv; exact (by rwa [hv] at hcu : G.Adj v u).ne (huv.ne)))
-  have hcy : c ≠ y := fun h => hg5.1 (hasC3_of_adj hcu.symm (h ▸ hyz) hzu)
+  have hay : a ≠ y := fun h => hg5.1 (hasC3_of_adj hwa (by rw [h]; exact hxy.symm) hwx.symm)
+  have haz : a ≠ z := fun h => hg5.2 (hasC4_of_adj huv hvw hwa (by rw [h]; exact hzu) huw hva_ne)
+  have hbx : b ≠ x := fun h => hg5.1 (hasC3_of_adj hwa hab (by rw [h]; exact hwx.symm))
+  have hby : b ≠ y := fun h => hg5.2 (hasC4_of_adj hwa hab (by rw [h]; exact hxy.symm) hwx.symm hwb hax)
+  have hbz : b ≠ z := fun h => hg5.1 (hasC3_of_adj hcu.symm hbc.symm (by rw [h]; exact hzu))
+  have hcx : c ≠ x := fun h => hg5.2 (hasC4_of_adj huv hvw (by rw [h]; exact hwx) hcu huw hvc_ne)
+  have hcy : c ≠ y := fun h => hg5.1 (hasC3_of_adj hcu.symm (by rw [h]; exact hyz) hzu)
   have h8 : HasSimpleCycleLen G 8 := by
     apply hasC8_of_list hcu.symm hbc.symm hab.symm hwa.symm hwx hxy hyz hzu
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
@@ -305,48 +301,38 @@ theorem disjoint_c5_two_edges_forces_c8 {V : Type*} {G : SimpleGraph V}
     {i₁ i₂ j₁ j₂ : Fin 5} (hne_pair : (i₁, j₁) ≠ (i₂, j₂))
     (he₁ : G.Adj (p i₁) (q j₁)) (he₂ : G.Adj (p i₂) (q j₂)) :
     HasSimpleCycleLen G 8 ∧ HasPow2Cycle G := by
-  -- Rotate p so i₁ = 0 and q so j₁ = 0
   let p' : Fin 5 → V := fun k => p ⟨(i₁.val + k.val) % 5, Nat.mod_lt _ (by omega)⟩
   let q' : Fin 5 → V := fun k => q ⟨(j₁.val + k.val) % 5, Nat.mod_lt _ (by omega)⟩
   have hp'_inj : Function.Injective p' := by
     intro a b hab
-    have h1 := hp_inj hab
-    have h2 : (i₁.val + a.val) % 5 = (i₁.val + b.val) % 5 := congrArg Fin.val h1
+    have h2 : (i₁.val + a.val) % 5 = (i₁.val + b.val) % 5 := congrArg Fin.val (hp_inj hab)
     ext; omega
   have hq'_inj : Function.Injective q' := by
     intro a b hab
-    have h1 := hq_inj hab
-    have h2 : (j₁.val + a.val) % 5 = (j₁.val + b.val) % 5 := congrArg Fin.val h1
+    have h2 : (j₁.val + a.val) % 5 = (j₁.val + b.val) % 5 := congrArg Fin.val (hq_inj hab)
     ext; omega
   have hp'_adj : ∀ k : Fin 5, G.Adj (p' k) (p' ⟨(k.val + 1) % 5, Nat.mod_lt _ (by omega)⟩) := by
     intro k
     have h1 := hp_adj ⟨(i₁.val + k.val) % 5, Nat.mod_lt _ (by omega)⟩
-    convert h1 using 2
-    ext; dsimp; omega
+    convert h1 using 2; ext; dsimp; omega
   have hq'_adj : ∀ k : Fin 5, G.Adj (q' k) (q' ⟨(k.val + 1) % 5, Nat.mod_lt _ (by omega)⟩) := by
     intro k
     have h1 := hq_adj ⟨(j₁.val + k.val) % 5, Nat.mod_lt _ (by omega)⟩
-    convert h1 using 2
-    ext; dsimp; omega
+    convert h1 using 2; ext; dsimp; omega
   have hdisj' : ∀ a b : Fin 5, p' a ≠ q' b := fun a b => hdisj _ _
+  have hdisj'_symm : ∀ a b : Fin 5, q' b ≠ p' a := fun a b => (hdisj' a b).symm
   let di : Fin 5 := ⟨(i₂.val + 5 - i₁.val) % 5, Nat.mod_lt _ (by omega)⟩
   let dj : Fin 5 := ⟨(j₂.val + 5 - j₁.val) % 5, Nat.mod_lt _ (by omega)⟩
   have hp'0 : p' 0 = p i₁ := by simp [p', Nat.mod_eq_of_lt i₁.isLt]
   have hq'0 : q' 0 = q j₁ := by simp [q', Nat.mod_eq_of_lt j₁.isLt]
-  have hp'di : p' di = p i₂ := by
-    simp only [p', di]; congr 1; ext; dsimp; omega
-  have hq'dj : q' dj = q j₂ := by
-    simp only [q', dj]; congr 1; ext; dsimp; omega
+  have hp'di : p' di = p i₂ := by simp only [p', di]; congr 1; ext; dsimp; omega
+  have hq'dj : q' dj = q j₂ := by simp only [q', dj]; congr 1; ext; dsimp; omega
   have h00 : G.Adj (p' 0) (q' 0) := by rwa [hp'0, hq'0]
   have hdd : G.Adj (p' di) (q' dj) := by rwa [hp'di, hq'dj]
-  -- Helper for 8-cycle from 5+3 or 4+4 vertices in p', q'
   have hp01 := hp'_adj 0; have hp12 := hp'_adj 1; have hp23 := hp'_adj 2
   have hp34 := hp'_adj 3; have hp40 := hp'_adj 4
   have hq01 := hq'_adj 0; have hq12 := hq'_adj 1; have hq23 := hq'_adj 2
   have hq34 := hq'_adj 3; have hq40 := hq'_adj 4
-  have hp_ne : ∀ a b : Fin 5, a ≠ b → p' a ≠ p' b := fun a b h heq => h (hp'_inj heq)
-  have hq_ne : ∀ a b : Fin 5, a ≠ b → q' a ≠ q' b := fun a b h heq => h (hq'_inj heq)
-  -- Eliminate di = 0 or dj = 0 via C3/C4
   have hdi_ne0 : di ≠ 0 := by
     intro h0; rw [h0] at hdd
     have hdj_ne0 : dj ≠ 0 := by
@@ -356,18 +342,17 @@ theorem disjoint_c5_two_edges_forces_c8 {V : Type*} {G : SimpleGraph V}
     fin_cases dj
     · exact absurd rfl hdj_ne0
     · exact hg5.1 (hasC3_of_adj h00 hq01 hdd.symm)
-    · exact hg5.2 (hasC4_of_adj h00 hq01 hq12 hdd.symm (hdisj' 0 1) (hq_ne 0 2 (by decide)))
-    · exact hg5.2 (hasC4_of_adj h00 hq40.symm hq34.symm hdd.symm (hdisj' 0 4) (hq_ne 0 3 (by decide)))
+    · exact hg5.2 (hasC4_of_adj h00 hq01 hq12 hdd.symm (hdisj' 0 1) (hq'_inj.ne (by decide)))
+    · exact hg5.2 (hasC4_of_adj h00 hq40.symm hq34.symm hdd.symm (hdisj' 0 4) (hq'_inj.ne (by decide)))
     · exact hg5.1 (hasC3_of_adj h00 hq40.symm hdd.symm)
   have hdj_ne0 : dj ≠ 0 := by
     intro h0; rw [h0] at hdd
     fin_cases di
     · exact absurd rfl hdi_ne0
     · exact hg5.1 (hasC3_of_adj hp01 hdd h00.symm)
-    · exact hg5.2 (hasC4_of_adj hp01 hp12 hdd h00.symm (hp_ne 0 2 (by decide)) (hdisj' 1 0))
-    · exact hg5.2 (hasC4_of_adj hp40.symm hp34.symm hdd h00.symm (hp_ne 0 3 (by decide)) (hdisj' 4 0))
+    · exact hg5.2 (hasC4_of_adj hp01 hp12 hdd h00.symm (hp'_inj.ne (by decide)) (hdisj' 1 0))
+    · exact hg5.2 (hasC4_of_adj hp40.symm hp34.symm hdd h00.symm (hp'_inj.ne (by decide)) (hdisj' 4 0))
     · exact hg5.1 (hasC3_of_adj hp40.symm hdd h00.symm)
-  -- Now di, dj ∈ {1, 2, 3, 4}: 16 cases, each gives either C4 (contradiction) or explicit C8!
   have h8 : HasSimpleCycleLen G 8 := by
     fin_cases di <;> fin_cases dj
     · exact absurd rfl hdi_ne0
@@ -378,36 +363,44 @@ theorem disjoint_c5_two_edges_forces_c8 {V : Type*} {G : SimpleGraph V}
     · exact absurd rfl hdj_ne0
     · exact absurd (hasC4_of_adj hp01 hdd hq01.symm h00.symm (hdisj' 0 1) (hdisj' 1 0)) hg5.2
     · apply hasC8_of_list hp40.symm hp34.symm hp23.symm hp12.symm hdd hq12.symm hq01.symm h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · apply hasC8_of_list hp40.symm hp34.symm hp23.symm hp12.symm hdd hq34 hq40 h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · exact absurd (hasC4_of_adj hp01 hdd hq40 h00.symm (hdisj' 0 4) (hdisj' 1 0)) hg5.2
     · exact absurd rfl hdj_ne0
     · apply hasC8_of_list hp01 hp12 hdd hq12 hq23 hq34 hq40 h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · apply hasC8_of_list hp40.symm hp34.symm hp23.symm hdd hq23 hq34 hq40 h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · apply hasC8_of_list hp40.symm hp34.symm hp23.symm hdd hq23.symm hq12.symm hq01.symm h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · apply hasC8_of_list hp01 hp12 hdd hq34.symm hq23.symm hq12.symm hq01.symm h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · exact absurd rfl hdj_ne0
     · apply hasC8_of_list hp40.symm hp34.symm hdd hq12 hq23 hq34 hq40 h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · apply hasC8_of_list hp01 hp12 hp23 hdd hq23 hq34 hq40 h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · apply hasC8_of_list hp01 hp12 hp23 hdd hq23.symm hq12.symm hq01.symm h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · apply hasC8_of_list hp40.symm hp34.symm hdd hq34.symm hq23.symm hq12.symm hq01.symm h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · exact absurd rfl hdj_ne0
     · exact absurd (hasC4_of_adj hp40.symm hdd hq01.symm h00.symm (hdisj' 0 1) (hdisj' 4 0)) hg5.2
     · apply hasC8_of_list hp01 hp12 hp23 hp34 hdd hq12.symm hq01.symm h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · apply hasC8_of_list hp01 hp12 hp23 hp34 hdd hq34 hq40 h00.symm
-      simp [hp_ne, hq_ne, hdisj', (hdisj' _ _).symm]
+      simp [hp'_inj.eq_iff, hq'_inj.eq_iff, hdisj', hdisj'_symm]
     · exact absurd (hasC4_of_adj hp40.symm hdd hq40 h00.symm (hdisj' 0 4) (hdisj' 4 0)) hg5.2
   exact ⟨h8, hasPow2_of_c8 h8⟩
+
+/-- The 5 degree-2 ports of `Θ(2,3,3)`. -/
+def thetaPort {V : Type*} (v b a d c : V) : Fin 5 → V
+  | ⟨0, _⟩ => v
+  | ⟨1, _⟩ => b
+  | ⟨2, _⟩ => a
+  | ⟨3, _⟩ => d
+  | ⟨4, _⟩ => c
 
 /-- Theorem 6 (Theta(2,3,3) External Neighbor Distinctness in {C₃, C₄, C₈}-Free Graphs):
 In any `{C₃, C₄, C₈}`-free graph `G`, NO external vertex `z` outside a `Θ(2,3,3)` subgraph
@@ -420,9 +413,8 @@ theorem theta233_external_neighbors_distinct {V : Type*} {G : SimpleGraph V}
     (hud : G.Adj u d) (hdc : G.Adj d c) (hcw : G.Adj c w)
     (hnd : ([u, w, v, b, a, d, c, z] : List V).Nodup)
     (p q : Fin 5) (hpq : p ≠ q) :
-    let port : Fin 5 → V := ![v, b, a, d, c]
-    ¬ (G.Adj z (port p) ∧ G.Adj z (port q)) := by
-  intro port ⟨hzp, hzq⟩
+    ¬ (G.Adj z (thetaPort v b a d c p) ∧ G.Adj z (thetaPort v b a d c q)) := by
+  intro ⟨hzp, hzq⟩
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
     List.nodup_nil, and_true] at hnd
   rcases hnd with ⟨⟨huw, huv_ne, hub_ne, hua, hud_ne, huc, huz⟩,
@@ -432,8 +424,7 @@ theorem theta233_external_neighbors_distinct {V : Type*} {G : SimpleGraph V}
     ⟨had, hac, haz⟩,
     ⟨hdc_ne, hdz⟩,
     hcz⟩
-  fin_cases p <;> fin_cases q <;> simp only [port, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.head_cons, Matrix.cons_val] at hzp hzq
+  fin_cases p <;> fin_cases q <;> dsimp [thetaPort] at hzp hzq
   all_goals first
     | exact absurd rfl hpq
     | exact hg5.1 (hasC3_of_adj hzp hba hzq.symm)
@@ -483,48 +474,48 @@ theorem theta233_external_neighbors_distinct {V : Type*} {G : SimpleGraph V}
 
 /-- Theorem 7 (Isolated C₅ External-Neighbor Independence):
 In any girth ≥ 5 graph `G`, if a `C₅` `(v₀, v₁, v₂, v₃, v₄)` has external neighbors `x, y`
-attached to distinct `vᵢ, vⱼ` (`x ≠ y`, `x, y ∉ C₅`), then `G.Adj x y` either forces a `C₄`
+attached to distinct `vᵢ, vⱼ` (`x, y ∉ C₅`), then `G.Adj x y` either forces a `C₄`
 (if `vᵢ, vⱼ` are adjacent on `C₅`) or creates a second `C₅` sharing a `P₃` with `C₅`
 (forming `Θ(2,3,3)`). -/
 theorem isolated_c5_external_neighbors_independent {V : Type*} {G : SimpleGraph V}
     (hg5 : IsGirthAtLeast5 G) (v : Fin 5 → V)
-    (hv_inj : Function.Injective v)
     (hv_adj : ∀ i : Fin 5, G.Adj (v i) (v ⟨(i.val + 1) % 5, Nat.mod_lt _ (by omega)⟩))
-    {x y : V} (hx_out : ∀ k : Fin 5, x ≠ v k) (hy_out : ∀ k : Fin 5, y ≠ v k) (hxy_ne : x ≠ y)
+    {x y : V} (hx_out : ∀ k : Fin 5, x ≠ v k) (hy_out : ∀ k : Fin 5, y ≠ v k)
     {i j : Fin 5} (hij : i ≠ j)
     (hxi : G.Adj x (v i)) (hyj : G.Adj y (v j)) (hxy : G.Adj x y) :
     ∃ (a b c : Fin 5), a ≠ b ∧ b ≠ c ∧ a ≠ c ∧
       G.Adj (v a) (v b) ∧ G.Adj (v b) (v c) ∧
       ((G.Adj x (v a) ∧ G.Adj y (v c)) ∨ (G.Adj x (v c) ∧ G.Adj y (v a))) := by
   let d : Fin 5 := ⟨(j.val + 5 - i.val) % 5, Nat.mod_lt _ (by omega)⟩
+  have hd_val : d.val = (j.val + 5 - i.val) % 5 := rfl
   have hd_ne0 : d ≠ 0 := by
     intro h0; apply hij; ext
-    have : (j.val + 5 - i.val) % 5 = 0 := congrArg Fin.val h0; omega
-  have hstep : ∀ k : Fin 5, G.Adj (v k) (v ⟨(k.val + 1) % 5, Nat.mod_lt _ (by omega)⟩) := hv_adj
+    have : (j.val + 5 - i.val) % 5 = 0 := by rw [← hd_val, h0]; rfl
+    omega
   fin_cases d
   · exact absurd rfl hd_ne0
   · exfalso
     have hj_eq : j = ⟨(i.val + 1) % 5, Nat.mod_lt _ (by omega)⟩ := by
-      ext; have : (j.val + 5 - i.val) % 5 = 1 := rfl; omega
+      ext; dsimp at hd_val ⊢; omega
     subst hj_eq
-    exact hg5.2 (hasC4_of_adj hxi (hstep i) hyj.symm hxy.symm (hy_out i).symm (hx_out _))
+    exact hg5.2 (hasC4_of_adj hxi (hv_adj i) hyj.symm hxy.symm (hy_out i).symm (hx_out _))
   · let m : Fin 5 := ⟨(i.val + 1) % 5, Nat.mod_lt _ (by omega)⟩
     have hj_eq : j = ⟨(m.val + 1) % 5, Nat.mod_lt _ (by omega)⟩ := by
-      ext; dsimp [m]; have : (j.val + 5 - i.val) % 5 = 2 := rfl; omega
-    refine ⟨i, m, j, ?_, ?_, hij, hstep i, hj_eq ▸ hstep m, Or.inl ⟨hxi, hyj⟩⟩
+      ext; dsimp [m] at hd_val ⊢; omega
+    refine ⟨i, m, j, ?_, ?_, hij, hv_adj i, hj_eq ▸ hv_adj m, Or.inl ⟨hxi, hyj⟩⟩
     · intro h; have := congrArg Fin.val h; dsimp [m] at this; omega
     · intro h; have := congrArg Fin.val h; rw [hj_eq] at this; dsimp [m] at this; omega
   · let m : Fin 5 := ⟨(j.val + 1) % 5, Nat.mod_lt _ (by omega)⟩
     have hi_eq : i = ⟨(m.val + 1) % 5, Nat.mod_lt _ (by omega)⟩ := by
-      ext; dsimp [m]; have : (j.val + 5 - i.val) % 5 = 3 := rfl; omega
-    refine ⟨j, m, i, ?_, ?_, hij.symm, hstep j, hi_eq ▸ hstep m, Or.inr ⟨hxi, hyj⟩⟩
+      ext; dsimp [m] at hd_val ⊢; omega
+    refine ⟨j, m, i, ?_, ?_, hij.symm, hv_adj j, hi_eq ▸ hv_adj m, Or.inr ⟨hxi, hyj⟩⟩
     · intro h; have := congrArg Fin.val h; dsimp [m] at this; omega
     · intro h; have := congrArg Fin.val h; rw [hi_eq] at this; dsimp [m] at this; omega
   · exfalso
     have hi_eq : i = ⟨(j.val + 1) % 5, Nat.mod_lt _ (by omega)⟩ := by
-      ext; have : (j.val + 5 - i.val) % 5 = 4 := rfl; omega
+      ext; dsimp at hd_val ⊢; omega
     subst hi_eq
-    exact hg5.2 (hasC4_of_adj hyj (hstep j) hxi.symm hxy (hx_out j).symm (hy_out _))
+    exact hg5.2 (hasC4_of_adj hyj (hv_adj j) hxi.symm hxy (hx_out j).symm (hy_out _))
 
 /-! ## Part C: Generalized C₅/C₆ Adjuster Contiguity, Dyadic-Octave Closure & EGRob -/
 
@@ -538,6 +529,7 @@ For any `3 ≤ a`, `4 ≤ b`, and `2 * a - 2 ≤ b`, `[a, b]` unconditionally co
 theorem dyadic_octave_interval_contains_pow2 {a b : ℕ}
     (ha : 3 ≤ a) (hb : 4 ≤ b) (hspan : 2 * a - 2 ≤ b) :
     ∃ L : ℕ, a ≤ L ∧ L ≤ b ∧ IsPow2CycleLen L := by
+  have _ := hb
   have haux : ∀ k : ℕ, 2 ≤ k → ∀ x : ℕ, 3 ≤ x → x ≤ 2 ^ k →
       ∃ m : ℕ, 2 ≤ m ∧ x ≤ 2 ^ m ∧ 2 ^ m ≤ 2 * x - 2 := by
     intro k hk
@@ -602,7 +594,6 @@ theorem generalized_adjuster_contiguous_interval
     ∃ (i₁ i₂ j k₁ k₂ : ℕ),
       i₁ ≤ a_p ∧ i₂ ≤ a_m ∧ j ≤ b_p ∧ k₁ ≤ c_p ∧ k₂ ≤ c_m ∧
       (i₁ : ℤ) - (i₂ : ℤ) + 2 * (j : ℤ) + 3 * (k₁ : ℤ) - 3 * (k₂ : ℤ) = t := by
-  -- First reduce: for any integer u in [-a_m, a_p + 2*b_p] when 1 ≤ a_p + a_m, u is achieved by (i₁, i₂, j)
   have h12 : ∀ (u : ℤ), 1 ≤ a_p + a_m → -(a_m : ℤ) ≤ u → u ≤ (a_p : ℤ) + 2 * (b_p : ℤ) →
       ∃ (i₁ i₂ j : ℕ), i₁ ≤ a_p ∧ i₂ ≤ a_m ∧ j ≤ b_p ∧
         (i₁ : ℤ) - (i₂ : ℤ) + 2 * (j : ℤ) = u := by
@@ -611,15 +602,12 @@ theorem generalized_adjuster_contiguous_interval
     · by_cases hpos : 0 ≤ u
       · exact ⟨u.toNat, 0, 0, by omega, by omega, by omega, by omega⟩
       · exact ⟨0, (-u).toNat, 0, by omega, by omega, by omega, by omega⟩
-    · -- u > a_p, so pick j = ((u - a_p + 1) / 2).toNat
-      set j0 : ℕ := ((u - (a_p : ℤ) + 1) / 2).toNat
+    · set j0 : ℕ := ((u - (a_p : ℤ) + 1) / 2).toNat
       have hj0_le : j0 ≤ b_p := by omega
       set rem : ℤ := u - 2 * (j0 : ℤ)
-      have hrem_bounds : (a_p : ℤ) - 1 ≤ rem ∧ rem ≤ (a_p : ℤ) := by omega
       by_cases hrem_eq : rem = (a_p : ℤ)
       · exact ⟨a_p, 0, j0, le_rfl, by omega, hj0_le, by omega⟩
-      · have hrem_sub : rem = (a_p : ℤ) - 1 := by omega
-        by_cases hap1 : 1 ≤ a_p
+      · by_cases hap1 : 1 ≤ a_p
         · exact ⟨a_p - 1, 0, j0, by omega, by omega, hj0_le, by omega⟩
         · exact ⟨0, 1, j0, by omega, by omega, hj0_le, by omega⟩
   have hsum1 : 1 ≤ a_p + a_m := by rcases hcond with h | ⟨h, _⟩ | ⟨_, _, h⟩ <;> omega
@@ -631,8 +619,7 @@ theorem generalized_adjuster_contiguous_interval
   rcases hwidth2 with ⟨rfl, rfl⟩ | hw2
   · obtain ⟨i₁, i₂, j, h1, h2, h3, heq⟩ := h12 t hsum1 (by omega) (by omega)
     exact ⟨i₁, i₂, j, 0, 0, h1, h2, h3, le_rfl, le_rfl, by omega⟩
-  · -- Shift by multiples of 3 into [-a_m, a_p + 2*b_p] (which has width >= 2, i.e., >= 3 consecutive ints!)
-    set lo12 : ℤ := -(a_m : ℤ)
+  · set lo12 : ℤ := -(a_m : ℤ)
     set hi12 : ℤ := (a_p : ℤ) + 2 * (b_p : ℤ)
     by_cases hmid : lo12 ≤ t ∧ t ≤ hi12
     · obtain ⟨i₁, i₂, j, h1, h2, h3, heq⟩ := h12 t hsum1 hmid.1 hmid.2
@@ -641,17 +628,12 @@ theorem generalized_adjuster_contiguous_interval
       · set k₁ : ℕ := ((t - hi12 + 2) / 3).toNat
         have hk₁_le : k₁ ≤ c_p := by omega
         set u : ℤ := t - 3 * (k₁ : ℤ)
-        have hu_lo : lo12 ≤ u := by omega
-        have hu_hi : u ≤ hi12 := by omega
-        obtain ⟨i₁, i₂, j, h1, h2, h3, heq⟩ := h12 u hsum1 hu_lo hu_hi
+        obtain ⟨i₁, i₂, j, h1, h2, h3, heq⟩ := h12 u hsum1 (by omega) (by omega)
         exact ⟨i₁, i₂, j, k₁, 0, h1, h2, h3, hk₁_le, by omega, by omega⟩
-      · have hlow : t < lo12 := by omega
-        set k₂ : ℕ := ((lo12 - t + 2) / 3).toNat
+      · set k₂ : ℕ := ((lo12 - t + 2) / 3).toNat
         have hk₂_le : k₂ ≤ c_m := by omega
         set u : ℤ := t + 3 * (k₂ : ℤ)
-        have hu_lo : lo12 ≤ u := by omega
-        have hu_hi : u ≤ hi12 := by omega
-        obtain ⟨i₁, i₂, j, h1, h2, h3, heq⟩ := h12 u hsum1 hu_lo hu_hi
+        obtain ⟨i₁, i₂, j, h1, h2, h3, heq⟩ := h12 u hsum1 (by omega) (by omega)
         exact ⟨i₁, i₂, j, 0, k₂, h1, h2, h3, by omega, hk₂_le, by omega⟩
 
 /-- Theorem 11 (Unbounded-n C₅/C₆ Adjuster Dyadic-Octave Closure):
@@ -679,12 +661,10 @@ theorem c5_c6_adjuster_dyadic_closure
   rwa [hM_eq]
 
 /-- Theorem 12 (Unconditional EGRob Edge-Avoidance for C₅/C₆ Detours):
-If a power of two `M = 2^k` lies strictly inside the contiguous `+1/+2` adjuster interval
-`[L, L + r + 2*s]` with `r ≥ 2` (or `r ≥ 1, s ≥ 1` and `L + 2 ≤ M ≤ L + r + 2*s - 2`), then:
+If `M` lies strictly inside `[L + 2, L + r + 2*s - 2]` with `r ≥ 2` and `s ≥ 1`, then:
 (1) for every `+1`-detour, `M` is achievable both WITHOUT using it (avoiding detour edges)
     and WITH using it (avoiding bypassed base edges);
-(2) for every `+2`-detour (when `L + 2 ≤ M ≤ L + r + 2*s - 2`), `M` is achievable both
-    WITHOUT using it and WITH using it. -/
+(2) for every `+2`-detour, `M` is achievable both WITHOUT using it and WITH using it. -/
 theorem c5_c6_adjuster_egrob_avoidance
     (L r s M : ℕ) (hr : 2 ≤ r) (hs : 1 ≤ s)
     (hlo : L + 2 ≤ M) (hhi : M + 2 ≤ L + r + 2 * s) :
@@ -695,7 +675,7 @@ theorem c5_c6_adjuster_egrob_avoidance
   have hgen : ∀ (R S T : ℕ), 1 ≤ R → T ≤ R + 2 * S →
       ∃ i j, i ≤ R ∧ j ≤ S ∧ i + 2 * j = T := by
     intro R S T hR hT
-    obtain ⟨i₁, i₂, j, h1, h2, h3, _, _, heq⟩ :=
+    obtain ⟨i₁, i₂, j, k₁, k₂, h1, h2, h3, h4, h5, heq⟩ :=
       generalized_adjuster_contiguous_interval R 0 S 0 0 (Or.inr (Or.inr ⟨rfl, rfl, by omega⟩))
         (T : ℤ) (by omega) (by omega)
     exact ⟨i₁, j, h1, h3, by omega⟩
@@ -712,14 +692,13 @@ theorem c5_c6_adjuster_egrob_avoidance
 /-- Theorem 13 (Unbounded-n C₅-Quotient Lift Dyadic Closure):
 If a simple base cycle `C*` of length `L₀ ≥ 1` in the `C₅`-contracted quotient `G / K₅`
 traverses `t₁ ≥ 2` non-adjacent-port (`+1`-switch, lengths `{2,3}`) `C₅`'s and
-`t₃` adjacent-port (`+3`-switch, lengths `{1,4}`) `C₅`'s satisfying `L₀ + t₁ - 2 ≤ 2 * t₃`,
+`t₃` adjacent-port (`+3`-switch, lengths `{1,4}`) `C₅`'s satisfying `L₀ + t₁ ≤ 2 * t₃ + 2`,
 then the lifted cycle-length set unconditionally contains a power of two `2^k` (`k ≥ 2`). -/
 theorem c5_quotient_lift_dyadic_closure (L₀ t₁ t₃ : ℕ)
     (hL0 : 1 ≤ L₀) (ht1 : 2 ≤ t₁) (hcrit : L₀ + t₁ ≤ 2 * t₃ + 2) :
     ∃ (i₁ k₁ : ℕ), i₁ ≤ t₁ ∧ k₁ ≤ t₃ ∧
       IsPow2CycleLen (L₀ + 2 * t₁ + t₃ + i₁ + 3 * k₁) := by
   set Lmin : ℕ := L₀ + 2 * t₁ + t₃
-  set Lmax : ℕ := L₀ + 3 * t₁ + 4 * t₃
   obtain ⟨i₁, i₂, j, k₁, k₂, h1, h2, h3, h4, h5, hpow⟩ :=
     c5_c6_adjuster_dyadic_closure Lmin t₁ 0 0 t₃ 0
       (Or.inl (by omega)) (by omega) (by omega) (by omega)
@@ -748,30 +727,30 @@ theorem girth5_cubic_2ball_card_ge_10 {V : Type*} [Fintype V] [DecidableEq V]
     fun _ _ _ h1 h2 h3 => hg5.1 (hasC3_of_adj h1 h2 h3)
   have noC4 : ∀ x y z w : V, G.Adj x y → G.Adj y z → G.Adj z w → G.Adj w x → x ≠ z → y ≠ w → False :=
     fun _ _ _ _ h1 h2 h3 h4 h5 h6 => hg5.2 (hasC4_of_adj h1 h2 h3 h4 h5 h6)
-  have ha₁b : a₁ ≠ b := fun h => noC3 r a b hra (h ▸ haa₁) hrb.symm
-  have ha₁c : a₁ ≠ c := fun h => noC3 r a c hra (h ▸ haa₁) hrc.symm
-  have ha₂b : a₂ ≠ b := fun h => noC3 r a b hra (h ▸ haa₂) hrb.symm
-  have ha₂c : a₂ ≠ c := fun h => noC3 r a c hra (h ▸ haa₂) hrc.symm
-  have hb₁a : b₁ ≠ a := fun h => noC3 r b a hrb (h ▸ hbb₁) hra.symm
-  have hb₁c : b₁ ≠ c := fun h => noC3 r b c hrb (h ▸ hbb₁) hrc.symm
-  have hb₂a : b₂ ≠ a := fun h => noC3 r b a hrb (h ▸ hbb₂) hra.symm
-  have hb₂c : b₂ ≠ c := fun h => noC3 r b c hrb (h ▸ hbb₂) hrc.symm
-  have hc₁a : c₁ ≠ a := fun h => noC3 r c a hrc (h ▸ hcc₁) hra.symm
-  have hc₁b : c₁ ≠ b := fun h => noC3 r c b hrc (h ▸ hcc₁) hrb.symm
-  have hc₂a : c₂ ≠ a := fun h => noC3 r c a hrc (h ▸ hcc₂) hra.symm
-  have hc₂b : c₂ ≠ b := fun h => noC3 r c b hrc (h ▸ hcc₂) hrb.symm
-  have ha₁b₁ : a₁ ≠ b₁ := fun h => noC4 r a a₁ b hra haa₁ (h ▸ hbb₁.symm) hrb.symm ha₁r.symm hab
-  have ha₁b₂ : a₁ ≠ b₂ := fun h => noC4 r a a₁ b hra haa₁ (h ▸ hbb₂.symm) hrb.symm ha₁r.symm hab
-  have ha₂b₁ : a₂ ≠ b₁ := fun h => noC4 r a a₂ b hra haa₂ (h ▸ hbb₁.symm) hrb.symm ha₂r.symm hab
-  have ha₂b₂ : a₂ ≠ b₂ := fun h => noC4 r a a₂ b hra haa₂ (h ▸ hbb₂.symm) hrb.symm ha₂r.symm hab
-  have ha₁c₁ : a₁ ≠ c₁ := fun h => noC4 r a a₁ c hra haa₁ (h ▸ hcc₁.symm) hrc.symm ha₁r.symm hac
-  have ha₁c₂ : a₁ ≠ c₂ := fun h => noC4 r a a₁ c hra haa₁ (h ▸ hcc₂.symm) hrc.symm ha₁r.symm hac
-  have ha₂c₁ : a₂ ≠ c₁ := fun h => noC4 r a a₂ c hra haa₂ (h ▸ hcc₁.symm) hrc.symm ha₂r.symm hac
-  have ha₂c₂ : a₂ ≠ c₂ := fun h => noC4 r a a₂ c hra haa₂ (h ▸ hcc₂.symm) hrc.symm ha₂r.symm hac
-  have hb₁c₁ : b₁ ≠ c₁ := fun h => noC4 r b b₁ c hrb hbb₁ (h ▸ hcc₁.symm) hrc.symm hb₁r.symm hbc
-  have hb₁c₂ : b₁ ≠ c₂ := fun h => noC4 r b b₁ c hrb hbb₁ (h ▸ hcc₂.symm) hrc.symm hb₁r.symm hbc
-  have hb₂c₁ : b₂ ≠ c₁ := fun h => noC4 r b b₂ c hrb hbb₂ (h ▸ hcc₁.symm) hrc.symm hb₂r.symm hbc
-  have hb₂c₂ : b₂ ≠ c₂ := fun h => noC4 r b b₂ c hrb hbb₂ (h ▸ hcc₂.symm) hrc.symm hb₂r.symm hbc
+  have ha₁b : a₁ ≠ b := fun h => noC3 r a b hra (by rw [← h]; exact haa₁) hrb.symm
+  have ha₁c : a₁ ≠ c := fun h => noC3 r a c hra (by rw [← h]; exact haa₁) hrc.symm
+  have ha₂b : a₂ ≠ b := fun h => noC3 r a b hra (by rw [← h]; exact haa₂) hrb.symm
+  have ha₂c : a₂ ≠ c := fun h => noC3 r a c hra (by rw [← h]; exact haa₂) hrc.symm
+  have hb₁a : b₁ ≠ a := fun h => noC3 r b a hrb (by rw [← h]; exact hbb₁) hra.symm
+  have hb₁c : b₁ ≠ c := fun h => noC3 r b c hrb (by rw [← h]; exact hbb₁) hrc.symm
+  have hb₂a : b₂ ≠ a := fun h => noC3 r b a hrb (by rw [← h]; exact hbb₂) hra.symm
+  have hb₂c : b₂ ≠ c := fun h => noC3 r b c hrb (by rw [← h]; exact hbb₂) hrc.symm
+  have hc₁a : c₁ ≠ a := fun h => noC3 r c a hrc (by rw [← h]; exact hcc₁) hra.symm
+  have hc₁b : c₁ ≠ b := fun h => noC3 r c b hrc (by rw [← h]; exact hcc₁) hrb.symm
+  have hc₂a : c₂ ≠ a := fun h => noC3 r c a hrc (by rw [← h]; exact hcc₂) hra.symm
+  have hc₂b : c₂ ≠ b := fun h => noC3 r c b hrc (by rw [← h]; exact hcc₂) hrb.symm
+  have ha₁b₁ : a₁ ≠ b₁ := fun h => noC4 r a a₁ b hra haa₁ (by rw [h]; exact hbb₁.symm) hrb.symm ha₁r.symm hab
+  have ha₁b₂ : a₁ ≠ b₂ := fun h => noC4 r a a₁ b hra haa₁ (by rw [h]; exact hbb₂.symm) hrb.symm ha₁r.symm hab
+  have ha₂b₁ : a₂ ≠ b₁ := fun h => noC4 r a a₂ b hra haa₂ (by rw [h]; exact hbb₁.symm) hrb.symm ha₂r.symm hab
+  have ha₂b₂ : a₂ ≠ b₂ := fun h => noC4 r a a₂ b hra haa₂ (by rw [h]; exact hbb₂.symm) hrb.symm ha₂r.symm hab
+  have ha₁c₁ : a₁ ≠ c₁ := fun h => noC4 r a a₁ c hra haa₁ (by rw [h]; exact hcc₁.symm) hrc.symm ha₁r.symm hac
+  have ha₁c₂ : a₁ ≠ c₂ := fun h => noC4 r a a₁ c hra haa₁ (by rw [h]; exact hcc₂.symm) hrc.symm ha₁r.symm hac
+  have ha₂c₁ : a₂ ≠ c₁ := fun h => noC4 r a a₂ c hra haa₂ (by rw [h]; exact hcc₁.symm) hrc.symm ha₂r.symm hac
+  have ha₂c₂ : a₂ ≠ c₂ := fun h => noC4 r a a₂ c hra haa₂ (by rw [h]; exact hcc₂.symm) hrc.symm ha₂r.symm hac
+  have hb₁c₁ : b₁ ≠ c₁ := fun h => noC4 r b b₁ c hrb hbb₁ (by rw [h]; exact hcc₁.symm) hrc.symm hb₁r.symm hbc
+  have hb₁c₂ : b₁ ≠ c₂ := fun h => noC4 r b b₁ c hrb hbb₁ (by rw [h]; exact hcc₂.symm) hrc.symm hb₁r.symm hbc
+  have hb₂c₁ : b₂ ≠ c₁ := fun h => noC4 r b b₂ c hrb hbb₂ (by rw [h]; exact hcc₁.symm) hrc.symm hb₂r.symm hbc
+  have hb₂c₂ : b₂ ≠ c₂ := fun h => noC4 r b b₂ c hrb hbb₂ (by rw [h]; exact hcc₂.symm) hrc.symm hb₂r.symm hbc
   let L : List V := [r, a, b, c, a₁, a₂, b₁, b₂, c₁, c₂]
   have hnd : L.Nodup := by
     simp only [L, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
