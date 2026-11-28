@@ -1,0 +1,119 @@
+name: JC2 Wave 3 Exp6 Height-4 Lean 4.36 + Deterministic Exact Q Proofs
+
+on:
+  push:
+    branches: [jc2-w3-exp6-height4]
+  workflow_dispatch:
+
+jobs:
+  lean-436-all-d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 Wave 3 Exp6 all-d theorems (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$GITHUB_WORKSPACE/jobs/jc2-w3-exp6-height4/Height4Wave3Exp6.lean"
+          echo "LEAN_ALL_D_VERIFIED_OK"
+
+  d5-all-delta-det-slimgb-q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run 100% deterministic exact Q slimgb for d=5 (ALL delta)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          V, delta, m0 = sp.symbols('V delta m0')
+          d = 5
+          cs = [sp.Symbol(f'c{k}') for k in range(2, d)]
+          xs = [sp.Symbol(f'x{k}') for k in range(3, 2*d + 1)]
+          a1 = -delta + sum(cs[k-2]*V**k for k in range(2, d)) + V**d
+          X = -delta**2/4 + V + 3*m0*V**2 + sum(xs[k-3]*V**k for k in range(3, 2*d + 1))
+          ode = sp.Poly(
+              16*X*(2*V*sp.diff(X, V) - 3*X + sp.Rational(3,2)*a1**2 + sp.Rational(3,2)*delta*a1 + V)
+              - 3*(a1**4 + 2*delta*a1**3 + 4*V*a1**2 - 8*m0*delta*V**2*a1 + 16*m0*V**3),
+              V
+          )
+          eqs = []
+          for k in range(ode.degree() + 1):
+              e = sp.expand(ode.nth(k))
+              if e != 0:
+                  num, _ = sp.fraction(sp.together(e))
+                  eqs.append(sp.expand(num))
+          vlist = [f"x{k}" for k in range(3, 2*d + 1)] + ["m0"] + [f"c{k}" for k in range(d-1, 1, -1)] + ["delta"]
+          vars_str = ", ".join(vlist)
+          eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+          with open("d5_all_slimgb_q.sing", "w") as f:
+              f.write(f"""int t0 = timer;
+          ring R = 0, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("RESULT d=5 delta=free char=0 algo=slimgb elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+          PYEOF
+          Singular -q d5_all_slimgb_q.sing
+
+  cond1-alone-det-slimgb-q:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Singular and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq singular python3-sympy
+      - name: Run 100% deterministic exact Q slimgb for Condition 1 alone (N=6, 7, 8)
+        run: |
+          set -euo pipefail
+          python3 - << 'PYEOF'
+          import sympy as sp
+
+          V = sp.Symbol('V')
+          def write_cond1(N, m0_val, fname):
+              xs = [sp.Symbol(f'x{k}') for k in range(3, N + 1)]
+              ss = [sp.Symbol(f's{k}') for k in range(2, N + 1)]
+              X = V + 3*m0_val*V**2 + sum(xs[k-3]*V**k for k in range(3, N + 1))
+              S = -2*V + sum(ss[k-2]*V**k for k in range(2, N + 1))
+              eq_poly = sp.Poly(32*V*X*(sp.diff(X, V) - 1) - 48*m0_val*V**3 + 12*V**2 - 3*S**2, V)
+              eqs = [sp.expand(eq_poly.nth(k)) for k in range(3, 2*N + 1) if sp.expand(eq_poly.nth(k)) != 0]
+              if m0_val == 0:
+                  eqs = [sp.expand(e.subs(xs[-1], 1)) for e in eqs]
+                  vlist = [f"s{k}" for k in range(2, N + 1)] + [f"x{k}" for k in range(3, N)]
+              else:
+                  vlist = [f"s{k}" for k in range(2, N + 1)] + [f"x{k}" for k in range(3, N + 1)]
+              vars_str = ", ".join(vlist)
+              eq_block = ",\n  ".join(sp.sstr(e).replace("**", "^") for e in eqs)
+              with open(fname, "w") as f:
+                  f.write(f"""int t0 = timer;
+          ring R = 0, ({vars_str}), dp;
+          ideal I = {eq_block};
+          ideal G = slimgb(I);
+          printf("RESULT cond1 N={N} m0={m0_val} char=0 algo=slimgb elapsed=%ss size=%s G[1]=%s", timer - t0, size(G), G[1]);
+          quit;
+          """)
+
+          for N in [6, 7, 8]:
+              write_cond1(N, 0, f"cond1_N{N}_m0_0.sing")
+              write_cond1(N, 1, f"cond1_N{N}_m0_1.sing")
+          PYEOF
+          for N in 6 7 8; do
+            Singular -q "cond1_N${N}_m0_0.sing"
+            Singular -q "cond1_N${N}_m0_1.sing"
+          done
