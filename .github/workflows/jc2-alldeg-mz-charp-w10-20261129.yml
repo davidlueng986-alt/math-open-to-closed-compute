@@ -1,0 +1,27 @@
+name: JC2 All-Degree MZ + Formal Inversion + Char-p (W10)
+
+on:
+  push:
+    branches:
+      - ci/jc2-alldeg-mz-charp-w10-20261129
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Lean 4.36.0 All-Degree JC2 Proofs (Zero Sorry, WarningAsError)
+        shell: bash
+        run: |
+          set -euo pipefail
+          LEAN_FILE="$PWD/research/jc2-alldeg-mz-charp-w10-20261129/JC2AllDegMZCharP.lean"
+          echo "Checking Lean file: $LEAN_FILE"
+          ! grep -En '\b(sorry|admit)\b' "$LEAN_FILE"
+          cd /opt/mathlib4
+          lake env lean -DwarningAsError=true "$LEAN_FILE"
+          echo "LEAN_VERIFICATION_PASSED"
