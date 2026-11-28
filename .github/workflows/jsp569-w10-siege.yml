@@ -1,0 +1,22 @@
+name: JSP-000569 (Erdos 699) Wave 10 Targeted CRT Siege
+
+on:
+  push:
+    branches:
+      - ci/jsp569-close-w10-20261129
+    paths:
+      - 'jobs/jsp569-w10/jsp569_siege.cpp'
+      - '.github/workflows/jsp569-w10-siege.yml'
+  workflow_dispatch:
+
+jobs:
+  targeted-siege:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Compile and run OpenMP C++20 Targeted CRT/Divisor Siege
+        shell: bash
+        run: |
+          g++ -O3 -std=c++20 -fopenmp -march=native jobs/jsp569-w10/jsp569_siege.cpp -o /tmp/jsp569_siege
+          /tmp/jsp569_siege 23 100000000000000 1000000 500000000000

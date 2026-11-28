@@ -1,0 +1,23 @@
+name: JSP-000569 (Erdos 699) Wave 10 Lean 4.36.0 Verification
+
+on:
+  push:
+    branches:
+      - ci/jsp569-close-w10-20261129
+    paths:
+      - 'jobs/jsp569-w10/Erdos699Wave10.lean'
+      - 'jobs/jsp569-w10/verify_lean.sh'
+      - '.github/workflows/jsp569-w10-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-lean:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify Erdos699Wave10.lean in Lean 4.36.0
+        shell: bash
+        run: bash jobs/jsp569-w10/verify_lean.sh
