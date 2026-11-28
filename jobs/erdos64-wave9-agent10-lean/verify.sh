@@ -45,6 +45,9 @@ import Erdos64Wave9Agent10
 #print axioms E64Wave9Agent10.ThreeBridgedCycles.exists_cycle_shortA1_longB1
 #print axioms E64Wave9Agent10.ThreeBridgedCycles.exists_cycle_shortA2_longB2
 #print axioms E64Wave9Agent10.ThreeBridgedCycles.exists_cycle_shortA3_longB3
+#print axioms E64Wave9Agent10.ThreeBridgedCycles.exists_cycle_longA1_longB1
+#print axioms E64Wave9Agent10.ThreeBridgedCycles.exists_cycle_longA2_longB2
+#print axioms E64Wave9Agent10.ThreeBridgedCycles.exists_cycle_longA3_longB3
 #print axioms E64Wave9Agent10.three_bridge_c5_c5_c4_or_c8
 #print axioms E64Wave9Agent10.three_bridge_c5_c6_c4_or_c8
 #print axioms E64Wave9Agent10.metabelian_three_involution_word16
@@ -53,7 +56,7 @@ EOF
 
 pushd "$LAKE_DIR" > /dev/null
 lake env lean -DwarningAsError=true -o Erdos64Wave9Agent10.olean Erdos64Wave9Agent10.lean
-lake env lean -DwarningAsError=true AuditWave9Agent10.lean > /tmp/axioms.txt
+LEAN_PATH=".:$(lake env printenv LEAN_PATH)" lake env lean -DwarningAsError=true AuditWave9Agent10.lean > /tmp/axioms.txt
 popd > /dev/null
 
 cat /tmp/axioms.txt
@@ -78,8 +81,8 @@ for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", text, re.S):
 for m0 in re.finditer(r"'([^']+)' does not depend on any axioms", text):
     axioms[m0.group(1)] = []
 
-if len(axioms) != 30:
-    raise SystemExit(f"Expected 30 audited declarations, got {len(axioms)}")
+if len(axioms) != 33:
+    raise SystemExit(f"Expected 33 audited declarations, got {len(axioms)}")
 
 sha = hashlib.sha256(open("jobs/erdos64-wave9-agent10-lean/Erdos64Wave9Agent10.lean", "rb").read()).hexdigest()
 summary = {
