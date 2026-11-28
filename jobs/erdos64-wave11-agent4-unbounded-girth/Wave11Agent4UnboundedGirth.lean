@@ -107,10 +107,10 @@ theorem nbStartAvoid_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
             Finset.mem_univ, true_and, nbWalks, mem_finsetWalkLength_iff] at hx₁ hx₂
           cases p₁ with
           | nil => simp at hx₁
-          | cons h₁ q₁ =>
+          | cons _ q₁ =>
               cases p₂ with
               | nil => simp at hx₂
-              | cons h₂ q₂ =>
+              | cons _ q₂ =>
                   simp only [Sigma.mk.inj_iff] at heq
                   rcases heq with ⟨rfl, hq⟩
                   have hq' := eq_of_heq hq
@@ -214,10 +214,10 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                 nbWalks, mem_finsetWalkLength_iff] at hx₁ hx₂
               cases p₁ with
               | nil => simp at hx₁
-              | cons h₁ q₁ =>
+              | cons _ q₁ =>
                   cases p₂ with
                   | nil => simp at hx₂
-                  | cons h₂ q₂ =>
+                  | cons _ q₂ =>
                       simp only [Sigma.mk.inj_iff, Prod.mk.injEq] at heq
                       rcases heq with ⟨⟨rfl, rfl⟩, hq⟩
                       have hq' := eq_of_heq hq
@@ -262,7 +262,7 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                     cases q with
                     | nil => simp at hq_len; omega
                     | cons _ _ => exact hx.1.2.2.1
-                  have hy_mem : (⟨(w, v), q⟩ : (_ : V × V) × G.Walk _ _) ∈ CrossSet k := by
+                  have hy_mem : (⟨(w, v), q⟩ : (e : V × V) × G.Walk e.1 e.2) ∈ CrossSet k := by
                     simp [CrossSet, hw_S, hx.1.1.2, nbWalks, mem_finsetWalkLength_iff, hq_len, hq_nb]
                   have hu_mem : u ∈ (G.neighborFinset w).erase q.snd :=
                     Finset.mem_erase.mpr ⟨hu_ne, (G.mem_neighborFinset w u).mpr huw.symm⟩
@@ -273,10 +273,10 @@ theorem nbWalks_cross_card_le (G : SimpleGraph V) [DecidableRel G.Adj] {d : ℕ}
                 nbWalks, mem_finsetWalkLength_iff] at hx₁ hx₂
               cases p₁ with
               | nil => simp at hx₁
-              | cons h₁ q₁ =>
+              | cons _ q₁ =>
                   cases p₂ with
                   | nil => simp at hx₂
-                  | cons h₂ q₂ =>
+                  | cons _ q₂ =>
                       simp only [Sigma.mk.inj_iff, Prod.mk.injEq] at heq
                       rcases heq with ⟨hy, rfl⟩
                       simp only [Sigma.mk.inj_iff, Prod.mk.injEq] at hy
@@ -505,6 +505,7 @@ theorem symm_disjoint_clusters_sq_trace_sharp {ι : Type*} [Fintype ι] [Decidab
   have hn_pos : (0 : ℚ) < n := Nat.cast_pos.mpr hn
   have hmul : n * (∑ u : V, (R u u) ^ 2) ≤ n * (∑ u : V, ∑ v : V, (R u v) ^ 2) :=
     mul_le_mul_of_nonneg_left hdiag hn_pos.le
+  rw [← htrRR_sum, htrRR_eq] at hmul
   linarith
 
 end ClusterBessel
@@ -577,8 +578,9 @@ theorem unbounded_n_cluster_girth_hasPower {ι : Type*} [Fintype ι] [DecidableE
   obtain ⟨v, p, hcyc, hlen⟩ := exists_tailless_of_pos G hpos
   have hpow_eq : 2 * L = 2 ^ (k + 1) := by dsimp only [L]; ring
   rw [hpow_eq] at hlen
+  have hpow_lt : 2 ^ (k + 1) < 2 * (2 ^ k + 1) := by rw [pow_succ']; omega
   exact hasPower_of_cyclicallyNonBacktracking_lt_two_girth hg (by omega : 2 ≤ k + 1)
-    (by omega : 2 ^ (k + 1) < 2 * (2 ^ k + 1)) p hcyc hlen
+    hpow_lt p hcyc hlen
 
 /-- **Theorem 5 (`unbounded_n_cluster_girth_hasPower_sharp`)**:
 Cauchy-Schwarz sharpened unbounded-`n` cluster closure for `k ≥ 2`, utilizing `taillessCount G (2^k) = 0`. -/
@@ -655,8 +657,9 @@ theorem unbounded_n_cluster_girth_hasPower_sharp {ι : Type*} [Fintype ι] [Deci
   obtain ⟨v, p, hcyc, hlen⟩ := exists_tailless_of_pos G hpos
   have hpow_eq : 2 * L = 2 ^ (k + 1) := by dsimp only [L]; ring
   rw [hpow_eq] at hlen
+  have hpow_lt : 2 ^ (k + 1) < 2 * (2 ^ k + 1) := by rw [pow_succ']; omega
   exact hnp (hasPower_of_cyclicallyNonBacktracking_lt_two_girth hg (by omega : 2 ≤ k + 1)
-    (by omega : 2 ^ (k + 1) < 2 * (2 ^ k + 1)) p hcyc hlen)
+    hpow_lt p hcyc hlen)
 
 /-- **Corollary 1 (`cubic_girth9_unbounded_n_clustered_hasPower`)**:
 **TRULY UNBOUNDED `n`** (NO upper bound on `Fintype.card V`!):
@@ -715,15 +718,17 @@ theorem cubic_girth9_unbounded_n_clustered_hasPower {ι : Type*} [Fintype ι] [D
       _ ≤ ∑ i : ι, clusterRayleighLB G 3 (2 ^ 3) (S i) :=
           Finset.sum_le_sum fun i _ => hq_lb i
   have hn_pos : (0 : ℚ) < (Fintype.card V : ℚ) := Nat.cast_pos.mpr hn
-  have hι_pos : (0 : ℚ) < (Fintype.card ι : ℚ) := by linarith
-  -- Compare `511 * n^2` against `n * (r * (1029/5)^2) + (n + r * (1029/5))^2` using `n ≤ 84 * r`
   have hkey : (2 * 256 - 1 : ℚ) * (Fintype.card V : ℚ) ^ 2 <
       (Fintype.card V : ℚ) * ((Fintype.card ι : ℚ) * ((1029 : ℚ) / 5) ^ 2) +
         (1 * (Fintype.card V : ℚ) + (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5)) ^ 2 := by
-    -- Set `n = Fintype.card V`, `r = Fintype.card ι`. Since `0 < n ≤ 84 * r`,
-    -- `RHS - LHS = r^2 * (1029/5)^2 + n*r * ((1029/5)^2 + 2*(1029/5)) - 510 * n^2`
-    -- `≥ n^2 * ((1029/5)^2 / 84^2 + ((1029/5)^2 + 2*(1029/5)) / 84 - 510) > 0`!
-    nlinarith [sq_nonneg ((Fintype.card V : ℚ) - 84 * (Fintype.card ι : ℚ))]
+    have hnr : 0 ≤ (Fintype.card V : ℚ) * (84 * (Fintype.card ι : ℚ) - (Fintype.card V : ℚ)) :=
+      mul_nonneg hn_pos.le (sub_nonneg.mpr hrc)
+    have hrr : 0 ≤ (84 * (Fintype.card ι : ℚ) + (Fintype.card V : ℚ)) *
+        (84 * (Fintype.card ι : ℚ) - (Fintype.card V : ℚ)) :=
+      mul_nonneg (by linarith) (sub_nonneg.mpr hrc)
+    have hn2 : (0 : ℚ) < (Fintype.card V : ℚ) ^ 2 := by positivity
+    nlinarith
+  have hι_nn : (0 : ℚ) ≤ (Fintype.card ι : ℚ) := Nat.cast_nonneg _
   nlinarith
 
 /-- **Corollary 2 (`cubic_girth17_unbounded_n_clustered_hasPower`)**:
@@ -778,8 +783,7 @@ theorem cubic_girth17_unbounded_n_clustered_hasPower {ι : Type*} [Fintype ι] [
             have hi := hq_lb i
             nlinarith
   have hn_pos : (0 : ℚ) < (Fintype.card V : ℚ) := Nat.cast_pos.mpr hn
-  have hι_pos : (0 : ℚ) < (Fintype.card ι : ℚ) := by linarith
-  nlinarith
+  linarith
 
 end UnboundedGirthClosure
 
@@ -886,16 +890,13 @@ def dirEdgesBetween (G : SimpleGraph V) [DecidableRel G.Adj] (A B : Finset V) : 
 
 /-- **Theorem 9 (`cubic_bfs_layer_excess_identity`)**:
 Route A — Unbounded-`n` Multi-Layer BFS Layer-Excess Identity.
-In ANY cubic graph `G` of arbitrary order `n`, for ANY layer `r ≥ 1` of a BFS layering `L`
+In ANY cubic graph `G` of arbitrary order `n`, for ANY layer `r` of a BFS layering `L`
 (where `L(r-1), L(r), L(r+1)` are pairwise disjoint and every neighbor of `u ∈ L(r)` lies
 in `L(r-1) ∪ L(r) ∪ L(r+1)`):
-  `3 * |L(r)| = e_back(r) + e_in_dir(r) + e_fwd(r)`.
-In particular, when every vertex in `L(r)` has a parent in `L(r-1)` (`|L(r)| ≤ e_back(r)`)
-and every vertex in `L(r+1)` has a parent in `L(r)` (`|L(r+1)| ≤ e_fwd(r)`):
-  `2 * |L(r)| = |L(r+1)| + (e_back(r) - |L(r)|) + e_in_dir(r) + (e_fwd(r) - |L(r+1)|)`. -/
+  `3 * |L(r)| = e_back(r) + e_in_dir(r) + e_fwd(r)`. -/
 theorem cubic_bfs_layer_excess_identity (G : SimpleGraph V) [DecidableRel G.Adj]
     (hreg : ∀ v : V, G.degree v = 3)
-    (L : ℕ → Finset V) (r : ℕ) (hr : 1 ≤ r)
+    (L : ℕ → Finset V) (r : ℕ)
     (hd1 : Disjoint (L (r - 1)) (L r))
     (hd2 : Disjoint (L (r - 1)) (L (r + 1)))
     (hd3 : Disjoint (L r) (L (r + 1)))
@@ -952,12 +953,12 @@ theorem cubic_bfs_layer_excess_identity (G : SimpleGraph V) [DecidableRel G.Adj]
   rw [Finset.card_union_of_disjoint hd_12_3, Finset.card_union_of_disjoint hd_12]
 
 /-- **Theorem 10 (`cubic_bfs_peak_collision_excess`)**:
-At ANY peak layer `r ≥ 1` (`|L(r+1)| ≤ |L(r)|`) of a cubic graph of arbitrary unbounded order `n`,
+At ANY peak layer `r` (`|L(r+1)| ≤ |L(r)|`) of a cubic graph of arbitrary unbounded order `n`,
 the two-step cycle-closing excess `(e_back(r) - |L(r)|) + e_in_dir(r) + (e_fwd(r) - |L(r+1)|)`
 is at least `|L(r)|`. -/
 theorem cubic_bfs_peak_collision_excess (G : SimpleGraph V) [DecidableRel G.Adj]
     (hreg : ∀ v : V, G.degree v = 3)
-    (L : ℕ → Finset V) (r : ℕ) (hr : 1 ≤ r)
+    (L : ℕ → Finset V) (r : ℕ)
     (hd1 : Disjoint (L (r - 1)) (L r))
     (hd2 : Disjoint (L (r - 1)) (L (r + 1)))
     (hd3 : Disjoint (L r) (L (r + 1)))
@@ -969,7 +970,7 @@ theorem cubic_bfs_peak_collision_excess (G : SimpleGraph V) [DecidableRel G.Adj]
       (dirEdgesBetween G (L r) (L (r - 1)) - (L r).card) +
       dirEdgesBetween G (L r) (L r) +
       (dirEdgesBetween G (L r) (L (r + 1)) - (L (r + 1)).card) := by
-  have hid := cubic_bfs_layer_excess_identity G hreg L r hr hd1 hd2 hd3 hclosed
+  have hid := cubic_bfs_layer_excess_identity G hreg L r hd1 hd2 hd3 hclosed
   omega
 
 end ExpanderDichotomyAndBFS
