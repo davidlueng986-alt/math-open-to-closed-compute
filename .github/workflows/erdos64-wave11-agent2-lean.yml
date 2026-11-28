@@ -2,6 +2,11 @@ name: E64 Wave 11 Agent 2 EGRob3ConnCoreSharp Core Suite (Lean 4.36.0)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/erdos64-wave11-agent2-egrob-core/**'
+      - '.github/workflows/erdos64-wave11-agent2-lean.yml'
 
 permissions:
   contents: read
