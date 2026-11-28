@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+src="$GITHUB_WORKSPACE/jobs/jc2-universal-syzygy-belyi"
+work="$GITHUB_WORKSPACE/work_lean"
+out="$GITHUB_WORKSPACE/out"
+mkdir -p "$work" "$out/source"
+cp "$src"/*.lean "$work/"
+cp "$src"/*.lean "$out/source/"
+printf '%s\n' "$GITHUB_SHA" | tee "$out/source-commit.txt"
+cd /opt/mathlib4
+git rev-parse HEAD | tee "$out/mathlib-commit.txt"
+lake env lean --version | tee "$out/lean-version.txt"
+export LEAN_PATH="$work"
+for source in "$work"/*.lean; do
+  module="$(basename "$source" .lean)"
+  lake env lean --root="$work" -DwarningAsError=true -o "$work/$module.olean" "$source" 2>&1 | tee "$out/$module.log"
+done
+python3 "$src/audit.py" "$out"

@@ -11,7 +11,7 @@ import Mathlib.Tactic
 
 This file proves, with zero `sorry` and only standard axioms:
 1. Sylvester's numerical semigroup conductor, symmetry, and exact element count
-   `|⟨m, n⟩ ∩ {0, ..., N}| = N + 1 - (m - 1) * (n - 1) / 2` for all coprime `m, n ≥ 2`
+   `|⟨m, n⟩ ∩ {0, ..., N}| = N + 1 - (m - 1) * (n - 1) / 2` for all coprime `m, n ≥ 1`
    and all `N ≥ (m - 1) * (n - 1)`.
 2. The Universal Lagrange Divided-Difference Identity and Binomial Syzygy Theorem
    over any characteristic-zero field `K` and any nonempty finite set `S : Finset ℕ`.
@@ -82,26 +82,22 @@ theorem sylvester_symmetry (m n : ℕ) (hm : 0 < m) (hn : 0 < n)
     have hsum : (i1 + i2 + 1) * m + (j1 + j2 + 1) * n = m * n := by
       have hm1 : 1 ≤ m := hm
       have hn1 : 1 ≤ n := hn
-      zify [hm1, hn1, le_of_lt hk] at h1 h2 ⊢
-      have hk_le : (k : ℤ) ≤ ((m : ℤ) - 1) * ((n : ℤ) - 1) - 1 := by
-        have : k + 1 ≤ (m - 1) * (n - 1) := hk
-        zify [hm1, hn1] at this
-        linarith
+      have hsub : ((m - 1) * (n - 1) - 1 - k : ℕ) = (m - 1) * (n - 1) - (k + 1) := by omega
+      have hle : k + 1 ≤ (m - 1) * (n - 1) := hk
       have h2' : (i2 : ℤ) * m + (j2 : ℤ) * n = ((m : ℤ) - 1) * ((n : ℤ) - 1) - 1 - k := by
-        have hsub : ((m - 1) * (n - 1) - 1 - k : ℕ) = (m - 1) * (n - 1) - (k + 1) := by omega
-        have hle : k + 1 ≤ (m - 1) * (n - 1) := hk
         have hz := congrArg (Nat.cast (R := ℤ)) h2
         rw [hsub, Nat.cast_add, Nat.cast_mul, Nat.cast_mul, Int.ofNat_sub hle,
           Nat.cast_mul, Int.ofNat_sub hm1, Int.ofNat_sub hn1, Nat.cast_add, Nat.cast_one] at hz
         linarith
+      zify at h1 ⊢
       linarith
     have hdiv_m : m ∣ (j1 + j2 + 1) * n := by
       refine ⟨n - (i1 + i2 + 1), ?_⟩
       have hle : i1 + i2 + 1 ≤ n := by
         by_contra hgt
         push_neg at hgt
-        have : (i1 + i2 + 1) * m > n * m := Nat.mul_lt_mul_of_pos_right hgt hm
-        have : (i1 + i2 + 1) * m > m * n := by rwa [Nat.mul_comm] at this
+        have hgt' : n * m < (i1 + i2 + 1) * m := Nat.mul_lt_mul_of_pos_right hgt hm
+        rw [Nat.mul_comm] at hgt'
         omega
       zify [hle]
       zify at hsum
@@ -111,7 +107,7 @@ theorem sylvester_symmetry (m n : ℕ) (hm : 0 < m) (hn : 0 < n)
       have hle : j1 + j2 + 1 ≤ m := by
         by_contra hgt
         push_neg at hgt
-        have : (j1 + j2 + 1) * n > m * n := Nat.mul_lt_mul_of_pos_right hgt hn
+        have : m * n < (j1 + j2 + 1) * n := Nat.mul_lt_mul_of_pos_right hgt hn
         omega
       zify [hle]
       zify at hsum
@@ -122,7 +118,7 @@ theorem sylvester_symmetry (m n : ℕ) (hm : 0 < m) (hn : 0 < n)
     have hi_ge : n ≤ i1 + i2 + 1 := Nat.le_of_dvd (Nat.succ_pos _) hn_dvd_i
     have h1_ge : n * m ≤ (i1 + i2 + 1) * m := Nat.mul_le_mul_right m hi_ge
     have h2_ge : m * n ≤ (j1 + j2 + 1) * n := Nat.mul_le_mul_right n hj_ge
-    have : 2 * (m * n) ≤ m * n := by nlinarith
+    have h2mn : 2 * (m * n) ≤ m * n := by nlinarith
     have hmn_pos : 0 < m * n := Nat.mul_pos hm hn
     omega
   · intro hnot
@@ -163,7 +159,7 @@ theorem sylvester_symmetry (m n : ℕ) (hm : 0 < m) (hn : 0 < n)
         Nat.cast_add, Nat.cast_one, Int.toNat_of_nonneg hu'_nonneg, Int.toNat_of_nonneg hv'_nonneg]
       linarith
 
-/-- For coprime `m, n ≥ 2`, the conductor `(m - 1) * (n - 1)` is even. -/
+/-- For coprime `m, n ≥ 1`, the conductor `(m - 1) * (n - 1)` is even. -/
 theorem conductor_even (m n : ℕ) (hm : 0 < m) (hn : 0 < n) (hcop : Nat.Coprime m n) :
     2 ∣ (m - 1) * (n - 1) := by
   by_cases hme : 2 ∣ m
@@ -177,7 +173,7 @@ theorem conductor_even (m n : ℕ) (hm : 0 < m) (hn : 0 < n) (hcop : Nat.Coprime
   · have hm1 : 2 ∣ (m - 1) := by omega
     exact dvd_mul_of_dvd_left hm1 (n - 1)
 
-/-- Exact Sylvester count: for coprime `m, n ≥ 2` and `N ≥ (m - 1) * (n - 1)`,
+/-- Exact Sylvester count: for coprime `m, n ≥ 1` and `N ≥ (m - 1) * (n - 1)`,
 the number of elements of `⟨m, n⟩` in `{0, 1, ..., N}` is `N + 1 - (m - 1) * (n - 1) / 2`. -/
 theorem semigroup_count_eq (m n N : ℕ) (hm : 0 < m) (hn : 0 < n)
     (hcop : Nat.Coprime m n) (hN : (m - 1) * (n - 1) ≤ N) :
@@ -185,7 +181,7 @@ theorem semigroup_count_eq (m n N : ℕ) (hm : 0 < m) (hn : 0 < n)
     ((Finset.range (N + 1)).filter (inSemigroup m n)).card =
       N + 1 - (m - 1) * (n - 1) / 2 := by
   classical
-  set c := (m - 1) * (n - 1) with hc_def
+  set c := (m - 1) * (n - 1)
   have hsplit : Finset.range (N + 1) = Finset.range c ∪ Finset.Ico c (N + 1) := by
     ext x
     simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]
@@ -310,7 +306,7 @@ theorem lagrange_interpolate_eq (S : Finset ℕ) (hS : S.Nonempty)
         p.eval (γ : K) := by
       rw [Finset.sum_eq_single γ]
       · rw [eval_mul, eval_C, lagrangeBasisPoly_eval_self, mul_one]
-      · intro x hx hne
+      · intro x _ hne
         rw [eval_mul, eval_C, lagrangeBasisPoly_eval_ne S hγ (Ne.symm hne), mul_zero]
       · intro hnot; exact absurd hγ hnot
     rw [hsum, sub_self]
@@ -380,9 +376,7 @@ private lemma fallingPoly_eval_nat (γ r : ℕ) :
     unfold fallingPoly
     rw [eval_mul, ih, eval_sub, eval_X, eval_C, Nat.descFactorial_succ]
     by_cases h : r ≤ γ
-    · rw [Nat.cast_mul, Int.cast_natCast]
-      have hsub : ((γ - r : ℕ) : K) = (γ : K) - (r : K) := Nat.cast_sub h
-      rw [hsub, mul_comm]
+    · rw [Nat.cast_mul, Nat.cast_sub h, mul_comm]
     · have hlt : γ < r := Nat.lt_of_not_ge h
       have hzero : Nat.descFactorial γ r = 0 := Nat.descFactorial_eq_zero_iff_lt.mpr hlt
       simp [hzero]
@@ -419,7 +413,6 @@ theorem lagrange_choose_eq_inv_factorial (S : Finset ℕ) (hS : S.Nonempty) :
     have h1 := (fallingPoly_monic (K := K) m).leadingCoeff
     rwa [Polynomial.leadingCoeff, fallingPoly_natDegree] at h1
   rw [hcoeff] at hdd
-  have hfac_ne : ((m.factorial : ℕ) : K) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero m)
   have hmul : ((m.factorial : ℕ) : K) *
       (∑ γ ∈ S, lagrangeWeight (K := K) S γ * (Nat.choose γ m : K)) = 1 := by
     rw [Finset.mul_sum, ← hdd]
@@ -439,6 +432,7 @@ theorem universal_semigroup_syzygy (S : Finset ℕ) (hS : S.Nonempty) (N : ℕ)
         ∑ r ∈ Finset.Ico S.card (N + 1),
           (∑ γ ∈ S, lagrangeWeight (K := K) S γ * (Nat.choose γ r : K)) *
             A0 ^ (N - r) * At ^ r := by
+  have hpos : 0 < S.card := hS.card_pos
   have hS_le : S.card ≤ N + 1 := by
     have hsub : S ⊆ Finset.range (N + 1) := by
       intro γ hγ
@@ -453,8 +447,7 @@ theorem universal_semigroup_syzygy (S : Finset ℕ) (hS : S.Nonempty) (N : ℕ)
           lagrangeWeight (K := K) S γ * (Nat.choose γ r : K) * A0 ^ (N - r) * At ^ r := by
       intro γ hγ
       have hγN : γ ≤ N := hN γ hγ
-      rw [add_pow]
-      rw [Finset.mul_sum]
+      rw [add_comm A0 At, add_pow, Finset.mul_sum]
       have hsplit : Finset.range (N + 1) = Finset.range (γ + 1) ∪ Finset.Ico (γ + 1) (N + 1) := by
         ext r; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
       have hdisj : Disjoint (Finset.range (γ + 1)) (Finset.Ico (γ + 1) (N + 1)) := by
@@ -471,16 +464,124 @@ theorem universal_semigroup_syzygy (S : Finset ℕ) (hS : S.Nonempty) (N : ℕ)
       have hrγ : r ≤ γ := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
       have hpow : A0 ^ (N - γ) * A0 ^ (γ - r) = A0 ^ (N - r) := by
         rw [← pow_add]; congr 1; omega
-      have hswap : A0 ^ r * At ^ (γ - r) * (Nat.choose γ r : K) =
-          (Nat.choose γ r : K) * A0 ^ r * At ^ (γ - r) := by ring
-      -- Note: add_pow uses A0 ^ r * At ^ (γ - r); commute A0 + At = At + A0 to match At ^ r
-      clear hswap
-      ring_nf
-      -- Simpler: do add_pow with (At + A0) ^ γ instead!
-      sorry
-    sorry
-  sorry
+      calc lagrangeWeight (K := K) S γ * A0 ^ (N - γ) * (At ^ r * A0 ^ (γ - r) * (Nat.choose γ r : K))
+          = lagrangeWeight (K := K) S γ * (Nat.choose γ r : K) * (A0 ^ (N - γ) * A0 ^ (γ - r)) * At ^ r := by ring
+        _ = lagrangeWeight (K := K) S γ * (Nat.choose γ r : K) * A0 ^ (N - r) * At ^ r := by rw [hpow]
+    calc ∑ γ ∈ S, lagrangeWeight (K := K) S γ * A0 ^ (N - γ) * (A0 + At) ^ γ
+        = ∑ γ ∈ S, ∑ r ∈ Finset.range (N + 1),
+            lagrangeWeight (K := K) S γ * (Nat.choose γ r : K) * A0 ^ (N - r) * At ^ r :=
+          Finset.sum_congr rfl h1
+      _ = ∑ r ∈ Finset.range (N + 1), ∑ γ ∈ S,
+            lagrangeWeight (K := K) S γ * (Nat.choose γ r : K) * A0 ^ (N - r) * At ^ r :=
+          Finset.sum_comm
+      _ = ∑ r ∈ Finset.range (N + 1),
+            (∑ γ ∈ S, lagrangeWeight (K := K) S γ * (Nat.choose γ r : K)) *
+              A0 ^ (N - r) * At ^ r := by
+          refine Finset.sum_congr rfl (fun r _ => ?_)
+          rw [Finset.sum_mul, Finset.sum_mul]
+  rw [hexpand]
+  have hsplit1 : Finset.range (N + 1) = Finset.range S.card ∪ Finset.Ico S.card (N + 1) := by
+    ext r; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_Ico]; omega
+  have hdisj1 : Disjoint (Finset.range S.card) (Finset.Ico S.card (N + 1)) := by
+    rw [Finset.disjoint_left]; intro r hr1 hr2
+    simp only [Finset.mem_range, Finset.mem_Ico] at hr1 hr2; omega
+  rw [hsplit1, Finset.sum_union hdisj1]
+  congr 1
+  have hsplit2 : Finset.range S.card = Finset.range (S.card - 1) ∪ {S.card - 1} := by
+    ext r; simp only [Finset.mem_range, Finset.mem_union, Finset.mem_singleton]; omega
+  have hdisj2 : Disjoint (Finset.range (S.card - 1)) {S.card - 1} := by
+    rw [Finset.disjoint_singleton_right, Finset.mem_range]; omega
+  rw [hsplit2, Finset.sum_union hdisj2, Finset.sum_singleton]
+  have hlow : ∑ r ∈ Finset.range (S.card - 1),
+      (∑ γ ∈ S, lagrangeWeight (K := K) S γ * (Nat.choose γ r : K)) *
+        A0 ^ (N - r) * At ^ r = 0 := by
+    refine Finset.sum_eq_zero (fun r hr => ?_)
+    rw [lagrange_choose_eq_zero (K := K) S hS r (Finset.mem_range.mp hr), zero_mul, zero_mul]
+  rw [hlow, zero_add, lagrange_choose_eq_inv_factorial (K := K) S hS]
 
 end LagrangeSyzygy
+
+/-! ## Section 3: Universal Multiplicity-e Regularity & Degree-135 Closure Bounds -/
+
+/-- Universal Multiplicity-`e` Valuation Regularity arithmetic step:
+at `N = (e + 1) * g + 1`, `g * e + (e * g + 1) * v ≥ 0` forces `v ≥ 0`. -/
+theorem multiplicity_e_regularity (g e : ℕ) (v : ℤ)
+    (h : (g * e : ℤ) + ((e * g + 1 : ℕ) : ℤ) * v ≥ 0) : 0 ≤ v := by
+  by_contra hlt
+  push_neg at hlt
+  have hv : v ≤ -1 := by omega
+  have hpos : (0 : ℤ) < ((e * g + 1 : ℕ) : ℤ) := by positivity
+  have hmul : ((e * g + 1 : ℕ) : ℤ) * v ≤ ((e * g + 1 : ℕ) : ℤ) * (-1) :=
+    mul_le_mul_of_nonneg_left hv (le_of_lt hpos)
+  push_cast at hmul
+  nlinarith
+
+/-- Degree-135 `(90, 135)` Newton polygon bound: `11 * i ≥ 4 * j` and `3 * i - j = 6 - k`
+imply `i ≤ 4 * (6 - k)`. -/
+theorem deg135_newton_bound (i j k : ℕ) (hnp : 4 * j ≤ 11 * i)
+    (hv : 3 * i = j + (6 - k)) (hk : k ≤ 6) : i ≤ 4 * (6 - k) := by
+  omega
+
+/-- Degree-135 `(90, 135)` global vanishing degree check: `(t - 1)^7 * s_5(t)` has degree `≤ -1`. -/
+theorem deg135_s5_vanishing : (7 : ℤ) + (12 - 4 * 5) < 0 := by
+  norm_num
+
+/-! ## Section 4: Universal `d_f = 2` Terminal Wronskian–Belyi Algebraic Identities -/
+
+/-- When `d_f = 2` and `s̃_2 = 0` (`f_2 = (m_0 - 1) / (2 * m_0)`), `s̃_3 ≠ 0` for all `m_0 ≥ 3`. -/
+theorem df2_s2_zero_forces_s3_ne_zero (m0 : ℚ) (hm : 3 ≤ m0) :
+    -(m0 - 2) * (m0 - 1) / (6 * m0 ^ 3) ≠ 0 := by
+  have h1 : m0 - 2 ≠ 0 := by linarith
+  have h2 : m0 - 1 ≠ 0 := by linarith
+  have h3 : 6 * m0 ^ 3 ≠ 0 := by positivity
+  exact div_ne_zero (mul_ne_zero (neg_ne_zero.mpr h1) h2) h3
+
+/-- At `m_0 = 2`, `s̃_2 = 0` forces `A_red(u) = 1 + u + (1/4) u^2 = (1 + u/2)^2` (non-squarefree). -/
+theorem df2_m0_eq_2_s2_zero_perfect_square (u : ℚ) :
+    1 + u + (1 / 4 : ℚ) * u ^ 2 = (1 + u / 2) ^ 2 := by
+  ring
+
+/-- For `d_f = 2, d_g = 2`, `B_3 ≠ 0` unconditionally for all `2 ≤ m_0 < n_0` when `s̃_2 = 0`. -/
+theorem df2_dg2_B3_ne_zero (m0 n0 : ℚ) (hm : 2 ≤ m0) (hmn : m0 < n0) :
+    -n0 * (m0 - n0) * (m0 + n0 - 3) / (6 * m0 ^ 3) ≠ 0 := by
+  have h1 : n0 ≠ 0 := by linarith
+  have h2 : m0 - n0 ≠ 0 := by linarith
+  have h3 : m0 + n0 - 3 ≠ 0 := by linarith
+  have h4 : 6 * m0 ^ 3 ≠ 0 := by positivity
+  exact div_ne_zero (mul_ne_zero (mul_ne_zero (neg_ne_zero.mpr h1) h2) h3) h4
+
+/-- Uniqueness of `(m_0, n_0) = (5, 7)` for `(d_f, d_g) = (2, 3), Δ = 3 m_0 - 2 n_0 = ±1`
+with `s̃_2 = 0` (`3 m_0^2 - m_0 n_0 - 6 m_0 - n_0^2 + 6 n_0 - 3 = 0`). -/
+theorem df2_dg3_unique_delta_pm1 (m0 n0 : ℤ) (hm : 2 ≤ m0) (hmn : m0 < n0)
+    (hquad : 3 * m0 ^ 2 - m0 * n0 - 6 * m0 - n0 ^ 2 + 6 * n0 - 3 = 0)
+    (hdelta : 3 * m0 - 2 * n0 = 1 ∨ 3 * m0 - 2 * n0 = -1) :
+    m0 = 5 ∧ n0 = 7 := by
+  rcases hdelta with hpos | hneg
+  · have h1 : (m0 - 5) * (3 * m0 + 7) = 0 := by nlinarith
+    rcases mul_eq_zero.mp h1 with h5 | hbad
+    · constructor <;> omega
+    · omega
+  · have h1 : 3 * m0 ^ 2 - 14 * m0 - 25 = 0 := by nlinarith
+    have h2 : (3 * m0 - 7) ^ 2 = 124 := by nlinarith
+    have h3 : 3 * m0 - 7 ≤ 11 := by nlinarith
+    have h4 : -11 ≤ 3 * m0 - 7 := by nlinarith
+    interval_cases (3 * m0 - 7) <;> omega
+
+#print axioms conductor_mem
+#print axioms sylvester_symmetry
+#print axioms conductor_even
+#print axioms semigroup_count_eq
+#print axioms lagrange_interpolate_eq
+#print axioms lagrange_divided_difference_eval
+#print axioms lagrange_choose_eq_zero
+#print axioms lagrange_choose_eq_inv_factorial
+#print axioms universal_semigroup_syzygy
+#print axioms multiplicity_e_regularity
+#print axioms deg135_newton_bound
+#print axioms deg135_s5_vanishing
+#print axioms df2_s2_zero_forces_s3_ne_zero
+#print axioms df2_m0_eq_2_s2_zero_perfect_square
+#print axioms df2_dg2_B3_ne_zero
+#print axioms df2_dg3_unique_delta_pm1
 
 end JC2.UniversalSyzygy
