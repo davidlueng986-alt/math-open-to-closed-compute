@@ -101,23 +101,20 @@ At `λ_* = -1 / (2*(2*d - 1))` for every `d ≥ 2`:
   (iii) `(2*d - 1) * λ_* - 1/2 = -1` (forcing `v_3(z_2) ≥ 1/2` from `[V^4]`),
   (iv) `d * λ_* + 1/2 = (d - 1) / (2*(2*d - 1)) < 1/4` (so `v_3(δ) ≥ 1/4` forces `v_3(δ̃) > 1/2`). -/
 theorem critical_char3_valuation_identities (d : ℕ) (hd : 2 ≤ d) :
-    let dq : ℚ := (d : ℚ)
-    let lam : ℚ := -1 / (2 * (2 * dq - 1))
-    -(2 * dq - 1) * lam - 1 / 2 = 0 ∧
-      -(2 * dq - 1) * lam = 1 / 2 ∧
-      (2 * dq - 1) * lam - 1 / 2 = -1 ∧
-      dq * lam + 1 / 2 < 1 / 4 := by
-  intro dq lam
-  have h2 : (2 : ℚ) ≤ dq := by exact_mod_cast hd
-  have hpos : (0 : ℚ) < 2 * dq - 1 := by linarith
-  have hne : (2 * dq - 1 : ℚ) ≠ 0 := ne_of_gt hpos
+    -(2 * (d : ℚ) - 1) * (-1 / (2 * (2 * (d : ℚ) - 1))) - 1 / 2 = 0 ∧
+      -(2 * (d : ℚ) - 1) * (-1 / (2 * (2 * (d : ℚ) - 1))) = 1 / 2 ∧
+      (2 * (d : ℚ) - 1) * (-1 / (2 * (2 * (d : ℚ) - 1))) - 1 / 2 = -1 ∧
+      (d : ℚ) * (-1 / (2 * (2 * (d : ℚ) - 1))) + 1 / 2 < 1 / 4 := by
+  have h2 : (2 : ℚ) ≤ (d : ℚ) := by exact_mod_cast hd
+  have hpos : (0 : ℚ) < 2 * (d : ℚ) - 1 := by linarith
+  have hne : (2 * (d : ℚ) - 1 : ℚ) ≠ 0 := ne_of_gt hpos
   refine ⟨?_, ?_, ?_, ?_⟩
-  · dsimp [lam]; field_simp; ring
-  · dsimp [lam]; field_simp; ring
-  · dsimp [lam]; field_simp; ring
-  · dsimp [lam]
-    have hden : (0 : ℚ) < 2 * (2 * dq - 1) := by linarith
-    have hrew : dq * (-1 / (2 * (2 * dq - 1))) + 1 / 2 = (dq - 1) / (2 * (2 * dq - 1)) := by
+  · field_simp; ring
+  · field_simp; ring
+  · field_simp; ring
+  · have hden : (0 : ℚ) < 2 * (2 * (d : ℚ) - 1) := by linarith
+    have hrew : (d : ℚ) * (-1 / (2 * (2 * (d : ℚ) - 1))) + 1 / 2 =
+        ((d : ℚ) - 1) / (2 * (2 * (d : ℚ) - 1)) := by
       field_simp
       ring
     rw [hrew, div_lt_div_iff₀ hden (by norm_num : (0 : ℚ) < 4)]
@@ -158,6 +155,14 @@ theorem primes_32003_31991_eligible_d7_d8_d9 (d : ℕ) (hd1 : 7 ≤ d) (hd2 : d 
     have hle := Nat.le_of_dvd hpos hdiv
     omega
 
+/-- Theorem 11 (Order-3 Lift Identity for `3 ∣ d` Tilted Branch):
+If `Y = G^3 + 3*H` in `R[X]`, then `derivative Y = 3 * (G^2 * derivative G + derivative H)`. -/
+theorem char3_div3_cube_lift_derivative {R : Type*} [CommRing R] (G H : R[X]) :
+    derivative (G ^ 3 + 3 * H) = 3 * (G ^ 2 * derivative G + derivative H) := by
+  rw [derivative_add, derivative_pow, derivative_mul, derivative_ofNat, zero_mul, zero_add]
+  simp only [Nat.cast_ofNat, Nat.reduceSub]
+  ring
+
 end Height4Char3AllD
 
 #print axioms Height4Char3AllD.tilted_char3_odd_even_obstruction
@@ -170,3 +175,4 @@ end Height4Char3AllD
 #print axioms Height4Char3AllD.critical_char3_zpp_zero_degree_relations
 #print axioms Height4Char3AllD.height4_v4_exact_identity
 #print axioms Height4Char3AllD.primes_32003_31991_eligible_d7_d8_d9
+#print axioms Height4Char3AllD.char3_div3_cube_lift_derivative
