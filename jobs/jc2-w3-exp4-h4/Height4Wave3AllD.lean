@@ -55,8 +55,8 @@ theorem char2_shifted_ode_identity {R : Type*} [CommRing R]
             + V * A ^ 3 * A' + 2 * V * A ^ 2 * U' + 4 * V * U * A * A'
             + 8 * V * U * U' - 12 * V * U - 12 * U ^ 2) := by
   linear_combination
-    (8 * V * (4 * X') - 24 * (4 * X) - 24 * (4 * V + A ^ 2 + 4 * U) + 96 * A ^ 2 + 64 * V) * hX
-    + 8 * V * (4 * V + A ^ 2 + 4 * U) * hX'
+    16 * (3 * A ^ 2 - 12 * U + 8 * V * X' - 8 * V - 12 * X) * hX
+    + 32 * V * (A ^ 2 + 4 * U + 4 * V) * hX'
 
 theorem char2_scaled_frobenius_identity {R : Type*} [CommRing R]
     (V m0 u2 s2 A A' U U' X X' : R)
@@ -70,13 +70,13 @@ theorem char2_scaled_frobenius_identity {R : Type*} [CommRing R]
             + V * A ^ 3 * A' + V * A ^ 2 * U' + 2 * V * A * U * A'
             + 2 * V * U * U' - 3 * V * U - 3 * U ^ 2) := by
   linear_combination
-    (8 * V * X' - 6 * (2 * X) - 6 * (2 * V + A ^ 2 + 2 * U) + 24 * A ^ 2 + 8 * V) * hX
-    + 16 * V * (2 * V + A ^ 2 + 2 * U) * hX'
-    + (24 * X * A ^ 2 - 3 * A ^ 4 * (s2 ^ 2 + 2) - 12 * V * A ^ 2) * hs2
-    - 16 * V ^ 3 * hm0
+    (-3 * A ^ 2 * (A ^ 2 * s2 ^ 2 + 2 * A ^ 2 + 4 * V - 8 * X)) * hs2
+    + (-16 * V ^ 3) * hm0
+    + 4 * (3 * A ^ 2 - 6 * U + 4 * V * X' - 4 * V - 6 * X) * hX
+    + 16 * V * (A ^ 2 + 2 * U + 2 * V) * hX'
 
 theorem char2_Q_vanishes_degree_gap (dP dQ dA0 dA1 : ℕ)
-    (hP : 2 ≤ dP) (hQ : 1 ≤ dQ)
+    (hQ : 1 ≤ dQ)
     (hPA1 : 1 + 2 * dA1 ≤ dP) (hPA01 : dA0 + dA1 ≤ dP) :
     (1 + 2 * dQ < 2 * dP + 2 * dQ) ∧
     (2 + 4 * dA1 < 2 * dP + 2 * dQ) ∧
