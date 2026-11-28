@@ -156,15 +156,6 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
   · have hsK : s ∈ K := by
       have : t * y = s := by simp only [y]; rw [← mul_assoc, ht, one_mul]
       rw [← this]; exact K.mul_mem htK (Subgroup.subset_closure (by simp))
-    -- Note: if t ∈ H, then s * t * s⁻¹ ∈ H commutes with t; if t ∉ H, then s = (t * y⁻¹) * (y * y) ∈ H and t * s * t ∈ H!
-    -- Build the abelian subgroup H' = H as a subgroup of G? Wait: H is normal in K, so we can apply
-    -- Theorems 7/8 directly by lifting to the subgroup K, OR simply note that:
-    --   - If t ∈ H: t and s * t * s⁻¹ ∈ H commute!
-    --   - If t ∉ H: s ∈ H and t * s * t ∈ H commute!
-    -- Even simpler: let H_sub : Subgroup K := H.subgroupOf K!
-    -- Actually, we already know s * t * s⁻¹ ∈ H (if t ∈ H) or t * s * t ∈ H (if s ∈ H)!
-    -- Look at `t ∈ H`: since s * s = x ∈ H, `t` and `s * t * s⁻¹` commute, AND `s ∉ H` (else t*s = s*t => C_4!).
-    -- Even better: `K` is a group, `SG_K : SymGenSet K` has `t, s ∈ SG_K.S`, and `H_K : Subgroup K` IS globally normal in `K`!
     let SG_K : SymGenSet K := {
       S := { u : K | u.val ∈ SG.S }
       one_not_mem := SG.one_not_mem
@@ -274,7 +265,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
     have hfK_eq : ∀ p q : ℤ × ℤ, fK p = fK q → x ^ (p.1 - q.1) * y ^ (p.2 - q.2) = 1 := by
       intro ⟨i1, j1⟩ ⟨i2, j2⟩ hEq
       have h1 : x ^ (-i2) * (x ^ i1 * y ^ j1) * y ^ (-j2) = x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2) := by
-        rw [hEq]
+        simp only [fK] at hEq; rw [hEq]
       have hLHS : x ^ (-i2) * (x ^ i1 * y ^ j1) * y ^ (-j2) = x ^ (i1 - i2) * y ^ (j1 - j2) := by
         calc x ^ (-i2) * (x ^ i1 * y ^ j1) * y ^ (-j2)
             = (x ^ (-i2) * x ^ i1) * (y ^ j1 * y ^ (-j2)) := by group
@@ -283,7 +274,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
       have hRHS : x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2) = 1 := by
         calc x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2)
             = (x ^ (-i2) * x ^ i2) * (y ^ j2 * y ^ (-j2)) := by group
-          _ = 1 := by rw [← zpow_add, ← zpow_add, neg_add_cancel, add_neg_cancel, zpow_zero, mul_one]
+          _ = 1 := by simp [← zpow_add]
       rw [hLHS, hRHS] at h1; exact h1
     have hfK_ne : ∀ p q : ℤ × ℤ, p ≠ q →
         (-2 ≤ p.1 - q.1 ∧ p.1 - q.1 ≤ 2) → (-3 ≤ p.2 - q.2 ∧ p.2 - q.2 ≤ 3) →
@@ -328,8 +319,9 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
       fK (-2,0), fK (-1,-1) * t, fK (-1,0), fK (0,-1) * t
     ]
     have hnd16 : L16.Nodup := by
-      have hpair : ∀ i j : ℕ, i < j → j < 16 → L16[i]'(by simp [L16]; omega) ≠ L16[j]'(by simp [L16]; omega) := by
+      have hpair : ∀ (i j : ℕ) (hij : i < j) (hj : j < 16), L16[i]'(by simp [L16]; omega) ≠ L16[j]'(by simp [L16]; omega) := by
         intro i j hij hj
+        have hi : i < 16 := by omega
         interval_cases i <;> interval_cases j <;> simp only [L16, List.getElem_cons_zero, List.getElem_cons_succ]
         all_goals
           first
@@ -347,7 +339,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
     have adj_t_fwd : ∀ p : ℤ × ℤ, (CayleyGraph SG).Adj (fK p) (fK p * t) := fun p => by
       show (fK p)⁻¹ * (fK p * t) ∈ SG.S; simpa using htS
     have adj_t_bwd : ∀ p : ℤ × ℤ, (CayleyGraph SG).Adj (fK p * t) (fK p) := fun p =>
-      (CayleyGraph SG).symm (adj_t_fwd p)
+      cayley_adj_symm (adj_t_fwd p)
     have adj_s_bwd : ∀ i j : ℤ, (CayleyGraph SG).Adj (fK (i, j) * t) (fK (i, j + 1)) := fun i j => by
       show (fK (i, j) * t)⁻¹ * fK (i, j + 1) ∈ SG.S
       have hstep : fK (i, j) * t * s = fK (i, j + 1) := by
@@ -358,8 +350,7 @@ theorem ts2_inv_1inv_all_girths {G : Type*} [Group G] (SG : SymGenSet G) {t s : 
           _ = s := by rw [ht, one_mul]
       rw [this]; exact hsS
     have adj_si_fwd : ∀ i j : ℤ, (CayleyGraph SG).Adj (fK (i, j)) (fK (i, j - 1) * t) := fun i j =>
-      (CayleyGraph SG).symm (by simpa [sub_add_cancel] using adj_s_bwd i (j - 1))
-    -- Note: s = x * y⁻¹ * t! Check: x * y⁻¹ * t = (s * s) * (s⁻¹ * t) * t = s!
+      cayley_adj_symm (by simpa [sub_add_cancel] using adj_s_bwd i (j - 1))
     have hs_eq : s = x * y⁻¹ * t := by
       rw [hyinv]; simp only [x]
       calc s = s * (t * t) := by rw [ht, mul_one]
@@ -445,13 +436,10 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         have : t * s⁻¹ = (t * s) * (s * s)⁻¹ := by group
         rw [this]; exact A.mul_mem htsA (A.inv_mem hs2A)
       exact bipartite_abelian_three_step_all_girths SG A hAcomm htS hsS hsinvS ht htA hts htsinv hs_ne_si htsA htsiA
-    · -- Now t ∉ A, s ∉ A, t * s ∉ A, s * s ∈ A!
-      -- Close if s^4 = 1, t * s^2 * t = s^2, or t * s^2 * t = s⁻²!
-      by_cases hs4 : s ^ 4 = 1
+    · by_cases hs4 : s ^ 4 = 1
       · exact gen_order4_or_8_cycle SG hsS hs2 (Or.inl hs4)
       by_cases hts2_eq : t * (s * s) * t = s * s
-      · -- s^2 is central in ⟨t, s⟩ => H = ⟨s^2, t * s⟩ is abelian!
-        let H : Subgroup G := Subgroup.closure ({s * s, t * s} : Set G)
+      · let H : Subgroup G := Subgroup.closure ({s * s, t * s} : Set G)
         have hcomm_gen : (s * s) * (t * s) = (t * s) * (s * s) := by
           have : t * (s * s) = (s * s) * t := by
             calc t * (s * s) = (t * (s * s) * t) * t := by rw [mul_assoc, ht, mul_one]
@@ -492,7 +480,6 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         · exact bipartite_abelian_three_step_all_girths SG H hHcomm htS hsS hsinvS ht htH hts htsinv hs_ne_si htsH htsiH
       by_cases hts2_inv : t * (s * s) * t = s⁻¹ * s⁻¹
       · exact ts2_inv_1inv_all_girths SG htS hsS ht hs2 hts htsinv hts2_inv
-      -- Otherwise, W16_1inv = [s,s,s,s, t, s,s, t, s⁻¹,s⁻¹,s⁻¹,s⁻¹, t, s⁻¹,s⁻¹, t] is a SIMPLE C_16!
       let u : G := s * s
       let v : G := t * (s * s) * t
       have huA : u ∈ A := hs2A
@@ -548,7 +535,6 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         rw [h]
         calc u⁻¹ * u⁻¹ = u⁻¹ * u⁻¹ * (u * u * u) := by rw [h3, mul_one]
           _ = u := by group
-      -- Coset disjointness of A, s*A, t*A, t*s*A:
       have hdisj_A_s : ∀ a b : G, a ∈ A → b ∈ A → a ≠ b * s := fun a b ha hb hEq => hsA (by
         have : s = b⁻¹ * a := by rw [hEq, inv_mul_cancel_left]
         rw [this]; exact A.mul_mem (A.inv_mem hb) ha)
@@ -592,25 +578,6 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
           have := hAnorm t (a⁻¹ * b) (A.mul_mem (A.inv_mem ha) hb)
           rwa [htinv, mul_assoc] at this
         simpa using A.inv_mem this)
-      -- Now build the explicit 16-cycle L16 = [1, s, u, u*s, u^2, u^2*t, u^2*t*s, u^2*v*t,
-      --   u^2*v, u*v*s, u*v, v*s, v, v*t, v*t*s, t]!
-      -- Wait: check steps of W16 = [s, s, s, s, t, s, s, t, s⁻¹, s⁻¹, s⁻¹, s⁻¹, t, s⁻¹, s⁻¹, t]:
-      --  0: 1             (A)
-      --  1: s             (A*s)
-      --  2: u             (A)
-      --  3: u*s           (A*s)
-      --  4: u^2           (A)
-      --  5: u^2*t         (A*t)
-      --  6: u^2*(t*s)     (A*ts)
-      --  7: u^2*v*t       (A*t)   [since u^2*t*s*s = u^2*(t*u*t)*t = u^2*v*t!]
-      --  8: u^2*v         (A)
-      --  9: u*v*s         (A*s)   [since u^2*v*s⁻¹ = u*v*u*s⁻¹ = u*v*s!]
-      -- 10: u*v           (A)
-      -- 11: v*s           (A*s)
-      -- 12: v             (A)
-      -- 13: v*t           (A*t)
-      -- 14: t*s           (A*ts)  [since v*t*s⁻¹ = t*u*s⁻¹ = t*s!]
-      -- 15: t             (A*t)   [since t*s*s⁻¹ = t!]
       let fA : ℤ × ℤ → G := fun p => u ^ p.1 * v ^ p.2
       have hfA_mem : ∀ p : ℤ × ℤ, fA p ∈ A := fun p =>
         A.mul_mem (A.zpow_mem huA p.1) (A.zpow_mem hvA p.2)
@@ -619,15 +586,15 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         have hcom : ∀ a b : ℤ, u ^ a * v ^ b = v ^ b * u ^ a := fun a b =>
           hAcomm _ _ (A.zpow_mem huA a) (A.zpow_mem hvA b)
         calc u ^ (i1 - i2) * v ^ (j1 - j2)
-            = u ^ i1 * u ^ (-i2) * (v ^ j1 * v ^ (-j2)) := by rw [zpow_sub, zpow_sub]; rfl
+            = u ^ i1 * u ^ (-i2) * (v ^ j1 * v ^ (-j2)) := by rw [zpow_sub, zpow_sub, ← zpow_neg, ← zpow_neg]
           _ = u ^ i1 * (u ^ (-i2) * v ^ j1) * v ^ (-j2) := by group
           _ = u ^ i1 * (v ^ j1 * u ^ (-i2)) * v ^ (-j2) := by rw [hcom (-i2) j1]
           _ = (u ^ i1 * v ^ j1) * (u ^ (-i2) * v ^ (-j2)) := by group
-          _ = (u ^ i2 * v ^ j2) * (u ^ (-i2) * v ^ (-j2)) := by rw [hEq]
+          _ = (u ^ i2 * v ^ j2) * (u ^ (-i2) * v ^ (-j2)) := by simp only [fA] at hEq; rw [hEq]
           _ = u ^ i2 * (v ^ j2 * u ^ (-i2)) * v ^ (-j2) := by group
           _ = u ^ i2 * (u ^ (-i2) * v ^ j2) * v ^ (-j2) := by rw [← hcom (-i2) j2]
           _ = (u ^ i2 * u ^ (-i2)) * (v ^ j2 * v ^ (-j2)) := by group
-          _ = 1 := by rw [← zpow_add, ← zpow_add, add_neg_cancel, add_neg_cancel, zpow_zero, mul_one]
+          _ = 1 := by simp [← zpow_add]
       have hfA_ne : ∀ p q : ℤ × ℤ, p ≠ q →
           (-2 ≤ p.1 - q.1 ∧ p.1 - q.1 ≤ 2) → (-1 ≤ p.2 - q.2 ∧ p.2 - q.2 ≤ 1) →
           fA p ≠ fA q := by
@@ -668,8 +635,9 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         fA (0,1), fA (0,1) * t, fA (0,0) * (t * s), fA (0,0) * t
       ]
       have hnd16 : L16.Nodup := by
-        have hpair : ∀ i j : ℕ, i < j → j < 16 → L16[i]'(by simp [L16]; omega) ≠ L16[j]'(by simp [L16]; omega) := by
+        have hpair : ∀ (i j : ℕ) (hij : i < j) (hj : j < 16), L16[i]'(by simp [L16]; omega) ≠ L16[j]'(by simp [L16]; omega) := by
           intro i j hij hj
+          have hi : i < 16 := by omega
           interval_cases i <;> interval_cases j <;> simp only [L16, List.getElem_cons_zero, List.getElem_cons_succ]
           all_goals
             first
@@ -710,7 +678,7 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
       have adj_t1 : ∀ p : ℤ × ℤ, (CayleyGraph SG).Adj (fA p) (fA p * t) := fun p => by
         show (fA p)⁻¹ * (fA p * t) ∈ SG.S; simpa using htS
       have adj_t2 : ∀ p : ℤ × ℤ, (CayleyGraph SG).Adj (fA p * t) (fA p) := fun p =>
-        (CayleyGraph SG).symm (adj_t1 p)
+        cayley_adj_symm (adj_t1 p)
       have adj_ts1 : ∀ p : ℤ × ℤ, (CayleyGraph SG).Adj (fA p * t) (fA p * (t * s)) := fun p => by
         show (fA p * t)⁻¹ * (fA p * (t * s)) ∈ SG.S
         have : (fA p * t)⁻¹ * (fA p * (t * s)) = s := by group
@@ -727,9 +695,9 @@ theorem metabelian_1inv_s2_in_abelian_normal_all_girths {G : Type*} [Group G] (S
         simp only [L16, List.isChain_cons_cons, List.isChain_singleton, and_true]
         refine ⟨adj_s1 _, adj_s2 0 0, adj_s1 _, adj_s2 1 0,
           adj_t1 _, adj_ts1 _, adj_ts2 2 0, adj_t2 _,
-          (CayleyGraph SG).symm (adj_s2 1 1), (CayleyGraph SG).symm (adj_s1 _),
-          (CayleyGraph SG).symm (adj_s2 0 1), (CayleyGraph SG).symm (adj_s1 _),
-          adj_t1 _, (CayleyGraph SG).symm (adj_ts2 0 0), (CayleyGraph SG).symm (adj_ts1 _)⟩
+          cayley_adj_symm (adj_s2 1 1), cayley_adj_symm (adj_s1 _),
+          cayley_adj_symm (adj_s2 0 1), cayley_adj_symm (adj_s1 _),
+          adj_t1 _, cayley_adj_symm (adj_ts2 0 0), cayley_adj_symm (adj_ts1 _)⟩
       have hwrap16 : (CayleyGraph SG).Adj (L16.getLast (by simp [L16])) (L16.head (by simp [L16])) := by
         simp only [L16, List.getLast_cons_cons, List.getLast_singleton, List.head_cons]
         exact adj_t2 (0, 0)
