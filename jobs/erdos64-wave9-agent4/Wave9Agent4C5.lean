@@ -18,7 +18,7 @@ theorem c5_no_chord {ι : Type*} (G : FactorGraph ι 5) (c : ι) (p : Fin 5)
     · exact absurd hchord h2
   have hnot2 : p ≠ nextPort 5 (by omega) q := by
     rcases hnot_adj with ⟨_, h1⟩ | h2
-    · intro heq; exact h1 (by simp [q, heq])
+    · intro heq; exact h1 (Prod.ext rfl heq)
     · exact absurd hchord h2
   have hcw := cwDist_pos_lt p q hpq
   have hcw23 : cwDist 5 p q = 2 ∨ cwDist 5 p q = 3 := by
@@ -39,8 +39,9 @@ theorem c5_no_chord {ι : Type*} (G : FactorGraph ι 5) (c : ι) (p : Fin 5)
       simp only [hmod]
       exact arcVertex_adj_step G c p dir j.1
     · have hj3 : j.1 = 3 := by omega
-      have hmod : (j.1 + 1) % 4 = 0 := by rw [hj3]; decide
-      simp only [hj3, hmod, arcVertex_zero]
+      have hmod : (j.1 + 1) % 4 = 0 := by omega
+      show G.toSimpleGraph.Adj (c, arcVertex 5 (by omega) p dir j.1) (c, arcVertex 5 (by omega) p dir ((j.1 + 1) % 4))
+      rw [hmod, hj3, arcVertex_zero]
       have hend : arcVertex 5 (by omega) p dir 3 = q := by
         rw [← hlen3]
         exact arcVertex_end 5 (by omega) p q hpq dir
@@ -234,7 +235,7 @@ theorem erdos_gyarfas_c5_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Decidab
     have hpq2 : p2 ≠ q2 := by
       intro heq
       have : G.M (c1, q1) = G.M (c1, p1) := by
-        rw [h1, heq]; exact (Prod.ext hm1.symm rfl).symm
+        rw [h1, heq]; exact Prod.ext hm1.symm rfl
       have : (c1, q1) = (c1, p1) := by simpa [G.M_invol] using congrArg G.M this
       exact hpq (congrArg Prod.snd this).symm
     exact hno (c5_no_parallel G c1 c2 hcne p1 q1 p2 q2 hpq hpq2 h1 h2)
@@ -270,7 +271,7 @@ theorem erdos_gyarfas_c5_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Decidab
     intro t heq
     have hd := hwalk_dist t; rw [heq] at hd
     have h0 : minDist 5 (walkQ t) (walkQ t) = 0 := by
-      have hp := (walkQ t).isLt; simp [minDist, cwDist]; omega
+      simp [minDist, cwDist]
     have ho : schedC5 t = 1 ∨ schedC5 t = 2 := by simp only [schedC5]; split_ifs <;> omega
     omega
   obtain ⟨i, j, hij, hfeq, hdist⟩ := first_return_minimal (fun t => (walk t).1)
@@ -330,9 +331,9 @@ theorem erdos_gyarfas_c5_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Decidab
         rcases h35 with hr3 | hr5
         · rcases hcond with ⟨_, hcp2⟩ | ⟨_, hcp4⟩
           · exfalso; apply htargets_ne; change cp = cm; rw [hcp2, hcm]; congr 2; omega
-          · exact ⟨qm, qp, hqp_ne_qm.symm, by rw [show cm = (walk (t - 2)).1 by rw [hcm]; congr 2; omega], hcp4⟩
+          · exact ⟨qm, qp, hqp_ne_qm.symm, by change cm = (walk (t - 2)).1; rw [hcm]; congr 2; omega, hcp4⟩
         · rcases hcond with ⟨_, hcp2⟩ | ⟨_, hcp4⟩
-          · exact ⟨qp, qm, hqp_ne_qm, hcp2, by rw [show cm = (walk (t - 4)).1 by rw [hcm]; congr 2; omega]⟩
+          · exact ⟨qp, qm, hqp_ne_qm, hcp2, by change cm = (walk (t - 4)).1; rw [hcm]; congr 2; omega⟩
           · exfalso; apply htargets_ne; change cp = cm; rw [hcp4, hcm]; congr 2; omega
       obtain ⟨q2, q4, hq24, hm2, hm4⟩ := hex_q
       let c4 : Fin 4 → ι := fun x => match x.1 with
@@ -362,25 +363,25 @@ theorem erdos_gyarfas_c5_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Decidab
       have hpq4 : ∀ s : Fin 4, pin4 s ≠ qout4 s := by
         intro s; fin_cases s
         · intro heq
-          dsimp [pin4, qout4, p_at_4] at heq
+          simp only [pin4, qout4, p_at_4] at heq
           have h1 : G.M ((walk (t - 4)).1, walkQ (t - 4)) = ((walk t).1, q4) := by
             rw [← heq, ← hm4, Prod.mk.eta, G.M_invol]
           have h2 := hwalk_succ (t - 4)
           have h3 : (walk (t - 3)).1 = (walk t).1 := by
             have hidx : t - 4 + 1 = t - 3 := by omega
             rw [← hidx, h2]
-            exact congrArg Prod.fst h1
+            simpa using congrArg Prod.fst h1
           exact hdist (t - 3) t (by omega) (by omega) h3
         · exact hwalk_pq (t - 3)
         · intro heq
-          dsimp [pin4, qout4, p_at_2] at heq
+          simp only [pin4, qout4, p_at_2] at heq
           have h1 : G.M (walk (t - 2)) = ((walk t).1, q2) := by
             rw [← Prod.mk.eta (p := walk (t - 2)), heq, ← hm2, Prod.mk.eta, G.M_invol]
           have h2 := hwalk_succ (t - 3)
           have h3 : t - 3 + 1 = t - 2 := by omega
           rw [h3] at h2
           have h4 : G.M (walk (t - 2)) = ((walk (t - 3)).1, walkQ (t - 3)) := by rw [h2, G.M_invol]
-          have hfst : (walk (t - 3)).1 = (walk t).1 := congrArg Prod.fst (h4.symm.trans h1)
+          have hfst : (walk (t - 3)).1 = (walk t).1 := by simpa using congrArg Prod.fst (h4.symm.trans h1)
           exact hdist (t - 3) t (by omega) (by omega) hfst
         · exact hq24
       have hmatch4 : ∀ s : Fin 4,
@@ -391,9 +392,9 @@ theorem erdos_gyarfas_c5_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Decidab
           rw [he] at h; simpa [c4, pin4, qout4] using h.symm
         · have h := hwalk_succ (t - 3); have he : t - 3 + 1 = t - 2 := by omega
           rw [he] at h; simpa [c4, pin4, qout4] using h.symm
-        · dsimp [c4, pin4, qout4, p_at_2]
+        · simp only [c4, pin4, qout4, p_at_2]
           rw [← hm2, Prod.mk.eta, G.M_invol]
-        · dsimp [c4, pin4, qout4, p_at_4]
+        · simp only [c4, pin4, qout4, p_at_4]
           exact Prod.ext hm4 rfl
       exact hno (c5_no_quotient_c4 G c4 hc4_inj pin4 qout4 hpq4 hmatch4)
     exact ⟨fun h => hbad (Or.inl h), fun h => hbad (Or.inr h)⟩
@@ -417,7 +418,7 @@ theorem erdos_gyarfas_c5_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Decidab
       have h2 : walk j = ((walk i).1, walkQ i) := Prod.ext hfeq.symm heq
       rw [h2, ← hwalk_succ i] at h1
       by_cases hlt : i + 1 < j - 1
-      · have hfst : (walk (i + 1)).1 = (walk (j - 1)).1 := congrArg Prod.fst h1
+      · have hfst : (walk (i + 1)).1 = (walk (j - 1)).1 := by simpa using congrArg Prod.fst h1
         exact hdist (i + 1) (j - 1) hlt (by omega) hfst
       · have heq_idx : i + 1 = j - 1 := by omega
         rw [← heq_idx] at h1
@@ -465,6 +466,7 @@ theorem erdos_gyarfas_c5_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Decidab
       exact Fin.ext (by omega)
     · intro t ht
       rw [Finset.mem_filter, Finset.mem_range] at ht
+      have ht1 := ht.1
       refine ⟨⟨t + 1, by omega⟩, ?_, by omega⟩
       rw [Finset.mem_filter]
       refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩, ?_⟩
@@ -486,6 +488,8 @@ theorem erdos_gyarfas_c5_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Decidab
   have hc : c = 1 ∨ c = 2 := by
     have ⟨hpos, hlt⟩ := cwDist_pos_lt (pin s0) (qout s0) (hpq s0)
     simp only [c, minDist]; omega
+  have hB_lo : (r - 1) / 4 ≤ B.card := by rw [hB_card]; exact hB_win.1
+  have hB_hi : B.card ≤ (r - 1 + 4 - 1) / 4 := by rw [hB_card]; exact hB_win.2
   obtain ⟨x, hx, y, hy, z, hz, e, he, heq_pow⟩ :=
     c5_schedule_1112_dyadic_all_r A.card B.card c hc
       ⟨by omega, by omega⟩ (by omega) (by omega) (by omega)
@@ -544,5 +548,6 @@ theorem erdos_gyarfas_c5_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Decidab
         Finset.sum_const, smul_eq_mul, hBy_card]; ring
   rw [hs0_term, hA_term, hB_term]
   omega
+
 
 end E64Wave9Agent4

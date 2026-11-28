@@ -768,23 +768,28 @@ private lemma eq_of_mod_eq_lt {start p i j : ℕ} (_hp : 0 < p)
     omega
 
 /-- General window-counting lemma: in any `m` consecutive integers, the count of indices `i`
-    with `(start + i) % p = rem` lies in `[m / p, m / p + 1]`. -/
+    with `(start + i) % p = rem` lies in `[m / p, (m + p - 1) / p]`. -/
 lemma count_mod_window (start m p rem : ℕ) (hp : 0 < p) (hrem : rem < p) :
     let cnt := ((Finset.range m).filter (fun i => (start + i) % p = rem)).card
-    m / p ≤ cnt ∧ cnt ≤ m / p + 1 := by
+    m / p ≤ cnt ∧ cnt ≤ (m + p - 1) / p := by
   induction m using Nat.strong_induction_on with
   | ind m ih =>
     by_cases hlt : m < p
     · have hdiv : m / p = 0 := Nat.div_eq_of_lt hlt
-      have hle1 : ((Finset.range m).filter (fun i => (start + i) % p = rem)).card ≤ 1 := by
-        apply Finset.card_le_one.mpr
-        intro i hi j hj
-        simp only [Finset.mem_filter, Finset.mem_range] at hi hj
-        have h1 : (start + i) % p = (start + j) % p := hi.2.trans hj.2.symm
-        rcases le_total i j with hij | hji
-        · exact eq_of_mod_eq_lt hp h1 hij (by omega)
-        · exact (eq_of_mod_eq_lt hp h1.symm hji (by omega)).symm
-      omega
+      by_cases hm0 : m = 0
+      · subst hm0; simp
+      · have hceil : (m + p - 1) / p = 1 := by
+          have : m + p - 1 = (m - 1) + p := by omega
+          rw [this, Nat.add_div_right _ hp, Nat.div_eq_of_lt (by omega)]; omega
+        have hle1 : ((Finset.range m).filter (fun i => (start + i) % p = rem)).card ≤ 1 := by
+          apply Finset.card_le_one.mpr
+          intro i hi j hj
+          simp only [Finset.mem_filter, Finset.mem_range] at hi hj
+          have h1 : (start + i) % p = (start + j) % p := hi.2.trans hj.2.symm
+          rcases le_total i j with hij | hji
+          · exact eq_of_mod_eq_lt hp h1 hij (by omega)
+          · exact (eq_of_mod_eq_lt hp h1.symm hji (by omega)).symm
+        omega
     · have hsub : m - p < m := by omega
       obtain ⟨h1, h2⟩ := ih (m - p) hsub
       have hunion : Finset.range m = Finset.range (m - p) ∪ Finset.Ico (m - p) m := by
@@ -826,6 +831,10 @@ lemma count_mod_window (start m p rem : ℕ) (hp : 0 < p) (hrem : rem < p) :
         have hm : m = (m - p) + p := by omega
         conv_lhs => rw [hm]
         exact Nat.add_div_right (m - p) hp
+      have hdiv2 : (m + p - 1) / p = (m - p + p - 1) / p + 1 := by
+        have hm : m + p - 1 = (m - p + p - 1) + p := by omega
+        conv_lhs => rw [hm]
+        exact Nat.add_div_right (m - p + p - 1) hp
       omega
 
 /-- Elementary history-dependent walk builder on `ℕ → α` (zero `strongRecOn`). -/

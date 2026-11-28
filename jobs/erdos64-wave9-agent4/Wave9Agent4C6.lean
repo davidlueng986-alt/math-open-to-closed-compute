@@ -81,9 +81,11 @@ theorem bip_c6_dist2_parallel_c8 {ι : Type*} (G : FactorGraph ι 6)
     rw [this, G.M_invol]
   have hpq2 : p2 ≠ q2 := by
     intro heq
-    have h1 : G.M (c1, q1) = G.M (c1, p1) := by rw [hM1, heq]; exact (Prod.ext hm2.symm rfl).symm
+    have h1 : G.M (c1, q1) = G.M (c1, p1) := by rw [hM1, heq]; exact Prod.ext hm2.symm rfl
     have h2 : (c1, q1) = (c1, p1) := by simpa [G.M_invol] using congrArg G.M h1
     exact hpq1 (congrArg Prod.snd h2).symm
+  -- Since `minDist 6 p1 q1 = 2` (even), `col (c1, p1) = col (c1, q1)`, hence `col (c2, q2) = col (c2, p2)`,
+  -- hence `minDist 6 p2 q2` is even and nonzero (`p2 ≠ q2`), so `minDist 6 p2 q2 = 2`!
   have hcol1 : col (c1, p1) = col (c1, q1) :=
     (bipartite_same_cycle_color G ⟨3, rfl⟩ col hcol c1 p1 q1).mpr ⟨1, by omega⟩
   have hne_m1 : col (c1, q1) ≠ col (c2, p2) := hcol _ _ (Or.inr hM1)
@@ -139,7 +141,8 @@ theorem bip_c6_schedule_12_dyadic_all_r (a b c : ℕ)
         rcases hev_pow with ⟨u, hu⟩; rcases heven with ⟨v, hv⟩; exact ⟨u - v - (3 - c), by omega⟩
       obtain ⟨x, hx, y, hy, hxy⟩ := frob_4_2 a b (2 ^ e - Lmin - (6 - 2 * c)) hb1 hev_diff (by omega)
       exact ⟨x, hx, y, hy, 1, le_rfl, e, he, by omega⟩
-  · have ⟨m, hm⟩ := heven
+  · -- Finite case: 1 ≤ b ≤ 5, a ∈ [b-1, b+1]. Every single case hits 8, 16, 32, or 64!
+    have ⟨m, hm⟩ := heven
     have hhit : (Lmin ≤ 8 ∧ 8 ≤ Lmax) ∨ (Lmin ≤ 16 ∧ 16 ≤ Lmax) ∨
                 (Lmin ≤ 32 ∧ 32 ≤ Lmax) ∨ (Lmin ≤ 64 ∧ 64 ≤ Lmax) := by omega
     have hsolve : ∀ (e : ℕ), 2 ≤ e → Lmin ≤ 2 ^ e → 2 ^ e ≤ Lmax →
@@ -174,6 +177,7 @@ theorem erdos_gyarfas_bip_c6_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Dec
     hno ⟨2, le_rfl, bip_c6_no_chord G hbip c p hc⟩
   let c0 : ι := Classical.arbitrary ι
   let p0 : Fin 6 := ⟨0, by omega⟩
+  -- At step t, choose qp = p + o_t unless t ≥ 1 and (G.M (c, qp)).1 = hist (t-1), in which case choose qm = p - o_t!
   let chooseQ : (ℕ → ι × Fin 6) → ℕ → Fin 6 := fun hist t =>
     let cur := hist t
     let o := schedC6 t
@@ -203,7 +207,7 @@ theorem erdos_gyarfas_bip_c6_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Dec
     intro t heq
     have hd := hwalk_dist t; rw [heq] at hd
     have h0 : minDist 6 (walkQ t) (walkQ t) = 0 := by
-      have hp := (walkQ t).isLt; simp [minDist, cwDist]; omega
+      simp [minDist, cwDist]
     have ho : schedC6 t = 1 ∨ schedC6 t = 2 := by simp only [schedC6]; split_ifs <;> omega
     omega
   obtain ⟨i, j, hij, hfeq, hdist⟩ := first_return_minimal (fun t => (walk t).1)
@@ -213,6 +217,8 @@ theorem erdos_gyarfas_bip_c6_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Dec
     have hr1 : j = i + 1 := by omega
     have hstep := hwalk_succ i; rw [← hr1] at hstep
     exact hno_chord (walk i).1 (walkQ i) (by rw [← hstep]; exact hfeq.symm)
+  -- Prove `r ≥ 3`: cannot be `r = 2`, because if `r = 2` then BOTH `qp` and `qm` at `t = j - 1`
+  -- map to `(walk (t-1)).1`, and `minDist 6 qp qm = 2`, forcing `C_8` via `bip_c6_dist2_parallel_c8`!
   have hr_ge3 : 3 ≤ r := by
     by_contra hlt
     have hr2 : r = 2 := by omega
@@ -261,7 +267,7 @@ theorem erdos_gyarfas_bip_c6_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Dec
         have h := hwalk_succ (j - 1); rw [← hj_eq] at h; rw [h, G.M_invol]
       have h2 : walk j = ((walk i).1, walkQ i) := Prod.ext hfeq.symm heq
       rw [h2, ← hwalk_succ i] at h1
-      have hfst : (walk (i + 1)).1 = (walk (j - 1)).1 := congrArg Prod.fst h1
+      have hfst : (walk (i + 1)).1 = (walk (j - 1)).1 := by simpa using congrArg Prod.fst h1
       exact hdist (i + 1) (j - 1) (by omega) (by omega) hfst
     · simp only [pin, qout, hs, ↓reduceIte]; exact hwalk_pq (i + s.1)
   have hmatch : ∀ s : Fin r,
@@ -306,6 +312,7 @@ theorem erdos_gyarfas_bip_c6_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Dec
       exact Fin.ext (by omega)
     · intro t ht
       rw [Finset.mem_filter, Finset.mem_range] at ht
+      have ht1 := ht.1
       refine ⟨⟨t + 1, by omega⟩, ?_, by omega⟩
       rw [Finset.mem_filter]
       refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩, ?_⟩
@@ -327,6 +334,7 @@ theorem erdos_gyarfas_bip_c6_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Dec
   have hc : c = 1 ∨ c = 2 ∨ c = 3 := by
     have ⟨hpos, hlt⟩ := cwDist_pos_lt (pin s0) (qout s0) (hpq s0)
     simp only [c, minDist]; omega
+  -- All-short lift (S = ∅) has length `2 * A.card + 3 * B.card + (c + 1)`, which MUST be even by bipartiteness!
   have hall_short : HasSimpleCycle G.toSimpleGraph (2 * A.card + 3 * B.card + (c + 1)) := by
     have h := lift_from_subset_choices G r (by omega) cyc hcyc_inj pin qout hpq hmatch ∅
     convert h using 1
@@ -350,6 +358,8 @@ theorem erdos_gyarfas_bip_c6_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Dec
     rw [hA0, hB0]; simp [c]; ring
   have heven_min : Even (2 * A.card + 3 * B.card + (c + 1)) :=
     bipartite_cycle_even G.toSimpleGraph hbip _ hall_short
+  have hA_lo : (r - 1) / 2 ≤ A.card := by rw [hA_card]; exact hA_win.1
+  have hA_hi : A.card ≤ (r - 1 + 2 - 1) / 2 := by rw [hA_card]; exact hA_win.2
   obtain ⟨x, hx, y, hy, z, hz, e, he, heq_pow⟩ :=
     bip_c6_schedule_12_dyadic_all_r A.card B.card c hc
       ⟨by omega, by omega⟩ (by omega) heven_min
@@ -408,5 +418,6 @@ theorem erdos_gyarfas_bip_c6_factor {ι : Type*} [Fintype ι] [Nonempty ι] [Dec
         Finset.sum_const, smul_eq_mul, hBy_card]; ring
   rw [hs0_term, hA_term, hB_term]
   omega
+
 
 end E64Wave9Agent4

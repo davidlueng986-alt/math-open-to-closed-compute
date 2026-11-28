@@ -43,9 +43,12 @@ theorem bip_c10_schedule_123_dyadic_all_r (n1 n2 n3 c : ℕ)
     by_cases hbig : 2 * (Lmin + 4) ≤ Lmax - 4
     · obtain ⟨e, he, h1, h2⟩ := dyadic_in_doubling_interval (Lmin + 4) (Lmax - 4) (by omega) hbig
       exact hsolve e he h1 (by omega)
-    · have hhit32 : Lmin + 4 ≤ 32 ∧ 32 + 4 ≤ Lmax := by omega
+    · -- Only small cases with n1, n2, n3 ≥ 2 and Lmax - 4 < 2*(Lmin + 4): here Lmin ≤ 32 ≤ Lmax - 4!
+      have hhit32 : Lmin + 4 ≤ 32 ∧ 32 + 4 ≤ Lmax := by omega
       exact hsolve 5 (by omega) hhit32.1 hhit32.2
-  · have hsmall : n1 ≤ 2 ∧ n2 ≤ 2 ∧ n3 ≤ 2 := by omega
+  · -- Finite small cases: at least one of n1, n2, n3 is ≤ 1, so all are ≤ 2!
+    have hsmall : n1 ≤ 2 ∧ n2 ≤ 2 ∧ n3 ≤ 2 := by omega
+    -- Exhaustive verification over the tiny box `n1, n2, n3 ∈ {0,1,2}, c ∈ {1..5}`!
     rcases heven with ⟨m, hm⟩
     have hn1 : n1 = 0 ∨ n1 = 1 ∨ n1 = 2 := by omega
     have hn2 : n2 = 0 ∨ n2 = 1 ∨ n2 = 2 := by omega
@@ -223,6 +226,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
   have hno_chord : ∀ c p, (G.M (c, p)).1 ≠ c := girth_no_chord G (by omega) hgirth
   let c0 : ι := Classical.arbitrary ι
   let p0 : Fin 14 := ⟨0, by omega⟩
+  -- At step t, dodge the UNIQUE antipodal vertex `(hist_c (t-3), addPort 14 (hist_q (t-3)) 7)` when t ≥ 3!
   let chooseQ : (ℕ → (ι × Fin 14) × Fin 14) → ℕ → ι → Fin 14 → Fin 14 := fun hist t c p =>
     let o := schedC14 t
     let qp := addPort 14 (by omega) p o
@@ -269,7 +273,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
     intro t heq
     have hd := hwalk_dist t; rw [heq] at hd
     have h0 : minDist 14 (walkQ t) (walkQ t) = 0 := by
-      have hp := (walkQ t).isLt; simp [minDist, cwDist]; omega
+      simp [minDist, cwDist]
     have ho : schedC14 t = 1 ∨ schedC14 t = 4 ∨ schedC14 t = 6 := by
       simp only [schedC14]; split_ifs <;> omega
     omega
@@ -300,7 +304,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
       have h2 : walk j = ((walk i).1, walkQ i) := Prod.ext hfeq.symm heq
       rw [h2, ← hwalk_succ i] at h1
       by_cases hlt : i + 1 < j - 1
-      · have hfst : (walk (i + 1)).1 = (walk (j - 1)).1 := congrArg Prod.fst h1
+      · have hfst : (walk (i + 1)).1 = (walk (j - 1)).1 := by simpa using congrArg Prod.fst h1
         exact hdist (i + 1) (j - 1) hlt (by omega) hfst
       · have heq_idx : i + 1 = j - 1 := by omega
         rw [← heq_idx] at h1
@@ -321,6 +325,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
       simp only [cyc, pin, qout, hmod, ↓reduceIte, Nat.add_zero]
       have h := hwalk_succ (i + s.1); have he : i + s.1 + 1 = j := by omega
       rw [he] at h; rw [← h]; exact Prod.ext hfeq.symm rfl
+  -- Prove that `(r = 4 ∧ c = 7)` is IMPOSSIBLE by pure injectivity of `G.M`!
   let s0 : Fin r := ⟨0, by omega⟩
   let c := minDist 14 (pin s0) (qout s0)
   have hnot_r4c7 : ¬ (r = 4 ∧ c = 7) := by
@@ -330,6 +335,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
     have hi_eq : i = t - 3 := by omega
     have ht3 : 3 ≤ t := by omega
     have hstep := hwalk_succ t; rw [← ht_eq] at hstep
+    -- Since `c = minDist 14 (walk j).2 (walkQ i) = 7`, `(walk j).2 = addPort 14 (walkQ i) 7`!
     have hantip : (walk j).2 = addPort 14 (by omega) (walkQ i) 7 := by
       have hp := (walk j).2.isLt; have hq := (walkQ i).isLt
       have hc7' : minDist 14 (walk j).2 (walkQ i) = 7 := by simpa [c, pin, qout, s0] using hc7
@@ -338,6 +344,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
     have hMj : G.M ((walk t).1, walkQ t) = ((walk (t - 3)).1, addPort 14 (by omega) (walkQ (t - 3)) 7) := by
       rw [← hstep, ← hi_eq]
       exact Prod.ext hfeq.symm hantip
+    -- Now `t = (t - 1) + 1`, so `walkQ t = chooseQ ... t (walk t).1 (walk t).2`!
     have hqdef : walkQ t = chooseQ state t (walk t).1 (walk t).2 := by
       have ht_pos : t = (t - 1) + 1 := by omega
       conv_lhs => rw [ht_pos]
@@ -366,6 +373,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
     have heq_pair : ((walk t).1, qp) = ((walk t).1, qm) := by
       simpa [G.M_invol] using congrArg G.M hMeq
     exact hqp_ne_qm (congrArg Prod.snd heq_pair)
+  -- Partition `ctrl` into `N1, N4, N6` and apply `bip_c14_schedule_1416_dyadic_all_r`!
   let ctrl := Finset.univ.filter (fun s : Fin r => s.1 ≠ 0)
   let N1 := ctrl.filter (fun s : Fin r => schedC14 (i + s.1) = 1)
   let N4 := ctrl.filter (fun s : Fin r => schedC14 (i + s.1) = 4)
@@ -409,6 +417,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
       exact Fin.ext (by omega)
     · intro t ht
       rw [Finset.mem_filter, Finset.mem_range] at ht
+      have ht1 := ht.1; have ht2 := ht.2
       refine ⟨⟨t + 1, by omega⟩, ?_, by omega⟩
       rw [Finset.mem_filter]
       refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩, ?_⟩
@@ -433,6 +442,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
       exact Fin.ext (by omega)
     · intro t ht
       rw [Finset.mem_filter, Finset.mem_range] at ht
+      have ht1 := ht.1
       refine ⟨⟨t + 1, by omega⟩, ?_, by omega⟩
       rw [Finset.mem_filter]
       refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩, ?_⟩
@@ -456,6 +466,7 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
       exact Fin.ext (by omega)
     · intro t ht
       rw [Finset.mem_filter, Finset.mem_range] at ht
+      have ht1 := ht.1
       refine ⟨⟨t + 1, by omega⟩, ?_, by omega⟩
       rw [Finset.mem_filter]
       refine ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ _, by omega⟩, ?_⟩
@@ -465,6 +476,8 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
   have hc_range : 1 ≤ c ∧ c ≤ 7 := by
     have ⟨hpos, hlt⟩ := cwDist_pos_lt (pin s0) (qout s0) (hpq s0)
     simp only [c, minDist]; omega
+  -- All-short lift (S = ∅) gives a simple cycle of length `2*N1 + 5*N4 + 7*N6 + (c + 1)`,
+  -- which is BOTH even (by bipartiteness) AND `≥ 14` (by girth 14)!
   have hall_short : HasSimpleCycle G.toSimpleGraph (2 * N1.card + 5 * N4.card + 7 * N6.card + (c + 1)) := by
     have h := lift_from_subset_choices G r hr_ge2 cyc hcyc_inj pin qout hpq hmatch ∅
     convert h using 1
@@ -496,6 +509,12 @@ theorem erdos_gyarfas_bip_c14_girth14 {ι : Type*} [Fintype ι] [Nonempty ι] [D
     rw [h1, h4, h6]; simp [c]; ring
   have heven_min := bipartite_cycle_even G.toSimpleGraph hbip _ hall_short
   have hgirth_min := hgirth _ hall_short
+  have hN1_lo : (r - 1) / 2 ≤ N1.card := by rw [hN1_card]; exact hN1_win.1
+  have hN1_hi : N1.card ≤ (r - 1 + 2 - 1) / 2 := by rw [hN1_card]; exact hN1_win.2
+  have hN4_lo : (r - 1) / 4 ≤ N4.card := by rw [hN4_card]; exact hN4_win.1
+  have hN4_hi : N4.card ≤ (r - 1 + 4 - 1) / 4 := by rw [hN4_card]; exact hN4_win.2
+  have hN6_lo : (r - 1) / 4 ≤ N6.card := by rw [hN6_card]; exact hN6_win.1
+  have hN6_hi : N6.card ≤ (r - 1 + 4 - 1) / 4 := by rw [hN6_card]; exact hN6_win.2
   obtain ⟨x, hx, y, hy, z, hz, w, hw, e, he, heq_pow⟩ :=
     bip_c14_schedule_1416_dyadic_all_r N1.card N4.card N6.card c hc_range
       ⟨by omega, by omega, by omega, by omega⟩
