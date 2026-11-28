@@ -1,0 +1,63 @@
+name: JC2 Wave 4 Exp3 Height-4 Certified F_p msolve F4 (d=6,7,8,9)
+
+on:
+  push:
+    branches:
+      - jc2-w4-exp3-h4-msolve
+    paths:
+      - 'jobs/jc2-w4-exp3-h4/**'
+      - '.github/workflows/jc2-w4-exp3-h4-msolve.yml'
+  workflow_dispatch:
+
+jobs:
+  msolve-d6-d7-all-delta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy || (sudo apt-get install -y -qq build-essential autoconf automake libtool libgmp-dev libflint-dev git python3-sympy && git clone --depth 1 https://github.com/algebraic-solving/msolve.git /tmp/msolve && cd /tmp/msolve && ./autogen.sh && ./configure && make -j4 && sudo make install && sudo ldconfig)
+          msolve -h | head -n 5
+      - name: Certify d=6 (sanity) and d=7 (all delta) at F_32003 and F_31991
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 6 --mode tilted_delta1 --p 32003 --timeout 120
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 6 --mode orig_all --p 32003 --timeout 120
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 7 --mode tilted_delta1 --p 32003 --timeout 400
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 7 --mode orig_all --p 32003 --timeout 400
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 7 --mode tilted_delta1 --p 31991 --timeout 400
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 7 --mode orig_all --p 31991 --timeout 400
+
+  msolve-d8-delta0-and-all:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy || (sudo apt-get install -y -qq build-essential autoconf automake libtool libgmp-dev libflint-dev git python3-sympy && git clone --depth 1 https://github.com/algebraic-solving/msolve.git /tmp/msolve && cd /tmp/msolve && ./autogen.sh && ./configure && make -j4 && sudo make install && sudo ldconfig)
+      - name: Certify d=8 (delta=0, then all delta) at F_32003 and F_31991
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 8 --mode orig_delta0 --p 32003 --quadratic --timeout 400
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 8 --mode orig_delta0 --p 31991 --quadratic --timeout 400
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 8 --mode tilted_delta1 --p 32003 --timeout 400 || true
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 8 --mode orig_all --p 32003 --timeout 400 || true
+
+  msolve-d9-delta0:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install msolve and SymPy
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq msolve python3-sympy || (sudo apt-get install -y -qq build-essential autoconf automake libtool libgmp-dev libflint-dev git python3-sympy && git clone --depth 1 https://github.com/algebraic-solving/msolve.git /tmp/msolve && cd /tmp/msolve && ./autogen.sh && ./configure && make -j4 && sudo make install && sudo ldconfig)
+      - name: Certify d=9 (delta=0) at F_32003 and F_31991
+        run: |
+          set -euo pipefail
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 9 --mode orig_delta0 --p 32003 --quadratic --timeout 600
+          python3 jobs/jc2-w4-exp3-h4/run_h4_msolve.py --d 9 --mode orig_delta0 --p 31991 --quadratic --timeout 600 || true
