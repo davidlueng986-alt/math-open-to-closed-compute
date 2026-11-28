@@ -337,7 +337,7 @@ theorem c4Free_iff_commonNeighbors_le_one {n : Nat} (G : SimpleGraphFin n) :
     have hya : y ≠ a := adj_ne G hpa.2
     have hxb : x ≠ b := adj_ne G hpb.1
     have hyb : y ≠ b := adj_ne G hpb.2
-    have hcontra := hc4 x a y b hxa hxy hxb hya.symm hab hyb.symm
+    have hcontra := hc4 x a y b hxa hxy hxb hya.symm hab hyb
       hpa.1 (G.symm y a ▸ hpa.2) hpb.2
     rw [G.symm b x] at hcontra
     rw [hpb.1] at hcontra
@@ -848,7 +848,9 @@ theorem block_isolated_rigidity {k : Nat} (hk : 2 ≤ k) (G : SimpleGraphFin (k 
   have hwin : inW G v w = true := (Bool.and_eq_true _ _ ▸ hwb).1
   have huw : G.adj u w = true := (Bool.and_eq_true _ _ ▸ hwb).2
   have hcn_vu : commonNeighbors G v u = 1 := (rigidity_at_high_deg hk G hc4 hmin v hv u hvu).2.1
-  obtain ⟨b, _, hbp⟩ := (countP_pos_iff _ _).mp (by unfold commonNeighbors at hcn_vu; omega)
+  have hcn_vu_pos : 0 < (List.finRange (k * k)).countP (fun z => G.adj v z && G.adj u z) := by
+    unfold commonNeighbors at hcn_vu; omega
+  obtain ⟨b, _, hbp⟩ := (countP_pos_iff _ _).mp hcn_vu_pos
   simp only [Bool.and_eq_true] at hbp
   have hvb : G.adj v b = true := hbp.1
   have hub : G.adj u b = true := hbp.2
@@ -1127,9 +1129,13 @@ theorem no_c4_free_9_3 : ¬ ∃ G : SimpleGraphFin 9, C4Free G ∧ ∀ v : Fin 9
   obtain ⟨v, hv_ge⟩ := exists_deg_ge_succ (k := 3) hk_odd G hmin
   have hv_le := deg_le_succ (k := 3) (by omega) G hc4 hmin v
   have hv : deg G v = 4 := by omega
-  obtain ⟨a1, _, hva1⟩ := (countP_pos_iff _ _).mp (by unfold deg at hv; omega)
+  have hv_pos : 0 < (List.finRange 9).countP (fun u => G.adj v u) := by
+    unfold deg at hv; omega
+  obtain ⟨a1, _, hva1⟩ := (countP_pos_iff _ _).mp hv_pos
   have hcn_a1 := (rigidity_at_high_deg (k := 3) (by omega) G hc4 hmin v hv a1 hva1).2.1
-  obtain ⟨b1, _, hb1p⟩ := (countP_pos_iff _ _).mp (by unfold commonNeighbors at hcn_a1; omega)
+  have hcn_a1_pos : 0 < (List.finRange 9).countP (fun z => G.adj v z && G.adj a1 z) := by
+    unfold commonNeighbors at hcn_a1; omega
+  obtain ⟨b1, _, hb1p⟩ := (countP_pos_iff _ _).mp hcn_a1_pos
   simp only [Bool.and_eq_true] at hb1p
   have hvb1 : G.adj v b1 = true := hb1p.1
   have ha1b1 : G.adj a1 b1 = true := hb1p.2

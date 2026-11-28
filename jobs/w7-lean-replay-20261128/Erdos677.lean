@@ -96,19 +96,19 @@ private theorem coprime_gcd_mul_distrib {a b c : Nat} (h : Nat.gcd a b = 1) :
       subst hc
       simp [Nat.gcd_zero_right]
     | inr hc =>
-      let ga := Nat.gcd a c
-      have hga_pos : 0 < ga := Nat.gcd_pos_of_pos_right a hc
-      rcases Nat.gcd_dvd_left a c with ⟨a', ha'⟩
-      rcases Nat.gcd_dvd_right a c with ⟨c', hc'⟩
+      obtain ⟨ga, hga_eq⟩ : ∃ ga, ga = Nat.gcd a c := ⟨Nat.gcd a c, rfl⟩
+      have hga_pos : 0 < ga := hga_eq ▸ Nat.gcd_pos_of_pos_right a hc
+      rcases (hga_eq ▸ Nat.gcd_dvd_left a c) with ⟨a', ha'⟩
+      rcases (hga_eq ▸ Nat.gcd_dvd_right a c) with ⟨c', hc'⟩
       have hcop_ac : Nat.gcd a' c' = 1 :=
-        coprime_of_mul_gcd hga_pos (by rw [← ha', ← hc'])
+        coprime_of_mul_gcd hga_pos (by rw [← ha', ← hc', ← hga_eq])
       have hcop_ga_b : Nat.gcd ga b = 1 :=
         coprime_of_dvd h ⟨a', ha'⟩ (Nat.dvd_refl b)
       have hgb : Nat.gcd b c = Nat.gcd b c' := by
         rw [hc', Nat.gcd_comm b (ga * c'), coprime_gcd_mul_left_cancel hcop_ga_b, Nat.gcd_comm]
       have hstep : Nat.gcd (a * b) c = ga * Nat.gcd b c' := by
         rw [ha', hc', Nat.mul_assoc, Nat.gcd_mul_left, coprime_gcd_mul_left_cancel hcop_ac]
-      rw [hstep, hgb]
+      rw [hstep, hgb, hga_eq]
       exact Nat.dvd_refl _
   · have hcop_g : Nat.gcd (Nat.gcd a c) (Nat.gcd b c) = 1 :=
       coprime_of_dvd h (Nat.gcd_dvd_left a c) (Nat.gcd_dvd_left b c)
@@ -184,20 +184,20 @@ theorem gcd_lcm_distrib_right (a b c : Nat) :
   cases Nat.eq_zero_or_pos c with
   | inl hc => subst hc; simp [Nat.gcd_zero_right]
   | inr hc =>
-    let g := Nat.gcd a b
-    have hg_pos : 0 < g := Nat.gcd_pos_of_pos_left b ha
-    rcases Nat.gcd_dvd_left a b with ⟨a', ha'⟩
-    rcases Nat.gcd_dvd_right a b with ⟨b', hb'⟩
+    obtain ⟨g, hg_eq⟩ : ∃ g, g = Nat.gcd a b := ⟨Nat.gcd a b, rfl⟩
+    have hg_pos : 0 < g := hg_eq ▸ Nat.gcd_pos_of_pos_left b ha
+    rcases (hg_eq ▸ Nat.gcd_dvd_left a b) with ⟨a', ha'⟩
+    rcases (hg_eq ▸ Nat.gcd_dvd_right a b) with ⟨b', hb'⟩
     have hcop_ab : Nat.gcd a' b' = 1 :=
-      coprime_of_mul_gcd hg_pos (by rw [← ha', ← hb'])
+      coprime_of_mul_gcd hg_pos (by rw [← ha', ← hb', ← hg_eq])
     have hlcm_ab : Nat.lcm a b = g * (a' * b') := by
       rw [ha', hb', lcm_mul_left_eq, coprime_lcm_eq_mul hcop_ab]
-    let g1 := Nat.gcd g c
-    have hg1_pos : 0 < g1 := Nat.gcd_pos_of_pos_left c hg_pos
-    rcases Nat.gcd_dvd_left g c with ⟨g', hg'⟩
-    rcases Nat.gcd_dvd_right g c with ⟨c', hc'⟩
+    obtain ⟨g1, hg1_eq⟩ : ∃ g1, g1 = Nat.gcd g c := ⟨Nat.gcd g c, rfl⟩
+    have hg1_pos : 0 < g1 := hg1_eq ▸ Nat.gcd_pos_of_pos_left c hg_pos
+    rcases (hg1_eq ▸ Nat.gcd_dvd_left g c) with ⟨g', hg'⟩
+    rcases (hg1_eq ▸ Nat.gcd_dvd_right g c) with ⟨c', hc'⟩
     have hcop_gc : Nat.gcd g' c' = 1 :=
-      coprime_of_mul_gcd hg1_pos (by rw [← hg', ← hc'])
+      coprime_of_mul_gcd hg1_pos (by rw [← hg', ← hc', ← hg1_eq])
     have hlhs : Nat.gcd (Nat.lcm a b) c = g1 * (Nat.gcd a' c' * Nat.gcd b' c') := by
       rw [hlcm_ab, hg', hc', Nat.mul_assoc, Nat.gcd_mul_left,
           coprime_gcd_mul_left_cancel hcop_gc, coprime_gcd_mul_distrib hcop_ab]
@@ -212,7 +212,11 @@ theorem gcd_lcm_distrib_right (a b c : Nat) :
 private theorem gcd_add_right_const (a d : Nat) : Nat.gcd a (a + d) = Nat.gcd a d := by
   apply Nat.dvd_antisymm
   · apply Nat.dvd_gcd (Nat.gcd_dvd_left a (a + d))
-    exact (Nat.dvd_add_right (Nat.gcd_dvd_left a (a + d))).mp (Nat.gcd_dvd_right a (a + d))
+    rcases Nat.gcd_dvd_left a (a + d) with ⟨k1, hk1⟩
+    rcases Nat.gcd_dvd_right a (a + d) with ⟨k2, hk2⟩
+    refine ⟨k2 - k1, ?_⟩
+    rw [Nat.mul_sub_left_distrib]
+    omega
   · exact Nat.dvd_gcd (Nat.gcd_dvd_left a d) (Nat.dvd_add (Nat.gcd_dvd_left a d) (Nat.gcd_dvd_right a d))
 
 private theorem gcd_mod_const (a d : Nat) : Nat.gcd a d = Nat.gcd (a % d) d := by
@@ -519,7 +523,7 @@ theorem prod_eq_R5_mul_lcm5 (n : Nat) :
 
 theorem R5_bounds (n : Nat) : 2 ≤ R5 n ∧ R5 n ≤ 24 := by
   unfold R5
-  split <;> (try split) <;> split <;> omega
+  by_cases h2 : n % 2 = 0 <;> by_cases h4 : n % 4 = 1 <;> by_cases h3 : n % 3 = 0 <;> simp [h2, h4, h3]
 
 /-- Any disjoint solution to Erdős #677 at k = 5 satisfies `R5(n) < R5(m)`,
     `R5(m) * P5(n) = R5(n) * P5(m)`, and the exact search-window envelope

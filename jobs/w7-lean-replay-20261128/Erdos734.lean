@@ -150,6 +150,7 @@ theorem regular_linear_space_variance (m s r : Nat) (ks : List Nat)
     (m : Int) * (sumSqList ks : Int) - (sumList ks : Int) * (sumList ks : Int) =
       (s : Int) * ((m : Int) * ((r : Int) - 1) - (s : Int) * ((r : Int) * (r : Int) - (m : Int))) := by
   have _ := hlen
+  have _ := hr
   have hsq : sumSqList ks = s * (s - 1) + s * r := by
     rw [sumSq_eq_sumPairs_add_sum, hP, hS1]
   have hs1 : ((s - 1 : Nat) : Int) = (s : Int) - 1 := by omega

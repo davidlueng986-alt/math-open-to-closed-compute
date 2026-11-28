@@ -82,21 +82,16 @@ jobs:
           txt = open('/tmp/lean_out.txt', encoding='utf-8').read()
           assert 'sorryAx' not in txt, f"Found sorryAx in output:\n{txt}"
           allowed = {'propext', 'Classical.choice', 'Quot.sound'}
-          lines = [
-              l.strip() for l in txt.splitlines()
-              if 'depends on axioms:' in l or 'does not depend on any axioms' in l
-          ]
-          assert len(lines) >= min_axioms, f"Expected >={min_axioms} #print axioms lines, got {len(lines)}"
+          matches_dep = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", txt, flags=re.S)
+          matches_none = re.findall(r"'([^']+)'\s+does not depend on any axioms", txt)
+          total = len(matches_dep) + len(matches_none)
+          assert total >= min_axioms, f"Expected >={min_axioms} #print axioms entries, got {total}"
           seen_axioms = set()
-          for l in lines:
-              if 'does not depend on any axioms' in l:
-                  continue
-              m = re.search(r'\[([^\]]*)\]', l)
-              assert m, f"Could not parse axioms line: {l}"
-              axs = {a.strip() for a in m.group(1).split(',') if a.strip()}
-              assert axs <= allowed, f"Disallowed axiom(s) {axs - allowed} in: {l}"
+          for name, body in matches_dep:
+              axs = {a.strip() for a in body.split(',') if a.strip()}
+              assert axs <= allowed, f"Disallowed axiom(s) {axs - allowed} in {name}: {body}"
               seen_axioms |= axs
-          print(f"[PASS] Audited {len(lines)} declarations; axioms used: {sorted(seen_axioms)}")
+          print(f"[PASS] Audited {total} declarations; axioms used: {sorted(seen_axioms)}")
           EOF
 
   mathlib-jc2:
@@ -190,19 +185,14 @@ jobs:
           txt = open('/tmp/lean_out.txt', encoding='utf-8').read()
           assert 'sorryAx' not in txt, f"Found sorryAx in output:\n{txt}"
           allowed = {'propext', 'Classical.choice', 'Quot.sound'}
-          lines = [
-              l.strip() for l in txt.splitlines()
-              if 'depends on axioms:' in l or 'does not depend on any axioms' in l
-          ]
-          assert len(lines) >= min_axioms, f"Expected >={min_axioms} #print axioms lines, got {len(lines)}"
+          matches_dep = re.findall(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", txt, flags=re.S)
+          matches_none = re.findall(r"'([^']+)'\s+does not depend on any axioms", txt)
+          total = len(matches_dep) + len(matches_none)
+          assert total >= min_axioms, f"Expected >={min_axioms} #print axioms entries, got {total}"
           seen_axioms = set()
-          for l in lines:
-              if 'does not depend on any axioms' in l:
-                  continue
-              m = re.search(r'\[([^\]]*)\]', l)
-              assert m, f"Could not parse axioms line: {l}"
-              axs = {a.strip() for a in m.group(1).split(',') if a.strip()}
-              assert axs <= allowed, f"Disallowed axiom(s) {axs - allowed} in: {l}"
+          for name, body in matches_dep:
+              axs = {a.strip() for a in body.split(',') if a.strip()}
+              assert axs <= allowed, f"Disallowed axiom(s) {axs - allowed} in {name}: {body}"
               seen_axioms |= axs
-          print(f"[PASS] Audited {len(lines)} declarations; axioms used: {sorted(seen_axioms)}")
+          print(f"[PASS] Audited {total} declarations; axioms used: {sorted(seen_axioms)}")
           EOF
