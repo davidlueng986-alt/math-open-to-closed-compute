@@ -417,15 +417,16 @@ theorem normal_abelian_commutator_c4_or_c8 {G : Type*} [Group G] {S : Set G}
           · exact hnotA (x * y) hxyA
           · exact hnotA y hyA
           · exact hrA
-        have hsep : ∀ i j : Fin 8, f i ∈ A → f j ∉ A → f i ≠ f j :=
-          fun _ _ hi hj h => hj (h ▸ hi)
+        have hsep : ∀ i j : Fin 8,
+            (i = 0 ∨ i = 1 ∨ i = 4 ∨ i = 5) → (j = 2 ∨ j = 3 ∨ j = 6 ∨ j = 7) → f i ≠ f j :=
+          fun i j hi hj h => hfR j hj (h ▸ hfA i hi)
         have h_1r : (1 : G) * r = r := one_mul r
         intro i j hij
         fin_cases i <;> fin_cases j
         all_goals first
           | rfl
-          | exact absurd hij (hsep _ _ (hfA _ (by decide)) (hfR _ (by decide)))
-          | exact absurd hij.symm (hsep _ _ (hfA _ (by decide)) (hfR _ (by decide)))
+          | exact absurd hij (hsep _ _ (by decide) (by decide))
+          | exact absurd hij.symm (hsep _ _ (by decide) (by decide))
           | (dsimp only [f] at hij; first
               | exact absurd hij hx1.symm
               | exact absurd hij hx1
@@ -476,10 +477,7 @@ theorem normal_abelian_commutator_c4_or_c8 {G : Type*} [Group G] {S : Set G}
         · show y⁻¹ * (y * r) ∈ S
           simpa using hrS
         · show (y * r)⁻¹ * r ∈ S
-          have : (y * r)⁻¹ * r = x⁻¹ := by
-            calc (y * r)⁻¹ * r = r⁻¹ * y⁻¹ * r := by group
-              _ = r⁻¹ * (r * x⁻¹ * r⁻¹) * r := by simp [y]
-              _ = x⁻¹ := by group
+          have : (y * r)⁻¹ * r = x⁻¹ := by dsimp only [y]; group
           rw [this]; exact hS_sym x hxS
         · show r⁻¹ * 1 ∈ S
           simpa using hS_sym r hrS
@@ -743,11 +741,11 @@ private lemma subcase3a_c8_orbitB {G : Type*} [Group G] {S : Set G}
 private lemma subcase3a_c4_of_rel {G : Type*} [Group G] {S : Set G}
     {hS_sym : ∀ s ∈ S, s⁻¹ ∈ S} {hS_one : (1 : G) ∉ S}
     {A : Subgroup G} {x y z : G}
-    (hxA : x ∉ A) (hyA : y ∉ A) (hzA : z ∉ A)
+    (hxA : x ∉ A) (hyA : y ∉ A) (_hzA : z ∉ A)
     (hidx2 : ∀ g h : G, g ∉ A → h ∉ A → g * h ∈ A)
     (hxS : x ∈ S) (hyS : y ∈ S) (hzS : z ∈ S)
-    (hx2 : x * x = 1) (hy2 : y * y = 1) (hz2 : z * z = 1)
-    (hxy : x ≠ y) (hxz : x ≠ z) (hyz : y ≠ z)
+    (_hx2 : x * x = 1) (hy2 : y * y = 1) (_hz2 : z * z = 1)
+    (hxy : x ≠ y) (_hxz : x ≠ z) (_hyz : y ≠ z)
     (hrel : x * y * z * y = 1 ∨ x * y * x * y = 1) :
     HasSimpleCycle (cayleyGraph G S hS_sym hS_one) 4 := by
   have hcos : ∀ g ∈ A, ∀ h : G, h ∉ A → g ≠ h := fun g hg h hh heq => hh (heq ▸ hg)
@@ -1322,7 +1320,7 @@ theorem index2_subcase3bi_two_noninvolutions {G : Type*} [Group G] {S : Set G}
   · -- (z⁻¹ * v⁻¹ * r)⁻¹ * 1 = r⁻¹ * v * z = u * r = t
     have hstep : (z ^ (-1 : ℤ) * u ^ (0 : ℤ) * v ^ (-1 : ℤ) * r)⁻¹ *
         (z ^ (0 : ℤ) * u ^ (0 : ℤ) * v ^ (0 : ℤ)) = t := by
-      simp only [zpow_zero, mul_one, one_mul, zpow_neg_one]
+      simp only [zpow_zero, mul_one, zpow_neg_one]
       rw [ht_eq]
       calc (z⁻¹ * v⁻¹ * r)⁻¹ = r⁻¹ * v * z := by group
         _ = r⁻¹ * (v * r) * r := by simp [z, mul_assoc]
@@ -1379,7 +1377,7 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
     calc (z ^ c * u ^ a * r)⁻¹ * (z ^ (c + 1) * u ^ a)
         = r⁻¹ * u ^ (-a) * (z ^ (-c) * z ^ (c + 1)) * u ^ a := by
           rw [mul_inv_rev, mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
-      _ = r⁻¹ * (u ^ (-a) * z) * u ^ a := by rw [← zpow_add]; simp
+      _ = r⁻¹ * (u ^ (-a) * z) * u ^ a := by rw [← zpow_add]; simp [mul_assoc]
       _ = r⁻¹ * (z * u ^ (-a)) * u ^ a := by rw [(hzu.zpow_right (-a)).symm.eq]
       _ = r⁻¹ * z * (u ^ (-a) * u ^ a) := by group
       _ = r⁻¹ * (r * r) := by rw [← zpow_add]; simp [z]
@@ -1419,7 +1417,7 @@ theorem index2_subcase3bii_noninvolution_and_involution {G : Type*} [Group G] {S
             rw [mul_inv_rev, mul_inv_rev, ← zpow_neg, ← zpow_neg]; group
         _ = r⁻¹ * (u ^ (-a) * u ^ (a - 1)) := by rw [← zpow_add]; simp [mul_assoc]
         _ = r⁻¹ * u⁻¹ := by rw [← zpow_add, ha', zpow_neg_one]
-    rw [h1, hti, ht_eq, mul_inv_rev]
+    rw [h1, hti, ht_eq]; exact (mul_inv_rev u r).symm
   -- Check the 6 C_4 relations: (2,0), (0,2), (2,2), (1,-1), (2,1), (1,2)
   have hr1 : r ≠ 1 := fun h => hrA (h ▸ A.one_mem)
   have ht1 : t ≠ 1 := fun h => htA (h ▸ A.one_mem)
@@ -1924,13 +1922,20 @@ instance genDihGroup (A : Type*) [AddCommGroup A] : Group (GenDih A) where
   inv := genDihInv
   mul_assoc p q r := by
     rcases p with ⟨x, bp⟩; rcases q with ⟨y, bq⟩; rcases r with ⟨z, br⟩
+    show genDihMul (genDihMul (x, bp) (y, bq)) (z, br) = genDihMul (x, bp) (genDihMul (y, bq) (z, br))
     cases bp <;> cases bq <;> cases br <;> exact Prod.ext (by dsimp [genDihMul]; abel) rfl
   one_mul p := by
-    rcases p with ⟨x, bp⟩; cases bp <;> exact Prod.ext (by dsimp [genDihMul, genDihOne]; abel) rfl
+    rcases p with ⟨x, bp⟩
+    show genDihMul genDihOne (x, bp) = (x, bp)
+    cases bp <;> exact Prod.ext (by dsimp [genDihMul, genDihOne]; abel) rfl
   mul_one p := by
-    rcases p with ⟨x, bp⟩; cases bp <;> exact Prod.ext (by dsimp [genDihMul, genDihOne]; abel) rfl
+    rcases p with ⟨x, bp⟩
+    show genDihMul (x, bp) genDihOne = (x, bp)
+    cases bp <;> exact Prod.ext (by dsimp [genDihMul, genDihOne]; abel) rfl
   inv_mul_cancel p := by
-    rcases p with ⟨x, bp⟩; cases bp <;> exact Prod.ext (by dsimp [genDihMul, genDihInv, genDihOne]; abel) rfl
+    rcases p with ⟨x, bp⟩
+    show genDihMul (genDihInv (x, bp)) (x, bp) = genDihOne
+    cases bp <;> exact Prod.ext (by dsimp [genDihMul, genDihInv, genDihOne]; abel) rfl
 
 theorem generalized_dihedral_cayley_erdos_gyarfas (A : Type*) [AddCommGroup A]
     {S : Set (GenDih A)} (hS_sym : ∀ s ∈ S, s⁻¹ ∈ S) (hS_one : (1 : GenDih A) ∉ S)
@@ -2012,7 +2017,7 @@ theorem bicayley_abelian_has_c4_c8_or_c16 (A : Type*) [AddCommGroup A]
     change genDihMul (genDihInv (x, bx)) (y, by_) ∈ S at hadj
     dsimp [genDihMul, genDihInv] at hadj
     cases bx <;> cases by_
-    · rcases hadj with h | h | h <;> exact Bool.false_ne_true (congrArg Prod.snd h)
+    · rcases hadj with h | h | h <;> exact False.elim (Bool.false_ne_true (congrArg Prod.snd h))
     · left
       refine ⟨rfl, rfl, ?_⟩
       rcases hadj with h | h | h
@@ -2025,7 +2030,7 @@ theorem bicayley_abelian_has_c4_c8_or_c16 (A : Type*) [AddCommGroup A]
       · left; simpa using congrArg Prod.fst h
       · right; left; simpa using congrArg Prod.fst h
       · right; right; simpa using congrArg Prod.fst h
-    · rcases hadj with h | h | h <;> exact Bool.false_ne_true (congrArg Prod.snd h)
+    · rcases hadj with h | h | h <;> exact False.elim (Bool.false_ne_true (congrArg Prod.snd h))
   have h_lift : ∀ n : ℕ, HasSimpleCycle (cayleyGraph (GenDih A) S hS_sym hS_one) n →
       HasSimpleCycle (biCayleyGraph A a b c) n := by
     rintro n ⟨hn, f, hfinj, hfadj⟩
