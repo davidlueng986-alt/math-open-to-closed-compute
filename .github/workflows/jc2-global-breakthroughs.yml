@@ -1,0 +1,42 @@
+name: JC2 Global Breakthroughs (Lean 4.36.0 15 Theorems + SymPy Suite)
+
+on:
+  push:
+    branches:
+      - jc2-global-transfer-p7-p13-belyi
+    paths:
+      - 'jobs/jc2-global/**'
+      - '.github/workflows/jc2-global-breakthroughs.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-jc2-global:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify JC2GlobalBreakthroughs.lean in Lean 4.36.0 (-DwarningAsError=true)
+        shell: bash
+        run: |
+          set -euo pipefail
+          CERT="$GITHUB_WORKSPACE/jobs/jc2-global/JC2GlobalBreakthroughs.lean"
+          ! grep -nE '\b(sorry|admit|axiom|native_decide)\b' "$CERT"
+          LAKE_DIR="$(dirname "$(find /opt /workspace /root /home / -maxdepth 3 -name 'lakefile.*' 2>/dev/null | head -n 1)")"
+          echo "Using LAKE_DIR=$LAKE_DIR"
+          cd "$LAKE_DIR"
+          lake env lean --version
+          lake env lean -DwarningAsError=true "$CERT"
+          echo "LEAN_JC2_GLOBAL_15_THEOREMS_VERIFIED_OK"
+
+  sympy-jc2-global:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SymPy and run verify_jc2_global.py
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq python3-sympy
+          python3 jobs/jc2-global/verify_jc2_global.py
