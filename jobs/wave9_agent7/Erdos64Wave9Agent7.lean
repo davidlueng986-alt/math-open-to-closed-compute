@@ -20,7 +20,7 @@ structure SimpleCycle {V : Type*} (G : SimpleGraph V) where
   hlen : 3 ≤ verts.length
   hnodup : verts.Nodup
   hadj : ∀ (i : ℕ) (hi : i < verts.length),
-    G.Adj verts[i] verts[(i + 1) % verts.length]
+    G.Adj verts[i] (verts[(i + 1) % verts.length]'(Nat.mod_lt _ (by omega)))
 
 /-- The Erdős–Gyárfás property: `G` contains a simple cycle of length `2^k` for some `k ≥ 2`. -/
 def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
@@ -82,14 +82,20 @@ private theorem adj_in_flatten_chain {V : Type*} {G : SimpleGraph V}
         | cons b t' =>
           have ha_ne : a ≠ [] := hne a (by simp)
           have hb_ne : b ≠ [] := hne b (by simp)
+          have h0_lt : 0 < (b :: t').flatten.length := by
+            simp only [List.flatten_cons, List.length_append]
+            have := List.length_pos_of_ne_nil hb_ne
+            omega
           rw [List.getElem_append_left hi', List.getElem_append_right (by omega)]
-          have hidx0 : i + 1 - a.length = 0 := by omega
-          simp only [hidx0]
           have hlast : a[i] = a.getLast ha_ne := by
             rw [List.getLast_eq_getElem]
             congr 1
             omega
-          have hhead : (b :: t').flatten[0] = b.head hb_ne := by
+          have hhead : (b :: t').flatten[i + 1 - a.length] = b.head hb_ne := by
+            have hidx0 : i + 1 - a.length = 0 := by omega
+            have hget0 : (b :: t').flatten[i + 1 - a.length] = (b :: t').flatten[0]'h0_lt := by
+              congr 1
+            rw [hget0]
             simp only [List.flatten_cons]
             rw [List.getElem_append_left (List.length_pos_of_ne_nil hb_ne), List.head_eq_getElem]
           rw [hlast, hhead]
@@ -97,8 +103,13 @@ private theorem adj_in_flatten_chain {V : Type*} {G : SimpleGraph V}
       · have hge : a.length ≤ i := by omega
         have hge1 : a.length ≤ i + 1 := by omega
         rw [List.getElem_append_right hge, List.getElem_append_right hge1]
-        have hsub : i + 1 - a.length = (i - a.length) + 1 := by omega
-        rw [hsub]
+        have hlt_t : (i - a.length) + 1 < t.flatten.length := by
+          rw [List.length_append] at hi
+          omega
+        have hidx_eq : t.flatten[i + 1 - a.length] = t.flatten[(i - a.length) + 1]'hlt_t := by
+          congr 1
+          omega
+        rw [hidx_eq]
         have hpath_t : ∀ l ∈ t, ∀ (k : ℕ) (hk : k + 1 < l.length), G.Adj l[k] l[k + 1] :=
           fun l hl => hpath l (by simp [hl])
         have hbridge_t : ∀ (j : ℕ) (hj : j + 1 < t.length)
@@ -107,9 +118,6 @@ private theorem adj_in_flatten_chain {V : Type*} {G : SimpleGraph V}
           intro j hj hne1 hne2
           exact hbridge (j + 1) (by simp; omega) hne1 hne2
         have hne_t : ∀ l ∈ t, l ≠ [] := fun l hl => hne l (by simp [hl])
-        have hlt_t : (i - a.length) + 1 < t.flatten.length := by
-          rw [List.length_append] at hi
-          omega
         exact ih hpath_t hbridge_t hne_t (i - a.length) hlt_t
 
 private theorem flatten_head_eq {V : Type*} (L : List (List V))
@@ -139,7 +147,7 @@ private theorem flatten_getLast_eq {V : Type*} (L : List (List V))
         exact absurd hb (hne b (by simp))
       have h1 : (a :: b :: t').flatten.getLast hf = (b :: t').flatten.getLast hf_t := by
         simp only [List.flatten_cons]
-        exact List.getLast_append_of_ne_nil a hf_t
+        exact List.getLast_append_of_ne_nil hf_t
       rw [h1]
       exact ih (by simp) hne_t hf_t
 
@@ -152,7 +160,8 @@ theorem SimpleCycle.ofSegmentList {V : Type*} {G : SimpleGraph V}
     (hdisj : (segs.map PathSeg.verts).Pairwise List.Disjoint)
     (hcyc : ∀ (j : ℕ) (hj : j < segs.length),
       G.Adj (segs[j].verts.getLast segs[j].hne)
-            (segs[(j + 1) % segs.length].verts.head segs[(j + 1) % segs.length].hne))
+            ((segs[(j + 1) % segs.length]'(Nat.mod_lt _ (by omega))).verts.head
+              (segs[(j + 1) % segs.length]'(Nat.mod_lt _ (by omega))).hne))
     (hlen3 : 3 ≤ (segs.map (fun s => s.verts.length)).sum) :
     ∃ C : SimpleCycle G, C.verts.length = (segs.map (fun s => s.verts.length)).sum := by
   let L := segs.map PathSeg.verts
@@ -241,7 +250,8 @@ structure CycleSwitchSystem {V : Type*} (G : SimpleGraph V) where
     List.Disjoint (p.1.verts ++ p.2.verts) (q.1.verts ++ q.2.verts))
   hcyc : ∀ (j : ℕ) (hj : j < blocks.length) (b1 b2 : Bool),
     let s1 := if b1 then blocks[j].2 else blocks[j].1
-    let s2 := if b2 then blocks[(j + 1) % blocks.length].2 else blocks[(j + 1) % blocks.length].1
+    let nxt := blocks[(j + 1) % blocks.length]'(Nat.mod_lt _ (by omega))
+    let s2 := if b2 then nxt.2 else nxt.1
     G.Adj (s1.verts.getLast s1.hne) (s2.verts.head s2.hne)
   hmin3 : 3 ≤ (blocks.map (fun p => p.1.verts.length)).sum
 
@@ -276,7 +286,26 @@ private theorem sum_select_eq_base_add_subsetSum {V : Type*} {G : SimpleGraph V}
         fun q hq => hle q (by simp [hq])
       simp only [List.zipWith_cons_cons, List.map_cons, List.sum_cons, subsetSum]
       rw [ih ms hlen' hle_ps]
-      cases b <;> simp <;> omega
+      cases b <;> (simp; omega)
+
+private theorem mem_zipWith_select {V : Type*} {G : SimpleGraph V}
+    (ps : List (PathSeg G × PathSeg G)) (ms : List Bool) (s : PathSeg G)
+    (hs : s ∈ List.zipWith (fun p b => if b then p.2 else p.1) ps ms) :
+    ∃ q ∈ ps, s = q.1 ∨ s = q.2 := by
+  induction ps generalizing ms with
+  | nil => simp at hs
+  | cons q qs ih =>
+    cases ms with
+    | nil => simp at hs
+    | cons b bs =>
+      simp only [List.zipWith_cons_cons, List.mem_cons] at hs
+      rcases hs with rfl | hmem
+      · refine ⟨q, by simp, ?_⟩
+        cases b
+        · exact Or.inl rfl
+        · exact Or.inr rfl
+      · rcases ih bs hmem with ⟨q', hq', hEq⟩
+        exact ⟨q', by simp [hq'], hEq⟩
 
 private theorem pairwise_disjoint_select {V : Type*} {G : SimpleGraph V}
     (bs : List (PathSeg G × PathSeg G)) (mask : List Bool)
@@ -294,16 +323,21 @@ private theorem pairwise_disjoint_select {V : Type*} {G : SimpleGraph V}
       refine ⟨?_, ih ms (List.Pairwise.of_cons hdisj)⟩
       intro l hl
       rcases List.mem_map.mp hl with ⟨s, hs, rfl⟩
-      rcases List.mem_zipWith.mp hs with ⟨q, b', hq, _, rfl⟩
-      have hrel := List.rel_of_pairwise_cons hdisj hq
-      intro x hx1 hx2
-      apply hrel
-      · cases b <;> simp at hx1 ⊢
-        · exact Or.inl hx1
-        · exact Or.inr hx1
-      · cases b' <;> simp at hx2 ⊢
-        · exact Or.inl hx2
-        · exact Or.inr hx2
+      rcases mem_zipWith_select ps ms s hs with ⟨q, hq, rfl | rfl⟩
+      · have hrel := List.rel_of_pairwise_cons hdisj hq
+        intro x hx1 hx2
+        apply hrel
+        · cases b
+          · exact List.mem_append_left _ hx1
+          · exact List.mem_append_right _ hx1
+        · exact List.mem_append_left _ hx2
+      · have hrel := List.rel_of_pairwise_cons hdisj hq
+        intro x hx1 hx2
+        apply hrel
+        · cases b
+          · exact List.mem_append_left _ hx1
+          · exact List.mem_append_right _ hx1
+        · exact List.mem_append_right _ hx2
 
 /-- **Theorem 2**: Every `CycleSwitchSystem` realizes ALL `2^t` subset-sum lengths
 `baseLen + subsetSum steps mask` as genuine simple cycles in `G`. -/
@@ -321,19 +355,26 @@ theorem CycleSwitchSystem.realizes_subset_sum {V : Type*} {G : SimpleGraph V}
   have hdisj := pairwise_disjoint_select S.blocks mask S.hdisj
   have hsum := sum_select_eq_base_add_subsetSum S.blocks mask hmask S.hlen_le
   have hlen3 : 3 ≤ (segs.map (fun s => s.verts.length)).sum := by
+    change 3 ≤ ((List.zipWith (fun p b => if b then p.2 else p.1) S.blocks mask).map
+      (fun s => s.verts.length)).sum
+    rw [hsum]
     have := S.hmin3
     omega
   have hcyc : ∀ (j : ℕ) (hj : j < segs.length),
       G.Adj (segs[j].verts.getLast segs[j].hne)
-            (segs[(j + 1) % segs.length].verts.head segs[(j + 1) % segs.length].hne) := by
+            ((segs[(j + 1) % segs.length]'(Nat.mod_lt _ (by omega))).verts.head
+              (segs[(j + 1) % segs.length]'(Nat.mod_lt _ (by omega))).hne) := by
     intro j hj
     have hj' : j < S.blocks.length := by omega
-    have hspec := S.hcyc j hj' mask[j] mask[(j + 1) % S.blocks.length]
-    have hget1 : segs[j] = if mask[j] then S.blocks[j].2 else S.blocks[j].1 := by
+    have hmod_b : (j + 1) % S.blocks.length < S.blocks.length := Nat.mod_lt _ (by omega)
+    have hmod_m : (j + 1) % S.blocks.length < mask.length := by omega
+    have hmod_s : (j + 1) % segs.length < segs.length := Nat.mod_lt _ (by omega)
+    have hspec := S.hcyc j hj' (mask[j]'(by omega)) (mask[(j + 1) % S.blocks.length]'hmod_m)
+    have hget1 : segs[j] = if (mask[j]'(by omega)) then S.blocks[j].2 else S.blocks[j].1 := by
       simp [segs]
-    have hget2 : segs[(j + 1) % segs.length] =
-        if mask[(j + 1) % S.blocks.length] then S.blocks[(j + 1) % S.blocks.length].2
-        else S.blocks[(j + 1) % S.blocks.length].1 := by
+    have hget2 : segs[(j + 1) % segs.length]'hmod_s =
+        if (mask[(j + 1) % S.blocks.length]'hmod_m) then (S.blocks[(j + 1) % S.blocks.length]'hmod_b).2
+        else (S.blocks[(j + 1) % S.blocks.length]'hmod_b).1 := by
       simp [segs, hsegs_len]
     simpa [hget1, hget2] using hspec
   rcases SimpleCycle.ofSegmentList segs hsegs_ne hdisj hcyc hlen3 with ⟨C, hC⟩
@@ -364,10 +405,11 @@ theorem CycleSwitchSystem.realizes_downward_subset_sum {V : Type*} {G : SimpleGr
         have hlen' : bs.length = rest.length := by simpa using hlen
         simp only [List.map_cons, subsetSum, List.sum_cons]
         have := ih bs hlen'
-        cases b <;> simp <;> omega
+        cases b <;> (simp; omega)
   have hsteps_len : S.steps.length = S.blocks.length := by simp [CycleSwitchSystem.steps]
   have hadd := hcomp S.steps mask (by omega)
   rcases S.realizes_subset_sum invMask hinv_len with ⟨C, hC⟩
+  dsimp only [invMask] at hC
   exact ⟨C, by omega, by omega⟩
 
 /-! ## Section 3: Dyadic Additive-Combinatorial Forcing Theorems -/
@@ -440,7 +482,16 @@ private theorem subsetSum_map_two_mul (hs : List ℕ) (mask : List Bool) :
     | cons b bs =>
       simp only [List.map_cons, subsetSum]
       rw [ih bs]
-      cases b <;> simp <;> omega
+      cases b <;> (simp; omega)
+
+private theorem subsetSum_replicate_false (l : List ℕ) :
+    subsetSum l (List.replicate l.length false) = 0 := by
+  induction l with
+  | nil => simp [subsetSum]
+  | cons x xs ih =>
+    simp only [List.length_cons, List.replicate_succ, subsetSum, Bool.false_eq_true, ↓reduceIte,
+               Nat.zero_add]
+    exact ih
 
 /-- **Theorem 7 (Bipartite / Even-Step Upward Dyadic Brown Forcing)**. -/
 theorem dyadic_brown_even_upward (m : ℕ) (hs : List ℕ) (hm : 2 ≤ m)
@@ -450,12 +501,7 @@ theorem dyadic_brown_even_upward (m : ℕ) (hs : List ℕ) (hm : 2 ≤ m)
   by_cases hm2 : m = 2
   · subst hm2
     refine ⟨List.replicate hs.length false, 2, by simp, le_rfl, ?_⟩
-    have hzero : ∀ (l : List ℕ), subsetSum l (List.replicate l.length false) = 0 := by
-      intro l
-      induction l with
-      | nil => simp [subsetSum]
-      | cons _ _ ih => simp [subsetSum, ih]
-    rw [subsetSum_map_two_mul, hzero hs]
+    rw [subsetSum_map_two_mul, subsetSum_replicate_false hs]
     norm_num
   · have hm3 : 3 ≤ m := by omega
     rcases dyadic_brown_upward m hs hm3 hB hspan with ⟨mask, k, hml, hk2, heq⟩
@@ -492,11 +538,9 @@ theorem dyadic_brown_even_downward (m : ℕ) (hs : List ℕ) (hm : 2 ≤ m)
   by_cases hm3 : m < 4
   · have hcases : m = 2 ∨ m = 3 := by omega
     rcases hcases with rfl | rfl
-    · have hzero : ∀ (l : List ℕ), subsetSum l (List.replicate l.length false) = 0 := by
-        intro l; induction l with | nil => simp [subsetSum] | cons _ _ ih => simp [subsetSum, ih]
-      refine ⟨List.replicate hs.length false, 2, by simp, le_rfl, ?_, ?_⟩
-      · rw [subsetSum_map_two_mul, hzero hs]; omega
-      · rw [subsetSum_map_two_mul, hzero hs]; norm_num
+    · refine ⟨List.replicate hs.length false, 2, by simp, le_rfl, ?_, ?_⟩
+      · rw [subsetSum_map_two_mul, subsetSum_replicate_false hs]; omega
+      · rw [subsetSum_map_two_mul, subsetSum_replicate_false hs]; norm_num
     · have h1 : 1 ≤ hs.sum := by omega
       rcases brown_completeness hs hB 1 h1 with ⟨mask, hml, hms⟩
       refine ⟨mask, 2, hml, le_rfl, ?_, ?_⟩
@@ -692,7 +736,7 @@ private theorem subsetSum_replicate (t d j : ℕ) (hj : j ≤ t) :
     intro m
     induction m with
     | zero => simp [subsetSum]
-    | succ m ih => simp [subsetSum, ih]
+    | succ m ih => simp [List.replicate_succ, subsetSum, ih]
   have hsplit : List.replicate t d = List.replicate j d ++ List.replicate (t - j) d := by
     rw [← List.replicate_add]
     congr 1
@@ -757,6 +801,7 @@ theorem c6_two_dist2_ports_unconditional_closure {V : Type*} {G : SimpleGraph V}
     exact haux (t - 2)
   have hsum_hs : hs.sum = 2 * (t - 2) + 2 := by
     simp [hs, List.sum_append, List.sum_replicate]
+    omega
   have hspan : t + 1 ≤ hs.sum := by omega
   rcases dyadic_brown_even_upward (t + 1) hs (by omega) hB hspan with ⟨mask, k, hml, hk2, heq⟩
   have hml' : mask.length = S.blocks.length := by
@@ -829,6 +874,7 @@ theorem c5_mixed_necklace_closure {V : Type*} {G : SimpleGraph V}
   have hsum : S.steps.sum = 3 * t3 + t1 := by
     rw [hsteps]
     simp [List.sum_append, List.sum_replicate]
+    omega
   exact necklace_dyadic_brown_closure S hB (by omega)
 
 /-! ## Section 6: Unconditional Infinite-Family Cubic Graph Closures -/
@@ -840,14 +886,14 @@ def IGraph (n j k : ℕ) : SimpleGraph (Fin n ⊕ Fin n) where
     | Sum.inr a, Sum.inr b => a ≠ b ∧ ((a.val + k) % n = b.val ∨ (b.val + k) % n = a.val)
     | Sum.inl a, Sum.inr b => a = b
     | Sum.inr a, Sum.inl b => a = b
-  symm x y h := by
+  symm := ⟨fun x y h => by
     cases x <;> cases y
     · exact ⟨h.1.symm, h.2.symm⟩
     · exact h.symm
     · exact h.symm
-    · exact ⟨h.1.symm, h.2.symm⟩
-  loopless x h := by
-    cases x <;> exact h.1 rfl
+    · exact ⟨h.1.symm, h.2.symm⟩⟩
+  loopless := ⟨fun x h => by
+    cases x <;> exact h.1 rfl⟩
 
 /-- **Theorem 24 (Universal `I`-Graph Closure)**: Every `I`-graph `I(n, j, k)`
 (`n ≥ 3`, `1 ≤ j, k < n`) unconditionally contains a simple `C_4` or `C_8`! -/
@@ -863,12 +909,9 @@ theorem igraph_has_pow2_cycle (n j k : ℕ) (hn : 3 ≤ n)
   by_cases hjk_eq : j = k ∨ j + k = n
   · let cyc : List (Fin n ⊕ Fin n) := [Sum.inl v0, Sum.inl vj, Sum.inr vj, Sum.inr v0]
     have hnd : cyc.Nodup := by
-      simp only [cyc, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-                 List.nodup_nil, and_true, Sum.inl.injEq, Sum.inr.injEq, reduceCtorEq,
-                 not_false_eq_true]
-      exact ⟨⟨h0j, trivial, trivial⟩, ⟨trivial, trivial⟩, h0j.symm⟩
+      simp [cyc, h0j, h0j.symm]
     have hadj : ∀ (i : ℕ) (hi : i < cyc.length),
-        (IGraph n j k).Adj cyc[i] cyc[(i + 1) % cyc.length] := by
+        (IGraph n j k).Adj cyc[i] (cyc[(i + 1) % cyc.length]'(Nat.mod_lt _ (by omega))) := by
       intro i hi
       simp only [cyc, List.length_cons, List.length_nil] at hi ⊢
       have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
@@ -886,7 +929,8 @@ theorem igraph_has_pow2_cycle (n j k : ℕ) (hn : 3 ≤ n)
       intro h0
       have hdiv : n ∣ j + k := Nat.dvd_of_mod_eq_zero h0
       rcases hdiv with ⟨q, hq⟩
-      have : q = 1 := by omega
+      have hq1 : q = 1 := by nlinarith
+      subst hq1
       omega
     have hvjk_ne_0 : vjk ≠ v0 := by intro h; have := congrArg Fin.val h; dsimp [vjk, v0] at this; omega
     have hvjk_ne_j : vjk ≠ vj := by
@@ -908,18 +952,10 @@ theorem igraph_has_pow2_cycle (n j k : ℕ) (hn : 3 ≤ n)
       [Sum.inl v0, Sum.inl vj, Sum.inr vj, Sum.inr vjk,
        Sum.inl vjk, Sum.inl vk, Sum.inr vk, Sum.inr v0]
     have hnd : cyc.Nodup := by
-      simp only [cyc, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-                 List.nodup_nil, and_true, Sum.inl.injEq, Sum.inr.injEq, reduceCtorEq,
-                 not_false_eq_true]
-      exact ⟨⟨h0j, trivial, trivial, hvjk_ne_0.symm, h0k, trivial, trivial⟩,
-             ⟨trivial, trivial, hvjk_ne_j.symm, hvj_ne_k, trivial, trivial⟩,
-             ⟨hvjk_ne_j.symm, trivial, trivial, hvj_ne_k, h0j.symm⟩,
-             ⟨trivial, trivial, hvjk_ne_k, hvjk_ne_0⟩,
-             ⟨hvjk_ne_k, trivial, trivial⟩,
-             ⟨trivial, trivial⟩,
-             h0k.symm⟩
+      simp [cyc, h0j, h0k, hvjk_ne_0, hvjk_ne_0.symm, hvjk_ne_j, hvjk_ne_j.symm,
+            hvjk_ne_k, hvj_ne_k, h0j.symm, h0k.symm]
     have hadj : ∀ (i : ℕ) (hi : i < cyc.length),
-        (IGraph n j k).Adj cyc[i] cyc[(i + 1) % cyc.length] := by
+        (IGraph n j k).Adj cyc[i] (cyc[(i + 1) % cyc.length]'(Nat.mod_lt _ (by omega))) := by
       intro i hi
       simp only [cyc, List.length_cons, List.length_nil] at hi ⊢
       have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 ∨ i = 5 ∨ i = 6 ∨ i = 7 := by omega
@@ -948,13 +984,13 @@ theorem generalized_petersen_has_pow2_cycle (n k : ℕ) (hn : 3 ≤ n) (hk1 : 1 
 /-- Symmetric Cayley graph on an additive abelian group `A` with generators `{±a, ±b}`. -/
 def AbelianCayley2 (A : Type*) [AddCommGroup A] (a b : A) : SimpleGraph A where
   Adj x y := x ≠ y ∧ (y = x + a ∨ y = x - a ∨ y = x + b ∨ y = x - b)
-  symm x y h := by
+  symm := ⟨fun x y h => by
     rcases h with ⟨hne, h1 | h2 | h3 | h4⟩
     · exact ⟨hne.symm, Or.inr (Or.inl (by rw [h1]; abel))⟩
     · exact ⟨hne.symm, Or.inl (by rw [h2]; abel)⟩
     · exact ⟨hne.symm, Or.inr (Or.inr (Or.inr (by rw [h3]; abel)))⟩
-    · exact ⟨hne.symm, Or.inr (Or.inr (Or.inl (by rw [h4]; abel)))⟩
-  loopless x h := h.1 rfl
+    · exact ⟨hne.symm, Or.inr (Or.inr (Or.inl (by rw [h4]; abel)))⟩⟩
+  loopless := ⟨fun _ h => h.1 rfl⟩
 
 /-- **Theorem 26 (Universal Abelian Cubic Cayley Closure)**:
 Every cubic Cayley graph on ANY additive abelian group `A` with generators `{a, -a, b}`
@@ -982,19 +1018,25 @@ theorem abelian_cubic_cayley_has_c4 {A : Type*} [AddCommGroup A] (a b : A)
     exact add_right_cancel this
   have hab : a ≠ b := hba.symm
   have hnd : cyc.Nodup := by
-    simp only [cyc, List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-               List.nodup_nil, and_true]
-    exact ⟨⟨h0a, h0ab, h0b⟩, ⟨ha_ab, hab⟩, hab_b⟩
+    simp [cyc, h0a, h0ab, h0b, ha_ab, hab, hab_b]
   have hadj : ∀ (i : ℕ) (hi : i < cyc.length),
-      (AbelianCayley2 A a b).Adj cyc[i] cyc[(i + 1) % cyc.length] := by
+      (AbelianCayley2 A a b).Adj cyc[i] (cyc[(i + 1) % cyc.length]'(Nat.mod_lt _ (by omega))) := by
     intro i hi
     simp only [cyc, List.length_cons, List.length_nil] at hi ⊢
     have : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by omega
     rcases this with rfl | rfl | rfl | rfl
-    · exact ⟨h0a, Or.inl (by abel)⟩
-    · exact ⟨ha_ab, Or.inr (Or.inr (Or.inl rfl))⟩
-    · exact ⟨hab_b, Or.inr (Or.inl (by abel))⟩
-    · exact ⟨h0b.symm, Or.inr (Or.inr (Or.inr (by abel)))⟩
+    · refine ⟨h0a, Or.inl ?_⟩
+      dsimp only [List.getElem_cons_succ, List.getElem_cons_zero]
+      abel
+    · refine ⟨ha_ab, Or.inr (Or.inr (Or.inl ?_))⟩
+      dsimp only [List.getElem_cons_succ, List.getElem_cons_zero]
+      abel
+    · refine ⟨hab_b, Or.inr (Or.inl ?_)⟩
+      dsimp only [List.getElem_cons_succ, List.getElem_cons_zero]
+      abel
+    · refine ⟨h0b.symm, Or.inr (Or.inr (Or.inr ?_))⟩
+      dsimp only [List.getElem_cons_succ, List.getElem_cons_zero]
+      abel
   exact ⟨⟨cyc, by simp [cyc], hnd, hadj⟩, 2, le_rfl, by simp [cyc]⟩
 
 end E64Wave9Agent7
