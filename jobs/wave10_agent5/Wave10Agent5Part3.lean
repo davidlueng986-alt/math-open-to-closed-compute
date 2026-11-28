@@ -152,7 +152,7 @@ theorem connected_d_regular_extreme_eigenvector_edge (G : SimpleGraph V) [Decida
     Finset.sum_ite, Finset.sum_const_zero, add_zero, Pi.smul_apply, smul_eq_mul] at hrow
   have hconst_u : ∀ y : V, |x y| = |x u| := fun y => (hall y).trans (hall u).symm
   rcases hs with rfl | rfl
-  · simp only [if_true]
+  · simp only [ite_true]
     by_cases hxu : 0 ≤ x u
     · have hle : ∀ y ∈ Finset.univ.filter (G.Adj u), 0 ≤ x u - x y := by
         intro y _
@@ -211,7 +211,7 @@ theorem connected_d_regular_extreme_eigenvalue_info (G : SimpleGraph V) [Decidab
     have hconst := (connected_d_regular_extreme_eigenvector_edge G hd hconn hreg hi
       (hermitian_unitary_col_eigenvector hA i)).1
     have hsum := hermitian_unitary_col_dot hA i i
-    simp only [if_true, ← sq] at hsum
+    simp only [ite_true, ← sq] at hsum
     have hsum' : ∑ w : V, (U w i) ^ 2 = (Fintype.card V : ℝ) * (U v i) ^ 2 := by
       calc ∑ w : V, (U w i) ^ 2 = ∑ _w : V, (U v i) ^ 2 :=
             Finset.sum_congr rfl fun w _ => hconst w v
@@ -274,7 +274,7 @@ theorem connected_d_regular_extreme_eigenvalue_info (G : SimpleGraph V) [Decidab
       obtain ⟨p⟩ := hconn v₀ v
       exact hprod_walk p
     have hdot := hermitian_unitary_col_dot hA i j
-    simp only [if_neg hne_ij] at hdot
+    simp only [hne_ij, ↓reduceIte] at hdot
     have hsum : ∑ v : V, U v i * U v j = (Fintype.card V : ℝ) * (U v₀ i * U v₀ j) := by
       calc ∑ v : V, U v i * U v j = ∑ _v : V, U v₀ i * U v₀ j :=
             Finset.sum_congr rfl fun v _ => hprod_all v
@@ -373,7 +373,7 @@ theorem lucasPoly_complex_root_bound {q Λ x : ℝ} (hq : 1 ≤ q) (hΛ : 2 * Re
   have heval : ∀ n : ℕ, ((lucasPoly q n).eval x : ℂ) = α ^ n + β ^ n := by
     intro n
     induction n using Nat.strong_induction_on with
-    | h n ih =>
+    | ind n ih =>
       match n with
       | 0 => simp [lucasPoly]; norm_num
       | 1 => simpa [lucasPoly] using hsum.symm
@@ -425,7 +425,7 @@ theorem nbPoly_complex_root_bound {q Λ x : ℝ} (hq : 1 ≤ q) (hΛ : 2 * Real.
   have hnb_eq : ∀ n : ℕ, 2 ≤ n → ((nbPoly q n).eval x : ℂ) = Q n - Q (n - 2) := by
     intro n hn
     induction n using Nat.strong_induction_on with
-    | h n ih =>
+    | ind n ih =>
       match n with
       | 0 => omega
       | 1 => omega
@@ -487,7 +487,7 @@ theorem lucasPoly_eval_d (q : ℝ) : ∀ k : ℕ,
     (lucasPoly q k).eval (-(q + 1)) = (-1) ^ k * (q ^ k + 1) := by
   intro k
   induction k using Nat.strong_induction_on with
-  | h k ih =>
+  | ind k ih =>
     match k with
     | 0 => simp [lucasPoly]; norm_num
     | 1 => simp [lucasPoly]; ring
@@ -503,7 +503,7 @@ theorem nbPoly_eval_d (q : ℝ) : ∀ k : ℕ, 1 ≤ k →
     (nbPoly q k).eval (-(q + 1)) = (-1) ^ k * ((q + 1) * q ^ (k - 1)) := by
   intro k hk
   induction k using Nat.strong_induction_on with
-  | h k ih =>
+  | ind k ih =>
     match k with
     | 0 => omega
     | 1 => simp [nbPoly]
