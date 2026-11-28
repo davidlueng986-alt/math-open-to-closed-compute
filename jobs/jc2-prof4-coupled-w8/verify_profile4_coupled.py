@@ -161,7 +161,7 @@ def verify_profile_iv_conjugate_and_obstructions():
     def B_of(z):
         return z**9 / 9 + sum(b[j] * z**j for j in range(9))
 
-    dB = sp.expand(sp.series(B_of(zm) - B_of(1 / s), s, 0, -1).removeO())
+    dB = sp.expand(sp.series(B_of(zm) - B_of(1 / s), s, 0, 1).removeO())
     for pwr in range(18, 2, -1):
         dB = dB.subs(tz**pwr, tz ** (pwr % 3))
     dB = sp.expand(dB)

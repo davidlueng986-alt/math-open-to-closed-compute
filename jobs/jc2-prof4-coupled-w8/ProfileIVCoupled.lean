@@ -237,7 +237,7 @@ theorem profile_IV_deg4_partitions_and_polar (n2 n3 n4 n5 r : ℕ)
     n2 + 3 * n3 + 6 * n4 + 10 * n5 ≤ 58 ∧
     (r = 1 → 3 * r - 2 = 1) ∧
     (2 ≤ r → 4 ≤ 3 * r - 2) := by
-  omega
+  rcases n5 with _ | _ | _ <;> rcases n4 with _ | _ | _ <;> rcases n3 with _ | _ | _ | _ <;> omega
 
 #print axioms cusp_695_invariants
 #print axioms cusp_695_j_invariant
