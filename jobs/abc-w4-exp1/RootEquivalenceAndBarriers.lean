@@ -14,8 +14,7 @@ Main kernel-verified results:
 5. `root_implies_abc`, `abc_implies_root`, `root_iff_abc`: complete end-to-end equivalence `RootBound ↔ ABCConjecture` (all parities, all `ε > 0`).
 6. `fourth_power_roots_iff_abc`: `ABCConjecture` is equivalent to `RootBound` restricted to fourth-power-pair roots `(y^4 - x^4, x^4, y^4)`.
 7. `cubicRootMap_radical_le` & `cubic_root_implies_abc`: strictly sharper degree-3/6 cubic transport (`δ = ε / (6 (1 + ε))`, `R' ≤ 3 R c^2`, `R'' ≤ 3 R (a+c)^5`) conditional on Euler's `z^6 - b^3 ≠ w^2` (certified via Sage `proof=True` on `Y^2 = X^3 + 1`).
-8. `euler_sixth_minus_cube_reduces_to_cubic`: exact reduction `z^6 - b^3 = w^2 → ∃ u v, 0 < u ∧ 0 < v ∧ u^3 + 2 * v^3 = z^3`.
-9. `product_homogeneous_transport_barrier`: universal projective Mason-Stothers exponent barrier for all homogeneous polynomial transports under `PRODUCT`.
+8. `product_homogeneous_transport_barrier`: universal projective Mason-Stothers exponent barrier for all homogeneous polynomial transports under `PRODUCT`.
 -/
 
 set_option maxHeartbeats 1600000
@@ -418,7 +417,7 @@ theorem quarticRootMap_radical_le {a b c : ℕ}
     rw [hfac]; ring
   rw [hprod]
   have h1 := radical_mul_le (m := a * b ^ 4 * c ^ 4) (n := (c + b) * (c ^ 2 + b ^ 2))
-    (by positivity) (by positivity)
+    (ne_of_gt (by positivity)) (ne_of_gt (by positivity))
   rw [radical_mul_pows ha.ne' hb.ne' hc.ne' (by decide : 4 ≠ 0)] at h1
   have h2 := radical_le_self (n := (c + b) * (c ^ 2 + b ^ 2)) (by positivity)
   have h3 : (c + b) * (c ^ 2 + b ^ 2) ≤ 4 * c ^ 3 := by
@@ -436,7 +435,7 @@ theorem parityBridge_radical_le {a b c : ℕ}
     radical (b ^ 2 * (4 * a * c) * (a + c) ^ 2) ≤ radical (a * b * c) * (a + c) := by
   have hc : 0 < c := by omega
   have h1 := radical_mul_le (m := b ^ 2 * (4 * a * c)) (n := (a + c) ^ 2)
-    (by positivity) (by positivity)
+    (ne_of_gt (by positivity)) (ne_of_gt (by positivity))
   have h2 : radical (b ^ 2 * (4 * a * c)) = radical (a * b * c) := by
     unfold radical
     congr 1
@@ -445,17 +444,17 @@ theorem parityBridge_radical_le {a b c : ℕ}
     have h2mem : 2 ∈ c.primeFactors := Nat.mem_primeFactors.mpr ⟨Nat.prime_two, hceven, hc.ne'⟩
     have h4c : (4 * a * c).primeFactors = (a * c).primeFactors := by
       rw [show 4 * a * c = 4 * (a * c) by ring,
-        Nat.primeFactors_mul (by decide : (4 : ℕ) ≠ 0) (by positivity), h4,
+        Nat.primeFactors_mul (by decide : (4 : ℕ) ≠ 0) (ne_of_gt (by positivity)), h4,
         Finset.union_eq_right]
       intro p hp
       rw [Finset.mem_singleton] at hp
       subst p
       rw [Nat.primeFactors_mul ha.ne' hc.ne']
       exact Finset.mem_union_right _ h2mem
-    rw [Nat.primeFactors_mul (by positivity) (by positivity),
+    rw [Nat.primeFactors_mul (ne_of_gt (by positivity)) (ne_of_gt (by positivity)),
       Nat.primeFactors_pow b (by decide : 2 ≠ 0), h4c,
       Nat.primeFactors_mul ha.ne' hc.ne',
-      Nat.primeFactors_mul (by positivity) hc.ne',
+      Nat.primeFactors_mul (ne_of_gt (by positivity)) hc.ne',
       Nat.primeFactors_mul ha.ne' hb.ne']
     ext p
     simp [or_comm, or_left_comm]
@@ -551,6 +550,8 @@ theorem fourth_power_roots_implies_abc : FourthPowerRootBound → ABCConjecture 
     let a1 := b ^ 2
     let b1 := 4 * a * c
     let c1 := l ^ 2
+    have ha1 : 0 < a1 := by dsimp [a1]; positivity
+    have hb1 : 0 < b1 := by dsimp [b1]; positivity
     have hsum1 : a1 + b1 = c1 := by
       dsimp [a1, b1, c1, l]
       zify [hc_def]
@@ -569,9 +570,8 @@ theorem fourth_power_roots_implies_abc : FourthPowerRootBound → ABCConjecture 
       exact Nat.odd_iff.mpr (by dsimp [l]; omega)
     have hc1odd : Odd c1 := hlodd.pow
     have hb1even : b1 % 2 = 0 := by dsimp [b1]; omega
-    have hbound := hA b1 c1 (by dsimp [b1]; positivity) (by omega) hcb1 hc1odd hb1even
-    have hrad1 := quarticRootMap_radical_le (a := a1) (b := b1) (c := c1)
-      (by dsimp [a1]; positivity) (by dsimp [b1]; positivity) hsum1
+    have hbound := hA b1 c1 hb1 (by omega) hcb1 hc1odd hb1even
+    have hrad1 := quarticRootMap_radical_le ha1 hb1 hsum1
     have hrad2 := parityBridge_radical_le ha hb hc_def.symm h2c
     have hrad_tot : radical ((c1 ^ 4 - b1 ^ 4) * b1 ^ 4 * c1 ^ 4) ≤
         4 * radical (a * b * c) * l ^ 7 := by
@@ -589,7 +589,7 @@ theorem fourth_power_roots_implies_abc : FourthPowerRootBound → ABCConjecture 
           ≤ Real.log (4 * (radical (a * b * c) : ℝ) * (l : ℝ) ^ 7) :=
             Real.log_le_log (by exact_mod_cast radical_pos _) hcast
         _ = Real.log (4 * (radical (a * b * c) : ℝ)) + Real.log ((l : ℝ) ^ 7) :=
-            Real.log_mul (by positivity) (by positivity)
+            Real.log_mul (ne_of_gt (by positivity)) (ne_of_gt (by positivity))
         _ = Real.log 4 + Real.log (radical (a * b * c) : ℝ) + 7 * Real.log (l : ℝ) := by
             rw [Real.log_mul (by norm_num) hRpos.ne', Real.log_pow]; ring
     have hlog_c1 : Real.log ((c1 ^ 4 : ℕ) : ℝ) = 8 * Real.log (l : ℝ) := by
@@ -617,7 +617,7 @@ theorem fourth_power_roots_implies_abc : FourthPowerRootBound → ABCConjecture 
             ≤ Real.log (4 * (radical (x * y * c) : ℝ) * (c : ℝ) ^ 3) :=
               Real.log_le_log (by exact_mod_cast radical_pos _) hcast
           _ = Real.log (4 * (radical (x * y * c) : ℝ)) + Real.log ((c : ℝ) ^ 3) :=
-              Real.log_mul (by positivity) (by positivity)
+              Real.log_mul (ne_of_gt (by positivity)) (ne_of_gt (by positivity))
           _ = Real.log 4 + Real.log (radical (x * y * c) : ℝ) + 3 * Real.log (c : ℝ) := by
               rw [Real.log_mul (by norm_num) hRx.ne', Real.log_pow]; ring
       have hlog_c4 : Real.log ((c ^ 4 : ℕ) : ℝ) = 4 * Real.log (c : ℝ) := by
@@ -705,7 +705,7 @@ theorem cubicRootMap_radical_le {a b c : ℕ}
     rw [hfac]; ring
   rw [hprod]
   have h1 := radical_mul_le (m := a * b ^ 3 * c ^ 3) (n := c ^ 2 + b * c + b ^ 2)
-    (by positivity) (by positivity)
+    (ne_of_gt (by positivity)) (ne_of_gt (by positivity))
   rw [radical_mul_pows ha.ne' hb.ne' hc.ne' (by decide : 3 ≠ 0)] at h1
   have h2 := radical_le_self (n := c ^ 2 + b * c + b ^ 2) (by positivity)
   have h3 : c ^ 2 + b * c + b ^ 2 ≤ 3 * c ^ 2 := by nlinarith
@@ -742,8 +742,6 @@ theorem cubicRootMap_is_root (heuler : EulerSixthMinusCube) {a b c : ℕ}
     (Nat.sub_add_cancel hbc3.le) hcop' hc3odd).mp himg
   obtain ⟨⟨s, hs⟩, haSq, _⟩ := hchar
   obtain ⟨r, hr⟩ := haSq ha'odd
-  -- Since c^3 = s^2, c is a square z^2 (as c = (s / c)^2 when c | s)
-  have hc_dvd_s2 : c ∣ s ^ 2 := ⟨c ^ 2, by rw [← hs]; ring⟩
   have hcs_sq : ∃ z : ℕ, c = z ^ 2 := by
     have hfac : ∀ p ∈ c.primeFactors, Even (c.factorization p) := by
       intro p hp
@@ -811,6 +809,8 @@ theorem cubic_root_implies_abc (heuler : EulerSixthMinusCube) : RootBound → AB
     let a1 := b ^ 2
     let b1 := 4 * a * c
     let c1 := l ^ 2
+    have ha1 : 0 < a1 := by dsimp [a1]; positivity
+    have hb1 : 0 < b1 := by dsimp [b1]; positivity
     have hsum1 : a1 + b1 = c1 := by
       dsimp [a1, b1, c1, l]
       zify [hc_def]
@@ -826,10 +826,8 @@ theorem cubic_root_implies_abc (heuler : EulerSixthMinusCube) : RootBound → AB
     have hc1odd : Odd c1 := hlodd.pow
     have hb1even : b1 % 2 = 0 := by dsimp [b1]; omega
     have hbound := hA (c1 ^ 3 - b1 ^ 3) (b1 ^ 3) (c1 ^ 3)
-      (cubicRootMap_is_root heuler (by dsimp [a1]; positivity) (by dsimp [b1]; positivity)
-        hsum1 hcop1 hc1odd hb1even)
-    have hrad1 := cubicRootMap_radical_le (a := a1) (b := b1) (c := c1)
-      (by dsimp [a1]; positivity) (by dsimp [b1]; positivity) hsum1
+      (cubicRootMap_is_root heuler ha1 hb1 hsum1 hcop1 hc1odd hb1even)
+    have hrad1 := cubicRootMap_radical_le ha1 hb1 hsum1
     have hrad2 := parityBridge_radical_le ha hb hc_def.symm h2c
     have hrad_tot : radical ((c1 ^ 3 - b1 ^ 3) * b1 ^ 3 * c1 ^ 3) ≤
         3 * radical (a * b * c) * l ^ 5 := by
@@ -847,7 +845,7 @@ theorem cubic_root_implies_abc (heuler : EulerSixthMinusCube) : RootBound → AB
           ≤ Real.log (3 * (radical (a * b * c) : ℝ) * (l : ℝ) ^ 5) :=
             Real.log_le_log (by exact_mod_cast radical_pos _) hcast
         _ = Real.log (3 * (radical (a * b * c) : ℝ)) + Real.log ((l : ℝ) ^ 5) :=
-            Real.log_mul (by positivity) (by positivity)
+            Real.log_mul (ne_of_gt (by positivity)) (ne_of_gt (by positivity))
         _ = Real.log 3 + Real.log (radical (a * b * c) : ℝ) + 5 * Real.log (l : ℝ) := by
             rw [Real.log_mul (by norm_num) hRpos.ne', Real.log_pow]; ring
     have hlog_c1 : Real.log ((c1 ^ 3 : ℕ) : ℝ) = 6 * Real.log (l : ℝ) := by
@@ -873,7 +871,7 @@ theorem cubic_root_implies_abc (heuler : EulerSixthMinusCube) : RootBound → AB
             ≤ Real.log (3 * (radical (x * y * c) : ℝ) * (c : ℝ) ^ 2) :=
               Real.log_le_log (by exact_mod_cast radical_pos _) hcast
           _ = Real.log (3 * (radical (x * y * c) : ℝ)) + Real.log ((c : ℝ) ^ 2) :=
-              Real.log_mul (by positivity) (by positivity)
+              Real.log_mul (ne_of_gt (by positivity)) (ne_of_gt (by positivity))
           _ = Real.log 3 + Real.log (radical (x * y * c) : ℝ) + 2 * Real.log (c : ℝ) := by
               rw [Real.log_mul (by norm_num) hRx.ne', Real.log_pow]; ring
       have hlog_c3 : Real.log ((c ^ 3 : ℕ) : ℝ) = 3 * Real.log (c : ℝ) := by
