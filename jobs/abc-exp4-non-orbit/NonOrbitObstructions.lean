@@ -18,7 +18,7 @@ constructions attempting to disprove the ABC conjecture:
    forces Minkowski-generic lattice vectors (`a * b ≥ γ * M₁ M₂ M₃`) with bounded
    cofactor repeated-prime excess to satisfy the ABC bound.
 2. **Universal `S`-Smooth Pigeonhole (Rankin–Euler) Obstruction**: For every
-   `η ∈ (0, 1)`, there is an explicit finite constant `C(η)` independent of both
+   `η > 0`, there is an explicit finite constant `C(η)` independent of both
    the finite prime set `S` and threshold `Y` such that
    `Ψ(Y, S) ≤ C(η) * rad(S) * Y^η`. Consequently, for every `ε > 0`, the worst-case
    guaranteed ABC ratio of any `S`-smooth pigeonhole / congruence-lattice construction
@@ -119,8 +119,8 @@ theorem minkowski_generic_abc_obstruction {a b c M₁ M₂ M₃ u v w : ℕ}
   have h1 : γ * ((M₁ * M₂ * M₃ : ℕ) : ℝ) * (c : ℝ) ≤
       ((M₁ * M₂ * M₃ : ℕ) : ℝ) * ((u * v * w : ℕ) : ℝ) := by
     calc γ * ((M₁ * M₂ * M₃ : ℕ) : ℝ) * (c : ℝ)
-        ≤ ((a * b : ℕ) : ℝ) * (c : ℝ) := by
-          exact mul_le_mul_of_nonneg_right hgen (Nat.cast_nonneg c)
+        ≤ ((a * b : ℕ) : ℝ) * (c : ℝ) :=
+          mul_le_mul_of_nonneg_right hgen (Nat.cast_nonneg c)
       _ = (c : ℝ) * ((a * b : ℕ) : ℝ) := by ring
       _ = ((M₁ * M₂ * M₃ : ℕ) : ℝ) * ((u * v * w : ℕ) : ℝ) := hid
   have h2 : γ * (c : ℝ) ≤ ((u * v * w : ℕ) : ℝ) := by
@@ -158,6 +158,30 @@ private theorem smoothSet_empty_subset (Y : ℕ) : smoothSet ∅ Y ⊆ {1} := by
   have hmem : n.minFac ∈ n.primeFactors :=
     Nat.mem_primeFactors.2 ⟨hmin, hdvd, by omega⟩
   exact hn.2 n.minFac hmem
+
+private theorem sum_image_le_real {α : Type*} [DecidableEq α] {s : Finset α}
+    (f : α → ℕ) (g : ℕ → ℝ) (hg : ∀ x, 0 ≤ g x) :
+    ∑ y ∈ s.image f, g y ≤ ∑ x ∈ s, g (f x) := by
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.image_insert, Finset.sum_insert ha]
+    by_cases hmem : f a ∈ s.image f
+    · rw [Finset.insert_eq_of_mem hmem]
+      linarith [hg (f a)]
+    · rw [Finset.sum_insert hmem]
+      linarith
+
+private theorem one_le_prod_real {s : Finset ℕ} {f : ℕ → ℝ} (hf : ∀ x ∈ s, 1 ≤ f x) :
+    1 ≤ ∏ x ∈ s, f x := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha]
+    have h1 : 1 ≤ f a := hf a (Finset.mem_insert_self a s)
+    have h2 : 1 ≤ ∏ x ∈ s, f x := ih (fun x hx => hf x (Finset.mem_insert_of_mem hx))
+    nlinarith
 
 private theorem geom_sum_le_inv_one_sub {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (N : ℕ) :
     ∑ k ∈ Finset.range N, r ^ k ≤ (1 - r)⁻¹ := by
@@ -231,14 +255,15 @@ private theorem smooth_inv_rpow_sum_le (S : Finset ℕ) (hS : ∀ p ∈ S, p.Pri
               _ = p ^ (k + 1) * t := by rw [pow_succ]; ring
           exact Nat.pow_succ_factorization_not_dvd hn_ne hp hsucc
         · exact hqS
-      exact Finset.mem_image.mpr ⟨(k, m), Finset.mem_product.mpr ⟨Finset.mem_range.mpr hk_lt, hm_smooth⟩, hn_eq⟩
+      exact Finset.mem_image.mpr
+        ⟨(k, m), Finset.mem_product.mpr ⟨Finset.mem_range.mpr hk_lt, hm_smooth⟩, hn_eq⟩
     have hstep1 : ∑ n ∈ smoothSet (insert p S) Y, ((n : ℝ) ^ η)⁻¹ ≤
         ∑ km ∈ dom, ((f km : ℝ) ^ η)⁻¹ := by
       calc ∑ n ∈ smoothSet (insert p S) Y, ((n : ℝ) ^ η)⁻¹
           ≤ ∑ n ∈ dom.image f, ((n : ℝ) ^ η)⁻¹ :=
             Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => by positivity)
         _ ≤ ∑ km ∈ dom, ((f km : ℝ) ^ η)⁻¹ :=
-            Finset.sum_image_le_of_nonneg (fun _ _ => by positivity)
+            sum_image_le_real f (fun x => ((x : ℝ) ^ η)⁻¹) (fun _ => by positivity)
     have hstep2 : ∑ km ∈ dom, ((f km : ℝ) ^ η)⁻¹ =
         (∑ k ∈ Finset.range (Y + 1), (((p : ℝ) ^ η)⁻¹) ^ k) *
           ∑ m ∈ smoothSet S Y, ((m : ℝ) ^ η)⁻¹ := by
@@ -254,7 +279,9 @@ private theorem smooth_inv_rpow_sum_le (S : Finset ℕ) (hS : ∀ p ∈ S, p.Pri
         mul_comm (k : ℝ) η, Real.rpow_mul (by positivity), Real.rpow_natCast, inv_pow]
     have hp_gt1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast hp.one_lt
     have hp_rpow_gt1 : (1 : ℝ) < (p : ℝ) ^ η := Real.one_lt_rpow hp_gt1 hη
-    have hr_lt1 : ((p : ℝ) ^ η)⁻¹ < 1 := inv_lt_one_of_one_lt₀ hp_rpow_gt1
+    have hr_lt1 : ((p : ℝ) ^ η)⁻¹ < 1 := by
+      rw [inv_eq_one_div, div_lt_one (by linarith)]
+      exact hp_rpow_gt1
     have hgeom := geom_sum_le_inv_one_sub (by positivity : 0 ≤ ((p : ℝ) ^ η)⁻¹) hr_lt1 (Y + 1)
     have hih := ih hS'
     have hsum_nonneg : 0 ≤ ∑ m ∈ smoothSet S Y, ((m : ℝ) ^ η)⁻¹ :=
@@ -320,14 +347,20 @@ theorem rankin_euler_uniform_obstruction {η : ℝ} (hη : 0 < η) :
         · intro p hp
           unfold eulerRatio
           have hp_gt1 : (1 : ℝ) < (p : ℝ) := by exact_mod_cast (hS p hp).one_lt
-          have hr_lt1 : ((p : ℝ) ^ η)⁻¹ < 1 :=
-            inv_lt_one_of_one_lt₀ (Real.one_lt_rpow hp_gt1 hη)
+          have hp_rpow_gt1 : (1 : ℝ) < (p : ℝ) ^ η := Real.one_lt_rpow hp_gt1 hη
+          have hr_lt1 : ((p : ℝ) ^ η)⁻¹ < 1 := by
+            rw [inv_eq_one_div, div_lt_one (by linarith)]
+            exact hp_rpow_gt1
           exact inv_nonneg.mpr (mul_nonneg (by positivity) (sub_nonneg.mpr hr_lt1.le))
         · intro p _
           exact le_max_right _ _
-      have h2 : (∏ p ∈ S, badFactor η p) ≤ ∏ p ∈ S ∪ P₀, badFactor η p :=
-        Finset.prod_le_prod_of_subset_of_one_le' Finset.subset_union_left
-          (fun p _ _ => le_max_left _ _)
+      have h2 : (∏ p ∈ S, badFactor η p) ≤ ∏ p ∈ S ∪ P₀, badFactor η p := by
+        rw [← Finset.prod_sdiff Finset.subset_union_left]
+        have hone : 1 ≤ ∏ p ∈ (S ∪ P₀) \ S, badFactor η p :=
+          one_le_prod_real fun p _ => le_max_left _ _
+        have hnonneg : 0 ≤ ∏ p ∈ S, badFactor η p :=
+          Finset.prod_nonneg fun p _ => le_trans zero_le_one (le_max_left _ _)
+        nlinarith
       have h3 : (∏ p ∈ S ∪ P₀, badFactor η p) = ∏ p ∈ P₀, badFactor η p := by
         symm
         apply Finset.prod_subset Finset.subset_union_right
@@ -349,12 +382,16 @@ theorem rankin_euler_uniform_obstruction {η : ℝ} (hη : 0 < η) :
                   Real.rpow_one]
             _ ≤ (p : ℝ) ^ η := Real.rpow_le_rpow (by positivity) hp_ge hη.le
         have hsub_ge : (1 / 2 : ℝ) ≤ 1 - ((p : ℝ) ^ η)⁻¹ := by
-          have hinv : ((p : ℝ) ^ η)⁻¹ ≤ (2 : ℝ)⁻¹ :=
-            inv_anti₀ (by norm_num : (0 : ℝ) < 2) hp_rpow
+          have hinv : ((p : ℝ) ^ η)⁻¹ ≤ (1 / 2 : ℝ) := by
+            rw [inv_eq_one_div]
+            exact one_div_le_one_div_of_le (by norm_num) hp_rpow
           linarith
         have h2p : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hp.two_le
         have hdenom : (1 : ℝ) ≤ (p : ℝ) * (1 - ((p : ℝ) ^ η)⁻¹) := by nlinarith
-        have hrat : eulerRatio η p ≤ 1 := inv_le_one_of_one_le₀ hdenom
+        have hrat : eulerRatio η p ≤ 1 := by
+          unfold eulerRatio
+          rw [inv_eq_one_div, div_le_one (by linarith)]
+          exact hdenom
         exact max_eq_left hrat
       exact h1.trans (h2.trans h3.le)
     calc ((smoothSet S Y).card : ℝ)
@@ -387,12 +424,10 @@ theorem pigeonhole_abc_barrier {ε : ℝ} (hε : 0 < ε) :
     have hdiv : (0 : ℝ) < (Y : ℝ) / (Δ : ℝ) := div_pos hY_pos hΔ_pos
     have h2 : (M : ℝ) ≤ (C * (radSet S : ℝ) * (Y : ℝ) ^ η) / ((Y : ℝ) / (Δ : ℝ)) :=
       (le_div_iff₀ hdiv).mpr h1
-    simpa only [div_div_eq_mul_div, mul_div_assoc', mul_comm ((Δ : ℝ) / (Y : ℝ))] using
-      (by
-        have heq : (C * (radSet S : ℝ) * (Y : ℝ) ^ η) / ((Y : ℝ) / (Δ : ℝ)) =
-            (Δ : ℝ) / (Y : ℝ) * (C * (radSet S : ℝ) * (Y : ℝ) ^ η) := by
-          field_simp [hY_pos.ne', hΔ_pos.ne']
-        rwa [← heq])
+    have heq : (C * (radSet S : ℝ) * (Y : ℝ) ^ η) / ((Y : ℝ) / (Δ : ℝ)) =
+        (Δ : ℝ) / (Y : ℝ) * (C * (radSet S : ℝ) * (Y : ℝ) ^ η) := by
+      field_simp [hY_pos.ne', hΔ_pos.ne']
+    rwa [← heq]
   have hpow : (M : ℝ) ^ (1 + ε) ≤
       ((Δ : ℝ) / (Y : ℝ) * (C * (radSet S : ℝ) * (Y : ℝ) ^ η)) ^ (1 + ε) :=
     Real.rpow_le_rpow (Nat.cast_nonneg M) hM_le h1ε.le
@@ -436,17 +471,15 @@ theorem pell_coprime {D x y : ℕ} (h : x ^ 2 = 1 + D * y ^ 2) : x.Coprime (D * 
     rcases hp.dvd_mul.mp hpDy with hpD | hpy
     · exact dvd_mul_of_dvd_left hpD (y ^ 2)
     · exact dvd_mul_of_dvd_right (hpy.trans (dvd_pow_self y (by decide))) D
-  have hp1 : p ∣ 1 := by
-    have hsub : x ^ 2 - D * y ^ 2 = 1 := by omega
-    rw [← hsub]
-    exact Nat.dvd_sub' hpx2 hpDy2
+  rcases hpx2 with ⟨k₁, hk₁⟩
+  rcases hpDy2 with ⟨k₂, hk₂⟩
+  have hp1 : p ∣ 1 := ⟨k₁ - k₂, by rw [Nat.mul_sub_left_distrib, ← hk₁, ← hk₂]; omega⟩
   exact hp.ne_one (Nat.dvd_one.mp hp1)
 
 theorem pell_radical_eq {D x y : ℕ} (hD : 0 < D) (hx : 0 < x) (hy : 0 < y)
     (h : x ^ 2 = 1 + D * y ^ 2) :
     radical (1 * (D * y ^ 2) * x ^ 2) = radical x * radical (D * y) := by
   have hcop := pell_coprime h
-  have hDy_ne : D * y ≠ 0 := by positivity
   have hDy2_ne : D * y ^ 2 ≠ 0 := by positivity
   have hx2_ne : x ^ 2 ≠ 0 := by positivity
   have hpf_Dy2 : (D * y ^ 2).primeFactors = (D * y).primeFactors := by
@@ -500,10 +533,9 @@ theorem cyclotomic_coprime {x n : ℕ} (hx : 2 ≤ x) (hn : 1 ≤ n) :
   by_contra hnc
   obtain ⟨p, hp, hpx, hpb⟩ := Nat.Prime.not_coprime_iff_dvd.mp hnc
   have hpxn : p ∣ x ^ n := hpx.trans (dvd_pow_self x (by omega))
-  have hp1 : p ∣ 1 := by
-    have hsub : x ^ n - (x ^ n - 1) = 1 := by omega
-    rw [← hsub]
-    exact Nat.dvd_sub' hpxn hpb
+  rcases hpxn with ⟨k₁, hk₁⟩
+  rcases hpb with ⟨k₂, hk₂⟩
+  have hp1 : p ∣ 1 := ⟨k₁ - k₂, by rw [Nat.mul_sub_left_distrib, ← hk₁, ← hk₂]; omega⟩
   exact hp.ne_one (Nat.dvd_one.mp hp1)
 
 theorem cyclotomic_radical_eq {x n : ℕ} (hx : 2 ≤ x) (hn : 1 ≤ n) :
