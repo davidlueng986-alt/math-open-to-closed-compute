@@ -211,6 +211,8 @@ theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
     _ ≤ 2 ^ k := Nat.pow_le_pow_right (by omega) hk
   have hp := pow2_mod5_by_parity k
   have hT_lt : 2 * n₁ + n₂ < 5 * n₁ := by omega
+  simp only [IsC7RigidObstruction, not_or, not_and] at hnotObs
+  obtain ⟨_, hno2, hno3, hno4, hno5⟩ := hnotObs
   have mk : ∀ x₂ x₃ : ℕ, x₂ ≤ n₂ → x₃ ≤ n₃ → 3 * x₂ + x₃ ≤ 2 * n₁ + n₂ →
       (2 * n₁ + n₂ - (3 * x₂ + x₃)) % 5 = 0 →
       ∃ x₁ x₂' x₃' : ℕ, x₁ ≤ n₁ ∧ x₂' ≤ n₂ ∧ x₃' ≤ n₃ ∧ 5 * x₁ + 3 * x₂' + x₃' = 2 * n₁ + n₂ := by
@@ -224,8 +226,11 @@ theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
     · exact mk 0 1 (by omega) hx3 (by omega) (by omega)
     · by_cases hx2 : 2 ≤ n₂
       · exact mk 2 0 hx2 (by omega) (by omega) (by omega)
-      · exfalso; unfold IsC7RigidObstruction at hnotObs
-        rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;> omega
+      · exfalso
+        rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
+          first | exact hno2 (by omega) (by omega) (by omega) (by omega)
+                | exact hno4 (by omega) (by omega) (by omega) (by omega)
+                | omega
   by_cases h2 : r5 = 2
   · by_cases hx3 : 2 ≤ n₃
     · exact mk 0 2 (by omega) hx3 (by omega) (by omega)
@@ -233,15 +238,22 @@ theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
       · exact mk 2 1 hx21.1 hx21.2 (by omega) (by omega)
       · by_cases hx24 : 4 ≤ n₂
         · exact mk 4 0 hx24 (by omega) (by omega) (by omega)
-        · exfalso; unfold IsC7RigidObstruction at hnotObs
-          rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;> omega
+        · exfalso
+          rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
+            first | exact hno2 (by omega) (by omega) (by omega) (by omega)
+                  | exact hno4 (by omega) (by omega) (by omega) (by omega)
+                  | exact hno5 (by omega) (by omega) (by omega) (by omega)
+                  | omega
   by_cases h3 : r5 = 3
   · by_cases hx2 : 1 ≤ n₂
     · exact mk 1 0 hx2 (by omega) (by omega) (by omega)
     · by_cases hx3 : 3 ≤ n₃
       · exact mk 0 3 (by omega) hx3 (by omega) (by omega)
-      · exfalso; unfold IsC7RigidObstruction at hnotObs
-        rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;> omega
+      · exfalso
+        rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
+          first | exact hno3 (by omega) (by omega) (by omega) (by omega)
+                | exact hno4 (by omega) (by omega) (by omega) (by omega)
+                | omega
   · have h4 : r5 = 4 := by omega
     by_cases hx11 : 1 ≤ n₂ ∧ 1 ≤ n₃
     · exact mk 1 1 hx11.1 hx11.2 (by omega) (by omega)
@@ -249,8 +261,12 @@ theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
       · exact mk 3 0 hx23 (by omega) (by omega) (by omega)
       · by_cases hx34 : 4 ≤ n₃
         · exact mk 0 4 (by omega) hx34 (by omega) (by omega)
-        · exfalso; unfold IsC7RigidObstruction at hnotObs
-          rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;> omega
+        · exfalso
+          rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
+            first | exact hno3 (by omega) (by omega) (by omega) (by omega)
+                  | exact hno4 (by omega) (by omega) (by omega) (by omega)
+                  | exact hno5 (by omega) (by omega) (by omega) (by omega)
+                  | omega
 
 /-- Theorem 13 (MASTER ARITHMETIC THEOREM): For EVERY `k ≥ 2` and EVERY `(n₁, n₂, n₃)` with
 `n₁ + n₂ + n₃ = 2^k` avoiding the exact 3 rigid obstruction profiles, there exist `xᵢ ≤ nᵢ`
@@ -306,8 +322,8 @@ def ChainAdj {V : Type*} (G : SimpleGraph V) (a : V) : List V → V → Prop
 /-- Construct a `G.Walk a b` from an adjacency chain `ChainAdj G a rest b`. -/
 def walkOfChain {V : Type*} {G : SimpleGraph V} :
     ∀ (a : V) (rest : List V) (b : V), ChainAdj G a rest b → G.Walk a b
-  | a, [], b, h => Walk.cons h Walk.nil
-  | a, c :: cs, b, h => Walk.cons h.1 (walkOfChain c cs b h.2)
+  | _, [], _, h => Walk.cons h Walk.nil
+  | _, c :: cs, b, h => Walk.cons h.1 (walkOfChain c cs b h.2)
 
 lemma walkOfChain_length {V : Type*} {G : SimpleGraph V}
     (a : V) (rest : List V) (b : V) (h : ChainAdj G a rest b) :
@@ -331,7 +347,7 @@ lemma mem_edges_walkOfChain_endpoints {V : Type*} {G : SimpleGraph V}
     ∀ x ∈ e, x ∈ a :: (rest ++ [b]) := by
   induction rest generalizing a with
   | nil =>
-    simp only [walkOfChain, Walk.edges_cons, Walk.edges_nil, List.mem_singleton] at he
+    simp [walkOfChain] at he
     subst he
     intro x hx
     simp only [Sym2.mem_iff] at hx
@@ -343,9 +359,7 @@ lemma mem_edges_walkOfChain_endpoints {V : Type*} {G : SimpleGraph V}
       simp only [Sym2.mem_iff] at hx
       rcases hx with rfl | rfl <;> simp
     · intro x hx
-      have := ih c h.2 htail x hx
-      simp only [List.mem_cons] at this ⊢
-      exact Or.inr this
+      exact List.mem_cons_of_mem a (ih c h.2 htail x hx)
 
 lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
     (a : V) (rest : List V) (b : V) (h : ChainAdj G a rest b)
@@ -355,7 +369,7 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
     (walkOfChain a rest b h).edges.Nodup := by
   induction rest generalizing a with
   | nil =>
-    simp [walkOfChain]
+    simp [walkOfChain, Walk.edges_cons]
   | cons c cs ih =>
     simp only [walkOfChain, Walk.edges_cons, List.nodup_cons]
     refine ⟨?_, ?_⟩
@@ -363,7 +377,7 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
       have ha_not_in_c_cs : a ∉ c :: cs := (List.nodup_cons.mp hnodup).1
       have ha_in_tail : a ∈ c :: (cs ++ [b]) :=
         mem_edges_walkOfChain_endpoints c cs b h.2 s(a, c) hmem a (Sym2.mem_mk_left a c)
-      simp only [List.mem_cons, List.mem_append, List.mem_singleton] at ha_in_tail
+      simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at ha_in_tail
       have hab : a = b := by
         rcases ha_in_tail with rfl | hcs | rfl
         · exact absurd (List.mem_cons_self ..) ha_not_in_c_cs
@@ -379,7 +393,7 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
         intro u ds hd hau hme
         induction ds generalizing u with
         | nil =>
-          simp only [walkOfChain, Walk.edges_cons, Walk.edges_nil, List.mem_singleton] at hme
+          simp [walkOfChain] at hme
           have hc_in : c ∈ s(u, a) := by rw [← hme]; exact Sym2.mem_mk_right a c
           simp only [Sym2.mem_iff] at hc_in
           rcases hc_in with rfl | rfl
@@ -432,7 +446,7 @@ theorem walkOfChain_isCycle {V : Type*} {G : SimpleGraph V}
       intro hxa
       subst hxa
       exact ha_not_in hx⟩
-  exact ⟨⟨⟨hedges⟩, hne, htail⟩, walkOfChain_length a rest a h⟩
+  exact ⟨⟨⟨⟨hedges⟩, hne⟩, htail⟩, walkOfChain_length a rest a h⟩
 
 /-- Helper: Concatenating two adjacency chains `ChainAdj G a xs b` and `ChainAdj G b ys c`
 gives `ChainAdj G a (xs ++ b :: ys) c`. -/
@@ -451,7 +465,6 @@ lemma list_range_split (e : ℕ) (he : 1 ≤ e) :
   | zero => omega
   | succ e' =>
     rw [Nat.add_sub_cancel, List.range_succ_eq_map, List.range_succ, List.map_append, List.map_singleton]
-    rfl
 
 /-- A `C_7` block inside `G : SimpleGraph V` with distinguished entry/exit ports `pin ≠ pout`
 of port distance `d ∈ {1, 2, 3}`. -/
@@ -474,6 +487,7 @@ lemma C7Block.distClass_range {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
   have h2 := B.pout.isLt
   have hne : B.pin.val ≠ B.pout.val := fun h => B.hne (Fin.ext h)
   unfold C7Block.distClass
+  dsimp only
   omega
 
 /-- Forward arc of `steps` steps along a `C_7` block starting at `start`, returning the `steps - 1`
@@ -507,7 +521,7 @@ lemma c7FwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
         have hsub : m' + 2 - 1 = m' + 1 := rfl
         have hsub2 : m' + 1 - 1 = m' := rfl
         rw [hsub, hsub2, List.range_succ_eq_map, List.map_cons, List.map_map]
-        congr 1
+        refine congrArg₂ List.cons ?_ ?_
         · congr 1; ext; dsimp; omega
         · apply List.map_congr_left
           intro j _
@@ -541,7 +555,7 @@ lemma c7BwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
       have h1 := hprev start
       have heq : (⟨(start.val + 6) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) =
           ⟨(start.val + 7 * 1 - 1) % 7, Nat.mod_lt _ (by omega)⟩ := by
-        ext; dsimp; omega
+        ext; dsimp
       rwa [heq] at h1
     | succ m' =>
       have hlist : c7BwdInterior B start (m' + 2) =
@@ -551,7 +565,7 @@ lemma c7BwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
         have hsub : m' + 2 - 1 = m' + 1 := rfl
         have hsub2 : m' + 1 - 1 = m' := rfl
         rw [hsub, hsub2, List.range_succ_eq_map, List.map_cons, List.map_map]
-        congr 1
+        refine congrArg₂ List.cons ?_ ?_
         · congr 1; ext; dsimp; omega
         · apply List.map_congr_left
           intro j hj
@@ -599,11 +613,10 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
         (List.range (d + 1)).map (fun j => B.verts ⟨(B.pin.val + j) % 7, Nat.mod_lt _ (by omega)⟩) := by
       rw [list_range_split d hd_pos.1, List.map_cons, List.map_append, List.map_map, List.map_singleton]
       unfold c7FwdInterior
-      congr 1
+      refine congrArg₂ List.cons ?_ (congrArg₂ List.append ?_ ?_)
       · congr 1; ext; dsimp; have := B.pin.isLt; omega
-      · congr 1
-        · apply List.map_congr_left; intro j _; dsimp; congr 1; ext; dsimp; omega
-        · congr 1; exact hfwd_end.symm
+      · apply List.map_congr_left; intro j _; dsimp; congr 1; ext; dsimp; omega
+      · rw [hfwd_end]
     rw [hmap]
     refine List.Nodup.map_on (fun x hx y hy hxy => ?_) List.nodup_range
     have hxlt : x < d + 1 := List.mem_range.mp hx
@@ -617,11 +630,10 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
           B.verts ⟨(B.pin.val + 7 * (7 - d) - j) % 7, Nat.mod_lt _ (by omega)⟩) := by
       rw [list_range_split (7 - d) (by omega), List.map_cons, List.map_append, List.map_map, List.map_singleton]
       unfold c7BwdInterior
-      congr 1
+      refine congrArg₂ List.cons ?_ (congrArg₂ List.append ?_ ?_)
       · congr 1; ext; dsimp; have := B.pin.isLt; omega
-      · congr 1
-        · apply List.map_congr_left; intro j _; dsimp; congr 1; ext; dsimp; omega
-        · congr 1; exact hbwd_end.symm
+      · apply List.map_congr_left; intro j _; dsimp; congr 1; ext; dsimp; omega
+      · rw [hbwd_end]
     rw [hmap]
     refine List.Nodup.map_on (fun x hx y hy hxy => ?_) List.nodup_range
     have hxlt : x < 7 - d + 1 := List.mem_range.mp hx
