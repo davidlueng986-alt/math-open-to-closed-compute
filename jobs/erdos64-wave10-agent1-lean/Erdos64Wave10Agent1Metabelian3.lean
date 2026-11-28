@@ -277,6 +277,8 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
                     = x * x * (c * x) := by simp only [x]; group
                   _ = (x * x * x) * c := by rw [hcx]; group
                   _ = y⁻¹ * a := by rw [hx3, one_mul, hc_eq]
+              have hj8 : j < 8 := by simpa [W8] using hj
+              have hi8 : i < 8 := by omega
               interval_cases i <;> interval_cases j <;>
                 simp only [W8, List.take, List.prod_cons, List.prod_nil, mul_one] at hcoll
               all_goals
@@ -338,7 +340,7 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
           have hfK_eq : ∀ p q : ℤ × ℤ, fK p = fK q → x ^ (p.1 - q.1) * y ^ (p.2 - q.2) = 1 := by
             intro ⟨i1, j1⟩ ⟨i2, j2⟩ hEq
             have h1 : x ^ (-i2) * (x ^ i1 * y ^ j1) * y ^ (-j2) = x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2) := by
-              rw [hEq]
+              simp only [fK] at hEq; rw [hEq]
             have hLHS : x ^ (-i2) * (x ^ i1 * y ^ j1) * y ^ (-j2) = x ^ (i1 - i2) * y ^ (j1 - j2) := by
               calc x ^ (-i2) * (x ^ i1 * y ^ j1) * y ^ (-j2)
                   = (x ^ (-i2) * x ^ i1) * (y ^ j1 * y ^ (-j2)) := by group
@@ -347,7 +349,7 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
             have hRHS : x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2) = 1 := by
               calc x ^ (-i2) * (x ^ i2 * y ^ j2) * y ^ (-j2)
                   = (x ^ (-i2) * x ^ i2) * (y ^ j2 * y ^ (-j2)) := by group
-                _ = 1 := by rw [← zpow_add, ← zpow_add, neg_add_cancel, add_neg_cancel, zpow_zero, mul_one]
+                _ = 1 := by simp [← zpow_add]
             rw [hLHS, hRHS] at h1; exact h1
           have hfK_ne : ∀ p q : ℤ × ℤ, p ≠ q →
               (-3 ≤ p.1 - q.1 ∧ p.1 - q.1 ≤ 3) → (-2 ≤ p.2 - q.2 ∧ p.2 - q.2 ≤ 2) →
@@ -394,8 +396,9 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
             fK (1,-2), fK (0,-2) * a, fK (0,-1), fK (0,-1) * a
           ]
           have hnd16 : L16.Nodup := by
-            have hpair : ∀ i j : ℕ, i < j → j < 16 → L16[i]'(by simp [L16]; omega) ≠ L16[j]'(by simp [L16]; omega) := by
+            have hpair : ∀ (i j : ℕ) (hij : i < j) (hj : j < 16), L16[i]'(by simp [L16]; omega) ≠ L16[j]'(by simp [L16]; omega) := by
               intro i j hij hj
+              have hi : i < 16 := by omega
               interval_cases i <;> interval_cases j <;> simp only [L16, List.getElem_cons_zero, List.getElem_cons_succ]
               all_goals
                 first
@@ -413,7 +416,7 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
           have adj_a_fwd : ∀ p : ℤ × ℤ, (CayleyGraph SG).Adj (fK p) (fK p * a) := fun p => by
             show (fK p)⁻¹ * (fK p * a) ∈ SG.S; simpa using haS
           have adj_a_bwd : ∀ p : ℤ × ℤ, (CayleyGraph SG).Adj (fK p * a) (fK p) := fun p =>
-            (CayleyGraph SG).symm (adj_a_fwd p)
+            cayley_adj_symm (adj_a_fwd p)
           have hc_eq : c = y⁻¹ * a := by rw [hyinv, mul_assoc, ha, mul_one]
           have adj_b_bwd_even : ∀ i j : ℤ, j % 2 = 0 →
               (CayleyGraph SG).Adj (fK (i, j) * a) (fK (i + 1, j)) := fun i j hj => by
@@ -462,7 +465,7 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
             rw [this]; exact hbS
           have adj_b_fwd_even : ∀ i j : ℤ, j % 2 = 0 →
               (CayleyGraph SG).Adj (fK (i, j)) (fK (i - 1, j) * a) := fun i j hj =>
-            (CayleyGraph SG).symm (by simpa [sub_add_cancel] using adj_b_bwd_even (i - 1) j hj)
+            cayley_adj_symm (by simpa [sub_add_cancel] using adj_b_bwd_even (i - 1) j hj)
           have adj_c_fwd : ∀ i j : ℤ, (CayleyGraph SG).Adj (fK (i, j)) (fK (i, j - 1) * a) := fun i j => by
             show (fK (i, j))⁻¹ * (fK (i, j - 1) * a) ∈ SG.S
             have hstep : fK (i, j) * c = fK (i, j - 1) * a := by
@@ -723,7 +726,8 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
            (true, false, true), (false, true, true)] →
         qval t1 ≠ qval t2 := by
       intro t1 t2 hmem hEq
-      have hsq : qval t1 * qval t1 = 1 := by rw [hqval_mul]; simp [qval]
+      have hsq : qval t1 * qval t1 = 1 := by
+        rw [hqval_mul]; simp [qval]
       have h1 : qval (xor t1.1 t2.1, xor t1.2.1 t2.2.1, xor t1.2.2 t2.2.2) = 1 := by
         rw [← hqval_mul, ← hEq, hsq]
       simp only [List.mem_cons, List.not_mem_nil, or_false] at hmem
@@ -867,11 +871,15 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
       interval_cases k <;> assumption
     have hπ_eq : π (W16.take i).prod = π (W16.take j).prod := congrArg π hcoll
     rw [hπ_pref i (by omega), hπ_pref j hj] at hπ_eq
+    have hi16 : i < 16 := by omega
     interval_cases i <;> interval_cases j <;>
       simp only [W16, List.drop, List.take, List.prod_cons, List.prod_nil, mul_one, one_mul] at hsub hcomp hπ_eq
-    all_goals try exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hsub hab_ne1
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inl (by simpa [mul_assoc] using hsub))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; right; right; right; left; apply hcub_comm; right
       have h1 : (a * b) * (a * b) * c * (a * b) = 1 := by simpa [mul_assoc] using hsub
       have hinv2 : ((b * a) * (b * a)) * ((a * b) * (a * b)) = 1 := by
@@ -883,32 +891,66 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
     · rcases hsq_conj (Or.inr (hrel_ababcabc (by simpa [mul_assoc] using hsub))) with h | h
       · exact close_rel (Or.inr (Or.inl h))
       · exact close_rel (Or.inr (Or.inr (Or.inl h)))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; right; right; left; apply hrel_abcabc
       exact strip_b _ (strip_a _ (by simpa [mul_assoc] using hsub))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd (strip_c _ (strip_b _ (strip_a _ (strip_b _ (strip_a _ (by simpa [mul_assoc] using hsub)))))) hab_ne1
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by simpa [mul_assoc] using hcomp)))))))))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hsub hba_ne1
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; right; right; left; apply hrel_abcabc
       exact strip_b _ (by simpa [mul_assoc] using hsub)
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd (strip_c _ (strip_b _ (strip_a _ (strip_b _ (by simpa [mul_assoc] using hsub))))) hab_ne1
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hsub hab_ne1
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (by simpa [mul_assoc] using hsub)))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inr (Or.inr (Or.inl (hrel_abcabc (by simpa [mul_assoc] using hsub)))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd (strip_c _ (strip_b _ (strip_a _ (by simpa [mul_assoc] using hsub)))) hab_ne1
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; right; left; apply hrel_cabcba
       exact strip_b _ (strip_a _ (by simpa [mul_assoc] using hsub))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inr (Or.inl (by simpa [mul_assoc] using hcomp)))))))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inl (by simpa [mul_assoc] using hsub))))))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd (strip_c _ (strip_b _ (by simpa [mul_assoc] using hsub))) hab_ne1
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; right; left; apply hrel_cabcba
       exact strip_b _ (by simpa [mul_assoc] using hsub)
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · have h1 : c * a * b = 1 := strip_a _ (by
         calc a * (c * a * b) * a = a * c * (a * b * a) := by group
           _ = 1 := by simpa [mul_assoc] using hcomp)
       exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inr (Or.inl h1))))))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inr (Or.inl (by simpa [mul_assoc] using hsub)))))))))
     · exact absurd (strip_c _ (by simpa [mul_assoc] using hsub)) hab_ne1
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inr (Or.inl (hrel_cabcba (by simpa [mul_assoc] using hsub))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · rcases hsq_conj (Or.inl (hrel_cabcbaba (by simpa [mul_assoc] using hsub))) with h | h
       · exact close_rel (Or.inr (Or.inl h))
       · exact close_rel (Or.inr (Or.inr (Or.inl h)))
@@ -924,8 +966,14 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
           _ = (b * a) * (a * b) * (a * b) := by rw [h1, mul_one]; group
           _ = a * b := by rw [hbaab, one_mul]
       rw [h2]; exact hc
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hsub hab_ne1
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (by simpa [mul_assoc] using hsub)))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; right; right; right; right
       have h1 : (a * b) * c * ((b * a) * (b * a)) = 1 := by simpa [mul_assoc] using hsub
       have hinv2 : ((b * a) * (b * a)) * ((a * b) * (a * b)) = 1 := by
@@ -945,15 +993,28 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
       rcases hsq_conj (Or.inl (hrel_cabcbaba h1)) with h | h
       · exact close_rel (Or.inr (Or.inl h))
       · exact close_rel (Or.inr (Or.inr (Or.inl h)))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; left; apply hrel_baba
       exact strip_c _ (strip_b _ (strip_a _ (by simpa [mul_assoc] using hsub)))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · have h1 : c * b * a = 1 := strip_b _ (by simpa [mul_assoc] using hsub)
       exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inr (Or.inr (Or.inl h1)))))))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; left; apply hrel_baba
       exact strip_c _ (strip_b _ (by simpa [mul_assoc] using hsub))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inr (Or.inr (Or.inl (by simpa [mul_assoc] using hsub))))))))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; left; apply hrel_baba
       exact strip_c _ (by simpa [mul_assoc] using hsub)
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · have h1 : c * (a * b) * c = (b * a) * (b * a) := by
         have hinv := congrArg Inv.inv (show c * b * a * b * a * c * b * a = 1 by simpa [mul_assoc] using hsub)
         simp only [mul_inv_rev, hainv, hbinv, hcinv, inv_one, mul_assoc] at hinv
@@ -973,8 +1034,12 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
       rcases hsq_conj (Or.inr h1) with h | h
       · exact close_rel (Or.inr (Or.inl h))
       · exact close_rel (Or.inr (Or.inr (Or.inl h)))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hsub hba_ne1
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inl (hrel_baba (by simpa [mul_assoc] using hsub)))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · apply close_rel; right; right; right; left; apply hcub_comm; left
       have h1 : (b * a) * (b * a) * c * (b * a) = 1 := by simpa [mul_assoc] using hsub
       have hinv2 : ((a * b) * (a * b)) * ((b * a) * (b * a)) = 1 := by
@@ -983,12 +1048,27 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
       calc c = (((a * b) * (a * b)) * ((b * a) * (b * a))) * c * ((b * a) * (a * b)) := by rw [hinv2, hbaab, one_mul, mul_one]
         _ = ((a * b) * (a * b)) * ((b * a) * (b * a) * c * (b * a)) * (a * b) := by group
         _ = (a * b) * (a * b) * (a * b) := by rw [h1, mul_one]
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hsub hab_ne1
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hsub hba_ne1
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl (by simpa [mul_assoc] using hsub)))))))))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (by simpa [mul_assoc] using hsub)))))))))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact close_rel (Or.inr (Or.inr (Or.inr (Or.inr (hrel_abc_perm (Or.inr (Or.inr (Or.inr (Or.inl (by simpa [mul_assoc] using hsub))))))))))
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
     · exact absurd hsub hba_ne1
+    · exact absurd hπ_eq (hqval_ne _ _ (by decide))
 
 /-- Theorem 12 (MASTER THEOREM I — Complete Unconditional All-Girth Closure of ALL 3-Involution
     Metabelian Cubic Cayley Graphs, Finite & Infinite):
