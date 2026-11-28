@@ -1,0 +1,26 @@
+name: JSP W8-05 Erdos 993 Multi-Core C++ Siege
+
+on:
+  push:
+    branches:
+      - ci/jsp-w8-05-20261128
+    paths:
+      - 'jobs/jsp-w8-05-erdos993/erdos993_siege.cpp'
+      - '.github/workflows/jsp-w8-05-erdos993-siege.yml'
+  workflow_dispatch:
+
+jobs:
+  siege:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++ OpenMP Siege
+        run: |
+          g++ -O3 -fopenmp -std=c++17 jobs/jsp-w8-05-erdos993/erdos993_siege.cpp -o erdos993_siege
+      - name: Run Shard ${{ matrix.shard }}
+        run: |
+          ./erdos993_siege ${{ matrix.shard }} 12 45.0
