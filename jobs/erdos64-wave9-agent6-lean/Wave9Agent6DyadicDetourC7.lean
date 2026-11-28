@@ -32,14 +32,22 @@ theorem exists_pow2_in_dyadic_interval (A : ℕ) (hA : 2 ≤ A) :
   | ind n ih =>
     by_cases h4 : n ≤ 4
     · exact ⟨2, le_rfl, h4, by omega⟩
-    · have hhalf : 2 ≤ (n + 1) / 2 := by omega
-      have hlt : (n + 1) / 2 < n := by omega
-      obtain ⟨k, hk2, hlo, hhi⟩ := ih ((n + 1) / 2) hlt hhalf
-      refine ⟨k + 1, by omega, ?_, ?_⟩
-      · have h1 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
-        omega
-      · have h1 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
-        omega
+    · have hhalf : 2 ≤ n / 2 := by omega
+      have hlt : n / 2 < n := by omega
+      obtain ⟨k, hk2, hlo, hhi⟩ := ih (n / 2) hlt hhalf
+      by_cases hc1 : n ≤ 2 ^ k
+      · exact ⟨k, hk2, hc1, by omega⟩
+      · by_cases hc2 : n ≤ 2 * 2 ^ k
+        · refine ⟨k + 1, by omega, ?_, ?_⟩
+          · have h1 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
+            omega
+          · have h1 : 2 ^ (k + 1) = 2 * 2 ^ k := by ring
+            omega
+        · refine ⟨k + 2, by omega, ?_, ?_⟩
+          · have h2 : 2 ^ (k + 2) = 4 * 2 ^ k := by ring
+            omega
+          · have h2 : 2 ^ (k + 2) = 4 * 2 ^ k := by ring
+            omega
 
 /-- Theorem 2: For every `A ≥ 3`, the strict dyadic interval `[A, 2A - 1]` contains `2^k` (`k ≥ 2`). -/
 theorem exists_pow2_in_strict_dyadic_interval (A : ℕ) (hA : 3 ≤ A) :
@@ -229,10 +237,11 @@ theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
     · by_cases hx2 : 2 ≤ n₂
       · exact mk 2 0 hx2 (by omega) (by omega) (by omega)
       · exfalso
-        rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
-          first | exact hno2 (by omega) (by omega) (by omega) (by omega)
-                | exact hno4 (by omega) (by omega) (by omega) (by omega)
-                | omega
+        have hn2_eq : n₂ = 1 := by omega
+        have hn3_eq : n₃ = 0 := by omega
+        rcases hp with ⟨hpe, _⟩ | ⟨hpo, hpr⟩
+        · exact hno2 hpe (by omega) hn2_eq hn3_eq
+        · rcases hpr with hr | hr <;> omega
   by_cases h2 : r5 = 2
   · by_cases hx3 : 2 ≤ n₃
     · exact mk 0 2 (by omega) hx3 (by omega) (by omega)
@@ -241,25 +250,34 @@ theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
       · by_cases hx24 : 4 ≤ n₂
         · exact mk 4 0 hx24 (by omega) (by omega) (by omega)
         · exfalso
-          have hn3_cases : n₃ = 0 ∨ n₃ = 1 := by omega
-          have hn2_cases : n₂ = 0 ∨ n₂ = 1 ∨ n₂ = 2 ∨ n₂ = 3 := by omega
-          rcases hn3_cases with rfl | rfl <;>
-            rcases hn2_cases with rfl | rfl | rfl | rfl <;>
-            rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
-            first | exact hno2 (by omega) (by omega) (by omega) (by omega)
-                  | exact hno4 (by omega) (by omega) (by omega) (by omega)
-                  | exact hno5 (by omega) (by omega) (by omega) (by omega)
-                  | omega
+          by_cases hn3_0 : n₃ = 0
+          · by_cases hn2_1 : n₂ = 1
+            · rcases hp with ⟨hpe, _⟩ | ⟨hpo, hpr⟩
+              · exact hno2 hpe (by omega) hn2_1 hn3_0
+              · rcases hpr with hr | hr <;> omega
+            · by_cases hn2_2 : n₂ = 2
+              · rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, _⟩
+                · rcases hpr with hr | hr <;> omega
+                · exact hno5 hpo (by omega) hn2_2 hn3_0
+              · rcases hp with ⟨_, hpr⟩ | ⟨_, hpr⟩ <;> rcases hpr with hr | hr <;> omega
+          · have hn3_1 : n₃ = 1 := by omega
+            by_cases hn2_0 : n₂ = 0
+            · rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, _⟩
+              · rcases hpr with hr | hr <;> omega
+              · exact hno4 hpo (by omega) hn2_0 hn3_1
+            · rcases hp with ⟨_, hpr⟩ | ⟨_, hpr⟩ <;> rcases hpr with hr | hr <;> omega
   by_cases h3 : r5 = 3
   · by_cases hx2 : 1 ≤ n₂
     · exact mk 1 0 hx2 (by omega) (by omega) (by omega)
     · by_cases hx3 : 3 ≤ n₃
       · exact mk 0 3 (by omega) hx3 (by omega) (by omega)
       · exfalso
-        rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
-          first | exact hno3 (by omega) (by omega) (by omega) (by omega)
-                | exact hno4 (by omega) (by omega) (by omega) (by omega)
-                | omega
+        have hn2_0 : n₂ = 0 := by omega
+        by_cases hn3_2 : n₃ = 2
+        · rcases hp with ⟨hpe, _⟩ | ⟨hpo, hpr⟩
+          · exact hno3 hpe (by omega) hn2_0 hn3_2
+          · rcases hpr with hr | hr <;> omega
+        · rcases hp with ⟨_, hpr⟩ | ⟨_, hpr⟩ <;> rcases hpr with hr | hr <;> omega
   · have h4 : r5 = 4 := by omega
     by_cases hx11 : 1 ≤ n₂ ∧ 1 ≤ n₃
     · exact mk 1 1 hx11.1 hx11.2 (by omega) (by omega)
@@ -268,15 +286,22 @@ theorem c7_ring_caseB_solution (k n₁ n₂ n₃ : ℕ) (hk : 2 ≤ k)
       · by_cases hx34 : 4 ≤ n₃
         · exact mk 0 4 (by omega) hx34 (by omega) (by omega)
         · exfalso
-          have hn2_cases : n₂ = 0 ∨ n₂ = 1 ∨ n₂ = 2 := by omega
-          have hn3_cases : n₃ = 0 ∨ n₃ = 1 ∨ n₃ = 2 ∨ n₃ = 3 := by omega
-          rcases hn2_cases with rfl | rfl | rfl <;>
-            rcases hn3_cases with rfl | rfl | rfl | rfl <;>
-            rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, hpr⟩ <;> rcases hpr with hr1 | hr2 <;>
-            first | exact hno3 (by omega) (by omega) (by omega) (by omega)
-                  | exact hno4 (by omega) (by omega) (by omega) (by omega)
-                  | exact hno5 (by omega) (by omega) (by omega) (by omega)
-                  | omega
+          by_cases hn2_0 : n₂ = 0
+          · by_cases hn3_1 : n₃ = 1
+            · rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, _⟩
+              · rcases hpr with hr | hr <;> omega
+              · exact hno4 hpo (by omega) hn2_0 hn3_1
+            · by_cases hn3_2 : n₃ = 2
+              · rcases hp with ⟨hpe, _⟩ | ⟨hpo, hpr⟩
+                · exact hno3 hpe (by omega) hn2_0 hn3_2
+                · rcases hpr with hr | hr <;> omega
+              · rcases hp with ⟨_, hpr⟩ | ⟨_, hpr⟩ <;> rcases hpr with hr | hr <;> omega
+          · have hn3_0 : n₃ = 0 := by omega
+            by_cases hn2_2 : n₂ = 2
+            · rcases hp with ⟨hpe, hpr⟩ | ⟨hpo, _⟩
+              · rcases hpr with hr | hr <;> omega
+              · exact hno5 hpo (by omega) hn2_2 hn3_0
+            · rcases hp with ⟨_, hpr⟩ | ⟨_, hpr⟩ <;> rcases hpr with hr | hr <;> omega
 
 /-- Theorem 13 (MASTER ARITHMETIC THEOREM): For EVERY `k ≥ 2` and EVERY `(n₁, n₂, n₃)` with
 `n₁ + n₂ + n₃ = 2^k` avoiding the exact 3 rigid obstruction profiles, there exist `xᵢ ≤ nᵢ`
@@ -537,7 +562,7 @@ lemma c7FwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
         have hsub2 : m' + 1 - 1 = m' := rfl
         rw [hsub, hsub2, List.range_succ_eq_map, List.map_cons, List.map_map]
         refine congrArg₂ List.cons ?_ ?_
-        · congr 1; ext; dsimp; omega
+        · congr 1
         · apply List.map_congr_left
           intro j _
           dsimp; congr 1; apply Fin.ext; dsimp; omega
@@ -570,7 +595,7 @@ lemma c7BwdInterior_chainAdj {V : Type*} {G : SimpleGraph V} (B : C7Block G)
       have h1 := hprev start
       have heq : (⟨(start.val + 6) % 7, Nat.mod_lt _ (by omega)⟩ : Fin 7) =
           ⟨(start.val + 7 * 1 - 1) % 7, Nat.mod_lt _ (by omega)⟩ := by
-        apply Fin.ext
+        apply Fin.ext; dsimp; omega
       rwa [heq] at h1
     | succ m' =>
       have hlist : c7BwdInterior B start (m' + 2) =
@@ -630,7 +655,7 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
       unfold c7FwdInterior
       refine congrArg₂ List.cons ?_ (congrArg₂ List.append ?_ ?_)
       · congr 1; apply Fin.ext; dsimp; have := B.pin.isLt; omega
-      · apply List.map_congr_left; intro j _; dsimp; congr 1; apply Fin.ext
+      · apply List.map_congr_left; intro j _; dsimp; congr 1
       · rw [hfwd_end]
     rw [hmap]
     refine List.Nodup.map_on (fun x hx y hy hxy => ?_) List.nodup_range
@@ -647,7 +672,7 @@ theorem c7_block_two_arcs {V : Type*} {G : SimpleGraph V} (B : C7Block G) :
       unfold c7BwdInterior
       refine congrArg₂ List.cons ?_ (congrArg₂ List.append ?_ ?_)
       · congr 1; apply Fin.ext; dsimp; have := B.pin.isLt; omega
-      · apply List.map_congr_left; intro j _; dsimp; congr 1; apply Fin.ext
+      · apply List.map_congr_left; intro j _; dsimp; congr 1
       · rw [hbwd_end]
     rw [hmap]
     refine List.Nodup.map_on (fun x hx y hy hxy => ?_) List.nodup_range
