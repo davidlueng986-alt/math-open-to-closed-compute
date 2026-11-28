@@ -29,8 +29,8 @@ def IsMetabelian (G : Type*) [Group G] : Prop :=
 /-- Cayley simple graph `Cay(G, S)` for a group `G` and generator set `S`. -/
 def cayleyGraph (G : Type*) [Group G] (S : Set G) : SimpleGraph G where
   Adj u v := u ≠ v ∧ (u⁻¹ * v ∈ S ∨ v⁻¹ * u ∈ S)
-  symm := fun _ _ ⟨hne, h⟩ => ⟨hne.symm, h.symm⟩
-  loopless := fun _ ⟨hne, _⟩ => hne rfl
+  symm := ⟨fun _ _ ⟨hne, h⟩ => ⟨hne.symm, h.symm⟩⟩
+  loopless := ⟨fun _ ⟨hne, _⟩ => hne rfl⟩
 
 /-! ## Part A: Core Simple-Cycle Engine on `SimpleGraph V` -/
 
@@ -40,8 +40,8 @@ def ChainAdj {V : Type*} (G : SimpleGraph V) (a : V) : List V → V → Prop
 
 def walkOfChain {V : Type*} {G : SimpleGraph V} :
     ∀ (a : V) (rest : List V) (b : V), ChainAdj G a rest b → G.Walk a b
-  | a, [], b, h => Walk.cons h Walk.nil
-  | a, c :: cs, b, h => Walk.cons h.1 (walkOfChain c cs b h.2)
+  | _, [], _, h => Walk.cons h Walk.nil
+  | _, c :: cs, b, h => Walk.cons h.1 (walkOfChain c cs b h.2)
 
 lemma walkOfChain_length {V : Type*} {G : SimpleGraph V}
     (a : V) (rest : List V) (b : V) (h : ChainAdj G a rest b) :
@@ -63,21 +63,22 @@ lemma mem_edges_walkOfChain_endpoints {V : Type*} {G : SimpleGraph V}
     ∀ x ∈ e, x ∈ a :: (rest ++ [b]) := by
   induction rest generalizing a with
   | nil =>
-    simp only [walkOfChain, Walk.edges_cons, Walk.edges_nil, List.mem_singleton] at he
+    change e ∈ (Walk.cons (h : G.Adj a b) Walk.nil).edges at he
+    simp at he
     subst he; intro x hx; simp only [Sym2.mem_iff] at hx
     rcases hx with rfl | rfl <;> simp
   | cons c cs ih =>
     simp only [walkOfChain, Walk.edges_cons, List.mem_cons] at he
     rcases he with rfl | htail
     · intro x hx; simp only [Sym2.mem_iff] at hx; rcases hx with rfl | rfl <;> simp
-    · intro x hx; have := ih c h.2 htail x hx; simp only [List.mem_cons] at this ⊢; exact Or.inr this
+    · intro x hx; have := ih c h.2 htail x hx; exact List.mem_cons_of_mem a this
 
 lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
     (a : V) (rest : List V) (b : V) (h : ChainAdj G a rest b)
     (hnodup : (a :: rest).Nodup) (hb : b ∉ rest) (hge : a = b → 2 ≤ rest.length) :
     (walkOfChain a rest b h).edges.Nodup := by
   induction rest generalizing a with
-  | nil => simp [walkOfChain]
+  | nil => change (Walk.cons (h : G.Adj a b) Walk.nil).edges.Nodup; simp
   | cons c cs ih =>
     simp only [walkOfChain, Walk.edges_cons, List.nodup_cons]
     refine ⟨?_, ?_⟩
@@ -85,7 +86,7 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
       have ha_not_in_c_cs : a ∉ c :: cs := (List.nodup_cons.mp hnodup).1
       have ha_in_tail : a ∈ c :: (cs ++ [b]) :=
         mem_edges_walkOfChain_endpoints c cs b h.2 s(a, c) hmem a (Sym2.mem_mk_left a c)
-      simp only [List.mem_cons, List.mem_append, List.mem_singleton] at ha_in_tail
+      simp only [List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at ha_in_tail
       have hab : a = b := by
         rcases ha_in_tail with rfl | hcs | rfl
         · exact absurd (List.mem_cons_self ..) ha_not_in_c_cs
@@ -97,7 +98,8 @@ lemma walkOfChain_edges_nodup_of_nodup {V : Type*} {G : SimpleGraph V}
         intro u ds hd hau hme
         induction ds generalizing u with
         | nil =>
-          simp only [walkOfChain, Walk.edges_cons, Walk.edges_nil, List.mem_singleton] at hme
+          change s(a, c) ∈ (Walk.cons (hd : G.Adj u a) Walk.nil).edges at hme
+          simp at hme
           have hc_in : c ∈ s(u, a) := by rw [← hme]; exact Sym2.mem_mk_right a c
           simp only [Sym2.mem_iff] at hc_in
           rcases hc_in with rfl | rfl
@@ -139,7 +141,7 @@ theorem walkOfChain_isCycle {V : Type*} {G : SimpleGraph V}
     exact List.nodup_append.mpr ⟨hrest_nodup, List.nodup_singleton a, by
       intro x hx y hy; simp only [List.mem_singleton] at hy; subst hy
       intro hxa; subst hxa; exact ha_not_in hx⟩
-  exact ⟨⟨⟨hedges⟩, hne, htail⟩, walkOfChain_length a rest a h⟩
+  exact ⟨⟨⟨⟨hedges⟩, hne⟩, htail⟩, walkOfChain_length a rest a h⟩
 
 /-- Theorem 2: Injective cyclic `Fin m → V` (`3 ≤ m`) with adjacency yields `HasSimpleCycleLen G m`. -/
 theorem fin_cycle_to_hasSimpleCycleLen {V : Type*} {G : SimpleGraph V} {m : ℕ} (hm : 3 ≤ m)
@@ -147,19 +149,20 @@ theorem fin_cycle_to_hasSimpleCycleLen {V : Type*} {G : SimpleGraph V} {m : ℕ}
     (hadj : ∀ i : Fin m, G.Adj (f i) (f ⟨(i.val + 1) % m, Nat.mod_lt _ (by omega)⟩)) :
     HasSimpleCycleLen G m := by
   let restFn : List V := List.ofFn (fun j : Fin (m - 1) => f ⟨j.val + 1, by omega⟩)
-  have hchain : ∀ (k : ℕ) (hk : k < m),
+  have hchain : ∀ (d k : ℕ) (hk : k < m) (hd : d = m - 1 - k),
       ChainAdj G (f ⟨k, hk⟩)
-        (List.ofFn (fun j : Fin (m - 1 - k) => f ⟨k + 1 + j.val, by omega⟩))
+        (List.ofFn (fun j : Fin d => f ⟨k + 1 + j.val, by omega⟩))
         (f ⟨0, by omega⟩) := by
-    intro k hk; set d := m - 1 - k with hd_def
-    induction d generalizing k with
+    intro d
+    induction d with
     | zero =>
-      have hk_eq : k = m - 1 := by omega
+      intro k hk hd
       simp only [List.ofFn_zero, ChainAdj]
       have hwrap : (⟨(k + 1) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = ⟨0, by omega⟩ := by
         ext; dsimp; omega
       have h1 := hadj ⟨k, hk⟩; rwa [hwrap] at h1
     | succ d' ih =>
+      intro k hk hd
       have hk1 : k + 1 < m := by omega
       rw [List.ofFn_succ]; refine ⟨?_, ?_⟩
       · have hnext : (⟨(k + 1) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = ⟨k + 1, hk1⟩ := by
@@ -171,9 +174,9 @@ theorem fin_cycle_to_hasSimpleCycleLen {V : Type*} {G : SimpleGraph V} {m : ℕ}
           congr 1; funext j; congr 1; ext; dsimp; omega
         rwa [hlist]
   have hch0 : ChainAdj G (f ⟨0, by omega⟩) restFn (f ⟨0, by omega⟩) := by
-    have h0 := hchain 0 (by omega)
-    have hlist : List.ofFn (fun j : Fin (m - 1 - 0) => f ⟨0 + 1 + j.val, by omega⟩) = restFn := by
-      simp only [Nat.sub_zero, restFn]; congr 1; funext j; congr 1; ext; dsimp; omega
+    have h0 := hchain (m - 1) 0 (by omega) (by omega)
+    have hlist : List.ofFn (fun j : Fin (m - 1) => f ⟨0 + 1 + j.val, by omega⟩) = restFn := by
+      simp only [restFn]; congr 1; funext j; congr 1; ext; dsimp; omega
     rwa [hlist] at h0
   have hnodup : (f ⟨0, by omega⟩ :: restFn).Nodup := by
     have heq : f ⟨0, by omega⟩ :: restFn = List.ofFn f := by
@@ -208,10 +211,11 @@ lemma cayley_word_isCycle {G : Type*} [Group G] {S : Set G} {m : ℕ} (hm : 3 �
     apply List.ext_getElem
     · simp; omega
     · intro n h1 h2
-      simp only [List.length_ofFn, List.length_append] at h1 h2
+      simp at h1 h2
       by_cases hni : n < i.val
       · simp [List.getElem_append_left, hni]
-      · simp only [List.getElem_append_right (by simp; omega), List.length_ofFn, List.getElem_ofFn]
+      · rw [List.getElem_append_right (by simp; omega)]
+        simp only [List.length_ofFn, List.getElem_ofFn]
         congr 1; ext; dsimp
         have : i.val + (n - i.val) = n := by omega
         rw [this, Nat.mod_eq_of_lt (by omega)]
@@ -249,12 +253,12 @@ lemma cayley_word_isCycle {G : Type*} [Group G] {S : Set G} {m : ℕ} (hm : 3 �
       apply List.ext_getElem
       · simp; omega
       · intro n h1' h2'
-        simp only [List.length_ofFn, List.length_append] at h1' h2'
+        simp at h1' h2'
         by_cases hnj : n < m - j.val
         · simp [List.getElem_append_left, hnj]
         · rw [List.getElem_append_right (by simp; omega)]
           simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; ext; dsimp; omega
-    rw [hwrap, ← eq_inv_of_mul_eq_one_right hprod_split, inv_mul_cancel]
+    rw [hwrap, eq_inv_of_mul_eq_one_right hprod_split, inv_mul_cancel]
   have hinj : Function.Injective p := by
     intro i j hij; by_contra hne
     rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hne) with hlt | hgt
@@ -282,7 +286,7 @@ lemma cayley_word_isCycle {G : Type*} [Group G] {S : Set G} {m : ℕ} (hm : 3 �
       refine ⟨fun h => hw_ne1 (mul_left_cancel (a := p i) (by simpa using h.symm)), Or.inl ?_⟩
       simpa [mul_assoc] using hw_mem i
     · have hm0 : m - 1 < m := by omega
-      have hi_eq : i = ⟨m - 1, hm0⟩ := by ext; omega
+      have hi_eq : i = ⟨m - 1, hm0⟩ := by ext; dsimp; omega
       rw [hi_eq] at hw_ne1 ⊢
       have hwrap : (⟨((⟨m - 1, hm0⟩ : Fin m).val + 1) % m, Nat.mod_lt _ (by omega)⟩ : Fin m) = ⟨0, by omega⟩ := by
         ext; dsimp; have : m - 1 + 1 = m := by omega
@@ -294,7 +298,11 @@ lemma cayley_word_isCycle {G : Type*} [Group G] {S : Set G} {m : ℕ} (hm : 3 �
             (List.ofFn (fun j : Fin (m - 1) => w ⟨j.val, by omega⟩)) ++ [w ⟨m - 1, hm0⟩] := by
           cases m with
           | zero => omega
-          | succ m' => rw [List.ofFn_succ']; rfl
+          | succ m' =>
+            rw [List.ofFn_succ', List.concat_eq_append]
+            congr 1
+            · rfl
+            · congr 1; congr 1; exact Fin.ext (by dsimp; omega)
         rw [← hw_prod, hlist, List.prod_append, List.prod_singleton]
       rw [hp0]
       refine ⟨fun h => hw_ne1 (by rw [← hplast, h, one_mul]), Or.inl ?_⟩
@@ -320,7 +328,7 @@ theorem cayley_word4_isCycle {G : Type*} [Group G] {S : Set G}
     intro h; apply hnb₁₂
     have hcomp : s₃ * (s₀ * s₁ * s₂) = 1 := by
       have := eq_inv_of_mul_eq_one_right (by simpa [mul_assoc] using hprod : (s₀ * s₁ * s₂) * s₃ = 1)
-      rw [← this, inv_mul_cancel]
+      rw [this, inv_mul_cancel]
     calc s₁ * s₂ = (s₃ * s₀) * (s₁ * s₂) := by rw [h, one_mul]
     _ = s₃ * (s₀ * s₁ * s₂) := by group
     _ = 1 := hcomp
@@ -409,9 +417,9 @@ theorem three_involution_word8_has_c4_or_c8 {G : Type*} [Group G] {a b c : G}
           calc y = (x * x) * y * (x * x) := by rw [hinv x hx, one_mul, mul_one]
           _ = x * (x * y * x) * x := by group
           _ = 1 := by rw [hxyz, mul_one, hinv x hx])
-      · rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
-          rcases hz with rfl | rfl | rfl <;>
-          try (exact hxy rfl) <;> try (exact hyz rfl) <;> try (exact hxz rfl)
+      · rcases hx with hx | hx | hx <;> rcases hy with hy | hy | hy <;>
+          rcases hz with hz | hz | hz <;>
+          (rw [hx, hy, hz] at hxy hyz hxz hxyz; try (exact hxy rfl); try (exact hyz rfl); try (exact hxz rfl))
         · exact three_involution_no_abc_eq_one ha2 hb2 hc2 ha1 hb1 hab h4 hxyz
         · have hs : ({a, c, b} : Set G) = {a, b, c} := by ext u; simp; tauto
           exact three_involution_no_abc_eq_one ha2 hc2 hb2 ha1 hc1 hac (by rwa [hs]) hxyz
@@ -1021,15 +1029,15 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
       · intro n h1 h2
         simp at h1 h2
         by_cases hn : n < j.val - i.val
-        · rw [List.getElem_append_left (by simp; omega)]; simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
-        · rw [List.getElem_append_right (by simp; omega)]; simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+        · rw [List.getElem_append_left (by simp; omega)]; simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by dsimp; omega)
+        · rw [List.getElem_append_right (by simp; omega)]; simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by dsimp; omega)
     have hfix_m : subP 0 m v = v := by
       have hlist : (List.ofFn (fun j : Fin m => u ⟨(0 + m - 1 - j.val) % m, Nat.mod_lt _ (by omega)⟩)) =
           List.ofFn (fun j : Fin m => u ⟨m - 1 - j.val, by omega⟩) := by
         apply List.ext_getElem; · simp
         · intro n h1 h2
           simp at h1 h2
-          simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+          simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by dsimp; omega)
       dsimp only [subP]; rw [hlist]; exact hfix
     have hcomp_fix : ∀ (i j : Fin m), i.val < j.val → q i = q j → subP j.val (m - (j.val - i.val)) (q j) = q j := by
       intro i j hij heq
@@ -1041,12 +1049,12 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
           simp at h1' h2'
           by_cases hmj : n < m - j.val
           · rw [List.getElem_append_left (by simp; omega), List.getElem_append_left (by simp; omega)]
-            simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+            simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by dsimp; omega)
           · by_cases hmi : n < m - i.val
             · rw [List.getElem_append_left (by simp; omega), List.getElem_append_right (by simp; omega)]
-              simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+              simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by dsimp; omega)
             · rw [List.getElem_append_right (by simp; omega)]
-              simp only [List.length_append, List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+              simp only [List.length_append, List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by dsimp; omega)
       have hwrap : subP j.val (m - (j.val - i.val)) = subP 0 i.val * subP j.val (m - j.val) := by
         simp only [subP, ← List.prod_append]; congr 1
         apply List.ext_getElem
@@ -1054,8 +1062,8 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
         · intro n h1' h2'
           simp at h1' h2'
           by_cases hni : n < i.val
-          · rw [List.getElem_append_left (by simp; omega)]; simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
-          · rw [List.getElem_append_right (by simp; omega)]; simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+          · rw [List.getElem_append_left (by simp; omega)]; simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by dsimp; omega)
+          · rw [List.getElem_append_right (by simp; omega)]; simp only [List.length_ofFn, List.getElem_ofFn]; congr 1; exact Fin.ext (by dsimp; omega)
       have hfix_j : subP j.val (m - j.val) (q j) = v := by
         have hv := hfix_m; rw [h1] at hv
         simp only [Equiv.Perm.mul_apply] at hv
@@ -1097,11 +1105,11 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
             | succ m' =>
               simp only [subP, List.ofFn_succ, List.prod_cons, Nat.add_sub_cancel]
               congr 1
-              · congr 1; exact Fin.ext (by omega)
+              · congr 1; exact Fin.ext (by dsimp; omega)
               · congr 1; apply List.ext_getElem; · simp
                 · intro n h1' h2'
                   simp at h1' h2'
-                  simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by omega)
+                  simp only [List.getElem_ofFn]; congr 1; exact Fin.ext (by dsimp; omega)
           have hv := hfix_m; rw [h1, Equiv.Perm.mul_apply] at hv; exact hv
         rw [hq0, ← hstep]; exact hstep_adj (u ⟨m - 1, hm0⟩) (hum ⟨m - 1, hm0⟩) (q ⟨m - 1, hm0⟩)
     exact fin_cycle_to_hasSimpleCycleLen (by omega) q hinj hadj
@@ -1508,9 +1516,9 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
         calc y = (x * x) * y * (x * x) := by rw [hinv x hx, one_mul, mul_one]
         _ = x * (x * y * x) * x := by group
         _ = 1 := by rw [hxyz, mul_one, hinv x hx])
-    · rcases hx with rfl | rfl | rfl <;> rcases hy with rfl | rfl | rfl <;>
-        rcases hz with rfl | rfl | rfl <;>
-        try (exact hxy rfl) <;> try (exact hyz rfl) <;> try (exact hxz rfl)
+    · rcases hx with hx | hx | hx <;> rcases hy with hy | hy | hy <;>
+        rcases hz with hz | hz | hz <;>
+        (rw [hx, hy, hz] at hxy hyz hxz hxyz; try (exact hxy rfl); try (exact hyz rfl); try (exact hxz rfl))
       · exact three_involution_no_abc_eq_one ha2 hb2 hc2 ha1 hb1 hab hno4 hxyz
       · have hs : ({a, c, b} : Set G) = {a, b, c} := by ext u; simp; tauto
         exact three_involution_no_abc_eq_one ha2 hc2 hb2 ha1 hc1 hac (by rwa [hs]) hxyz
@@ -1597,7 +1605,7 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
     · have h1 : c * a * b * c * b * a = 1 := by simpa [subw, w, idx, gen3, List.ofFn_succ, mul_assoc] using hsub
       apply hcab
       calc c * (a * b) = c * a * b * (c * c) := by rw [hc2, mul_one, mul_assoc]
-      _ = c * a * b * c * (b * (a * a) * b) * c := by rw [ha2, mul_one, hb2, mul_one]
+      _ = c * a * b * c * (b * (a * a) * b) * c := by rw [ha2, mul_one, hb2, mul_one, mul_assoc]
       _ = (c * a * b * c * b * a) * (a * b * c) := by group
       _ = (a * b) * c := by rw [h1, one_mul, mul_assoc]
     · have h1 : a * b * c * b * a * b = 1 := by simpa [subw, w, idx, gen3, List.ofFn_succ, mul_assoc] using hsub
