@@ -43,7 +43,7 @@ cat >> "$TMP_LEAN" << 'EOF'
 #print axioms E64Wave10Agent2.inv3_cayley_c4_or_c8_of_order4
 #print axioms E64Wave10Agent2.metabelian_w16_eq_one
 #print axioms E64Wave10Agent2.inv3_c4_or_c8_of_ababac
-#print axioms E64Wave10Agent2.inv3_c4_or_c8_of_abcabc
+#print axioms E64Wave10Agent2.inv3_c4_c8_or_c16_of_abcabc
 #print axioms E64Wave10Agent2.inv3_c4_or_c8_of_abcabcb
 #print axioms E64Wave10Agent2.inv3_triple_commute_forces_c4_or_c8
 #print axioms E64Wave10Agent2.metabelian_w16_cycle_or_commute
