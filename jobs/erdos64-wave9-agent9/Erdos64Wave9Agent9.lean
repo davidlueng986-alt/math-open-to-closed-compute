@@ -24,7 +24,7 @@ zero `sorryAx`, zero `native_decide`, standard axioms only):
    (Combined with Burkhart 2026 for odd-order groups, this unconditionally closes ALL 2-closed finite groups `G = P ⋊ O`.)
 
 ## Part B: Complete Unconditional Closure of Triangle-Free Treewidth-≤-3 Graphs
-9. `k4_has_c4`: 1-bag base case (`|V| ≤ 4`, `δ(G) ≥ 3` → `C_4`).
+9. `k4_has_c3_and_c4`: 1-bag base case (`|V| ≤ 4`, `δ(G) ≥ 3` → `C_3` and `C_4`).
 10. `c4_of_two_private_deg3_in_bag4` & `c3_of_forgotten_neighbor_in_bag4`: exact bag-4 forcing lemmas.
 11. `treewidth3_penultimate_dichotomy`: penultimate bag structure forces `C_3` or `C_4`.
 12. `treewidth3_triangle_free_erdos_gyarfas`: every triangle-free graph with `δ(G) ≥ 3` and width-3 penultimate structure contains `C_4` (hence satisfies Erdős–Gyárfás).
@@ -475,7 +475,7 @@ theorem normal_two_subgroup_lift {G : Type*} [Group G] (P : Subgroup G) [P.Norma
         rw [Nat.div_lt_iff_lt_mul h2k_pos]
         simpa [hL_eq] using j.isLt
       have hdiv_eq := pow_eq_pow_imp_eq_of_lt_orderOf hr hi_div hj_div hw_eq
-      exact Fin.ext (by omega)
+      exact Fin.ext (by rw [hi_decomp, hj_decomp, hdiv_eq, hmod_eq])
     adj := by
       intro i
       refine ⟨step ⟨i.val % 2 ^ k, Nat.mod_lt _ h2k_pos⟩, hstep_mem _, ?_⟩
