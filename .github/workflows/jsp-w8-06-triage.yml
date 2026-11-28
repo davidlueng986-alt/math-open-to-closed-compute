@@ -1,0 +1,40 @@
+name: JSP W8-06 Live Triage
+
+on:
+  push:
+    branches:
+      - ci/jsp-w8-06-20261128
+    paths:
+      - '.github/workflows/jsp-w8-06-triage.yml'
+  workflow_dispatch:
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch live teorth/erdosproblems problems.yaml
+        run: |
+          curl -sSL https://raw.githubusercontent.com/teorth/erdosproblems/main/data/problems.yaml -o problems.yaml
+          python3 - << 'EOF'
+          import yaml
+          with open("problems.yaml") as f:
+              data = yaml.safe_load(f)
+          print(f"Total problems: {len(data)}")
+          target_states = {"falsifiable", "decidable", "verifiable"}
+          hits = []
+          for p in data:
+              st = (p.get("status") or {}).get("state", "")
+              inf = (p.get("informal_status") or {}).get("state", "")
+              if st in target_states or inf in target_states:
+                  hits.append(p)
+          print(f"Total falsifiable/decidable/verifiable: {len(hits)}")
+          for p in hits:
+              num = p.get("number")
+              st = (p.get("status") or {}).get("state", "")
+              lu = (p.get("status") or {}).get("last_update", "")
+              prize = p.get("prize", "no")
+              tags = ", ".join(p.get("tags") or [])
+              oeis = ", ".join(p.get("oeis") or [])
+              form = (p.get("formalized") or {}).get("state", "")
+              print(f"#{num} | {st} ({lu}) | prize={prize} | form={form} | tags=[{tags}] | oeis=[{oeis}]")
+          EOF
