@@ -4,7 +4,7 @@ import Mathlib.Tactic
 # Collatz Explorer 2 (Wave 7): Global NO-ESCAPE Coupling, Escape-Anchor Shell Forcing,
 # Window-Escape Defect Closure, First-Crossing Diophantine Rigidity, and 3-adic Side-Branch Fertility
 
-Self-contained Lean 4.36.0 formalization (standard axioms only, zero `sorry`).
+Self-contained Lean 4.36.0 formalization (complete proofs, standard axioms only).
 
 ## Main Proved Theorems
 1. `syracuse_lipschitz_ceiling`, `syracuse_not_dvd_three`, `syracuse_gt_iff_v2_eq_one`,
@@ -151,9 +151,9 @@ theorem syracuse_not_dvd_three (n : ℕ) : syracuse n % 3 ≠ 0 := by
   intro h
   have hspec := syracuse_spec n
   have h3 : 3 ∣ syracuse n := Nat.dvd_of_mod_eq_zero h
-  have h3' : 3 ∣ 3 * n + 1 := by
+  have h3' : (3 * n + 1) % 3 = 0 := Nat.mod_eq_zero_of_dvd (by
     rw [← hspec]
-    exact dvd_mul_of_dvd_right h3 _
+    exact dvd_mul_of_dvd_right h3 _)
   omega
 
 theorem v2_eq_one_iff_mod_four {n : ℕ} (hn : n % 2 = 1) :
@@ -288,16 +288,13 @@ theorem divergent_orbit_has_tail_escape_anchor {F : ℕ → ℕ} {n : ℕ}
     (hdiv : Diverges F n) (t0 : ℕ) :
     ∃ t ≥ t0, IsEscapeAnchor F (F^[t] n) ∧ (∀ s ≥ t0, F^[t] n ≤ F^[s] n) := by
   classical
-  -- Minimum value achieved on the tail {s ≥ t0}
   have hex : ∃ v, ∃ s ≥ t0, F^[s] n = v := ⟨F^[t0] n, t0, le_rfl, rfl⟩
   let m := Nat.find hex
   have hm_spec : ∃ s ≥ t0, F^[s] n = m := Nat.find_spec hex
   have hm_min : ∀ s ≥ t0, m ≤ F^[s] n := by
     intro s hs
     exact Nat.find_min' hex ⟨s, hs, rfl⟩
-  -- Since the orbit diverges, there is a time T beyond which F^[s] n > m
   obtain ⟨T, hT⟩ := hdiv m
-  -- Find the largest s ≥ t0 with F^[s] n = m (bounded by T)
   have hlast : ∃ t ≥ t0, F^[t] n = m ∧ ∀ s > t, F^[s] n > m := by
     obtain ⟨s0, hs0_ge, hs0_eq⟩ := hm_spec
     have hbd : ∀ k, ∀ s ≥ t0, s + k = T + 1 → F^[s] n = m →
@@ -362,7 +359,6 @@ theorem geometric_shell_escape_anchor_forcing {F : ℕ → ℕ}
   have hm0_div : Diverges F m0 := diverges_shift hdiv t0
   refine ⟨m0, ht0_anc, hm0_div, ?_⟩
   intro X hX
-  -- Walk along the chain of escape anchors starting at m0 until crossing X
   suffices hwalk : ∀ d, ∀ a, a ≤ X → X - a ≤ d →
       IsEscapeAnchor F a → Diverges F a →
       ∃ m, InShell X m ∧ IsEscapeAnchor F m ∧ Diverges F m by
@@ -422,7 +418,7 @@ theorem window_escape_defect_closure_iff (X0 : ℕ) (hX0 : 1 ≤ X0) :
         refine ⟨t2 + t1, ?_⟩
         rw [Function.iterate_add_apply]
         exact ht2
-  · intro hall X hX m hm _ hesc
+  · intro hall X _ m hm _ hesc
     obtain ⟨t, ht⟩ := hall m hm
     have hgt := hesc t
     omega
@@ -549,8 +545,7 @@ theorem side_branch_trees_disjoint {F : ℕ → ℕ} {n : ℕ → ℕ}
   have hjk : j = k := by
     by_contra hne_jk
     rcases lt_or_gt_of_ne hne_jk with hlt | hgt
-    · -- j < k => F^[k] x = F^[k - j - 1] (F u) = n (t + 1 + (k - j - 1))
-      have hdecomp : k = (k - j - 1) + 1 + j := by omega
+    · have hdecomp : k = (k - j - 1) + 1 + j := by omega
       have hv_on : v = n (t + 1 + (k - j - 1)) := by
         rw [← hk, hdecomp, Function.iterate_add_apply, hj, Function.iterate_add_apply]
         change F^[k - j - 1] (F u) = _
@@ -595,7 +590,6 @@ theorem syracuse_three_adic_side_branch_fertility {m : ℕ} (hm : m % 2 = 1) (hm
     (n : ℕ) :
     ∃ u, u % 2 = 1 ∧ u ≠ n ∧ syracuse u = m ∧ u % 3 ≠ 0 ∧
       3 * u + 1 ≤ (if m % 3 = 2 then 32 * m else 64 * m) := by
-  have hm_pos : 1 ≤ m := by omega
   rcases (by omega : m % 3 = 2 ∨ m % 3 = 1) with h2 | h1
   · simp only [h2, ↓reduceIte]
     let u0 := (2 * m - 1) / 3
