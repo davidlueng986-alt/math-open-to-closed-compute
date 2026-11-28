@@ -1,0 +1,33 @@
+name: Goldbach Binary r-tuple frontier Lean 4.36.0 and exact verification
+on:
+  push:
+    branches:
+      - 'ci/goldbach-rtuple-frontier-20261129'
+      - 'main'
+    paths:
+      - 'jobs/goldbach-rtuple-frontier/**'
+      - '.github/workflows/goldbach-rtuple-frontier.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  lean-and-exact-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash jobs/goldbach-rtuple-frontier/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: goldbach-rtuple-frontier-verification
+          path: out/
