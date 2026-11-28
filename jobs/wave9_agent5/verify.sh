@@ -3,7 +3,8 @@ set -euo pipefail
 
 mkdir -p out
 SRC_DIR="$(pwd)/jobs/wave9_agent5"
-GIT_SHA="$(git rev-parse HEAD)"
+git config --global --add safe.directory "$(pwd)" || true
+GIT_SHA="${GITHUB_SHA:-$(git rev-parse HEAD)}"
 
 # Auto-detect prebuilt Mathlib lake project directory inside container
 LAKE_DIR=""
