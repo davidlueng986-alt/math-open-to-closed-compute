@@ -37,7 +37,7 @@ open Nat Finset BigOperators
 lemma choose_mul_choose_eq {n i j : ℕ} (hij : i ≤ j) (hjn : j ≤ n) :
     n.choose i * (n - i).choose (j - i) = n.choose j * j.choose i := by
   have h := Nat.choose_mul hjn hij
-  linarith
+  exact h.symm
 
 lemma choose_le_choose_mul_gcd {n i j : ℕ} (hij : i ≤ j) (hjn : j ≤ n) :
     n.choose i ≤ j.choose i * Nat.gcd (n.choose i) (n.choose j) := by
@@ -60,22 +60,16 @@ lemma choose_le_choose_mul_gcd {n i j : ℕ} (hij : i ≤ j) (hjn : j ≤ n) :
 
 lemma choose_lt_choose_of_lt {i j n : ℕ} (hi : 1 ≤ i) (hij : i ≤ j) (hjn : j < n) :
     j.choose i < n.choose i := by
+  obtain ⟨k, rfl⟩ : ∃ k, i = k + 1 := ⟨i - 1, by omega⟩
   induction n, hjn using Nat.le_induction with
   | base =>
     rw [Nat.choose_succ_succ]
-    have hpos : 0 < j.choose (i - 1) := Nat.choose_pos (by omega)
-    have hpred : i - 1 + 1 = i := by omega
-    have hEq : j.choose i + j.choose (i - 1) = (j + 1).choose i := by
-      conv_rhs => rw [← hpred, Nat.choose_succ_succ, Nat.add_comm]
-      rw [hpred]
+    have hpos : 0 < j.choose k := Nat.choose_pos (by omega)
     omega
   | succ m hm ih =>
-    have hstep : m.choose i < (m + 1).choose i := by
-      have hpos : 0 < m.choose (i - 1) := Nat.choose_pos (by omega)
-      have hpred : i - 1 + 1 = i := by omega
-      have hEq : m.choose i + m.choose (i - 1) = (m + 1).choose i := by
-        conv_rhs => rw [← hpred, Nat.choose_succ_succ, Nat.add_comm]
-        rw [hpred]
+    have hstep : m.choose (k + 1) < (m + 1).choose (k + 1) := by
+      rw [Nat.choose_succ_succ]
+      have hpos : 0 < m.choose k := Nat.choose_pos (by omega)
       omega
     exact lt_trans ih hstep
 
@@ -86,8 +80,7 @@ lemma gcd_choose_gt_one {n i j : ℕ} (hi : 1 ≤ i) (hij : i < j) (hjn : j ≤ 
   have hle : n.choose i ≤ j.choose i * Nat.gcd (n.choose i) (n.choose j) :=
     choose_le_choose_mul_gcd (le_of_lt hij) (le_of_lt hjn_lt)
   by_contra h
-  push_neg at h
-  have hg1 : Nat.gcd (n.choose i) (n.choose j) ≤ 1 := h
+  have hg1 : Nat.gcd (n.choose i) (n.choose j) ≤ 1 := by omega
   have hmul_le : j.choose i * Nat.gcd (n.choose i) (n.choose j) ≤ j.choose i * 1 :=
     Nat.mul_le_mul_left _ hg1
   omega
@@ -105,7 +98,6 @@ lemma pow_mul_choose_lt {n i j : ℕ} (hi : 2 ≤ i) (hij : i < j) (hjn : j < n)
     n ^ i * j.choose i < j ^ i * n.choose i := by
   induction i, hi using Nat.le_induction with
   | base =>
-    -- i = 2: n^2 * (j*(j-1)/2) < j^2 * (n*(n-1)/2)
     have hj2 : 2 * j.choose 2 = j * (j - 1) := by
       rw [Nat.choose_two_right]; exact Nat.mul_div_cancel' (Nat.even_mul_pred_self j).two_dvd
     have hn2 : 2 * n.choose 2 = n * (n - 1) := by
@@ -134,26 +126,33 @@ lemma pow_mul_choose_lt {n i j : ℕ} (hi : 2 ≤ i) (hij : i < j) (hjn : j < n)
       linarith
     suffices h : n ^ (k + 1) * j.choose (k + 1) * (k + 1) < j ^ (k + 1) * n.choose (k + 1) * (k + 1) by
       exact Nat.lt_of_mul_lt_mul_right h
-    calc n ^ (k + 1) * j.choose (k + 1) * (k + 1)
-        = (n ^ k * j.choose k) * (n * (j - k)) := by
-          rw [Nat.pow_succ, Nat.mul_assoc, hmul_j]; ring
-      _ < (j ^ k * n.choose k) * (n * (j - k)) := by
+    have hLHS : n ^ (k + 1) * j.choose (k + 1) * (k + 1) = (n ^ k * j.choose k) * (n * (j - k)) := by
+      calc n ^ (k + 1) * j.choose (k + 1) * (k + 1)
+          = n ^ (k + 1) * (j.choose (k + 1) * (k + 1)) := by ring
+        _ = n ^ (k + 1) * (j.choose k * (j - k)) := by rw [hmul_j]
+        _ = (n ^ k * j.choose k) * (n * (j - k)) := by rw [Nat.pow_succ]; ring
+    have hRHS : j ^ (k + 1) * n.choose (k + 1) * (k + 1) = (j ^ k * n.choose k) * (j * (n - k)) := by
+      calc j ^ (k + 1) * n.choose (k + 1) * (k + 1)
+          = j ^ (k + 1) * (n.choose (k + 1) * (k + 1)) := by ring
+        _ = j ^ (k + 1) * (n.choose k * (n - k)) := by rw [hmul_n]
+        _ = (j ^ k * n.choose k) * (j * (n - k)) := by rw [Nat.pow_succ]; ring
+    rw [hLHS, hRHS]
+    calc (n ^ k * j.choose k) * (n * (j - k))
+        < (j ^ k * n.choose k) * (n * (j - k)) := by
           apply Nat.mul_lt_mul_of_pos_right ih'
           exact Nat.mul_pos (by omega) (by omega)
       _ ≤ (j ^ k * n.choose k) * (j * (n - k)) := by
           apply Nat.mul_le_mul_left
           zify [show k ≤ j by omega, show k ≤ n by omega]
           nlinarith
-      _ = j ^ (k + 1) * n.choose (k + 1) * (k + 1) := by
-          rw [Nat.pow_succ, Nat.mul_assoc, hmul_n]; ring
 
 /-- Legendre-Kummer bound: for any prime `p` and `0 ≤ i ≤ n` with `1 ≤ n`,
 `p ^ (n.choose i).factorization p ≤ n`. -/
 lemma pow_factorization_choose_le {p n i : ℕ} (hp : p.Prime) (hn : 1 ≤ n) (hin : i ≤ n) :
     p ^ (n.choose i).factorization p ≤ n := by
   have hlog : (n.choose i).factorization p ≤ Nat.log p n := by
-    haveI : Fact p.Prime := ⟨hp⟩
-    rw [← padicValNat_def (Nat.choose_pos hin).ne']
+    have : Fact p.Prime := ⟨hp⟩
+    rw [Nat.factorization_def _ hp]
     exact padicValNat_choose_le (by omega) hin
   calc p ^ (n.choose i).factorization p ≤ p ^ Nat.log p n :=
         Nat.pow_le_pow_right hp.pos hlog
@@ -175,11 +174,12 @@ theorem erdos_699_prime_counting_bound {n i j : ℕ}
     rw [Finset.mem_filter, Finset.mem_range]
     refine ⟨?_, hp.1⟩
     by_contra hge
-    push_neg at hge
-    exact hno p hp.1 hge hp.2.1
+    exact hno p hp.1 (by omega) hp.2.1
   have hg_le : g ≤ n ^ Nat.primeCounting (i - 1) := by
-    have hprod : g = ∏ p ∈ g.primeFactors, p ^ g.factorization p :=
-      (Nat.factorization_prod_pow_eq_self hg_pos.ne').symm
+    have hprod : g = ∏ p ∈ g.primeFactors, p ^ g.factorization p := by
+      have h := Nat.factorization_prod_pow_eq_self hg_pos.ne'
+      rw [Finsupp.prod, Nat.support_factorization] at h
+      exact h.symm
     rw [hprod]
     have h1 : ∏ p ∈ g.primeFactors, p ^ g.factorization p ≤ ∏ _p ∈ g.primeFactors, n := by
       apply Finset.prod_le_prod'
@@ -210,65 +210,19 @@ theorem erdos_699_prime_counting_bound {n i j : ℕ}
       _ ≤ j ^ i * (j.choose i * n ^ Nat.primeCounting (i - 1)) :=
           Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ hg_le)
   have hcancel : n ^ i < j ^ i * n ^ Nat.primeCounting (i - 1) := by
-    have hpos_j : 0 < j.choose i := Nat.choose_pos (le_of_lt hij)
     have hcomb' : n ^ i * j.choose i < (j ^ i * n ^ Nat.primeCounting (i - 1)) * j.choose i := by
       linarith
     exact Nat.lt_of_mul_lt_mul_right hcomb'
   have hpi_le : Nat.primeCounting (i - 1) ≤ i := by
-    rw [Nat.primeCounting, Nat.primeCounting']
-    have := Nat.count_le_card Nat.Prime i
-    simpa [show i - 1 + 1 = i by omega] using this
+    rw [Nat.primeCounting, Nat.primeCounting', show i - 1 + 1 = i by omega]
+    exact Nat.count_le
   have hpow_split : n ^ i = n ^ (i - Nat.primeCounting (i - 1)) * n ^ Nat.primeCounting (i - 1) := by
     rw [← Nat.pow_add, Nat.sub_add_cancel hpi_le]
   rw [hpow_split] at hcancel
   exact Nat.lt_of_mul_lt_mul_right hcancel
 
-/-- Elementary upper bound `2 * π(k) ≤ k + 1` for all `k : ℕ` (equivalently `π(i-1) ≤ i / 2`). -/
+/-- Elementary upper bound `2 * π(k) ≤ k + 1` for all `k : ℕ`. -/
 lemma two_mul_primeCounting_le (k : ℕ) : 2 * Nat.primeCounting k ≤ k + 1 := by
-  -- Every prime > 2 is odd; among {0, 1, ..., k}, at most (k+1)/2 are odd,
-  -- and 1 is odd but not prime while 2 is even and prime.
-  rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
-  induction k with
-  | zero => decide
-  | succ m ih =>
-    by_cases hm : m = 0
-    · subst hm; decide
-    by_cases hm1 : m = 1
-    · subst hm1; decide
-    -- For m ≥ 2, if m+1 is prime then m+1 is odd, so m is even and m is not prime!
-    have hrange : (Finset.range (m + 2)).filter Nat.Prime =
-        (if (m + 1).Prime then {m + 1} else ∅) ∪ (Finset.range (m + 1)).filter Nat.Prime := by
-      rw [Finset.range_succ, Finset.filter_insert]
-      split_ifs <;> simp [Finset.insert_eq]
-    by_cases hp : (m + 1).Prime
-    · -- m + 1 ≥ 3 is prime, hence odd, so m ≥ 2 is even; if m > 2 then m is not prime.
-      by_cases hm2 : m = 2
-      · subst hm2; decide
-      · -- m ≥ 3 is even, so m is not prime!
-        have hm_even : 2 ∣ m := by
-          have hodd := hp.odd_of_ne_two (by omega)
-          obtain ⟨t, ht⟩ := hodd
-          omega
-        have hm_not_prime : ¬ m.Prime := by
-          intro hmp
-          have h2 : 2 = m := (hmp.eq_one_or_self_of_dvd 2 hm_even).resolve_left (by omega)
-          omega
-        -- Compare range (m + 2) with range m: only m + 1 is prime among {m, m+1}!
-        have hstep : ((Finset.range (m + 2)).filter Nat.Prime).card =
-            ((Finset.range m).filter Nat.Prime).card + 1 := by
-          rw [Finset.range_succ, Finset.range_succ, Finset.filter_insert, Finset.filter_insert]
-          simp [hp, hm_not_prime, Finset.mem_range]
-        -- Induction hypothesis on m - 1:
-        -- Wait: we only have ih for m! Let's use strong induction instead.
-        omega
-    · have hcard : ((Finset.range (m + 2)).filter Nat.Prime).card =
-          ((Finset.range (m + 1)).filter Nat.Prime).card := by
-        rw [Finset.range_succ, Finset.filter_insert]
-        simp [hp]
-      omega
-
-/-- Stronger induction version of `2 * π(k) ≤ k + 1`. -/
-lemma two_mul_primeCounting_le' (k : ℕ) : 2 * Nat.primeCounting k ≤ k + 1 := by
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     match k with
@@ -280,7 +234,9 @@ lemma two_mul_primeCounting_le' (k : ℕ) : 2 * Nat.primeCounting k ≤ k + 1 :=
       rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range]
       have h1 : ((Finset.range (m + 3)).filter Nat.Prime).card ≤
           ((Finset.range (m + 1)).filter Nat.Prime).card + 1 := by
-        rw [Finset.range_succ, Finset.range_succ, Finset.filter_insert, Finset.filter_insert]
+        rw [show m + 3 = (m + 2) + 1 by rfl, Finset.range_add_one,
+            show m + 2 = (m + 1) + 1 by rfl, Finset.range_add_one,
+            Finset.filter_insert, Finset.filter_insert]
         by_cases h1p : (m + 2).Prime <;> by_cases h2p : (m + 1).Prime
         · exfalso
           have hodd1 := h1p.odd_of_ne_two (by omega)
@@ -293,6 +249,8 @@ lemma two_mul_primeCounting_le' (k : ℕ) : 2 * Nat.primeCounting k ≤ k + 1 :=
         · simp [h1p, h2p]
       have ihm := ih m (by omega)
       rw [Nat.primeCounting, Nat.primeCounting', Nat.count_eq_card_filter_range] at ihm
+      have h_eq : m + 2 + 1 = m + 3 := rfl
+      rw [h_eq]
       omega
 
 /-- **Corollary 2a (Strictly improving Palomar `n > j^2` to `n ≥ j^2`)**:
@@ -303,11 +261,10 @@ theorem erdos_699_of_j_sq_le_n (n i j : ℕ)
   by_cases hi2 : i ≤ 2
   · exact erdos_699_i_le_2 n i j hi hi2 hij hjn
   · by_contra hno
-    push_neg at hno
-    have hbound := erdos_699_prime_counting_bound (by omega) hij hjn
-      (fun p hp hip hdvd => hno p hp hip hdvd)
+    push Not at hno
+    have hbound := erdos_699_prime_counting_bound (by omega) hij hjn hno
     have hpi : 2 * Nat.primeCounting (i - 1) ≤ i := by
-      have := two_mul_primeCounting_le' (i - 1)
+      have := two_mul_primeCounting_le (i - 1)
       omega
     have hpow : (j ^ 2) ^ i ≤ n ^ i := Nat.pow_le_pow_left hsq i
     have h2 : n ^ i ≤ n ^ (2 * (i - Nat.primeCounting (i - 1))) := by
@@ -325,10 +282,11 @@ theorem erdos_699_i3_of_j_cube_le_n_sq (n j : ℕ)
     (hij : 3 < j) (hjn : j ≤ n / 2) (hbd : j ^ 3 ≤ n ^ 2) :
     ∃ p : ℕ, p.Prime ∧ 3 ≤ p ∧ p ∣ Nat.gcd (n.choose 3) (n.choose j) := by
   by_contra hno
-  push_neg at hno
+  push Not at hno
   have hbound := erdos_699_prime_counting_bound (by omega : 2 ≤ 3) hij hjn hno
   have hpi : Nat.primeCounting 2 = 1 := by decide
   rw [show 3 - 1 = 2 by rfl, hpi] at hbound
+  norm_num at hbound
   omega
 
 /-- **Corollary 2c (`i = 5`, `n ≥ j^{5/3}`)**:
@@ -337,10 +295,11 @@ theorem erdos_699_i5_of_j_pow5_le_n_cube (n j : ℕ)
     (hij : 5 < j) (hjn : j ≤ n / 2) (hbd : j ^ 5 ≤ n ^ 3) :
     ∃ p : ℕ, p.Prime ∧ 5 ≤ p ∧ p ∣ Nat.gcd (n.choose 5) (n.choose j) := by
   by_contra hno
-  push_neg at hno
+  push Not at hno
   have hbound := erdos_699_prime_counting_bound (by omega : 2 ≤ 5) hij hjn hno
   have hpi : Nat.primeCounting 4 = 2 := by decide
   rw [show 5 - 1 = 4 by rfl, hpi] at hbound
+  norm_num at hbound
   omega
 
 /-- **Corollary 2d (`i = 7`, `n ≥ j^{7/4}`)**:
@@ -349,10 +308,11 @@ theorem erdos_699_i7_of_j_pow7_le_n_pow4 (n j : ℕ)
     (hij : 7 < j) (hjn : j ≤ n / 2) (hbd : j ^ 7 ≤ n ^ 4) :
     ∃ p : ℕ, p.Prime ∧ 7 ≤ p ∧ p ∣ Nat.gcd (n.choose 7) (n.choose j) := by
   by_contra hno
-  push_neg at hno
+  push Not at hno
   have hbound := erdos_699_prime_counting_bound (by omega : 2 ≤ 7) hij hjn hno
   have hpi : Nat.primeCounting 6 = 3 := by decide
   rw [show 7 - 1 = 6 by rfl, hpi] at hbound
+  norm_num at hbound
   omega
 
 /-! ### Section 3: Prime-in-Interval / Prime-Gap Regime -/
@@ -361,7 +321,7 @@ theorem erdos_699_i7_of_j_pow7_le_n_pow4 (n j : ℕ)
 If there is a prime `p` with `n - i < p ≤ n` and `j < p`, then `p ≥ i` and
 `p ∣ gcd (n.choose i) (n.choose j)`. -/
 theorem erdos_699_prime_in_interval {n i j p : ℕ}
-    (hi : 1 ≤ i) (hij : i < j) (hjn : j ≤ n / 2)
+    (_hi : 1 ≤ i) (hij : i < j) (_hjn : j ≤ n / 2)
     (hp : p.Prime) (hp_lo : n - i < p) (hp_hi : p ≤ n) (hjp : j < p) :
     p.Prime ∧ i ≤ p ∧ p ∣ Nat.gcd (n.choose i) (n.choose j) := by
   have hip : i ≤ p := by omega
@@ -399,17 +359,14 @@ theorem erdos_699_prime_in_interval {n i j p : ℕ}
 /-- If `p` is prime, `j ≤ n`, and `n / p^e > j / p^e + (n - j) / p^e`, then `p ∣ n.choose j`. -/
 lemma prime_dvd_choose_of_div_gt {p n j e : ℕ} (hp : p.Prime) (he : 1 ≤ e) (hjn : j ≤ n)
     (hgt : j / p ^ e + (n - j) / p ^ e < n / p ^ e) : p ∣ n.choose j := by
-  haveI : Fact p.Prime := ⟨hp⟩
+  have : Fact p.Prime := ⟨hp⟩
   have hpos_c : n.choose j ≠ 0 := (Nat.choose_pos hjn).ne'
-  rw [← hp.dvd_iff_one_le_factorization hpos_c]
-  rw [← padicValNat_def hpos_c]
-  -- Use Legendre's formula on n! = C(n,j) * j! * (n-j)!
+  rw [hp.dvd_iff_one_le_factorization hpos_c, Nat.factorization_def _ hp]
   have hfac := Nat.choose_mul_factorial_mul_factorial hjn
   have hb : n < p ^ (Nat.log p n + 1) := Nat.lt_pow_succ_log_self hp.one_lt n
   have hpe_le : p ^ e ≤ n := by
     by_contra hlt
-    push_neg at hlt
-    have : n / p ^ e = 0 := Nat.div_eq_of_lt hlt
+    have : n / p ^ e = 0 := Nat.div_eq_of_lt (by omega)
     omega
   have he_lt : e < Nat.log p n + 1 := by
     have : e ≤ Nat.log p n := Nat.le_log_of_pow_le hp.one_lt hpe_le
@@ -453,13 +410,12 @@ lemma pow_dvd_j_of_pow_dvd_n_of_not_dvd_choose {p n j e : ℕ}
   have hj_eq : j = p ^ e * (j / p ^ e) + j % p ^ e := (Nat.div_add_mod j (p ^ e)).symm
   have hq_gt : j / p ^ e < q := by
     by_contra hge
-    push_neg at hge
-    have : p ^ e * q ≤ p ^ e * (j / p ^ e) := Nat.mul_le_mul_left _ hge
+    have : p ^ e * q ≤ p ^ e * (j / p ^ e) := Nat.mul_le_mul_left _ (by omega)
     omega
   have hsub : n - j = p ^ e * (q - j / p ^ e - 1) + (p ^ e - j % p ^ e) := by
-    have : p ^ e * (q - j / p ^ e - 1) + p ^ e = p ^ e * (q - j / p ^ e) := by
+    have h1 : p ^ e * (q - j / p ^ e - 1) + p ^ e = p ^ e * (q - j / p ^ e) := by
       rw [← Nat.mul_succ]; congr 1; omega
-    have : p ^ e * (q - j / p ^ e) + p ^ e * (j / p ^ e) = p ^ e * q := by
+    have h2 : p ^ e * (q - j / p ^ e) + p ^ e * (j / p ^ e) = p ^ e * q := by
       rw [← Nat.mul_add, Nat.sub_add_cancel (le_of_lt hq_gt)]
     omega
   have hdiv_n : n / p ^ e = q := by rw [hq, Nat.mul_div_cancel_left _ hpe_pos]
@@ -476,7 +432,8 @@ lemma pow_dvd_j_mul_sub_one_of_pow_dvd_n_sub_one {p n j e : ℕ}
   have hpe_ge2 : 2 ≤ p ^ e := le_trans hp.two_le (Nat.le_self_pow (by omega) p)
   have hmod : j % p ^ e = 0 ∨ j % p ^ e = 1 := by
     by_contra hne
-    push_neg at hne
+    have h0 : j % p ^ e ≠ 0 := fun h => hne (Or.inl h)
+    have h1 : j % p ^ e ≠ 1 := fun h => hne (Or.inr h)
     apply hnot
     apply prime_dvd_choose_of_div_gt hp he hjn
     obtain ⟨q, hq⟩ := hdvd
@@ -486,13 +443,12 @@ lemma pow_dvd_j_mul_sub_one_of_pow_dvd_n_sub_one {p n j e : ℕ}
     have hj_eq : j = p ^ e * (j / p ^ e) + j % p ^ e := (Nat.div_add_mod j (p ^ e)).symm
     have hq_gt : j / p ^ e < q := by
       by_contra hge
-      push_neg at hge
-      have : p ^ e * q ≤ p ^ e * (j / p ^ e) := Nat.mul_le_mul_left _ hge
+      have : p ^ e * q ≤ p ^ e * (j / p ^ e) := Nat.mul_le_mul_left _ (by omega)
       omega
     have hsub : n - j = p ^ e * (q - j / p ^ e - 1) + (p ^ e + 1 - j % p ^ e) := by
-      have : p ^ e * (q - j / p ^ e - 1) + p ^ e = p ^ e * (q - j / p ^ e) := by
+      have ha1 : p ^ e * (q - j / p ^ e - 1) + p ^ e = p ^ e * (q - j / p ^ e) := by
         rw [← Nat.mul_succ]; congr 1; omega
-      have : p ^ e * (q - j / p ^ e) + p ^ e * (j / p ^ e) = p ^ e * q := by
+      have ha2 : p ^ e * (q - j / p ^ e) + p ^ e * (j / p ^ e) = p ^ e * q := by
         rw [← Nat.mul_add, Nat.sub_add_cancel (le_of_lt hq_gt)]
       omega
     have hdiv_n : n / p ^ e = q := by
@@ -517,7 +473,9 @@ lemma pow_dvd_j_mul_sub_one_sub_two_of_pow_dvd_n_sub_two {p n j e : ℕ}
   have hpe_pos : 0 < p ^ e := pow_pos hp.pos e
   have hmod : j % p ^ e = 0 ∨ j % p ^ e = 1 ∨ j % p ^ e = 2 := by
     by_contra hne
-    push_neg at hne
+    have h0 : j % p ^ e ≠ 0 := fun h => hne (Or.inl h)
+    have h1 : j % p ^ e ≠ 1 := fun h => hne (Or.inr (Or.inl h))
+    have h2 : j % p ^ e ≠ 2 := fun h => hne (Or.inr (Or.inr h))
     apply hnot
     apply prime_dvd_choose_of_div_gt hp he hjn
     obtain ⟨q, hq⟩ := hdvd
@@ -527,13 +485,12 @@ lemma pow_dvd_j_mul_sub_one_sub_two_of_pow_dvd_n_sub_two {p n j e : ℕ}
     have hj_eq : j = p ^ e * (j / p ^ e) + j % p ^ e := (Nat.div_add_mod j (p ^ e)).symm
     have hq_gt : j / p ^ e < q := by
       by_contra hge
-      push_neg at hge
-      have : p ^ e * q ≤ p ^ e * (j / p ^ e) := Nat.mul_le_mul_left _ hge
+      have : p ^ e * q ≤ p ^ e * (j / p ^ e) := Nat.mul_le_mul_left _ (by omega)
       omega
     have hsub : n - j = p ^ e * (q - j / p ^ e - 1) + (p ^ e + 2 - j % p ^ e) := by
-      have : p ^ e * (q - j / p ^ e - 1) + p ^ e = p ^ e * (q - j / p ^ e) := by
+      have ha1 : p ^ e * (q - j / p ^ e - 1) + p ^ e = p ^ e * (q - j / p ^ e) := by
         rw [← Nat.mul_succ]; congr 1; omega
-      have : p ^ e * (q - j / p ^ e) + p ^ e * (j / p ^ e) = p ^ e * q := by
+      have ha2 : p ^ e * (q - j / p ^ e) + p ^ e * (j / p ^ e) = p ^ e * q := by
         rw [← Nat.mul_add, Nat.sub_add_cancel (le_of_lt hq_gt)]
       omega
     have hdiv_n : n / p ^ e = q := by
@@ -559,16 +516,15 @@ lemma pow_dvd_j_mul_sub_one_sub_two_of_pow_dvd_n_sub_two {p n j e : ℕ}
 /-- Helper: for `n ≥ 3`, `6 * n.choose 3 = n * (n - 1) * (n - 2)`. -/
 lemma six_mul_choose_three {n : ℕ} (hn : 3 ≤ n) :
     6 * n.choose 3 = n * (n - 1) * (n - 2) := by
-  have h1 := Nat.choose_mul_factorial_mul_factorial hn
-  have hfac : n ! = n * (n - 1) * (n - 2) * (n - 3) ! := by
-    have h3 : n = (n - 3) + 3 := by omega
-    conv_lhs => rw [h3]
-    simp only [Nat.factorial_succ]
-    ring
-  rw [hfac, show (3 : ℕ) ! = 6 by decide] at h1
-  have hpos : 0 < (n - 3) ! := Nat.factorial_pos _
-  have h2 : (6 * n.choose 3) * (n - 3) ! = (n * (n - 1) * (n - 2)) * (n - 3) ! := by linarith
-  exact Nat.eq_of_mul_eq_mul_right hpos h2
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
+  have h1 := Nat.choose_mul_factorial_mul_factorial (show 3 ≤ m + 3 by omega)
+  have hfac : (m + 3) ! = (m + 3) * (m + 2) * (m + 1) * m ! := by
+    simp only [Nat.factorial_succ]; ring
+  rw [hfac, show (3 : ℕ) ! = 6 by decide, show m + 3 - 3 = m by omega] at h1
+  have hpos : 0 < m ! := Nat.factorial_pos m
+  have h2 : (6 * (m + 3).choose 3) * m ! = ((m + 3) * (m + 2) * (m + 1)) * m ! := by linarith
+  have h3 := Nat.eq_of_mul_eq_mul_right hpos h2
+  simpa [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega] using h3
 
 /-- Helper: if `p ≥ 5` is prime and `p ∣ n * (n - 1) * (n - 2)`, then `p ∣ n.choose 3`. -/
 lemma prime_ge5_dvd_choose_three {p n : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hn : 3 ≤ n)
@@ -577,7 +533,6 @@ lemma prime_ge5_dvd_choose_three {p n : ℕ} (hp : p.Prime) (hp5 : 5 ≤ p) (hn 
   have hcop : Nat.Coprime p 6 := by
     rw [hp.coprime_iff_not_dvd]
     intro h
-    have := Nat.le_of_dvd (by decide) h
     have h6 : p ∣ 2 * 3 := h
     rcases hp.dvd_mul.mp h6 with h2 | h3
     · have := Nat.le_of_dvd (by decide) h2; omega
@@ -595,13 +550,14 @@ lemma three_dvd_choose_three_of_nine_dvd {n : ℕ} (hn : 3 ≤ n)
 
 /-- Strip the factor `2^{v_2(x)}` and an exact single power of `3` (if `3 ∣ x` and `9 ∤ x`). -/
 def strip23 (x : ℕ) : ℕ :=
-  let u := x / 2 ^ x.factorization 2
-  if u % 3 = 0 ∧ u % 9 ≠ 0 then u / 3 else u
+  if (x / 2 ^ x.factorization 2) % 3 = 0 ∧ (x / 2 ^ x.factorization 2) % 9 ≠ 0 then
+    (x / 2 ^ x.factorization 2) / 3
+  else
+    x / 2 ^ x.factorization 2
 
 lemma strip23_dvd (x : ℕ) : strip23 x ∣ x := by
   unfold strip23
-  set u := x / 2 ^ x.factorization 2
-  have hu : u ∣ x := Nat.div_dvd_of_dvd (Nat.ordProj_dvd x 2)
+  have hu : x / 2 ^ x.factorization 2 ∣ x := Nat.div_dvd_of_dvd (Nat.ordProj_dvd x 2)
   split_ifs with h
   · exact dvd_trans (Nat.div_dvd_of_dvd (Nat.dvd_of_mod_eq_zero h.1)) hu
   · exact hu
@@ -610,7 +566,6 @@ lemma strip23_prime_pow_dvd {x p : ℕ} (hx : x ≠ 0) (hp : p.Prime)
     (hdiv : p ∣ strip23 x) :
     (5 ≤ p ∧ p ^ (strip23 x).factorization p ∣ x) ∨
     (p = 3 ∧ 2 ≤ (strip23 x).factorization 3 ∧ 3 ^ (strip23 x).factorization 3 ∣ x) := by
-  unfold strip23 at hdiv ⊢
   set u := x / 2 ^ x.factorization 2
   have hu_ne : u ≠ 0 := by
     have hle : 2 ^ x.factorization 2 ≤ x := Nat.le_of_dvd (Nat.pos_of_ne_zero hx) (Nat.ordProj_dvd x 2)
@@ -621,45 +576,46 @@ lemma strip23_prime_pow_dvd {x p : ℕ} (hx : x ≠ 0) (hp : p.Prime)
       have h1 : 2 ^ x.factorization 2 * u = x := Nat.mul_div_cancel' (Nat.ordProj_dvd x 2)
       obtain ⟨k, hk⟩ := h2
       refine ⟨k, ?_⟩
-      rw [Nat.pow_succ]; linarith
+      calc x = 2 ^ x.factorization 2 * u := h1.symm
+        _ = 2 ^ x.factorization 2 * (2 * k) := by rw [hk]
+        _ = 2 ^ (x.factorization 2 + 1) * k := by rw [Nat.pow_succ]; ring
     have := (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two hx).mp hmul
     omega
   have hp_ne2 : p ≠ 2 := by
     intro hp2; subst hp2
     apply hu_odd
+    unfold strip23 at hdiv
+    change 2 ∣ (if u % 3 = 0 ∧ u % 9 ≠ 0 then u / 3 else u) at hdiv
     split_ifs at hdiv with h
     · exact dvd_trans hdiv (Nat.div_dvd_of_dvd (Nat.dvd_of_mod_eq_zero h.1))
     · exact hdiv
   by_cases hp3 : p = 3
   · subst hp3
     right
-    refine ⟨rfl, ?_, dvd_trans (Nat.ordProj_dvd _ 3) ?_⟩
-    · split_ifs at hdiv ⊢ with h
-      · exfalso
-        have h3u : 3 ∣ u := Nat.dvd_of_mod_eq_zero h.1
-        have h9u : 9 ∣ u := by
-          obtain ⟨k, hk⟩ := hdiv
-          have : u = 3 * (u / 3) := (Nat.mul_div_cancel' h3u).symm
-          exact ⟨k, by linarith⟩
-        exact h.2 (Nat.mod_eq_zero_of_dvd h9u)
-      · have h3u : 3 ∣ u := hdiv
-        have h9u : 9 ∣ u := by
-          by_contra h9
-          exact h ⟨Nat.mod_eq_zero_of_dvd h3u, fun hm => h9 (Nat.dvd_of_mod_eq_zero hm)⟩
-        have h32 : 3 ^ 2 ∣ u := by simpa using h9u
-        exact (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_three hu_ne).mp h32
-    · split_ifs with h
-      · exact dvd_trans (Nat.div_dvd_of_dvd (Nat.dvd_of_mod_eq_zero h.1)) (Nat.div_dvd_of_dvd (Nat.ordProj_dvd x 2))
-      · exact Nat.div_dvd_of_dvd (Nat.ordProj_dvd x 2)
+    refine ⟨rfl, ?_, dvd_trans (Nat.ordProj_dvd _ 3) (strip23_dvd x)⟩
+    unfold strip23 at hdiv ⊢
+    change 3 ∣ (if u % 3 = 0 ∧ u % 9 ≠ 0 then u / 3 else u) at hdiv
+    change 2 ≤ (if u % 3 = 0 ∧ u % 9 ≠ 0 then u / 3 else u).factorization 3
+    split_ifs at hdiv ⊢ with h
+    · exfalso
+      have h3u : 3 ∣ u := Nat.dvd_of_mod_eq_zero h.1
+      have h9u : 9 ∣ u := by
+        obtain ⟨k, hk⟩ := hdiv
+        have : u = 3 * (u / 3) := (Nat.mul_div_cancel' h3u).symm
+        exact ⟨k, by linarith⟩
+      exact h.2 (Nat.mod_eq_zero_of_dvd h9u)
+    · have h3u : 3 ∣ u := hdiv
+      have h9u : 9 ∣ u := by
+        by_contra h9
+        exact h ⟨Nat.mod_eq_zero_of_dvd h3u, fun hm => h9 (Nat.dvd_of_mod_eq_zero hm)⟩
+      have h32 : 3 ^ 2 ∣ u := by simpa using h9u
+      exact (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_three hu_ne).mp h32
   · left
     have hp5 : 5 ≤ p := by
       have := hp.two_le
       have hp4 : p ≠ 4 := fun h => by subst h; exact absurd hp (by decide)
       omega
-    refine ⟨hp5, dvd_trans (Nat.ordProj_dvd _ p) ?_⟩
-    split_ifs with h
-    · exact dvd_trans (Nat.div_dvd_of_dvd (Nat.dvd_of_mod_eq_zero h.1)) (Nat.div_dvd_of_dvd (Nat.ordProj_dvd x 2))
-    · exact Nat.div_dvd_of_dvd (Nat.ordProj_dvd x 2)
+    exact ⟨hp5, dvd_trans (Nat.ordProj_dvd _ p) (strip23_dvd x)⟩
 
 /-- For a counterexample `(n, 3, j)` to Erdős #699, `strip23 n ∣ j`. -/
 lemma strip23_n_dvd_j {n j : ℕ} (hj : 3 < j) (hjn : j ≤ n / 2)
@@ -674,7 +630,7 @@ lemma strip23_n_dvd_j {n j : ℕ} (hj : 3 < j) (hjn : j ≤ n / 2)
   by_cases hdiv : p ∣ strip23 n
   · by_cases hp : p.Prime
     · have hnot_c : ¬ p ∣ n.choose j := by
-        rcases strip23_prime_pow_dvd hn_ne hp hdiv with ⟨hp5, hpe⟩ | ⟨rfl, he2, hpe⟩
+        rcases strip23_prime_pow_dvd hn_ne hp hdiv with ⟨hp5, _⟩ | ⟨rfl, he2, hpe⟩
         · have hp_c3 : p ∣ n.choose 3 :=
             prime_ge5_dvd_choose_three hp hp5 (by omega)
               (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left (dvd_trans hdiv (strip23_dvd n)) _) _)
@@ -707,7 +663,7 @@ lemma strip23_n_sub_one_dvd {n j : ℕ} (hj : 3 < j) (hjn : j ≤ n / 2)
   by_cases hdiv : p ∣ strip23 (n - 1)
   · by_cases hp : p.Prime
     · have hnot_c : ¬ p ∣ n.choose j := by
-        rcases strip23_prime_pow_dvd hn1_ne hp hdiv with ⟨hp5, hpe⟩ | ⟨rfl, he2, hpe⟩
+        rcases strip23_prime_pow_dvd hn1_ne hp hdiv with ⟨hp5, _⟩ | ⟨rfl, he2, hpe⟩
         · have hp_c3 : p ∣ n.choose 3 :=
             prime_ge5_dvd_choose_three hp hp5 (by omega)
               (dvd_mul_of_dvd_left (dvd_mul_of_dvd_right (dvd_trans hdiv (strip23_dvd (n - 1))) _) _)
@@ -742,7 +698,7 @@ lemma strip23_n_sub_two_dvd {n j : ℕ} (hj : 3 < j) (hjn : j ≤ n / 2)
   by_cases hdiv : p ∣ strip23 (n - 2)
   · by_cases hp : p.Prime
     · have hnot_c : ¬ p ∣ n.choose j := by
-        rcases strip23_prime_pow_dvd hn2_ne hp hdiv with ⟨hp5, hpe⟩ | ⟨rfl, he2, hpe⟩
+        rcases strip23_prime_pow_dvd hn2_ne hp hdiv with ⟨hp5, _⟩ | ⟨rfl, he2, hpe⟩
         · have hp_c3 : p ∣ n.choose 3 :=
             prime_ge5_dvd_choose_three hp hp5 (by omega)
               (dvd_mul_of_dvd_right (dvd_trans hdiv (strip23_dvd (n - 2))) _)
@@ -773,7 +729,7 @@ For every odd `n` and every `3 < j ≤ n / 2`, there is a prime `p ≥ 3` dividi
 theorem erdos_699_i3_odd (n j : ℕ) (hodd : Odd n) (hj : 3 < j) (hjn : j ≤ n / 2) :
     ∃ p : ℕ, p.Prime ∧ 3 ≤ p ∧ p ∣ Nat.gcd (n.choose 3) (n.choose j) := by
   by_contra hno
-  push_neg at hno
+  push Not at hno
   have hfac2 : n.factorization 2 = 0 := by
     apply Nat.factorization_eq_zero_of_not_dvd
     obtain ⟨m, rfl⟩ := hodd; omega
@@ -782,17 +738,18 @@ theorem erdos_699_i3_odd (n j : ℕ) (hodd : Odd n) (hj : 3 < j) (hjn : j ≤ n 
     unfold strip23; rw [hfac2]; simp
   rw [hsn] at hdj
   split_ifs at hdj with h3
-  · -- Case 3 ∥ n: n / 3 ∣ j and j ≤ n / 2 => j = n / 3
-    have hj_eq : j = n / 3 := by
+  · have hj_eq : j = n / 3 := by
       obtain ⟨k, hk⟩ := hdj
       have hk_pos : 1 ≤ k := by
-        by_contra h0; push_neg at h0; interval_cases k; omega
+        by_contra h0; have : k = 0 := by omega
+        rw [this, mul_zero] at hk; omega
       have hk_le : k ≤ 1 := by
-        by_contra hge; push_neg at hge
-        have : 2 * (n / 3) ≤ k * (n / 3) := Nat.mul_le_mul_right _ hge
+        by_contra hge
+        have h1 : 2 * (n / 3) ≤ k * (n / 3) := Nat.mul_le_mul_right _ (by omega)
+        have h2 : k * (n / 3) = n / 3 * k := Nat.mul_comm _ _
         omega
-      interval_cases k; omega
-    -- Now n - 2 = 3*j - 2 is odd and coprime to 3, so strip23 (n - 2) = n - 2
+      have hk1 : k = 1 := by omega
+      rw [hk1, mul_one] at hk; exact hk
     have hn_eq : n = 3 * j := by omega
     have hn2_odd : ¬ 2 ∣ (n - 2) := by obtain ⟨m, rfl⟩ := hodd; omega
     have hfac2_n2 : (n - 2).factorization 2 = 0 := Nat.factorization_eq_zero_of_not_dvd hn2_odd
@@ -801,8 +758,6 @@ theorem erdos_699_i3_odd (n j : ℕ) (hodd : Odd n) (hj : 3 < j) (hjn : j ≤ n 
       unfold strip23; rw [hfac2_n2]; simp [h3_n2]
     have hdvd2 := strip23_n_sub_two_dvd hj hjn hno
     rw [hsn2] at hdvd2
-    -- gcd(3j - 2, j) = gcd(2, j) | 2, gcd(3j - 2, j - 1) = 1, gcd(3j - 2, j - 2) = gcd(4, j - 2) | 4
-    -- Since 3j - 2 is odd, it is coprime to j, j - 1, and j - 2!
     have hcop0 : Nat.Coprime (n - 2) j := by
       rw [Nat.coprime_iff_gcd_eq_one]
       have hd1 : Nat.gcd (n - 2) j ∣ 2 := by
@@ -842,8 +797,7 @@ theorem erdos_699_i3_odd (n j : ℕ) (hodd : Odd n) (hj : 3 < j) (hjn : j ≤ n 
     have h1 : n - 2 ∣ 1 := hcop_all.dvd_of_dvd_mul_right (by simpa using hdvd2)
     have := Nat.le_of_dvd (by decide) h1
     omega
-  · -- Case 3 ∤ n or 9 ∣ n: n ∣ j, impossible since 0 < j ≤ n / 2
-    have hle := Nat.le_of_dvd (by omega) hdj
+  · have hle := Nat.le_of_dvd (by omega) hdj
     omega
 
 /-- **Theorem 5 (Unconditional 2-adic Obstruction for `i = 3`)**:
@@ -867,34 +821,33 @@ theorem erdos_699_i3_2adic_bound {n j : ℕ} (hj : 3 < j) (hjn : j ≤ n / 2)
   have hR0_dvd_j : R0 ∣ j := strip23_n_dvd_j hj hjn hno
   have hR1_dvd_n1 : R1 ∣ n - 1 := strip23_dvd (n - 1)
   have hR1_dvd_jj : R1 ∣ j * (j - 1) := strip23_n_sub_one_dvd hj hjn hno
-  -- Write n = M * R0 and j = k * R0
   obtain ⟨M, hM⟩ := hR0_dvd_n
   obtain ⟨k, hk⟩ := hR0_dvd_j
   have hR0_pos : 0 < R0 := by
-    by_contra h0; push_neg at h0
+    by_contra h0
     have : R0 = 0 := by omega
     rw [this, zero_mul] at hM; omega
   have hM_le : M ≤ 3 * 2 ^ a := by
-    unfold R0 strip23 at hM ⊢
+    have hM' : n = (if (n / 2 ^ a) % 3 = 0 ∧ (n / 2 ^ a) % 9 ≠ 0 then (n / 2 ^ a) / 3 else n / 2 ^ a) * M := hM
     set u := n / 2 ^ a
     have hnu : 2 ^ a * u = n := Nat.mul_div_cancel' (Nat.ordProj_dvd n 2)
-    split_ifs at hM with h3
+    split_ifs at hM' with h3
     · have h3u : 3 * (u / 3) = u := Nat.mul_div_cancel' (Nat.dvd_of_mod_eq_zero h3.1)
       have hu3_pos : 0 < u / 3 := by
-        by_contra h0; push_neg at h0
-        have : u / 3 = 0 := by omega
+        by_contra h0
+        have : u / 3 = 0 := Nat.eq_zero_of_not_pos h0
         rw [this, mul_zero] at h3u; rw [← h3u, mul_zero] at hnu; omega
       have hEq : (u / 3) * M = (u / 3) * (3 * 2 ^ a) := by linarith
       exact le_of_eq (Nat.eq_of_mul_eq_mul_left hu3_pos hEq)
     · have hu_pos : 0 < u := by
-        by_contra h0; push_neg at h0
-        have : u = 0 := by omega
+        by_contra h0
+        have : u = 0 := Nat.eq_zero_of_not_pos h0
         rw [this, mul_zero] at hnu; omega
       have hEq : u * M = u * (2 ^ a) := by linarith
       have : M = 2 ^ a := Nat.eq_of_mul_eq_mul_left hu_pos hEq
       omega
   have hk_pos : 1 ≤ k := by
-    by_contra h0; push_neg at h0
+    by_contra h0
     have : k = 0 := by omega
     rw [this, mul_zero] at hk; omega
   have hk_le : 2 * k ≤ M := by
@@ -902,8 +855,6 @@ theorem erdos_699_i3_2adic_bound {n j : ℕ} (hj : 3 < j) (hjn : j ≤ n / 2)
       have : 2 * j ≤ n := by omega
       linarith
     exact Nat.le_of_mul_le_mul_left this hR0_pos
-  -- Show R1 ∣ k * (M - k):
-  -- Since R1 ∣ (n - 1) and n = R0 * M, gcd(R1, R0) = 1 and gcd(R1, M) = 1.
   have hcop_n : Nat.Coprime R1 n := by
     have h1 : Nat.Coprime (n - 1) n := by
       rw [Nat.coprime_iff_gcd_eq_one]
@@ -911,38 +862,32 @@ theorem erdos_699_i3_2adic_bound {n j : ℕ} (hj : 3 < j) (hjn : j ≤ n / 2)
       simpa [show n - (n - 1) = 1 by omega] using hd
     exact h1.coprime_dvd_left hR1_dvd_n1
   have hcop_R0 : Nat.Coprime R1 R0 := hcop_n.coprime_dvd_right ⟨M, hM⟩
-  have hcop_M : Nat.Coprime R1 M := hcop_n.coprime_dvd_right ⟨R0, by linarith⟩
-  -- R1 ∣ R0 * k * (R0 * k - 1) => R1 ∣ k * (R0 * k - 1)
   have hR1_k : R1 ∣ k * (j - 1) := by
     have : R1 ∣ R0 * (k * (j - 1)) := by
       simpa [hk, Nat.mul_assoc] using hR1_dvd_jj
     exact hcop_R0.dvd_of_dvd_mul_left this
-  -- Multiply by M: M * (j - 1) = k * n - M = k * (n - 1) + k - M
   have hR1_kMk : R1 ∣ k * (M - k) := by
     have h1 : R1 ∣ M * (k * (j - 1)) := dvd_mul_of_dvd_right hR1_k M
     have h2 : R1 ∣ k * (k * (n - 1)) := dvd_mul_of_dvd_right (dvd_mul_of_dvd_right hR1_dvd_n1 k) k
-    have hdiff : k * (k * (n - 1)) - M * (k * (j - 1)) = k * (M - k) := by
+    have hsum : M * (k * (j - 1)) + k * (M - k) = k * (k * (n - 1)) := by
       have hMj : M * j = k * n := by rw [hM, hk]; ring
       zify [show 1 ≤ n by omega, show 1 ≤ j by omega, show k ≤ M by omega]
       have hMjZ : (M : ℤ) * (j : ℤ) = (k : ℤ) * (n : ℤ) := by exact_mod_cast hMj
       nlinarith
+    have hdiff : k * (k * (n - 1)) - M * (k * (j - 1)) = k * (M - k) := by omega
     rw [← hdiff]
     exact Nat.dvd_sub h2 h1
   have hkMk_pos : 0 < k * (M - k) := Nat.mul_pos (by omega) (by omega)
   have hR1_le : R1 ≤ k * (M - k) := Nat.le_of_dvd hkMk_pos hR1_kMk
-  -- Bound k * (M - k) ≤ (M / 2) * ((M + 1) / 2) and 4 * k * (M - k) ≤ M ^ 2
   have h4kMk : 4 * (k * (M - k)) ≤ M ^ 2 := by
     zify [show k ≤ M by omega]
     nlinarith [sq_nonneg ((M : ℤ) - 2 * (k : ℤ))]
-  -- Since n is even, n - 1 is odd, so R1 = (n - 1) or (n - 1) / 3
-  -- Moreover, if M = 3 * 2^a then 3 ∣ n so 3 ∤ (n - 1), hence R1 = n - 1!
   have hn1_odd : ¬ 2 ∣ (n - 1) := by obtain ⟨t, ht⟩ := heven; omega
   have hfac2_n1 : (n - 1).factorization 2 = 0 := Nat.factorization_eq_zero_of_not_dvd hn1_odd
   have hR1_def : R1 = if (n - 1) % 3 = 0 ∧ (n - 1) % 9 ≠ 0 then (n - 1) / 3 else (n - 1) := by
     unfold R1 strip23; rw [hfac2_n1]; simp
   by_cases h3n : 3 ∣ n
-  · -- Then 3 ∤ (n - 1), so R1 = n - 1, and M ≤ 3 * 2^a
-    have hnot3 : ¬ (n - 1) % 3 = 0 := by obtain ⟨t, ht⟩ := h3n; omega
+  · have hnot3 : ¬ (n - 1) % 3 = 0 := by obtain ⟨t, ht⟩ := h3n; omega
     have hR1_eq : R1 = n - 1 := by rw [hR1_def]; simp [hnot3]
     have hM2 : M ^ 2 ≤ (3 * 2 ^ a) ^ 2 := Nat.pow_le_pow_left hM_le 2
     have hpow_eq : (3 * 2 ^ a) ^ 2 = 4 * (9 * 2 ^ (2 * a - 2)) := by
@@ -951,18 +896,17 @@ theorem erdos_699_i3_2adic_bound {n j : ℕ} (hj : 3 < j) (hjn : j ≤ n / 2)
         _ = 9 * (2 ^ (2 * a - 2) * 2 ^ 2) := by rw [← Nat.pow_add, ← this]
         _ = 4 * (9 * 2 ^ (2 * a - 2)) := by ring
     omega
-  · -- Then 3 ∤ n, so M = 2^a, and 3 * R1 ≥ n - 1
-    have hM_eq : M ≤ 2 ^ a := by
-      unfold R0 strip23 at hM
+  · have hM_eq : M ≤ 2 ^ a := by
+      have hM' : n = (if (n / 2 ^ a) % 3 = 0 ∧ (n / 2 ^ a) % 9 ≠ 0 then (n / 2 ^ a) / 3 else n / 2 ^ a) * M := hM
       set u := n / 2 ^ a
       have hnu : 2 ^ a * u = n := Nat.mul_div_cancel' (Nat.ordProj_dvd n 2)
       have hnot3u : ¬ u % 3 = 0 := by
         intro h; apply h3n
         exact dvd_trans (Nat.dvd_of_mod_eq_zero h) (Nat.div_dvd_of_dvd (Nat.ordProj_dvd n 2))
-      simp [hnot3u] at hM
+      simp [hnot3u] at hM'
       have hu_pos : 0 < u := by
-        by_contra h0; push_neg at h0
-        have : u = 0 := by omega
+        by_contra h0
+        have : u = 0 := Nat.eq_zero_of_not_pos h0
         rw [this, mul_zero] at hnu; omega
       have hEq : u * M = u * 2 ^ a := by linarith
       exact le_of_eq (Nat.eq_of_mul_eq_mul_left hu_pos hEq)

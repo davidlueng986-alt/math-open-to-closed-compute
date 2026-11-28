@@ -1,4 +1,4 @@
-name: JSP W8-06 Erdos 699 Inspect & Exhaustive Search
+name: JSP W8-06 Erdos 699 Exhaustive Search
 
 on:
   push:
@@ -11,22 +11,14 @@ on:
   workflow_dispatch:
 
 jobs:
-  inspect-and-search:
+  exhaustive-search:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect Lean CI template and FormalConjectures 699.lean
-        run: |
-          echo "=== containers/lean/Dockerfile ==="
-          cat containers/lean/Dockerfile
-          echo "=== erdos64-wave9-agent9-lean.yml ==="
-          cat .github/workflows/erdos64-wave9-agent9-lean.yml
-          echo "=== FormalConjectures/ErdosProblems/699.lean ==="
-          curl -fsSL https://raw.githubusercontent.com/google-deepmind/formal-conjectures/main/FormalConjectures/ErdosProblems/699.lean || true
-      - name: Compile and run OpenMP exhaustive search for Erdos 699 up to N=100,000,000
+      - name: Compile and run OpenMP exhaustive search for Erdos 699 (all i,j up to N=20,000,000)
         run: |
           g++ -O3 -fopenmp -march=native jobs/jsp-w8-06/search_699_omp.cpp -o /tmp/search_699_omp
-          /tmp/search_699_omp 100000000
+          /tmp/search_699_omp 20000000
       - name: Compile and run OpenMP exhaustive i=3 search for Erdos 699 up to N=10^12
         run: |
           g++ -O3 -fopenmp -march=native jobs/jsp-w8-06/search_699_i3_1e12.cpp -o /tmp/search_699_i3_1e12
