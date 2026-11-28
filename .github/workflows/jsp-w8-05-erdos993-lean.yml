@@ -1,0 +1,21 @@
+name: JSP W8-05 Erdos 993 Lean 4.36.0 Verification
+
+on:
+  push:
+    branches:
+      - ci/jsp-w8-05-20261128
+    paths:
+      - 'jobs/jsp-w8-05-erdos993/Erdos993Structural.lean'
+      - 'jobs/jsp-w8-05-erdos993/verify.sh'
+      - '.github/workflows/jsp-w8-05-erdos993-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Erdos993Structural.lean
+        run: bash jobs/jsp-w8-05-erdos993/verify.sh
