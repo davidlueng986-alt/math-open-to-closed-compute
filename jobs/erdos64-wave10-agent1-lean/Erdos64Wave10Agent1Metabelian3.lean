@@ -80,7 +80,7 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
           rw [this]; exact H.inv_mem (Subgroup.subset_closure (by simp))
         · have : y * (y * y) * y⁻¹ = y * y := by group
           rw [this]; exact Subgroup.subset_closure (by simp)
-      | one => simpa using H.one_mem
+      | one => simp
       | mul p1 p2 _ _ ih1 ih2 =>
         have : y * (p1 * p2) * y⁻¹ = (y * p1 * y⁻¹) * (y * p2 * y⁻¹) := by group
         rw [this]; exact H.mul_mem ih1 ih2
@@ -95,7 +95,7 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
         · rw [hyxy]; exact H.inv_mem (Subgroup.subset_closure (by simp))
         · have : y⁻¹ * (y * y) * y = y * y := by group
           rw [this]; exact Subgroup.subset_closure (by simp)
-      | one => simpa using H.one_mem
+      | one => simp
       | mul p1 p2 _ _ ih1 ih2 =>
         have : y⁻¹ * (p1 * p2) * y = (y⁻¹ * p1 * y) * (y⁻¹ * p2 * y) := by group
         rw [this]; exact H.mul_mem ih1 ih2
@@ -130,7 +130,7 @@ theorem case2_inverted_dihedral_3inv_all_girths {G : Type*} [Group G] (SG : SymG
     | mem p hp =>
       rcases hp with rfl | rfl
       · left; exact Subgroup.subset_closure (by simp)
-      · right; simpa using H.one_mem
+      · right; simp
     | one => left; exact H.one_mem
     | mul g1 g2 _ _ ih1 ih2 =>
       rcases ih1 with h1 | h1 <;> rcases ih2 with h2 | h2
@@ -698,29 +698,21 @@ private lemma metabelian_3inv_core {G : Type*} [Group G]
     have hpbc1 : pb * pc ≠ 1 := fun h => hbcA ((QuotientGroup.eq_one_iff (b * c)).mp (by rwa [map_mul]))
     let qval : Bool × Bool × Bool → Q := fun t =>
       (if t.1 then pa else 1) * (if t.2.1 then pb else 1) * (if t.2.2 then pc else 1)
+    have hbool_mul : ∀ (x : Q) (b1 b2 : Bool), x * x = 1 →
+        (if b1 then x else 1) * (if b2 then x else 1) = (if xor b1 b2 then x else 1) := by
+      intro x b1 b2 hx2
+      cases b1 <;> cases b2 <;> simp [hx2]
     have hqval_mul : ∀ t1 t2 : Bool × Bool × Bool,
         qval t1 * qval t2 = qval (xor t1.1 t2.1, xor t1.2.1 t2.2.1, xor t1.2.2 t2.2.2) := by
       rintro ⟨a1, b1, c1⟩ ⟨a2, b2, c2⟩
-      cases a1 <;> cases a2 <;> cases b1 <;> cases b2 <;> cases c1 <;> cases c2 <;>
-        simp only [qval, Bool.xor_false, Bool.xor_true, Bool.false_xor, Bool.true_xor,
-          ↓reduceIte, one_mul, mul_one]
-      all_goals
-        first
-        | rfl
-        | exact hpa2
-        | exact hpb2
-        | exact hpc2
-        | (calc _ = (pa * pa) * _ := by ac_rfl; simp [hpa2, hpb2, hpc2])
-        | (calc _ = (pb * pb) * _ := by ac_rfl; simp [hpa2, hpb2, hpc2])
-        | (calc _ = (pc * pc) * _ := by ac_rfl; simp [hpa2, hpb2, hpc2])
-        | (calc _ = (pa * pa) * (pb * pb) := by ac_rfl; simp [hpa2, hpb2])
-        | (calc _ = (pa * pa) * (pc * pc) := by ac_rfl; simp [hpa2, hpc2])
-        | (calc _ = (pb * pb) * (pc * pc) := by ac_rfl; simp [hpb2, hpc2])
-        | (calc _ = (pa * pa) * (pb * pb) * _ := by ac_rfl; simp [hpa2, hpb2, hpc2])
-        | (calc _ = (pa * pa) * (pc * pc) * _ := by ac_rfl; simp [hpa2, hpb2, hpc2])
-        | (calc _ = (pb * pb) * (pc * pc) * _ := by ac_rfl; simp [hpa2, hpb2, hpc2])
-        | (calc _ = (pa * pa) * (pb * pb) * (pc * pc) := by ac_rfl; simp [hpa2, hpb2, hpc2])
-        | ac_rfl
+      simp only [qval]
+      calc ((if a1 then pa else 1) * (if b1 then pb else 1) * (if c1 then pc else 1)) *
+           ((if a2 then pa else 1) * (if b2 then pb else 1) * (if c2 then pc else 1))
+          = ((if a1 then pa else 1) * (if a2 then pa else 1)) *
+            ((if b1 then pb else 1) * (if b2 then pb else 1)) *
+            ((if c1 then pc else 1) * (if c2 then pc else 1)) := by ac_rfl
+        _ = (if xor a1 a2 then pa else 1) * (if xor b1 b2 then pb else 1) * (if xor c1 c2 then pc else 1) := by
+            rw [hbool_mul pa a1 a2 hpa2, hbool_mul pb b1 b2 hpb2, hbool_mul pc c1 c2 hpc2]
     have hqval_ne : ∀ t1 t2 : Bool × Bool × Bool,
         (xor t1.1 t2.1, xor t1.2.1 t2.2.1, xor t1.2.2 t2.2.2) ∈
           [(true, false, false), (false, true, false), (false, false, true),
