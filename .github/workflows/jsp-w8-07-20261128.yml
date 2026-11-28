@@ -1,0 +1,41 @@
+name: JSP W8-07 Erdos 197 Lean 4 & Adversarial Verification
+
+on:
+  push:
+    branches:
+      - ci/jsp-w8-07-20261128
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean 4
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Check zero sorry / custom axiom declarations
+        run: |
+          if grep -En '\bsorry\b|\badmit\b|^\s*axiom\b' jsp_w8_07/lean/Erdos197Obstructions.lean; then
+            echo "ERROR: Found sorry/admit/axiom!"
+            exit 1
+          fi
+          echo "OK: Zero sorry/admit/axiom declarations."
+
+      - name: Compile Lean 4 formalization & audit axioms
+        run: |
+          lean --version
+          lean jsp_w8_07/lean/Erdos197Obstructions.lean 2>&1 | tee lean_output.txt
+          if grep -iE 'sorryAx|unsafe|error:' lean_output.txt; then
+            echo "ERROR: Non-standard axiom or compiler error detected!"
+            exit 1
+          fi
+          echo "OK: Lean 4 kernel check & axiom audit PASSED."
+
+      - name: Run Python adversarial verification suite
+        run: |
+          python3 jsp_w8_07/scripts/verify_erdos197.py
