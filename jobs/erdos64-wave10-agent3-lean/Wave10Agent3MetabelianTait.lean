@@ -500,26 +500,30 @@ lemma commute_list_prod {G : Type*} [Group G] {x y : G} (hxy : Commute x y) (L :
   | cons u us ih =>
     simp only [List.map_cons, List.prod_cons, ih]
     fin_cases u
-    · simp only [gen4, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((0 : Fin 4) == 1) = false by decide, show ((0 : Fin 4) == 2) = false by decide,
-        show ((0 : Fin 4) == 3) = false by decide, Nat.cast_add, Nat.cast_one]
-      have h1 : x = x ^ (1 : ℤ) * y ^ (0 : ℤ) := by simp
-      rw [h1, commute_zpow_mul hxy]; congr 1 <;> congr 1 <;> omega
-    · simp only [gen4, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((1 : Fin 4) == 0) = false by decide, show ((1 : Fin 4) == 2) = false by decide,
-        show ((1 : Fin 4) == 3) = false by decide, Nat.cast_add, Nat.cast_one]
-      have h1 : x⁻¹ = x ^ (-1 : ℤ) * y ^ (0 : ℤ) := by simp
-      rw [h1, commute_zpow_mul hxy]; congr 1 <;> congr 1 <;> omega
-    · simp only [gen4, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((2 : Fin 4) == 0) = false by decide, show ((2 : Fin 4) == 1) = false by decide,
-        show ((2 : Fin 4) == 3) = false by decide, Nat.cast_add, Nat.cast_one]
-      have h1 : y = x ^ (0 : ℤ) * y ^ (1 : ℤ) := by simp
-      rw [h1, commute_zpow_mul hxy]; congr 1 <;> congr 1 <;> omega
-    · simp only [gen4, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((3 : Fin 4) == 0) = false by decide, show ((3 : Fin 4) == 1) = false by decide,
-        show ((3 : Fin 4) == 2) = false by decide, Nat.cast_add, Nat.cast_one]
-      have h1 : y⁻¹ = x ^ (0 : ℤ) * y ^ (-1 : ℤ) := by simp
-      rw [h1, commute_zpow_mul hxy]; congr 1 <;> congr 1 <;> omega
+    · have h0 : ((⟨0, by omega⟩ :: us).count 0 : ℤ) - ((⟨0, by omega⟩ :: us).count 1 : ℤ) =
+          1 + ((us.count 0 : ℤ) - (us.count 1 : ℤ)) := by simp [List.count_cons]; omega
+      have h2 : ((⟨0, by omega⟩ :: us).count 2 : ℤ) - ((⟨0, by omega⟩ :: us).count 3 : ℤ) =
+          0 + ((us.count 2 : ℤ) - (us.count 3 : ℤ)) := by simp [List.count_cons]
+      have h1 : gen4 x y ⟨0, by omega⟩ = x ^ (1 : ℤ) * y ^ (0 : ℤ) := by simp [gen4]
+      rw [h1, commute_zpow_mul hxy, h0, h2]
+    · have h0 : ((⟨1, by omega⟩ :: us).count 0 : ℤ) - ((⟨1, by omega⟩ :: us).count 1 : ℤ) =
+          -1 + ((us.count 0 : ℤ) - (us.count 1 : ℤ)) := by simp [List.count_cons]; omega
+      have h2 : ((⟨1, by omega⟩ :: us).count 2 : ℤ) - ((⟨1, by omega⟩ :: us).count 3 : ℤ) =
+          0 + ((us.count 2 : ℤ) - (us.count 3 : ℤ)) := by simp [List.count_cons]
+      have h1 : gen4 x y ⟨1, by omega⟩ = x ^ (-1 : ℤ) * y ^ (0 : ℤ) := by simp [gen4]
+      rw [h1, commute_zpow_mul hxy, h0, h2]
+    · have h0 : ((⟨2, by omega⟩ :: us).count 0 : ℤ) - ((⟨2, by omega⟩ :: us).count 1 : ℤ) =
+          0 + ((us.count 0 : ℤ) - (us.count 1 : ℤ)) := by simp [List.count_cons]
+      have h2 : ((⟨2, by omega⟩ :: us).count 2 : ℤ) - ((⟨2, by omega⟩ :: us).count 3 : ℤ) =
+          1 + ((us.count 2 : ℤ) - (us.count 3 : ℤ)) := by simp [List.count_cons]; omega
+      have h1 : gen4 x y ⟨2, by omega⟩ = x ^ (0 : ℤ) * y ^ (1 : ℤ) := by simp [gen4]
+      rw [h1, commute_zpow_mul hxy, h0, h2]
+    · have h0 : ((⟨3, by omega⟩ :: us).count 0 : ℤ) - ((⟨3, by omega⟩ :: us).count 1 : ℤ) =
+          0 + ((us.count 0 : ℤ) - (us.count 1 : ℤ)) := by simp [List.count_cons]
+      have h2 : ((⟨3, by omega⟩ :: us).count 2 : ℤ) - ((⟨3, by omega⟩ :: us).count 3 : ℤ) =
+          -1 + ((us.count 2 : ℤ) - (us.count 3 : ℤ)) := by simp [List.count_cons]; omega
+      have h1 : gen4 x y ⟨3, by omega⟩ = x ^ (0 : ℤ) * y ^ (-1 : ℤ) := by simp [gen4]
+      rw [h1, commute_zpow_mul hxy, h0, h2]
 
 lemma abc2_ba_eq {G : Type*} [Group G] {a b : G} (ha2 : a * a = 1) (hb2 : b * b = 1) :
     b * a = (a * b)⁻¹ :=
@@ -701,114 +705,114 @@ lemma abc2_d6_witnesses {G : Type*} [Group G] {a b c : G}
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · apply hlist_eq _ _ [0, 0, 3] [0, 3, 3, 0, 2]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * b * a * b * c * b = (a * b) * (a * b) * (c * b) by group, hcb]; group
+      rw [show a * b * a * b * c * b = (a * b) * (a * b) * (c * b) by group, hcb]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * b * c * b * c * b * a * c = (a * b) * (c * b) * (c * b) * (a * c) by group, hcb, hac]; group
+      rw [show a * b * c * b * c * b * a * c = (a * b) * (c * b) * (c * b) * (a * c) by group, hcb, hac]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [1, 2, 2] [0, 2, 1, 1, 2]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * a * b * c * b * c = (b * a) * (b * c) * (b * c) by group, hba]; group
+      rw [show b * a * b * c * b * c = (b * a) * (b * c) * (b * c) by group, hba]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * c * b * a * b * a * b * c = (a * c) * (b * a) * (b * a) * (b * c) by group, hac, hba]; group
+      rw [show a * c * b * a * b * a * b * c = (a * c) * (b * a) * (b * a) * (b * c) by group, hac, hba]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [0, 3, 1, 3] [3, 3]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * b * c * b * c * a = (a * b) * (c * b) * (c * a) by group, hcb, hca]; group
+      rw [show a * b * c * b * c * a = (a * b) * (c * b) * (c * a) by group, hcb, hca]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show c * b * c * b = (c * b) * (c * b) by group, hcb]; group
+      rw [show c * b * c * b = (c * b) * (c * b) by group, hcb]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [2, 2, 0, 2] [0, 2, 0, 2, 1, 2]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * c * b * c * a * c = (b * c) * (b * c) * (a * c) by group, hac]; group
+      rw [show b * c * b * c * a * c = (b * c) * (b * c) * (a * c) by group, hac]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * c * a * c * b * a * b * c = (a * c) * (a * c) * (b * a) * (b * c) by group, hac, hba]; group
+      rw [show a * c * a * c * b * a * b * c = (a * c) * (a * c) * (b * a) * (b * c) by group, hac, hba]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [3, 1, 3, 1, 3] [1, 3, 3, 1, 3]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show c * b * c * a * c * a = (c * b) * (c * a) * (c * a) by group, hcb, hca]; group
+      rw [show c * b * c * a * c * a = (c * b) * (c * a) * (c * a) by group, hcb, hca]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * a * c * b * c * b * c * a = (b * a) * (c * b) * (c * b) * (c * a) by group, hba, hcb, hca]; group
+      rw [show b * a * c * b * c * b * c * a = (b * a) * (c * b) * (c * b) * (c * a) by group, hba, hcb, hca]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [2, 0, 2, 0] [0, 2, 0, 2]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * c * a * c * a * b = (b * c) * (a * c) * (a * b) by group, hac]; group
+      rw [show b * c * a * c * a * b = (b * c) * (a * c) * (a * b) by group, hac]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * c * a * c = (a * c) * (a * c) by group, hac]; group
+      rw [show a * c * a * c = (a * c) * (a * c) by group, hac]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [1, 3, 1, 3, 2] [1, 1, 3]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show c * a * c * a * b * c = (c * a) * (c * a) * (b * c) by group, hca]; group
+      rw [show c * a * c * a * b * c = (c * a) * (c * a) * (b * c) by group, hca]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * a * c * a = (b * a) * (c * a) by group, hba, hca]; group
+      rw [show b * a * c * a = (b * a) * (c * a) by group, hba, hca]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [0, 2, 0, 3] [0, 0]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * c * a * b * c * b = (a * c) * (a * b) * (c * b) by group, hac, hcb]; group
+      rw [show a * c * a * b * c * b = (a * c) * (a * b) * (c * b) by group, hac, hcb]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * b * a * b = (a * b) * (a * b) by group]; group
+      rw [show a * b * a * b = (a * b) * (a * b) by group]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [1, 3, 2, 2] [1, 2]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show c * a * b * c * b * c = (c * a) * (b * c) * (b * c) by group, hca]; group
+      rw [show c * a * b * c * b * c = (c * a) * (b * c) * (b * c) by group, hca]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * a * b * c = (b * a) * (b * c) by group, hba]; group
+      rw [show b * a * b * c = (b * a) * (b * c) by group, hba]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [0, 3, 3] [0, 0, 1, 3, 3]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * b * c * b * c * b = (a * b) * (c * b) * (c * b) by group, hcb]; group
+      rw [show a * b * c * b * c * b = (a * b) * (c * b) * (c * b) by group, hcb]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * b * a * b * c * a * c * b = (a * b) * (a * b) * (c * a) * (c * b) by group, hca, hcb]; group
+      rw [show a * b * a * b * c * a * c * b = (a * b) * (a * b) * (c * a) * (c * b) by group, hca, hcb]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [2, 2, 2] [0, 2, 1, 2, 2]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * c * b * c * b * c = (b * c) * (b * c) * (b * c) by group]; group
+      rw [show b * c * b * c * b * c = (b * c) * (b * c) * (b * c) by group]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * c * b * a * b * c * b * c = (a * c) * (b * a) * (b * c) * (b * c) by group, hac, hba]; group
+      rw [show a * c * b * a * b * c * b * c = (a * c) * (b * a) * (b * c) * (b * c) by group, hac, hba]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [3, 3, 1, 3] [0, 1, 3, 1, 3, 3]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show c * b * c * b * c * a = (c * b) * (c * b) * (c * a) by group, hcb, hca]; group
+      rw [show c * b * c * b * c * a = (c * b) * (c * b) * (c * a) by group, hcb, hca]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * b * c * a * c * a * c * b = (a * b) * (c * a) * (c * a) * (c * b) by group, hca, hcb]; group
+      rw [show a * b * c * a * c * a * c * b = (a * b) * (c * a) * (c * a) * (c * b) by group, hca, hcb]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [2, 2, 0] [0, 2, 2]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * c * b * c * a * b = (b * c) * (b * c) * (a * b) by group]; group
+      rw [show b * c * b * c * a * b = (b * c) * (b * c) * (a * b) by group]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * c * b * c = (a * c) * (b * c) by group, hac]; group
+      rw [show a * c * b * c = (a * c) * (b * c) by group, hac]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [3, 1, 3, 1] [1, 3, 1, 3]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show c * b * c * a * b * a = (c * b) * (c * a) * (b * a) by group, hcb, hca, hba]; group
+      rw [show c * b * c * a * b * a = (c * b) * (c * a) * (b * a) by group, hcb, hca, hba]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show c * a * c * a = (c * a) * (c * a) by group, hca]; group
+      rw [show c * a * c * a = (c * a) * (c * a) by group, hca]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [2, 0, 0] [0, 0, 2]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * c * a * b * a * b = (b * c) * (a * b) * (a * b) by group]; group
+      rw [show b * c * a * b * a * b = (b * c) * (a * b) * (a * b) by group]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show a * b * a * c = (a * b) * (a * c) by group, hac]; group
+      rw [show a * b * a * c = (a * b) * (a * c) by group, hac]; try group
     · decide
     · decide
   · apply hlist_eq _ _ [1, 3, 1, 2] [1, 1]
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show c * a * b * a * b * c = (c * a) * (b * a) * (b * c) by group, hca, hba]; group
+      rw [show c * a * b * a * b * c = (c * a) * (b * a) * (b * c) by group, hca, hba]; try group
     · simp only [List.map_cons, List.map_nil, List.prod_cons, List.prod_nil, mul_one, gen4]
-      rw [show b * a * b * a = (b * a) * (b * a) by group, hba]; group
+      rw [show b * a * b * a = (b * a) * (b * a) by group, hba]; try group
     · decide
     · decide
 
@@ -934,11 +938,12 @@ theorem non_metabelian_abc2_cayley_has_pow2_cycle {G : Type*} [Group G] {a b c :
           _ = 1 := by rw [hprod8, mul_one, hu02]
         exact hd6_ne1 ⟨(i.val + 1) % 16, Nat.mod_lt _ (by omega)⟩ hsub6
       · apply hlen8_ne1 u (fun j => hw_mem _)
-        intro j; fin_cases j
-        all_goals first
-          | exact Ne.symm hwrap_eq
-          | (have := hw_nb ⟨(i.val + _) % 16, Nat.mod_lt _ (by omega)⟩
-             convert this using 2 <;> ext <;> dsimp <;> omega)
+        intro j
+        by_cases hj7 : j.val = 7
+        · have hj_eq : j = 7 := Fin.ext hj7
+          rw [hj_eq]; exact Ne.symm hwrap_eq
+        · have := hw_nb ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩
+          convert this using 2; ext; dsimp; omega
 
 /-- Theorem 11 (MASTER NON-CAYLEY BIPARTITE TAIT-COLORED CUBIC CLOSURE):
 ANY (finite or infinite, NOT Cayley, NOT vertex-transitive) bipartite graph `G : SimpleGraph V`
@@ -1254,11 +1259,11 @@ theorem tait_abc2_bipartite_cubic_has_pow2_cycle {V : Type*} {G : SimpleGraph V}
         exact hsub_len6_nofix ⟨(i.val + 1) % 16, Nat.mod_lt _ (by omega)⟩ (u 0 z) hfix6
       · intro hfix
         rcases hfix8_c48 u z (fun j => hw_mem _) (fun j => by
-          fin_cases j
-          all_goals first
-            | exact Ne.symm hwrap_eq
-            | (have := hw_nb ⟨(i.val + _) % 16, Nat.mod_lt _ (by omega)⟩
-               convert this using 2 <;> ext <;> dsimp <;> omega)) hfix with h4' | h8'
+          by_cases hj7 : j.val = 7
+          · have hj_eq : j = 7 := Fin.ext hj7
+            rw [hj_eq]; exact Ne.symm hwrap_eq
+          · have := hw_nb ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩
+            convert this using 2; ext; dsimp; omega) hfix with h4' | h8'
         · exact h4 h4'
         · exact h8 h8'
 
@@ -1402,8 +1407,11 @@ lemma ab_eval_fin3 {G : Type*} [Group G] {a b c : G}
   | cons x xs ih =>
     simp only [List.map_cons, List.prod_cons, map_mul, ih]
     fin_cases x
-    · simp only [gen3, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((0 : Fin 3) == 1) = false by decide, show ((0 : Fin 3) == 2) = false by decide]
+    · have hc0 : (⟨0, by omega⟩ :: xs).count 0 = xs.count 0 + 1 := by simp [List.count_cons]
+      have hc1 : (⟨0, by omega⟩ :: xs).count 1 = xs.count 1 := by simp [List.count_cons]
+      have hc2' : (⟨0, by omega⟩ :: xs).count 2 = xs.count 2 := by simp [List.count_cons]
+      have hg : gen3 a b c ⟨0, by omega⟩ = a := rfl
+      rw [hc0, hc1, hc2', hg]
       by_cases h0 : xs.count 0 % 2 = 1
       · have h0' : (xs.count 0 + 1) % 2 ≠ 1 := by omega
         simp only [h0, h0', ↓reduceIte, one_mul]
@@ -1416,8 +1424,11 @@ lemma ab_eval_fin3 {G : Type*} [Group G] {a b c : G}
         _ = _ := by rw [ha_ab, one_mul]
       · have h0' : (xs.count 0 + 1) % 2 = 1 := by omega
         simp only [h0, h0', ↓reduceIte, one_mul]; ac_rfl
-    · simp only [gen3, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((1 : Fin 3) == 0) = false by decide, show ((1 : Fin 3) == 2) = false by decide]
+    · have hc0 : (⟨1, by omega⟩ :: xs).count 0 = xs.count 0 := by simp [List.count_cons]
+      have hc1 : (⟨1, by omega⟩ :: xs).count 1 = xs.count 1 + 1 := by simp [List.count_cons]
+      have hc2' : (⟨1, by omega⟩ :: xs).count 2 = xs.count 2 := by simp [List.count_cons]
+      have hg : gen3 a b c ⟨1, by omega⟩ = b := rfl
+      rw [hc0, hc1, hc2', hg]
       by_cases h1 : xs.count 1 % 2 = 1
       · have h1' : (xs.count 1 + 1) % 2 ≠ 1 := by omega
         simp only [h1, h1', ↓reduceIte, mul_one]
@@ -1429,8 +1440,11 @@ lemma ab_eval_fin3 {G : Type*} [Group G] {a b c : G}
         _ = _ := by rw [hb_ab, one_mul]
       · have h1' : (xs.count 1 + 1) % 2 = 1 := by omega
         simp only [h1, h1', ↓reduceIte, mul_one]; ac_rfl
-    · simp only [gen3, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((2 : Fin 3) == 0) = false by decide, show ((2 : Fin 3) == 1) = false by decide]
+    · have hc0 : (⟨2, by omega⟩ :: xs).count 0 = xs.count 0 := by simp [List.count_cons]
+      have hc1 : (⟨2, by omega⟩ :: xs).count 1 = xs.count 1 := by simp [List.count_cons]
+      have hc2' : (⟨2, by omega⟩ :: xs).count 2 = xs.count 2 + 1 := by simp [List.count_cons]
+      have hg : gen3 a b c ⟨2, by omega⟩ = c := rfl
+      rw [hc0, hc1, hc2', hg]
       by_cases h2 : xs.count 2 % 2 = 1
       · have h2' : (xs.count 2 + 1) % 2 ≠ 1 := by omega
         simp only [h2, h2', ↓reduceIte, mul_one]
@@ -1789,11 +1803,12 @@ theorem metabelian_W16_simple_or_comm_or_abc2 {G : Type*} [Group G] (hmeta : IsM
         _ = 1 := by rw [hprod8, mul_one, hu02]
       exact hd6_ne1 ⟨(i.val + 1) % 16, Nat.mod_lt _ (by omega)⟩ hsub6
     · apply hlen8_ne1 u (fun j => hw_mem _)
-      intro j; fin_cases j
-      all_goals first
-        | exact Ne.symm hwrap_eq
-        | (have := hw_nb ⟨(i.val + _) % 16, Nat.mod_lt _ (by omega)⟩
-           convert this using 2 <;> ext <;> dsimp <;> omega)
+      intro j
+      by_cases hj7 : j.val = 7
+      · have hj_eq : j = 7 := Fin.ext hj7
+        rw [hj_eq]; exact Ne.symm hwrap_eq
+      · have := hw_nb ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩
+        convert this using 2; ext; dsimp; omega
 
 /-- Theorem 16 (MASTER UNCONDITIONAL 3-INVOLUTION METABELIAN CLOSURE):
 For EVERY (finite or infinite) metabelian group `G` and EVERY 3 distinct non-identity
@@ -1869,31 +1884,10 @@ lemma ab_eval_fin4 {G : Type*} [Group G] (a b : G) (L : List (Fin 4)) :
     Abelianization.of (L.map (gen4 a b)).prod =
       (Abelianization.of a) ^ ((L.count 0 : ℤ) - (L.count 1 : ℤ)) *
       (Abelianization.of b) ^ ((L.count 2 : ℤ) - (L.count 3 : ℤ)) := by
-  induction L with
-  | nil => simp
-  | cons x xs ih =>
-    simp only [List.map_cons, List.prod_cons, map_mul, ih]
-    fin_cases x
-    · simp only [gen4, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((0 : Fin 4) == 1) = false by decide, show ((0 : Fin 4) == 2) = false by decide,
-        show ((0 : Fin 4) == 3) = false by decide, Nat.cast_add, Nat.cast_one]
-      rw [show (xs.count 0 : ℤ) + 1 - (xs.count 1 : ℤ) = 1 + ((xs.count 0 : ℤ) - (xs.count 1 : ℤ)) by omega,
-          zpow_add, zpow_one, mul_assoc]
-    · simp only [gen4, map_inv, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((1 : Fin 4) == 0) = false by decide, show ((1 : Fin 4) == 2) = false by decide,
-        show ((1 : Fin 4) == 3) = false by decide, Nat.cast_add, Nat.cast_one]
-      rw [show (xs.count 0 : ℤ) - ((xs.count 1 : ℤ) + 1) = -1 + ((xs.count 0 : ℤ) - (xs.count 1 : ℤ)) by omega,
-          zpow_add, zpow_neg_one, mul_assoc]
-    · simp only [gen4, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((2 : Fin 4) == 0) = false by decide, show ((2 : Fin 4) == 1) = false by decide,
-        show ((2 : Fin 4) == 3) = false by decide, Nat.cast_add, Nat.cast_one]
-      rw [show (xs.count 2 : ℤ) + 1 - (xs.count 3 : ℤ) = 1 + ((xs.count 2 : ℤ) - (xs.count 3 : ℤ)) by omega,
-          zpow_add, zpow_one]; ac_rfl
-    · simp only [gen4, map_inv, List.count_cons, beq_self_eq_true, ↓reduceIte,
-        show ((3 : Fin 4) == 0) = false by decide, show ((3 : Fin 4) == 1) = false by decide,
-        show ((3 : Fin 4) == 2) = false by decide, Nat.cast_add, Nat.cast_one]
-      rw [show (xs.count 2 : ℤ) - ((xs.count 3 : ℤ) + 1) = -1 + ((xs.count 2 : ℤ) - (xs.count 3 : ℤ)) by omega,
-          zpow_add, zpow_neg_one]; ac_rfl
+  have hmap : (L.map (gen4 a b)).map Abelianization.of = L.map (gen4 (Abelianization.of a) (Abelianization.of b)) := by
+    rw [List.map_map]; congr 1; funext u; fin_cases u <;> simp [gen4, Function.comp_def]
+  rw [map_list_prod, hmap]
+  exact commute_list_prod (Commute.all (Abelianization.of a) (Abelianization.of b)) L
 
 /-- Theorem 19 (MASTER DEGREE-≥ 4 METABELIAN GIRTH-≥ 7 CLOSURE):
 For EVERY (finite or infinite) metabelian group `G` and EVERY two non-involution generators
@@ -1999,10 +1993,10 @@ theorem metabelian_deg4_girth7_has_pow2_cycle {G : Type*} [Group G] (hmeta : IsM
         exact h6
       · intro hprod8
         exact h8 (hword8_c8 u (fun j => hw_mem _) (fun j => by
-          fin_cases j
-          all_goals first
-            | exact hwrap_cancel
-            | (have := hw_nb ⟨(i.val + _) % 16, Nat.mod_lt _ (by omega)⟩
-               convert this using 2 <;> ext <;> dsimp <;> omega)) hprod8)
+          by_cases hj7 : j.val = 7
+          · have hj_eq : j = 7 := Fin.ext hj7
+            rw [hj_eq]; exact hwrap_cancel
+          · have := hw_nb ⟨(i.val + j.val) % 16, Nat.mod_lt _ (by omega)⟩
+            convert this using 2; ext; dsimp; omega) hprod8)
 
 end E64Wave10Agent3
