@@ -355,8 +355,7 @@ lemma cwDist_pos_lt {k : ℕ} (p q : Fin k) (hne : p ≠ q) :
   simp only [cwDist]
   by_cases h : p.1 ≤ q.1
   · have e : q.1 + k - p.1 = (q.1 - p.1) + k := by omega
-    conv_lhs => rw [e]
-    rw [Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
+    rw [e, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]; omega
   · rw [Nat.mod_eq_of_lt (by omega)]; omega
 
 def prefixSum {r : ℕ} (lens : Fin r → ℕ) (t : Fin r) : ℕ :=
@@ -663,8 +662,8 @@ lemma lift_from_subset_choices {ι : Type*} {k : ℕ} (G : FactorGraph ι k)
     · simp only [h, ↓reduceIte]
       rw [min_eq_right (by omega)]
       by_cases ht : t ∈ S
-      · simp [ht]
       · simp [ht]; omega
+      · simp [ht]
   rw [← hsum]
   exact factor_cycle_lift_simple G r hr cyc hcyc pin qout hpq hmatch dir
 
