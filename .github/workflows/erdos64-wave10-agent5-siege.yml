@@ -1,0 +1,22 @@
+name: E64 Wave 10 Agent 5 OpenMP Spectral Audit & Expander Frontier Siege
+
+on:
+  workflow_dispatch:
+
+jobs:
+  siege:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build and run OpenMP C++20 spectral audit & frontier siege
+        run: |
+          mkdir -p out
+          g++ -O3 -std=c++20 -fopenmp jobs/wave10_agent5/wave10_agent5_spectral_siege.cpp -o wave10_agent5_spectral_siege
+          ./wave10_agent5_spectral_siege 47 30 250 | tee out/siege_log.txt
+      - name: Upload siege results
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave10-agent5-siege
+          path: out/
+          retention-days: 90
