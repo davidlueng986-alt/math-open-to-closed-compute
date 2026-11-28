@@ -1,0 +1,58 @@
+name: E64 Wave 11 Agent 5 Exact Core Siege (C++20 + OpenMP)
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave11-agent5-siege/**'
+      - '.github/workflows/erdos64-wave11-agent5-siege.yml'
+  workflow_dispatch:
+
+jobs:
+  siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++20 + OpenMP Exact Core Siege Suite
+        run: |
+          cd jobs/erdos64-wave11-agent5-siege
+          g++ --version
+          nproc
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_a_g5_core.cpp -o frontier_a
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_b_g7_core.cpp -o frontier_b
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_c_chain_blocks.cpp -o frontier_c
+      - name: Run Frontier (a) g>=5 EG2-CORE Siege (n=10..24 + relax)
+        run: |
+          cd jobs/erdos64-wave11-agent5-siege
+          {
+            for n in 10 12 14 16 18 20 22; do
+              ./frontier_a --n $n --relax
+              ./frontier_a --n $n
+            done
+            ./frontier_a --n 24 --relax
+            ./frontier_a --n 24
+          } | tee frontier_a.log
+      - name: Run Frontier (b) g>=7 EG2-CORE Siege (n=20..32 + relax + n=34 attempt)
+        run: |
+          cd jobs/erdos64-wave11-agent5-siege
+          {
+            for n in 20 22 24 26 28 30 32; do
+              ./frontier_b --n $n --relax
+              ./frontier_b --n $n
+            done
+            timeout 1200 ./frontier_b --n 34 || echo "FRONTIER_B_G7 n=34 TIMEOUT_1200S"
+          } | tee frontier_b.log
+      - name: Run Frontier (c) Push 3 Periodic 4-Port Chain Blocks Siege (n_M=6..18 + relax)
+        run: |
+          cd jobs/erdos64-wave11-agent5-siege
+          {
+            for m in 6 8 10 12 14 16 18; do
+              ./frontier_c --n $m --relax
+              ./frontier_c --n $m
+            done
+          } | tee frontier_c.log
+      - name: Upload siege logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave11-agent5-exact-core-siege-logs
+          path: jobs/erdos64-wave11-agent5-siege/*.log
