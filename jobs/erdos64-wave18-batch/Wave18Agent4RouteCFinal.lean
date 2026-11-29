@@ -745,10 +745,11 @@ theorem multiswitch_block_subset_sum (p q b : ℕ → ℕ) (k : ℕ) (y : ℕ �
   dsimp only [x]
   by_cases hle : p (2 * r) ≤ b (2 * r) + q (2 * r) + b (2 * r + 1)
   · rw [min_eq_left hle, max_eq_right hle]
-    rcases Bool.eq_false_or_eq_true (y r) with hy | hy <;> simp [hle, hy] <;> omega
+    rcases Bool.eq_false_or_eq_true (y r) with hy | hy <;> simp [hle, hy]
   · have hle' : b (2 * r) + q (2 * r) + b (2 * r + 1) ≤ p (2 * r) := by omega
     rw [min_eq_right hle', max_eq_left hle']
-    rcases Bool.eq_false_or_eq_true (y r) with hy | hy <;> simp [hle, hy] <;> omega
+    rcases Bool.eq_false_or_eq_true (y r) with hy | hy <;> simp [hle, hy]
+    omega
 
 /-- Helper: every full octave `[lo, hi]` with `2 ≤ lo` and `2 * lo ≤ hi` contains `2^t`
     with `t ≥ 2`. -/
