@@ -15,7 +15,7 @@ Direct assault on the ONLY 2 remaining lift obstructions on DAG Branch 2B
    - `contiguous_block_disjoint_ear_system`: Partitions the backbone cycle into `t` strictly
      non-overlapping contiguous blocks `[blkStart r, blkStart (r+1)]` and lifts the `t`
      disjoint residual-expander paths into a valid `DisjointEarAdjusterSystem G t` with
-     fully verified `spliced_nodup` and bounded ear steps `Δ_r ≤ max (2*R + 2) block_len`.
+     fully verified `spliced_isPath` and bounded ear steps `Δ_r ≤ max (2*R + 2) block_len`.
 
 2. **Wall 2 (Pigeonhole Coprime-Pool Reduction + Adjacent-Port Shift Mod-p Breaker)**:
    - `pigeonhole_bounded_step_multiplicity`: Exact finite-set pigeonhole multiplicity for
@@ -45,7 +45,7 @@ open Finset SimpleGraph
 
 section CoreDefs
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- A graph `G` has a simple cycle of length `L`. -/
 def HasCycleLen (G : SimpleGraph V) (L : ℕ) : Prop :=
@@ -57,11 +57,12 @@ def HasPower (G : SimpleGraph V) : Prop :=
 
 /-- Induced vertex boundary of `S ⊆ U` inside a residual vertex set `U`:
 `(N_G(S) ∩ U) \ S`. -/
-def inducedBoundary (G : SimpleGraph V) [DecidableRel G.Adj] (U S : Finset V) : Finset V :=
+def inducedBoundary [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (U S : Finset V) : Finset V :=
   ((S.biUnion fun v => G.neighborFinset v) ∩ U) \ S
 
 /-- Exact-integer `(p, q)`-vertex expansion inside a pruned residual subset `U ⊆ V`. -/
-def IsInducedVertexExpander (G : SimpleGraph V) [DecidableRel G.Adj]
+def IsInducedVertexExpander [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (U : Finset V) (p q : ℕ) : Prop :=
   0 < p ∧ 0 < q ∧
     ∀ S : Finset V, S ⊆ U → 2 * S.card ≤ U.card →
@@ -130,6 +131,8 @@ lemma indStepBall_card_growth (G : SimpleGraph V) [DecidableRel G.Adj] {U : Fins
     calc q * (inducedBoundary G U S).card
         ≤ q * (E.card + F.card) := Nat.mul_le_mul_left q hBnd
       _ = q * E.card + q * F.card := Nat.mul_add q E.card F.card
+  have hF2 : 2 * q * F.card = 2 * (q * F.card) := by ring
+  have hE2' : 2 * q * E.card = 2 * (q * E.card) := by ring
   have hE3 : p * S.card ≤ 2 * q * E.card := by omega
   rw [hCard]
   have hDist : 2 * q * (S.card + E.card) = 2 * q * S.card + 2 * q * E.card := by ring
@@ -172,8 +175,8 @@ lemma indIterBall_exceeds_half (G : SimpleGraph V) [DecidableRel G.Adj] {U : Fin
     (hAU : A ⊆ U) (hF : 2 * q * F.card ≤ p * A.card)
     (hThresh : (2 * q) ^ R * (U.card / 2) < (2 * q + p) ^ R * A.card) :
     U.card < 2 * (indIterBall G U F A R).card := by
-  by_contra hLe
-  push_neg at hLe
+  by_contra hNot
+  have hLe : 2 * (indIterBall G U F A R).card ≤ U.card := Nat.le_of_not_lt hNot
   have hAll : ∀ k < R, 2 * (indIterBall G U F A k).card ≤ U.card := by
     intro k hk
     have hMono := Finset.card_le_card (indIterBall_mono G U F A (Nat.le_of_lt hk))
@@ -214,12 +217,14 @@ lemma indIterBall_mem_walk (G : SimpleGraph V) [DecidableRel G.Adj] (U F A : Fin
       refine ⟨a, wlk.concat hadj, ha, ?_, ?_, ?_⟩
       · rw [Walk.length_concat]; omega
       · intro x hx
-        rw [Walk.support_concat, List.mem_concat] at hx
+        simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
+          List.mem_singleton] at hx
         rcases hx with hx | rfl
         · exact hinU x hx
         · exact hwU
       · intro x hx
-        rw [Walk.support_concat, List.mem_concat] at hx
+        simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
+          List.mem_singleton] at hx
         rcases hx with hx | rfl
         · exact havoid x hx
         · exact hnotF
@@ -260,25 +265,37 @@ theorem induced_expander_robust_short_path (G : SimpleGraph V) [DecidableRel G.A
   rcases indIterBall_mem_walk G U F A hAU hAF R hzA with ⟨a, w1, ha, hl1, hu1, hf1⟩
   rcases indIterBall_mem_walk G U F B hBU hBF R hzB with ⟨b, w2, hb, hl2, hu2, hf2⟩
   let w := w1.append w2.reverse
+  have hLenToPath : w.toPath.1.length ≤ w.length := by
+    have h1 : w.toPath.1.support.length = w.toPath.1.support.toFinset.card :=
+      (List.toFinset_card_of_nodup w.toPath.2.support_nodup).symm
+    have h2 : w.toPath.1.support.toFinset ⊆ w.support.toFinset := by
+      intro x hx
+      exact List.mem_toFinset.mpr
+        (Walk.support_toPath_subset_support w (List.mem_toFinset.mp hx))
+    have h3 : w.toPath.1.support.toFinset.card ≤ w.support.length :=
+      le_trans (Finset.card_le_card h2) (List.toFinset_card_le _)
+    have h4 := Walk.length_support w.toPath.1
+    have h5 := Walk.length_support w
+    omega
   refine ⟨a, b, w.toPath.1, ha, hb, w.toPath.2, ?_, ?_, ?_⟩
   · calc w.toPath.1.length
-        ≤ w.length := Walk.length_toPath_le w
+        ≤ w.length := hLenToPath
       _ = w1.length + w2.reverse.length := Walk.length_append w1 w2.reverse
       _ = w1.length + w2.length := by rw [Walk.length_reverse]
       _ ≤ R + R := Nat.add_le_add hl1 hl2
       _ = 2 * R := by ring
   · intro x hx
-    have hMemW : x ∈ w.support := Walk.support_toPath_subset w hx
-    have hSub : x ∈ w1.support ∨ x ∈ w2.reverse.support :=
-      (Walk.mem_support_append_iff (p := w1) (q := w2.reverse) (u := x)).mp hMemW
+    have hMemW : x ∈ w.support := Walk.support_toPath_subset_support w hx
+    have hSub : x ∈ w1.support ∨ x ∈ w2.reverse.support := by
+      simpa [w, Walk.mem_support_append_iff] using hMemW
     rcases hSub with h1 | h2
     · exact hu1 x h1
     · rw [Walk.support_reverse, List.mem_reverse] at h2
       exact hu2 x h2
   · intro x hx
-    have hMemW : x ∈ w.support := Walk.support_toPath_subset w hx
-    have hSub : x ∈ w1.support ∨ x ∈ w2.reverse.support :=
-      (Walk.mem_support_append_iff (p := w1) (q := w2.reverse) (u := x)).mp hMemW
+    have hMemW : x ∈ w.support := Walk.support_toPath_subset_support w hx
+    have hSub : x ∈ w1.support ∨ x ∈ w2.reverse.support := by
+      simpa [w, Walk.mem_support_append_iff] using hMemW
     rcases hSub with h1 | h2
     · exact hf1 x h1
     · rw [Walk.support_reverse, List.mem_reverse] at h2
@@ -371,24 +388,25 @@ theorem induced_expander_disjoint_short_paths (G : SimpleGraph V) [DecidableRel 
       · intro j
         rcases hProp' j with ⟨haj, hbj, hPj, hLj⟩
         exact ⟨Finset.sdiff_subset haj, Finset.sdiff_subset hbj, hPj, hLj⟩
-    · intro i x hx
+    · intro i
       refine Fin.cases ?_ ?_ i
-      · exact ⟨hInU0 x hx, hAv0 x hx⟩
-      · intro j
+      · intro x hx
+        exact ⟨hInU0 x hx, hAv0 x hx⟩
+      · intro j x hx
         have h := hInU' j x hx
         exact ⟨h.1, fun hxF0 => h.2 (Finset.mem_union_left _ hxF0)⟩
-    · intro i j hij
+    · intro i j
       refine Fin.cases ?_ ?_ i <;> refine Fin.cases ?_ ?_ j
-      · exact absurd rfl hij
-      · intro j'
+      · intro hij; exact absurd rfl hij
+      · intro j' _
         rw [Finset.disjoint_left]
         intro x hx0 hxj
         exact (hInU' j' x (List.mem_toFinset.mp hxj)).2 (Finset.mem_union_right _ hx0)
-      · intro i'
+      · intro i' _
         rw [Finset.disjoint_right]
         intro x hx0 hxi
         exact (hInU' i' x (List.mem_toFinset.mp hxi)).2 (Finset.mem_union_right _ hx0)
-      · intro i' j'
+      · intro i' j' hij
         exact hDisj' i' j' (fun h => hij (congrArg Fin.succ h))
 
 end ResidualExpanderPacking
@@ -397,9 +415,8 @@ end ResidualExpanderPacking
 
 section Wall1BackboneLift
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-omit [Fintype V] [DecidableEq V] in
 lemma isPath_append_of_inter_eq_mid {G : SimpleGraph V} {u v w : V}
     {P₁ : G.Walk u v} {P₂ : G.Walk v w}
     (h1 : P₁.IsPath) (h2 : P₂.IsPath)
@@ -415,14 +432,15 @@ lemma isPath_append_of_inter_eq_mid {G : SimpleGraph V} {u v w : V}
       exact hnd.1
     have hInter' : ∀ x, x ∈ P₁'.support → x ∈ P₂.support → x = v :=
       fun x hx1 hx2 => hInter x (List.mem_cons_of_mem a hx1) hx2
-    have hTailPath : (P₁'.append P₂).IsPath := ih h1' hInter'
+    have hTailPath : (P₁'.append P₂).IsPath := ih h1' h2 hInter'
     rw [Walk.cons_append]
     refine Walk.IsPath.cons hTailPath ?_
     intro haMem
-    have hSplit := (Walk.mem_support_append_iff (p := P₁') (q := P₂) (u := a)).mp haMem
+    have hSplit : a ∈ P₁'.support ∨ a ∈ P₂.support := by
+      simpa [Walk.mem_support_append_iff] using haMem
     rcases hSplit with ha1 | ha2
     · exact ha_not_P1' ha1
-    · have hav : a = v := hInter a (List.mem_cons_self _ _) ha2
+    · have hav : a = v := hInter a List.mem_cons_self ha2
       subst hav
       exact ha_not_P1' (Walk.end_mem_support P₁')
 
@@ -435,8 +453,10 @@ def backboneWalkAux {G : SimpleGraph V} {L : ℕ}
     have hEq : i = j := Fin.ext (by omega)
     hEq ▸ Walk.nil
   | d + 1, i, j, hd =>
+    let iNext : Fin (L + 1) := ⟨i.1 + 1, by omega⟩
+    have hiNext : iNext.1 + d = j.1 := by show (i.1 + 1) + d = j.1; omega
     Walk.cons (hAdj ⟨i.1, by omega⟩)
-      (backboneWalkAux backbone hAdj d ⟨i.1 + 1, by omega⟩ j (by omega))
+      (backboneWalkAux backbone hAdj d iNext j hiNext)
 
 /-- Backbone walk from index `i` to index `j` (`i ≤ j`) along `backbone : Fin (L + 1) → V`. -/
 def backboneWalk {G : SimpleGraph V} {L : ℕ}
@@ -445,7 +465,6 @@ def backboneWalk {G : SimpleGraph V} {L : ℕ}
     (i j : Fin (L + 1)) (hij : i ≤ j) : G.Walk (backbone i) (backbone j) :=
   backboneWalkAux backbone hAdj (j.1 - i.1) i j (by have := Fin.le_def.mp hij; omega)
 
-omit [Fintype V] [DecidableEq V] in
 lemma backboneWalkAux_length {G : SimpleGraph V} {L : ℕ}
     (backbone : Fin (L + 1) → V)
     (hAdj : ∀ k : Fin L, G.Adj (backbone k.castSucc) (backbone k.succ)) :
@@ -457,9 +476,10 @@ lemma backboneWalkAux_length {G : SimpleGraph V} {L : ℕ}
     rfl
   | d + 1, i, j, hd => by
     simp only [backboneWalkAux, Walk.length_cons]
-    rw [backboneWalkAux_length backbone hAdj d ⟨i.1 + 1, by omega⟩ j (by omega)]
+    let iNext : Fin (L + 1) := ⟨i.1 + 1, by omega⟩
+    have hiNext : iNext.1 + d = j.1 := by show (i.1 + 1) + d = j.1; omega
+    rw [backboneWalkAux_length backbone hAdj d iNext j hiNext]
 
-omit [Fintype V] [DecidableEq V] in
 lemma backboneWalkAux_support_mem {G : SimpleGraph V} {L : ℕ}
     (backbone : Fin (L + 1) → V)
     (hAdj : ∀ k : Fin L, G.Adj (backbone k.castSucc) (backbone k.succ)) :
@@ -475,11 +495,13 @@ lemma backboneWalkAux_support_mem {G : SimpleGraph V} {L : ℕ}
     simp only [backboneWalkAux, Walk.support_cons, List.mem_cons] at hx
     rcases hx with rfl | hx'
     · exact ⟨i, le_rfl, Fin.le_def.mpr (by omega), rfl⟩
-    · rcases backboneWalkAux_support_mem backbone hAdj d ⟨i.1 + 1, by omega⟩ j (by omega) hx' with
+    · let iNext : Fin (L + 1) := ⟨i.1 + 1, by omega⟩
+      have hiNext : iNext.1 + d = j.1 := by show (i.1 + 1) + d = j.1; omega
+      rcases backboneWalkAux_support_mem backbone hAdj d iNext j hiNext hx' with
         ⟨k, hklo, hkhi, hkx⟩
-      exact ⟨k, le_trans (Fin.le_def.mpr (by omega)) hklo, hkhi, hkx⟩
+      have hLeStep : i ≤ iNext := Fin.le_def.mpr (by show i.1 ≤ i.1 + 1; omega)
+      exact ⟨k, le_trans hLeStep hklo, hkhi, hkx⟩
 
-omit [Fintype V] [DecidableEq V] in
 lemma backboneWalkAux_isPath {G : SimpleGraph V} {L : ℕ}
     (backbone : Fin (L + 1) → V) (hInj : Function.Injective backbone)
     (hAdj : ∀ k : Fin L, G.Adj (backbone k.castSucc) (backbone k.succ)) :
@@ -491,15 +513,16 @@ lemma backboneWalkAux_isPath {G : SimpleGraph V} {L : ℕ}
     exact Walk.IsPath.nil
   | d + 1, i, j, hd => by
     simp only [backboneWalkAux]
-    refine Walk.IsPath.cons (backboneWalkAux_isPath backbone hInj hAdj d ⟨i.1 + 1, by omega⟩ j (by omega)) ?_
+    let iNext : Fin (L + 1) := ⟨i.1 + 1, by omega⟩
+    have hiNext : iNext.1 + d = j.1 := by show (i.1 + 1) + d = j.1; omega
+    refine Walk.IsPath.cons (backboneWalkAux_isPath backbone hInj hAdj d iNext j hiNext) ?_
     intro hMem
-    rcases backboneWalkAux_support_mem backbone hAdj d ⟨i.1 + 1, by omega⟩ j (by omega) hMem with
+    rcases backboneWalkAux_support_mem backbone hAdj d iNext j hiNext hMem with
       ⟨k, hklo, _, hkx⟩
     have hEq := hInj hkx
     have hkVal : i.1 + 1 ≤ k.1 := Fin.le_def.mp hklo
     omega
 
-omit [Fintype V] [DecidableEq V] in
 lemma backboneWalk_length {G : SimpleGraph V} {L : ℕ}
     (backbone : Fin (L + 1) → V)
     (hAdj : ∀ k : Fin L, G.Adj (backbone k.castSucc) (backbone k.succ))
@@ -507,7 +530,6 @@ lemma backboneWalk_length {G : SimpleGraph V} {L : ℕ}
     (backboneWalk backbone hAdj i j hij).length = j.1 - i.1 :=
   backboneWalkAux_length backbone hAdj (j.1 - i.1) i j (by have := Fin.le_def.mp hij; omega)
 
-omit [Fintype V] [DecidableEq V] in
 lemma backboneWalk_support_mem {G : SimpleGraph V} {L : ℕ}
     (backbone : Fin (L + 1) → V)
     (hAdj : ∀ k : Fin L, G.Adj (backbone k.castSucc) (backbone k.succ))
@@ -516,7 +538,6 @@ lemma backboneWalk_support_mem {G : SimpleGraph V} {L : ℕ}
     ∃ k : Fin (L + 1), i ≤ k ∧ k ≤ j ∧ backbone k = x :=
   backboneWalkAux_support_mem backbone hAdj (j.1 - i.1) i j (by have := Fin.le_def.mp hij; omega) hx
 
-omit [Fintype V] [DecidableEq V] in
 /-- **Theorem 4 (`backbone_segment_isPath`)**:
 For an injective backbone, every contiguous segment `backboneWalk backbone hAdj i j hij`
 is a simple path of exact length `j - i`. -/
@@ -528,6 +549,20 @@ theorem backbone_segment_isPath {G : SimpleGraph V} {L : ℕ}
     (backboneWalk backbone hAdj i j hij).length = j.1 - i.1 :=
   ⟨backboneWalkAux_isPath backbone hInj hAdj (j.1 - i.1) i j (by have := Fin.le_def.mp hij; omega),
    backboneWalk_length backbone hAdj i j hij⟩
+
+/-- Recursive splicing of `k` consecutive ear-adjuster slots along a backbone. -/
+def spliceChain {G : SimpleGraph V} {t : ℕ}
+    (entry : Fin (t + 1) → V) (exit : Fin t → V)
+    (shortP : ∀ r : Fin t, G.Walk (entry r.castSucc) (exit r))
+    (longP : ∀ r : Fin t, G.Walk (entry r.castSucc) (exit r))
+    (conn : ∀ r : Fin t, G.Walk (exit r) (entry r.succ))
+    (S : Finset (Fin t)) :
+    ∀ k : ℕ, (hk : k ≤ t) → G.Walk (entry 0) (entry ⟨k, Nat.lt_succ_of_le hk⟩)
+  | 0, _ => Walk.nil
+  | k + 1, hk =>
+    (spliceChain entry exit shortP longP conn S k (Nat.le_of_succ_le hk)).append
+      ((if (⟨k, hk⟩ : Fin t) ∈ S then longP ⟨k, hk⟩ else shortP ⟨k, hk⟩).append
+        (conn ⟨k, hk⟩))
 
 /-- Compatible `DisjointEarAdjusterSystem` structure (matching `Wave16Agent4ExpanderStep2`). -/
 structure DisjointEarAdjusterSystem (G : SimpleGraph V) (t : ℕ) where
@@ -543,13 +578,8 @@ structure DisjointEarAdjusterSystem (G : SimpleGraph V) (t : ℕ) where
   delta : Fin t → ℕ
   len_eq : ∀ r, (longP r).length = (shortP r).length + delta r
   base_len_ge2 : 2 ≤ ∑ r : Fin t, ((shortP r).length + (conn r).length)
-  spliced_nodup : ∀ S : Finset (Fin t),
-    let seg : ∀ r : Fin t, G.Walk (entry r.castSucc) (entry r.succ) :=
-      fun r => (if r ∈ S then longP r else shortP r).append (conn r)
-    let chain : ∀ k : ℕ, (hk : k ≤ t) → G.Walk (entry 0) (entry ⟨k, Nat.lt_succ_of_le hk⟩) :=
-      Nat.rec Walk.nil (fun k ih hk =>
-        (ih (Nat.le_of_succ_le hk)).append (seg ⟨k, hk⟩))
-    (chain t le_rfl).IsPath
+  spliced_isPath : ∀ S : Finset (Fin t),
+    (spliceChain entry exit shortP longP conn S t le_rfl).IsPath
 
 /-- **Theorem 5 (`contiguous_block_disjoint_ear_system` — WALL 1 COMPLETE CLOSURE)**:
 Given:
@@ -563,7 +593,8 @@ Given:
 then `induced_expander_disjoint_short_paths` lifts DIRECTLY to a valid
 `DisjointEarAdjusterSystem G t` whose ear steps are bounded by
 `sys.delta r ≤ max (2 * R + 2) ((blkStart r.succ).1 - (blkStart r.castSucc).1)`! -/
-theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G.Adj]
+theorem contiguous_block_disjoint_ear_system [Fintype V] [DecidableEq V]
+    (G : SimpleGraph V) [DecidableRel G.Adj]
     {L t p q M R : ℕ} (ht2 : 2 ≤ t)
     (backbone : Fin (L + 1) → V) (hInj : Function.Injective backbone)
     (hAdj : ∀ k : Fin L, G.Adj (backbone k.castSucc) (backbone k.succ))
@@ -598,19 +629,24 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
   choose i hiLo hiMid hiAdj using hAttA
   choose j hjMid hjHi hjAdj using hAttB
   have hBlkMono : ∀ {x y : Fin (t + 1)}, x ≤ y → blkStart x ≤ blkStart y := by
+    have hAux : ∀ (d : ℕ) (x y : Fin (t + 1)), x.1 + d = y.1 → blkStart x ≤ blkStart y := by
+      intro d
+      induction d with
+      | zero =>
+        intro x y hd
+        have : x = y := Fin.ext (by omega)
+        subst this
+        exact le_rfl
+      | succ d ih =>
+        intro x y hd
+        have hxLt : x.1 < t := by omega
+        let r : Fin t := ⟨x.1, hxLt⟩
+        have hStep : blkStart x ≤ blkStart r.succ :=
+          le_trans (le_of_lt (hBlkOrd r).1) (hBlkOrd r).2
+        have hNext : r.succ.1 + d = y.1 := by show (x.1 + 1) + d = y.1; omega
+        exact le_trans hStep (ih r.succ y hNext)
     intro x y hxy
-    rcases Nat.exists_eq_add_of_le (Fin.le_def.mp hxy) with ⟨d, hd⟩
-    induction d generalizing x with
-    | zero =>
-      have : x = y := Fin.ext (by omega)
-      subst this
-      exact le_rfl
-    | succ d ih =>
-      have hxLt : x.1 < t := by omega
-      let r : Fin t := ⟨x.1, hxLt⟩
-      have hStep : blkStart r.castSucc ≤ blkStart r.succ :=
-        le_trans (le_of_lt (hBlkOrd r).1) (hBlkOrd r).2
-      exact le_trans hStep (ih r.succ (Fin.le_def.mpr (by omega)) (by omega))
+    exact hAux (y.1 - x.1) x y (by have := Fin.le_def.mp hxy; omega)
   have hNotOnP : ∀ {x : V}, x ∈ U → ∀ k : Fin (L + 1), backbone k ≠ x := by
     intro x hxU k hEq
     have hMemP : x ∈ Finset.univ.image backbone :=
@@ -636,7 +672,8 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
     simp only [earWalk, Walk.support_cons, List.mem_cons] at hx
     rcases hx with rfl | hx
     · exact Or.inl rfl
-    · rw [Walk.support_concat, List.mem_concat] at hx
+    · simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
+        List.mem_singleton] at hx
       rcases hx with hx | rfl
       · exact Or.inr (Or.inr hx)
       · exact Or.inr (Or.inl rfl)
@@ -651,13 +688,15 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
       rw [hEq]
       refine isPath_append_of_inter_eq_mid hQpath hSingle ?_
       intro x hxQ hxS
-      simp only [Walk.support_cons, Walk.support_nil, List.mem_cons, List.mem_singleton] at hxS
+      simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
+        List.not_mem_nil, or_false] at hxS
       rcases hxS with rfl | rfl
       · rfl
       · exact absurd rfl (hNotOnP (hQinU r _ hxQ).1 (j r))
     refine Walk.IsPath.cons hConcatPath ?_
     intro hiMem
-    rw [Walk.support_concat, List.mem_concat] at hiMem
+    simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
+      List.mem_singleton] at hiMem
     rcases hiMem with hInQ | hEqIJ
     · exact absurd rfl (hNotOnP (hQinU r _ hInQ).1 (i r))
     · have := hInj hEqIJ
@@ -681,7 +720,9 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
     refine isPath_append_of_inter_eq_mid hMid1 hSuff ?_
     intro x hx1 hx2
     rcases backboneWalk_support_mem backbone hAdj _ _ _ hx2 with ⟨k, hkLo, _, hkx⟩
-    have hSp := (Walk.mem_support_append_iff (u := x)).mp hx1
+    have hSp : x ∈ (backboneWalk backbone hAdj (blkStart r.castSucc) (i r) (hiLo r)).support ∨
+        x ∈ (earWalk r).support := by
+      simpa [Walk.mem_support_append_iff] using hx1
     rcases hSp with hxP | hxE
     · rcases backboneWalk_support_mem backbone hAdj _ _ _ hxP with ⟨m, _, hmHi, hmx⟩
       have hEq := hInj (hmx.trans hkx.symm)
@@ -704,9 +745,14 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
       exact Or.inl (backboneWalk_support_mem backbone hAdj _ _ _ hx)
     | true =>
       simp only [↓reduceIte, detourSeg] at hx
-      have h1 := (Walk.mem_support_append_iff (u := x)).mp hx
+      have h1 : x ∈ ((backboneWalk backbone hAdj (blkStart r.castSucc) (i r) (hiLo r)).append
+            (earWalk r)).support ∨
+          x ∈ (backboneWalk backbone hAdj (j r) (blkStart r.succ) (hjHi r)).support := by
+        simpa [Walk.mem_support_append_iff] using hx
       rcases h1 with hx1 | hxSuff
-      · have h2 := (Walk.mem_support_append_iff (u := x)).mp hx1
+      · have h2 : x ∈ (backboneWalk backbone hAdj (blkStart r.castSucc) (i r) (hiLo r)).support ∨
+            x ∈ (earWalk r).support := by
+          simpa [Walk.mem_support_append_iff] using hx1
         rcases h2 with hxPref | hxEar
         · rcases backboneWalk_support_mem backbone hAdj _ _ _ hxPref with ⟨k, hk1, hk2, hkx⟩
           exact Or.inl ⟨k, hk1, le_trans hk2 (le_trans (le_of_lt (hiMid r)) (hBlkOrd r).2), hkx⟩
@@ -722,6 +768,11 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
     fun r => if (baseSeg r).length ≤ (detourSeg r).length then detourSeg r else baseSeg r
   let delta : Fin t → ℕ :=
     fun r => max (baseSeg r).length (detourSeg r).length - min (baseSeg r).length (detourSeg r).length
+  have hWalkPos : ∀ {u v : V} (W : G.Walk u v), u ≠ v → 1 ≤ W.length := by
+    intro u v W hne
+    cases W with
+    | nil => exact absurd rfl hne
+    | cons _ _ => simp
   have hShortGe1 : ∀ r : Fin t, 1 ≤ (shortP r).length := by
     intro r
     have hNe : backbone (blkStart r.castSucc) ≠ backbone (blkStart r.succ) := by
@@ -729,9 +780,7 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
       have := hInj hEq
       have hlt : blkStart r.castSucc < blkStart r.succ := lt_of_lt_of_le (hBlkOrd r).1 (hBlkOrd r).2
       omega
-    cases hW : shortP r with
-    | nil => exact absurd rfl hNe
-    | cons _ _ => simp
+    exact hWalkPos (shortP r) hNe
   have hBaseGe2 : 2 ≤ ∑ r : Fin t, ((shortP r).length + (Walk.nil : G.Walk (backbone (blkStart r.succ)) (backbone (blkStart r.succ))).length) := by
     have h1 : t ≤ ∑ r : Fin t, ((shortP r).length + 0) := by
       calc t = ∑ _r : Fin t, 1 := by simp
@@ -761,16 +810,13 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
       dsimp only [shortP, longP, delta]
       split_ifs <;> omega
     base_len_ge2 := hBaseGe2
-    spliced_nodup := by
+    spliced_isPath := by
       intro S
-      dsimp only
-      let seg : ∀ r : Fin t, G.Walk (backbone (blkStart r.castSucc)) (backbone (blkStart r.succ)) :=
-        fun r => (if r ∈ S then longP r else shortP r).append Walk.nil
-      let chain : ∀ k : ℕ, (hk : k ≤ t) → G.Walk (backbone (blkStart 0)) (backbone (blkStart ⟨k, Nat.lt_succ_of_le hk⟩)) :=
-        Nat.rec Walk.nil (fun k ih hk => (ih (Nat.le_of_succ_le hk)).append (seg ⟨k, hk⟩))
       have hChain : ∀ (k : ℕ) (hk : k ≤ t),
-          (chain k hk).IsPath ∧
-          (∀ x ∈ (chain k hk).support,
+          (spliceChain (fun m => backbone (blkStart m)) (fun r => backbone (blkStart r.succ))
+            shortP longP (fun _ => Walk.nil) S k hk).IsPath ∧
+          (∀ x ∈ (spliceChain (fun m => backbone (blkStart m)) (fun r => backbone (blkStart r.succ))
+            shortP longP (fun _ => Walk.nil) S k hk).support,
             (∃ m : Fin (L + 1), m ≤ blkStart ⟨k, Nat.lt_succ_of_le hk⟩ ∧ backbone m = x) ∨
             (∃ r : Fin t, r.1 < k ∧ x ∈ (Q r).support)) := by
         intro k
@@ -779,14 +825,16 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
           intro hk
           refine ⟨Walk.IsPath.nil, ?_⟩
           intro x hx
-          simp only [chain, Walk.support_nil, List.mem_singleton] at hx
+          simp only [spliceChain, Walk.support_nil, List.mem_singleton] at hx
           exact Or.inl ⟨blkStart 0, le_rfl, hx.symm⟩
         | succ k ih =>
           intro hk
           rcases ih (Nat.le_of_succ_le hk) with ⟨hPrevPath, hPrevSup⟩
           let r : Fin t := ⟨k, hk⟩
-          have hSegIsPath : (seg r).IsPath := by
-            dsimp only [seg]
+          let segR : G.Walk (backbone (blkStart r.castSucc)) (backbone (blkStart r.succ)) :=
+            (if r ∈ S then longP r else shortP r).append Walk.nil
+          have hSegIsPath : segR.IsPath := by
+            dsimp only [segR]
             rw [Walk.append_nil]
             split_ifs
             · dsimp only [longP]; split_ifs
@@ -795,11 +843,11 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
             · dsimp only [shortP]; split_ifs
               · exact hBasePath r
               · exact hDetourPath r
-          have hSegSup : ∀ x ∈ (seg r).support,
+          have hSegSup : ∀ x ∈ segR.support,
               (∃ m : Fin (L + 1), blkStart r.castSucc ≤ m ∧ m ≤ blkStart r.succ ∧ backbone m = x) ∨
               x ∈ (Q r).support := by
             intro x hx
-            dsimp only [seg] at hx
+            dsimp only [segR] at hx
             rw [Walk.append_nil] at hx
             by_cases hrS : r ∈ S
             · simp only [hrS, ↓reduceIte, longP] at hx
@@ -814,7 +862,9 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
                 exact hSegSupport r false x (by simpa using hx)
               · simp only [hLen, ↓reduceIte] at hx
                 exact hSegSupport r true x (by simpa using hx)
-          have hNewPath : ((chain k (Nat.le_of_succ_le hk)).append (seg r)).IsPath := by
+          have hNewPath : ((spliceChain (fun m => backbone (blkStart m))
+              (fun r => backbone (blkStart r.succ)) shortP longP (fun _ => Walk.nil)
+              S k (Nat.le_of_succ_le hk)).append segR).IsPath := by
             refine isPath_append_of_inter_eq_mid hPrevPath hSegIsPath ?_
             intro x hx1 hx2
             rcases hPrevSup x hx1 with ⟨m₁, hm₁, hm₁x⟩ | ⟨r₁, hr₁Lt, hxQ₁⟩
@@ -832,7 +882,10 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
                   (Finset.disjoint_left.mp (hQdisj r₁ r hNe) (List.mem_toFinset.mpr hxQ₁))
           refine ⟨hNewPath, ?_⟩
           intro x hx
-          have hSp := (Walk.mem_support_append_iff (u := x)).mp hx
+          have hSp : x ∈ (spliceChain (fun m => backbone (blkStart m))
+                (fun r => backbone (blkStart r.succ)) shortP longP (fun _ => Walk.nil)
+                S k (Nat.le_of_succ_le hk)).support ∨ x ∈ segR.support := by
+            simpa [spliceChain, Walk.mem_support_append_iff] using hx
           rcases hSp with hx1 | hx2
           · rcases hPrevSup x hx1 with ⟨m₁, hm₁, hm₁x⟩ | ⟨r₁, hr₁Lt, hxQ₁⟩
             · exact Or.inl ⟨m₁, le_trans hm₁ (hBlkMono (Fin.le_def.mpr (by omega))), hm₁x⟩
@@ -848,7 +901,6 @@ theorem contiguous_block_disjoint_ear_system (G : SimpleGraph V) [DecidableRel G
     dsimp only [detourSeg, earWalk]
     rw [Walk.length_append, Walk.length_append, Walk.length_cons, Walk.length_concat,
       backboneWalk_length, backboneWalk_length]
-    omega
   have hBL := hBaseLen r
   have hQlen := (hQprop r).2.2.2
   have h1 : (blkStart r.castSucc).1 ≤ (i r).1 := hiLo r
@@ -863,31 +915,22 @@ end Wall1BackboneLift
 
 section Wall2PigeonholeAndShift
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
-def DisjointEarAdjusterSystem.splicedWalk {G : SimpleGraph V} {t : ℕ}
-    (sys : DisjointEarAdjusterSystem G t) (S : Finset (Fin t)) :
-    ∀ k : ℕ, (hk : k ≤ t) → G.Walk (sys.entry 0) (sys.entry ⟨k, Nat.lt_succ_of_le hk⟩)
-  | 0, _ => Walk.nil
-  | k + 1, hk =>
-    (sys.splicedWalk S k (Nat.le_of_succ_le hk)).append
-      ((if (⟨k, hk⟩ : Fin t) ∈ S then sys.longP ⟨k, hk⟩ else sys.shortP ⟨k, hk⟩).append
-        (sys.conn ⟨k, hk⟩))
-
-lemma DisjointEarAdjusterSystem.splicedWalk_length {G : SimpleGraph V} {t : ℕ}
+lemma spliceChain_length {G : SimpleGraph V} {t : ℕ}
     (sys : DisjointEarAdjusterSystem G t) (S : Finset (Fin t)) :
     ∀ (k : ℕ) (hk : k ≤ t),
-      (sys.splicedWalk S k hk).length =
+      (spliceChain sys.entry sys.exit sys.shortP sys.longP sys.conn S k hk).length =
         ∑ r ∈ Finset.univ.filter (fun r : Fin t => r.1 < k),
           ((sys.shortP r).length + (sys.conn r).length + if r ∈ S then sys.delta r else 0) := by
   intro k
   induction k with
   | zero =>
     intro hk
-    simp [DisjointEarAdjusterSystem.splicedWalk]
+    simp [spliceChain]
   | succ k ih =>
     intro hk
-    simp only [DisjointEarAdjusterSystem.splicedWalk, Walk.length_append]
+    simp only [spliceChain, Walk.length_append]
     rw [ih (Nat.le_of_succ_le hk)]
     have hFilter : Finset.univ.filter (fun r : Fin t => r.1 < k + 1) =
         insert ⟨k, hk⟩ (Finset.univ.filter (fun r : Fin t => r.1 < k)) := by
@@ -901,11 +944,10 @@ lemma DisjointEarAdjusterSystem.splicedWalk_length {G : SimpleGraph V} {t : ℕ}
     · simp only [hIn, ↓reduceIte, sys.len_eq]; omega
     · simp only [hIn, ↓reduceIte]; omega
 
-omit [Fintype V] [DecidableEq V] in
 lemma path_cons_isCycle {G : SimpleGraph V} {u v : V} (P : G.Walk u v)
     (hPath : P.IsPath) (hLen : 2 ≤ P.length) (hAdj : G.Adj v u) :
     (Walk.cons hAdj P).IsCycle := by
-  have hNe : Walk.cons hAdj P ≠ Walk.nil := Walk.cons_ne_nil hAdj P
+  have hNe : Walk.cons hAdj P ≠ Walk.nil := by intro h; cases h
   have hTail : (Walk.cons hAdj P).support.tail.Nodup := by
     rw [Walk.support_cons, List.tail_cons]
     exact hPath.support_nodup
@@ -915,22 +957,21 @@ lemma path_cons_isCycle {G : SimpleGraph V} {u v : V} (P : G.Walk u v)
     intro hMem
     cases P with
     | nil => simp at hLen
-    | @cons a w b h1 P' =>
+    | @cons _ w _ h1 P' =>
       cases P' with
       | nil => simp at hLen
-      | @cons w z b h2 P'' =>
+      | @cons _ z _ h2 P'' =>
         rw [Walk.edges_cons, List.mem_cons] at hMem
         rcases hMem with hEq | hIn
-        · have hvw : b = w := by
-            have := Sym2.eq_iff.mp hEq
-            rcases this with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-            · exact absurd rfl (G.ne_of_adj hAdj)
-            · rfl
+        · have hvw : v = w := by
+            rcases Sym2.eq_iff.mp hEq with ⟨hvu, _⟩ | ⟨hvw, _⟩
+            · exact absurd hvu (G.ne_of_adj hAdj)
+            · exact hvw
           subst hvw
           have hnd := hPath.support_nodup
           simp only [Walk.support_cons, List.nodup_cons] at hnd
           exact hnd.2.1 (Walk.end_mem_support P'')
-        · have huMem : a ∈ (Walk.cons h2 P'').support :=
+        · have huMem : u ∈ (Walk.cons h2 P'').support :=
             Walk.fst_mem_support_of_mem_edges (Walk.cons h2 P'') (by rw [Sym2.eq_swap]; exact hIn)
           have hnd := hPath.support_nodup
           rw [Walk.support_cons, List.nodup_cons] at hnd
@@ -944,11 +985,11 @@ theorem disjoint_ear_adjusters_subset_sum_cycles {G : SimpleGraph V} {t : ℕ}
     (sys : DisjointEarAdjusterSystem G t) (S : Finset (Fin t)) :
     HasCycleLen G
       ((1 + ∑ r : Fin t, ((sys.shortP r).length + (sys.conn r).length)) + ∑ r ∈ S, sys.delta r) := by
-  let P := sys.splicedWalk S t le_rfl
-  have hPath : P.IsPath := sys.spliced_nodup S
+  let P := spliceChain sys.entry sys.exit sys.shortP sys.longP sys.conn S t le_rfl
+  have hPath : P.IsPath := sys.spliced_isPath S
   have hLenEq : P.length =
       (∑ r : Fin t, ((sys.shortP r).length + (sys.conn r).length)) + ∑ r ∈ S, sys.delta r := by
-    have h1 := sys.splicedWalk_length S t le_rfl
+    have h1 := spliceChain_length sys S t le_rfl
     have hFilt : Finset.univ.filter (fun r : Fin t => r.1 < t) = Finset.univ := by
       ext r; simp [r.2]
     rw [hFilt] at h1
@@ -973,7 +1014,7 @@ theorem pigeonhole_bounded_step_multiplicity {α : Type*} [DecidableEq α]
   · subst hc0
     exact ⟨1, le_rfl, hB, Nat.zero_le _⟩
   · by_contra hAll
-    push_neg at hAll
+    push Not at hAll
     let bins : Finset ℕ := Finset.Icc 1 B
     have hPart : P.card = ∑ a ∈ bins, (P.filter (fun r => d r = a)).card := by
       rw [← Finset.card_biUnion]
@@ -986,6 +1027,7 @@ theorem pigeonhole_bounded_step_multiplicity {α : Type*} [DecidableEq α]
         · rintro ⟨_, _, hr, _⟩
           exact hr
       · intro a₁ _ a₂ _ hne
+        change Disjoint (P.filter (fun r => d r = a₁)) (P.filter (fun r => d r = a₂))
         rw [Finset.disjoint_left]
         intro r hr1 hr2
         simp only [Finset.mem_filter] at hr1 hr2
@@ -1029,7 +1071,7 @@ lemma coprime_coin_interval_cover {a b c_a c_b M : ℕ}
     intro y₁ hy₁ y₂ hy₂ hEq
     simp only [Finset.mem_coe, Finset.mem_range] at hy₁ hy₂
     have hMod : y₁ * b ≡ y₂ * b [MOD a] := hEq
-    have hMod' : y₁ ≡ y₂ [MOD a] := Nat.ModEq.cancel_right_of_coprime hCop.symm hMod
+    have hMod' : y₁ ≡ y₂ [MOD a] := Nat.ModEq.cancel_right_of_coprime hCop hMod
     rw [Nat.ModEq, Nat.mod_eq_of_lt hy₁, Nat.mod_eq_of_lt hy₂] at hMod'
     exact hMod'
   have hSurj : Finset.image f (Finset.range a) = Finset.range a :=
@@ -1044,6 +1086,7 @@ lemma coprime_coin_interval_cover {a b c_a c_b M : ℕ}
   have hybLeN : y * b ≤ N := le_trans hybLe hNlo
   have hDiv : a ∣ N - y * b := (Nat.modEq_iff_dvd' hybLeN).mp hyEq
   rcases hDiv with ⟨x, hx⟩
+  have hComm : a * x = x * a := Nat.mul_comm a x
   refine ⟨x, y, ?_, le_trans hyLe hcb, ?_⟩
   · have hxa : x * a ≤ c_a * a := by
       have : x * a ≤ N := by omega
@@ -1127,6 +1170,7 @@ theorem pigeonhole_coprime_pool_hasPower {G : SimpleGraph V} {t B_base B : ℕ}
     have hca : (a - 1) * b + m ≤ (B_base + 2 * B * B) * a := by
       have habLe : (a - 1) * b ≤ B * B :=
         Nat.mul_le_mul (by omega) hbB
+      have h2BB : 2 * B * B = 2 * (B * B) := by ring
       have h1 : (a - 1) * b + m ≤ B_base + 2 * B * B := by omega
       calc (a - 1) * b + m ≤ (B_base + 2 * B * B) * 1 := by omega
         _ ≤ (B_base + 2 * B * B) * a := Nat.mul_le_mul_left _ ha1
@@ -1249,7 +1293,7 @@ end Wall2PigeonholeAndShift
 
 section ControlSeparation
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- **Theorem 12 (`cubic_backbone_ports_vs_odd_prime_subdivision`)**:
 Formal Move-6 Control-System Separation across ALL odd primes `p ≥ 3`:
@@ -1260,19 +1304,20 @@ Formal Move-6 Control-System Separation across ALL odd primes `p ≥ 3`:
 2. **`H^{(p)}` Control World (`p ≥ 3` odd prime)**: If every cycle length of `G` is divisible
    by an odd prime `p ≥ 3`, then `¬ HasPower G` AND no two realized even steps `2a, 2b`
    divisible by `p` can satisfy `Nat.Coprime a b`. -/
-theorem cubic_backbone_ports_vs_odd_prime_subdivision :
+theorem cubic_backbone_ports_vs_odd_prime_subdivision [Fintype V] [DecidableEq V] :
     (∀ (G : SimpleGraph V) [DecidableRel G.Adj] (L : ℕ)
       (backbone : Fin (L + 1) → V),
       (∀ v : V, G.degree v = 3) →
       ∀ k : Fin (L + 1), 0 < k.1 → k.1 < L →
         ∃ w : V, G.Adj (backbone k) w ∧
-          w ≠ backbone ⟨k.1 - 1, by omega⟩ ∧ w ≠ backbone ⟨k.1 + 1, by omega⟩) ∧
+          w ≠ backbone ⟨k.1 - 1, by have := k.2; omega⟩ ∧
+          w ≠ backbone ⟨k.1 + 1, by omega⟩) ∧
     (∀ (G : SimpleGraph V) (p : ℕ), Nat.Prime p → 3 ≤ p →
       (∀ L : ℕ, HasCycleLen G L → p ∣ L) →
       (¬ HasPower G) ∧ (∀ a b : ℕ, p ∣ 2 * a → p ∣ 2 * b → ¬ Nat.Coprime a b)) := by
   constructor
   · intro G _ L backbone hCubic k hk0 hkL
-    let vPrev : V := backbone ⟨k.1 - 1, by omega⟩
+    let vPrev : V := backbone ⟨k.1 - 1, by have := k.2; omega⟩
     let vNext : V := backbone ⟨k.1 + 1, by omega⟩
     let S : Finset V := G.neighborFinset (backbone k) \ {vPrev, vNext}
     have hCardS : 1 ≤ S.card := by
@@ -1291,7 +1336,7 @@ theorem cubic_backbone_ports_vs_odd_prime_subdivision :
     rcases hNonempty with ⟨w, hwS⟩
     rcases Finset.mem_sdiff.mp hwS with ⟨hwNbr, hwNotPair⟩
     simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hwNotPair
-    exact ⟨w, SimpleGraph.mem_neighborFinset.mp hwNbr, hwNotPair.1, hwNotPair.2⟩
+    exact ⟨w, (SimpleGraph.mem_neighborFinset G _ _).mp hwNbr, hwNotPair.1, hwNotPair.2⟩
   · intro G p hp hp3 hModP
     have hp2 : Nat.Coprime p 2 := odd_prime_coprime_two hp hp3
     constructor
