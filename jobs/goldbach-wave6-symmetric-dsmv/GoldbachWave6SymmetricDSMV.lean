@@ -15,7 +15,7 @@
      odd-reflection-antisymmetric sign `s` on odd residues mod `2^(k-1)` produces a
      nonnegative prime-supported weight `w(n) * (1 + s(n))` with ZERO prime Goldbach pairs.
 
-  3. `odd_char_twist_resonance_identities`:
+  3. `odd_char_twist_shifted_identity` and `odd_char_quaternary_sigma2_resonance`:
      Exact algebraic identities for Control 4 `Lambda(n) * (1 + chi_{r_3}(n))` showing
      `(1 + chi(k)) * (1 + chi(N - m*k)) = (1 - chi(m)) + (chi(k) - chi(m)*chi(k))` and
      the quaternary `Sigma_2` resonance `chi(k₁)*chi(k₂)*chi(N - m*k₁)*chi(N - m*k₂) = 1`.
@@ -40,7 +40,7 @@ structure OddCharMod (r N : Nat) where
   val_mul : ∀ a b : Nat, val (a * b) = val a * val b
   val_sub_neg : ∀ a : Nat, a < N → ¬ (r ∣ a) → val (N - a) = - val a
 
-lemma prime_not_dvd_of_ne {r p : Nat} (hr : 2 ≤ r) (hp : IsPrime p) (hne : p ≠ r) :
+theorem prime_not_dvd_of_ne {r p : Nat} (hr : 2 ≤ r) (hp : IsPrime p) (hne : p ≠ r) :
     ¬ (r ∣ p) := by
   intro hdvd
   have h := hp.2 r hdvd
@@ -48,7 +48,7 @@ lemma prime_not_dvd_of_ne {r p : Nat} (hr : 2 ≤ r) (hp : IsPrime p) (hne : p �
   | inl h1 => omega
   | inr h2 => exact hne h2.symm
 
-lemma composite_of_mul_ge_two {a b : Nat} (ha : 2 ≤ a) (hb : 2 ≤ b) :
+theorem composite_of_mul_ge_two {a b : Nat} (ha : 2 ≤ a) (hb : 2 ≤ b) :
     ¬ IsPrime (a * b) := by
   intro hp
   have hdvd : a ∣ a * b := Nat.dvd_mul_right a b
@@ -200,7 +200,7 @@ theorem odd_char_quaternary_sigma2_resonance
   have hneg :
       χ.val k₁ * χ.val k₂ * -(χ.val m * χ.val k₁) * -(χ.val m * χ.val k₂)
         = (χ.val k₁ * χ.val k₁) * (χ.val k₂ * χ.val k₂) * (χ.val m * χ.val m) := by
-    rw [Int.mul_neg, Int.neg_mul, Int.mul_neg, Int.neg_neg]
+    rw [Int.mul_neg, Int.mul_neg, Int.neg_mul, Int.neg_neg]
     have s1 : χ.val k₁ * χ.val k₂ * (χ.val m * χ.val k₁) * (χ.val m * χ.val k₂)
         = ((χ.val k₁ * χ.val k₁) * (χ.val k₂ * χ.val k₂)) * (χ.val m * χ.val m) := by
       simp only [Int.mul_assoc]
@@ -231,7 +231,7 @@ def listSqR : List (Int × Int) → Int
   | [] => 0
   | (_, b) :: xs => b * b + listSqR xs
 
-lemma listSqL_nonneg (xs : List (Int × Int)) : 0 ≤ listSqL xs := by
+theorem listSqL_nonneg (xs : List (Int × Int)) : 0 ≤ listSqL xs := by
   induction xs with
   | nil => simp [listSqL]
   | cons hd tl ih =>
@@ -240,7 +240,7 @@ lemma listSqL_nonneg (xs : List (Int × Int)) : 0 ≤ listSqL xs := by
     have hsq : 0 ≤ a * a := Int.mul_self_nonneg a
     omega
 
-lemma listSqR_nonneg (xs : List (Int × Int)) : 0 ≤ listSqR xs := by
+theorem listSqR_nonneg (xs : List (Int × Int)) : 0 ≤ listSqR xs := by
   induction xs with
   | nil => simp [listSqR]
   | cons hd tl ih =>
@@ -248,6 +248,23 @@ lemma listSqR_nonneg (xs : List (Int × Int)) : 0 ≤ listSqR xs := by
     simp only [listSqR]
     have hsq : 0 ≤ b * b := Int.mul_self_nonneg b
     omega
+
+theorem listDot_eq_zero_of_listSqL_eq_zero (ys : List (Int × Int)) :
+    listSqL ys = 0 → listDot ys = 0 := by
+  induction ys with
+  | nil => intro _; rfl
+  | cons p ps ihp =>
+    rcases p with ⟨x, y⟩
+    simp only [listSqL, listDot]
+    intro hsum
+    have hx2 : 0 ≤ x * x := Int.mul_self_nonneg x
+    have hps : 0 ≤ listSqL ps := listSqL_nonneg ps
+    have hx0 : x * x = 0 := by omega
+    have hps0 : listSqL ps = 0 := by omega
+    have hx : x = 0 := by
+      rcases Int.mul_eq_zero.mp hx0 with h | h <;> exact h
+    rw [hx, Int.zero_mul, Int.zero_add]
+    exact ihp hps0
 
 /-- Exact finite-list Cauchy-Schwarz inequality over `Int`: `(∑ aᵢ bᵢ)² ≤ (∑ aᵢ²)(∑ bᵢ²)`. -/
 theorem cauchy_schwarz_int (xs : List (Int × Int)) :
@@ -257,35 +274,17 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
   | cons hd tl ih =>
     rcases hd with ⟨a, b⟩
     simp only [listDot, listSqL, listSqR]
-    set D := listDot tl
-    set A := listSqL tl
-    set B := listSqR tl
-    have hA : 0 ≤ A := listSqL_nonneg tl
-    have hA_zero : A = 0 → D = 0 := by
-      intro h0
-      have aux : ∀ ys : List (Int × Int), listSqL ys = 0 → listDot ys = 0 := by
-        intro ys
-        induction ys with
-        | nil => intro _; rfl
-        | cons p ps ihp =>
-          rcases p with ⟨x, y⟩
-          simp only [listSqL, listDot]
-          intro hsum
-          have hx2 : 0 ≤ x * x := Int.mul_self_nonneg x
-          have hps : 0 ≤ listSqL ps := listSqL_nonneg ps
-          have hx0 : x * x = 0 := by omega
-          have hps0 : listSqL ps = 0 := by omega
-          have hx : x = 0 := by
-            rcases Int.mul_eq_zero.mp hx0 with h | h <;> exact h
-          rw [hx, Int.zero_mul, Int.zero_add]
-          exact ihp hps0
-      exact aux tl h0
+    have hA_nn : 0 ≤ listSqL tl := listSqL_nonneg tl
+    have hB_nn : 0 ≤ listSqR tl := listSqR_nonneg tl
+    have hA_zero : listSqL tl = 0 → listDot tl = 0 := listDot_eq_zero_of_listSqL_eq_zero tl
+    generalize listDot tl = D at ih hA_zero ⊢
+    generalize listSqL tl = A at ih hA_nn hA_zero ⊢
+    generalize listSqR tl = B at ih hB_nn ⊢
     by_cases hAz : A = 0
     · have hDz : D = 0 := hA_zero hAz
       rw [hAz, hDz, Int.add_zero, Int.add_zero]
-      have hB : 0 ≤ B := listSqR_nonneg tl
       have ha2 : 0 ≤ a * a := Int.mul_self_nonneg a
-      have hmul : 0 ≤ a * a * B := Int.mul_nonneg ha2 hB
+      have hmul : 0 ≤ a * a * B := Int.mul_nonneg ha2 hB_nn
       have h1 : a * a * (b * b + B) = a * b * (a * b) + a * a * B := by
         rw [Int.mul_add]
         have h2 : a * a * (b * b) = a * b * (a * b) := by
@@ -373,7 +372,7 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
       omega
 
 /-- Integer square-root extraction: if `x^2 ≤ B^2` and `0 ≤ B`, then `-B ≤ x` and `x ≤ B`. -/
-lemma abs_le_of_sq_le {x B : Int} (hB : 0 ≤ B) (hsq : x * x ≤ B * B) :
+theorem abs_le_of_sq_le {x B : Int} (hB : 0 ≤ B) (hsq : x * x ≤ B * B) :
     -B ≤ x ∧ x ≤ B := by
   have hfact : (B - x) * (B + x) = B * B - x * x := by
     rw [Int.sub_mul, Int.mul_add, Int.mul_add, Int.mul_comm x B]
