@@ -1,0 +1,23 @@
+name: JC2 Wave 8 Height-4 p1=0 deg A = 2 All-Odd-M Closure
+
+on:
+  push:
+    paths:
+      - 'jobs/jc2-wave8-p1zero-nov29/**'
+      - '.github/workflows/jc2-wave8-p1zero-nov29.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 proofs and axioms
+        run: bash jobs/jc2-wave8-p1zero-nov29/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jc2-wave8-p1zero-nov29
+          path: out/
