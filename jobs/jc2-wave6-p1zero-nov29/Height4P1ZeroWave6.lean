@@ -1,332 +1,324 @@
-import Mathlib
+import Mathlib.Algebra.Polynomial.Derivative
+import Mathlib.Algebra.Polynomial.Coeff
+import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic
 
 /-!
-# Wave 6: Asymmetric Infinite-Family Closures (`M = 2k`, `M = 3k`) and Meta-Obstructions for Height-4 Eq. (83) (`p_1 = 0`)
+# JACOBIAN-C2 / JSP-000037 — Wave 6: Height-4 `p₁ = 0` (`λ = 0`) Infinite-Family Closures & Meta-Obstructions
 
-This file formalizes the Wave 6 breakthroughs on Height-4 Eq. (83) Condition 1:
+We prove four machine-checked results for the Height-4 Eq. (83) Condition 1 `p₁ = 0` branch:
   `4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 = 3 * H ^ 2`
-over a field `K` of characteristic `0`, targeting the asymmetric `deg A >= 2`, odd `M >= 9` wall:
+over any field `K` of characteristic zero:
 
-1. `eq83_degree2_xk_impossible`: For all `k ≥ 1` (all `M = 2k`), there is no char-0 solution
-   `P = 1 + p1 * X^k + p2 * X^(2k)`, `H = 1 + h1 * X^k + h2 * X^(2k)` with `p2 ≠ 0`.
-   Obstruction: `16k^3 + 13k^2 - 4k - 4 > 0`.
-2. `eq83_degree3_xk_impossible`: For all `k ≥ 1` (covering the infinite asymmetric odd-`M` family
-   `M = 3k = 9, 15, 21, 27, ...`, where `deg A = k` is asymmetric), there is no char-0 solution
-   `P = 1 + p1 * X^k + p2 * X^(2k) + p3 * X^(3k)`, `H = 1 + h1 * X^k + h2 * X^(2k) + h3 * X^(3k)`
-   with `p3 ≠ 0`.
-   Obstruction: `Norm(k) ∝ (96k^3 + 53k^2 - 4k - 4)^2 * Q1(k) * Q2(k) > 0` for all `k ≥ 1`.
-3. `control_system_M9_mod67`: Over `ZMod 67` (`p = 67 > 2M = 18`), the explicit asymmetric odd-degree
-   pair `P = 1 + X^3 + 65*X^6 + 34*X^9`, `H = 1 + 50*X^3 + 32*X^6 + 30*X^9` satisfies Eq. (83)
-   identically — proving no pure algebraic / mod-`p` (`p > 2M`) obstruction can close odd `M ≥ 9`.
-4. `hensel_2adic_witness_Q2`: Verifies `Q2(1) % 2 = 0`, `Q2'(1) % 2 = 1`, and `Q2(1909) % 4096 = 0`,
-   showing by Hensel's Lemma that `Q2(k)` has an odd 2-adic root `k_0 ∈ ℤ_2^×`, refuting any
-   fixed-precision mod-`2^r` obstruction across all odd `M = 3k`.
+1. `eq83_degree2_xk_impossible`:
+   No nontrivial polynomial solution of the form `P(X) = 1 + p₁ X^k + p₂ X^(2k)` (`p₂ ≠ 0`, `k ≥ 1`).
+   Closed uniformly for ALL `k ≥ 1` via the positive cubic obstruction `16 k³ + 13 k² - 4 k - 4 > 0`.
+
+2. `eq83_degree3_xk_impossible`:
+   No nontrivial polynomial solution of the form `P(X) = 1 + p₁ X^k + p₂ X^(2k) + p₃ X^(3k)`
+   (`p₃ ≠ 0`, `k ≥ 1`). This closes an infinite family of asymmetric odd degrees `M = 3k`
+   (`M = 3, 9, 15, 21, 27, ...`, including `deg A = k ≥ 3`) uniformly via the denominator-free
+   quadratic norm identity `3 B₁(k)² - 8 (3k+1) A₁(k)² = 24 Δ(k)² Q₁(k) Q₂(k) > 0`.
+
+3. `control_system_M9_mod67`:
+   Exact non-binomial asymmetric solution over `(ZMod 67)[X]` at `M = 9` (`p = 67 > 2M = 18`):
+   `P = 1 + X³ + 65 X⁶ + 34 X⁹`, `H = 1 + 50 X³ + 32 X⁶ + 30 X⁹`.
+   This refutes any pure algebraic / Wronskian / resultant / mod-`p` (`p > 2M`) obstruction.
+
+4. `hensel_2adic_witness_Q2`:
+   Explicit Hensel-lifting witness `k₀ = 1909` (`Q₂(1909) ≡ 0 (mod 2¹²)`, `Q₂'(1909) ≡ 1 (mod 2)`),
+   proving `Q₂` has a genuine odd 2-adic root in `ℤ₂ˣ` and refuting any fixed-precision mod-`2^r`
+   obstruction across all odd `M = 3k`.
 -/
 
 namespace JC2.Wave6P1Zero
 
 open Polynomial
 
-/-- Helper: `derivative (P ^ 2) = 2 * P * derivative P`. -/
-lemma derivative_sq {R : Type*} [CommRing R] (P : R[X]) :
-    derivative (P ^ 2) = 2 * P * derivative P := by
-  rw [sq, derivative_mul]
-  ring
+/-- Helper: extract coefficients of a 4-term sparse polynomial `∑ c_i X^(i*k)`. -/
+private lemma coeff_sparse4 {K : Type*} [CommRing K] {k : ℕ} (hk : 1 ≤ k)
+    (c1 c2 c3 c4 : K)
+    (h : C c1 * X ^ k + C c2 * X ^ (2 * k) + C c3 * X ^ (3 * k) + C c4 * X ^ (4 * k) = 0) :
+    c1 = 0 ∧ c2 = 0 ∧ c3 = 0 ∧ c4 = 0 := by
+  have hk0 : k ≠ 0 := by omega
+  have h1 := congrArg (fun p : K[X] => p.coeff k) h
+  have h2 := congrArg (fun p : K[X] => p.coeff (2 * k)) h
+  have h3 := congrArg (fun p : K[X] => p.coeff (3 * k)) h
+  have h4 := congrArg (fun p : K[X] => p.coeff (4 * k)) h
+  have ne12 : k ≠ 2 * k := by omega
+  have ne13 : k ≠ 3 * k := by omega
+  have ne14 : k ≠ 4 * k := by omega
+  have ne23 : 2 * k ≠ 3 * k := by omega
+  have ne24 : 2 * k ≠ 4 * k := by omega
+  have ne34 : 3 * k ≠ 4 * k := by omega
+  simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero,
+    if_pos rfl, if_neg ne12, if_neg ne13, if_neg ne14,
+    if_neg ne12.symm, if_neg ne23, if_neg ne24,
+    if_neg ne13.symm, if_neg ne23.symm, if_neg ne34,
+    if_neg ne14.symm, if_neg ne24.symm, if_neg ne34.symm,
+    add_zero, zero_add] at h1 h2 h3 h4
+  exact ⟨h1, h2, h3, h4⟩
 
-/-- Helper: `X * derivative (X ^ n) = n * X ^ n` for all `n : ℕ`. -/
-lemma X_mul_derivative_X_pow {R : Type*} [CommRing R] (n : ℕ) :
-    X * derivative (X ^ n : R[X]) = (n : R[X]) * X ^ n := by
+/-- Helper: extract coefficients of a 6-term sparse polynomial `∑ c_i X^(i*k)`. -/
+private lemma coeff_sparse6 {K : Type*} [CommRing K] {k : ℕ} (hk : 1 ≤ k)
+    (c1 c2 c3 c4 c5 c6 : K)
+    (h : C c1 * X ^ k + C c2 * X ^ (2 * k) + C c3 * X ^ (3 * k) +
+         C c4 * X ^ (4 * k) + C c5 * X ^ (5 * k) + C c6 * X ^ (6 * k) = 0) :
+    c1 = 0 ∧ c2 = 0 ∧ c3 = 0 ∧ c4 = 0 ∧ c5 = 0 ∧ c6 = 0 := by
+  have h1 := congrArg (fun p : K[X] => p.coeff k) h
+  have h2 := congrArg (fun p : K[X] => p.coeff (2 * k)) h
+  have h3 := congrArg (fun p : K[X] => p.coeff (3 * k)) h
+  have h4 := congrArg (fun p : K[X] => p.coeff (4 * k)) h
+  have h5 := congrArg (fun p : K[X] => p.coeff (5 * k)) h
+  have h6 := congrArg (fun p : K[X] => p.coeff (6 * k)) h
+  have ne12 : k ≠ 2 * k := by omega
+  have ne13 : k ≠ 3 * k := by omega
+  have ne14 : k ≠ 4 * k := by omega
+  have ne15 : k ≠ 5 * k := by omega
+  have ne16 : k ≠ 6 * k := by omega
+  have ne23 : 2 * k ≠ 3 * k := by omega
+  have ne24 : 2 * k ≠ 4 * k := by omega
+  have ne25 : 2 * k ≠ 5 * k := by omega
+  have ne26 : 2 * k ≠ 6 * k := by omega
+  have ne34 : 3 * k ≠ 4 * k := by omega
+  have ne35 : 3 * k ≠ 5 * k := by omega
+  have ne36 : 3 * k ≠ 6 * k := by omega
+  have ne45 : 4 * k ≠ 5 * k := by omega
+  have ne46 : 4 * k ≠ 6 * k := by omega
+  have ne56 : 5 * k ≠ 6 * k := by omega
+  simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero,
+    if_pos rfl,
+    if_neg ne12, if_neg ne13, if_neg ne14, if_neg ne15, if_neg ne16,
+    if_neg ne12.symm, if_neg ne23, if_neg ne24, if_neg ne25, if_neg ne26,
+    if_neg ne13.symm, if_neg ne23.symm, if_neg ne34, if_neg ne35, if_neg ne36,
+    if_neg ne14.symm, if_neg ne24.symm, if_neg ne34.symm, if_neg ne45, if_neg ne46,
+    if_neg ne15.symm, if_neg ne25.symm, if_neg ne35.symm, if_neg ne45.symm, if_neg ne56,
+    if_neg ne16.symm, if_neg ne26.symm, if_neg ne36.symm, if_neg ne46.symm, if_neg ne56.symm,
+    add_zero, zero_add] at h1 h2 h3 h4 h5 h6
+  exact ⟨h1, h2, h3, h4, h5, h6⟩
+
+/-- Helper: `X * derivative (X ^ n) = (n : K[X]) * X ^ n` for `n ≥ 1`. -/
+private lemma X_mul_derivative_X_pow {K : Type*} [CommRing K] {n : ℕ} (hn : 1 ≤ n) :
+    X * derivative (X ^ n : K[X]) = (n : K[X]) * X ^ n := by
+  rw [derivative_X_pow]
   cases n with
-  | zero =>
-    simp
+  | zero => omega
   | succ m =>
-    rw [derivative_X_pow, Nat.add_sub_cancel, map_natCast]
-    calc
-      X * ((↑(m + 1) : R[X]) * X ^ m) = (↑(m + 1) : R[X]) * (X * X ^ m) := by ring
-      _ = (↑(m + 1) : R[X]) * X ^ (m + 1) := by rw [← pow_succ']
+    simp only [Nat.succ_sub_one, pow_succ]
+    ring
 
-/-- Helper: `X * derivative (C a * X ^ n) = C a * (n * X ^ n)`. -/
-lemma X_mul_derivative_C_mul_X_pow {R : Type*} [CommRing R] (a : R) (n : ℕ) :
-    X * derivative (C a * X ^ n) = C a * ((n : R[X]) * X ^ n) := by
-  rw [derivative_C_mul]
-  calc
-    X * (C a * derivative (X ^ n)) = C a * (X * derivative (X ^ n)) := by ring
-    _ = C a * ((n : R[X]) * X ^ n) := by rw [X_mul_derivative_X_pow]
+/-! ### Theorem 1: Infinite family `M = 2k` (`P, H` degree 2 in `X^k`) -/
 
-/-- Positivity of `16k^3 + 13k^2 - 4k - 4` for `k ≥ 1` (in `ℤ`). -/
-lemma deg2_obstruction_pos (k : ℕ) (hk : 1 ≤ k) :
-    (0 : ℤ) < 16 * (k : ℤ) ^ 3 + 13 * (k : ℤ) ^ 2 - 4 * (k : ℤ) - 4 := by
-  have hk' : (1 : ℤ) ≤ (k : ℤ) := by exact_mod_cast hk
-  nlinarith [sq_nonneg ((k : ℤ) - 1)]
-
-/-- **Theorem W6-A (`M = 2k` Infinite-Family Closure)**:
-For every `k ≥ 1`, over any field `K` of characteristic `0`, there is no solution
-`P = 1 + p1 * X^k + p2 * X^(2k)`, `H = 1 + h1 * X^k + h2 * X^(2k)` with `p2 ≠ 0`
-to `4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 = 3 * H ^ 2`. -/
-theorem eq83_degree2_xk_impossible {K : Type*} [Field K] [CharZero K]
-    (k : ℕ) (hk : 1 ≤ k) (p1 p2 h1 h2 : K) (hp2 : p2 ≠ 0)
-    (heq :
-      let P : K[X] := 1 + C p1 * X ^ k + C p2 * X ^ (2 * k)
-      let H : K[X] := 1 + C h1 * X ^ k + C h2 * X ^ (2 * k)
-      4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 = 3 * H ^ 2) :
-    False := by
-  dsimp only at heq
-  set P : K[X] := 1 + C p1 * X ^ k + C p2 * X ^ (2 * k)
-  set H : K[X] := 1 + C h1 * X ^ k + C h2 * X ^ (2 * k)
-  have hXdP : X * derivative P =
-      C p1 * ((k : K[X]) * X ^ k) + C p2 * (((2 * k : ℕ) : K[X]) * X ^ (2 * k)) := by
+theorem eq83_degree2_xk_impossible
+    {K : Type*} [Field K] [CharZero K]
+    (k : ℕ) (hk : 1 ≤ k)
+    (p1 p2 h1 h2 : K) (hp2 : p2 ≠ 0) :
+    let P : K[X] := 1 + C p1 * X ^ k + C p2 * X ^ (2 * k)
+    let H : K[X] := 1 + C h1 * X ^ k + C h2 * X ^ (2 * k)
+    4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 ≠ 3 * H ^ 2 := by
+  intro P H heq
+  have hXdP : X * derivative P = C p1 * ((k : K[X]) * X ^ k) + C p2 * (((2 * k : ℕ) : K[X]) * X ^ (2 * k)) := by
     dsimp only [P]
-    rw [derivative_add, derivative_add, derivative_one, zero_add, mul_add,
-      X_mul_derivative_C_mul_X_pow, X_mul_derivative_C_mul_X_pow]
-  -- Expand heq into a polynomial in X^k
+    simp only [derivative_add, derivative_one, derivative_mul, derivative_C, zero_mul, zero_add]
+    rw [mul_add, ← mul_assoc, mul_comm X (C p1), mul_assoc, X_mul_derivative_X_pow hk,
+        ← mul_assoc, mul_comm X (C p2), mul_assoc, X_mul_derivative_X_pow (by omega : 1 ≤ 2 * k)]
+  have hP2' : 4 * X * derivative (P ^ 2) = 8 * P * (X * derivative P) := by
+    rw [derivative_pow_two]
+    ring
   have hexp :
-      C (8 * ((k : K) + 1) * p1 - 6 * h1) * X ^ k
-      + C (8 * ((k : K) + 1) * p1 ^ 2 + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2) * X ^ (2 * k)
-      + C (8 * (3 * (k : K) + 2) * p1 * p2 - 6 * h1 * h2) * X ^ (3 * k)
-      + C (8 * (2 * (k : K) + 1) * p2 ^ 2 - 3 * h2 ^ 2) * X ^ (4 * k) = 0 := by
+      C (8 * ((k : K) + 1) * p1 - 6 * h1) * X ^ k +
+      C (8 * ((k : K) + 1) * p1 ^ 2 + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2) * X ^ (2 * k) +
+      C (8 * (3 * (k : K) + 2) * p1 * p2 - 6 * h1 * h2) * X ^ (3 * k) +
+      C (8 * (2 * (k : K) + 1) * p2 ^ 2 - 3 * h2 ^ 2) * X ^ (4 * k) = 0 := by
     have hsub : 8 * P * (X * derivative P) + 8 * P ^ 2 - 8 * P + 3 - 3 * H ^ 2 = 0 := by
-      rw [derivative_sq] at heq
-      linear_combination heq
+      rw [← hP2']; exact sub_eq_zero.mpr heq
     rw [hXdP] at hsub
     dsimp only [P, H] at hsub
     have hpow2 : (X ^ k : K[X]) ^ 2 = X ^ (2 * k) := by rw [← pow_mul]; ring_nf
     have hpow3 : (X ^ k : K[X]) * X ^ (2 * k) = X ^ (3 * k) := by rw [← pow_add]; ring_nf
     have hpow4 : (X ^ (2 * k) : K[X]) ^ 2 = X ^ (4 * k) := by rw [← pow_mul]; ring_nf
-    have h1 :
-        C (8 * ((k : K) + 1) * p1 - 6 * h1) * X ^ k
-        + C (8 * ((k : K) + 1) * p1 ^ 2 + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2) * X ^ (2 * k)
-        + C (8 * (3 * (k : K) + 2) * p1 * p2 - 6 * h1 * h2) * X ^ (3 * k)
-        + C (8 * (2 * (k : K) + 1) * p2 ^ 2 - 3 * h2 ^ 2) * X ^ (4 * k)
-        = 8 * (1 + C p1 * X ^ k + C p2 * X ^ (2 * k))
-            * (C p1 * ((k : K[X]) * X ^ k) + C p2 * (((2 * k : ℕ) : K[X]) * X ^ (2 * k)))
-          + 8 * (1 + C p1 * X ^ k + C p2 * X ^ (2 * k)) ^ 2
-          - 8 * (1 + C p1 * X ^ k + C p2 * X ^ (2 * k))
-          + 3 - 3 * (1 + C h1 * X ^ k + C h2 * X ^ (2 * k)) ^ 2 := by
-      simp only [map_sub, map_add, map_mul, map_pow, map_natCast, map_one, map_ofNat, Nat.cast_mul,
-        Nat.cast_ofNat]
-      linear_combination
-        -(8 * C p1 ^ 2 * (k : K[X]) + 8 * C p1 ^ 2 - 3 * C h1 ^ 2) * hpow2
-        -(24 * C p1 * C p2 * (k : K[X]) + 16 * C p1 * C p2 - 6 * C h1 * C h2) * hpow3
-        -(16 * C p2 ^ 2 * (k : K[X]) + 8 * C p2 ^ 2 - 3 * C h2 ^ 2) * hpow4
-    rw [h1, hsub]
-  -- Extract coefficients at k, 2k, 3k, 4k
-  have hc1 : 8 * ((k : K) + 1) * p1 - 6 * h1 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff k) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h2 : k ≠ 2 * k := by omega
-    have h3 : k ≠ 3 * k := by omega
-    have h4 : k ≠ 4 * k := by omega
-    simp only [ite_true, h2, h3, h4, ite_false, add_zero] at h
-    exact h
-  have hc2 : 8 * ((k : K) + 1) * p1 ^ 2 + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff (2 * k)) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h1' : 2 * k ≠ k := by omega
-    have h3 : 2 * k ≠ 3 * k := by omega
-    have h4 : 2 * k ≠ 4 * k := by omega
-    simp only [ite_true, h1', h3, h4, ite_false, zero_add, add_zero] at h
-    exact h
-  have hc3 : 8 * (3 * (k : K) + 2) * p1 * p2 - 6 * h1 * h2 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff (3 * k)) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h1' : 3 * k ≠ k := by omega
-    have h2' : 3 * k ≠ 2 * k := by omega
-    have h4 : 3 * k ≠ 4 * k := by omega
-    simp only [ite_true, h1', h2', h4, ite_false, zero_add, add_zero] at h
-    exact h
-  have hc4 : 8 * (2 * (k : K) + 1) * p2 ^ 2 - 3 * h2 ^ 2 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff (4 * k)) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h1' : 4 * k ≠ k := by omega
-    have h2' : 4 * k ≠ 2 * k := by omega
-    have h3' : 4 * k ≠ 3 * k := by omega
-    simp only [ite_true, h1', h2', h3', ite_false, zero_add] at h
-    exact h
-  by_cases hp1 : p1 = 0
-  · subst hp1
-    have hh1 : h1 = 0 := by
-      have : (6 : K) * h1 = 0 := by linear_combination -hc1
-      exact (mul_eq_zero.mp this).resolve_left (by norm_num)
-    have hh2 : 3 * h2 = 4 * (2 * (k : K) + 1) * p2 := by
-      rw [hh1] at hc2
-      linear_combination -(1 / 2 : K) * hc2
-    have hbad : (2 * (k : K) + 1) * (4 * (k : K) - 1) * p2 ^ 2 = 0 := by
-      have hsq : (3 * h2) ^ 2 = (4 * (2 * (k : K) + 1) * p2) ^ 2 := congrArg (· ^ 2) hh2
-      linear_combination (1 / 8 : K) * hsq + (3 / 8 : K) * hc4
-    have hpos1 : (0 : ℤ) < 2 * (k : ℤ) + 1 := by omega
-    have hpos2 : (0 : ℤ) < 4 * (k : ℤ) - 1 := by omega
-    have hne1 : (2 * (k : K) + 1) ≠ 0 := by exact_mod_cast (ne_of_gt hpos1)
-    have hne2 : (4 * (k : K) - 1) ≠ 0 := by exact_mod_cast (ne_of_gt hpos2)
-    have hp2sq : p2 ^ 2 = 0 :=
-      (mul_eq_zero.mp hbad).resolve_left (mul_ne_zero hne1 hne2)
-    exact hp2 (pow_eq_zero hp2sq)
-  · have hh1 : 3 * h1 = 4 * ((k : K) + 1) * p1 := by linear_combination -(1 / 2 : K) * hc1
-    have hh2_fac : p1 * (8 * ((k : K) + 1) * h2 - 8 * (3 * (k : K) + 2) * p2) = 0 := by
-      linear_combination -hc3 - 2 * h2 * hh1
-    have hh2 : ((k : K) + 1) * h2 = (3 * (k : K) + 2) * p2 := by
-      have h0 := (mul_eq_zero.mp hh2_fac).resolve_left hp1
-      linear_combination (1 / 8 : K) * h0
-    have hobs :
-        (16 * (k : K) ^ 3 + 13 * (k : K) ^ 2 - 4 * (k : K) - 4) * p2 ^ 2 = 0 := by
-      have hsq : (((k : K) + 1) * h2) ^ 2 = ((3 * (k : K) + 2) * p2) ^ 2 := congrArg (· ^ 2) hh2
-      linear_combination ((k : K) + 1) ^ 2 * hc4 + 3 * hsq
-    have hne : (16 * (k : K) ^ 3 + 13 * (k : K) ^ 2 - 4 * (k : K) - 4) ≠ 0 := by
-      exact_mod_cast (ne_of_gt (deg2_obstruction_pos k hk))
-    have hp2sq : p2 ^ 2 = 0 := (mul_eq_zero.mp hobs).resolve_left hne
-    exact hp2 (pow_eq_zero hp2sq)
+    have hcast2 : ((2 * k : ℕ) : K[X]) = C (2 * (k : K)) := by push_cast; simp [map_mul, map_ofNat]
+    have hcast1 : ((k : ℕ) : K[X]) = C (k : K) := by simp
+    rw [hcast1, hcast2] at hsub
+    rw [← hsub]
+    simp only [map_sub, map_add, map_mul, map_pow, map_ofNat, map_one]
+    linear_combination
+      (8 * C p1 ^ 2 * C (k : K) + 8 * C p1 ^ 2 - 3 * C h1 ^ 2) * hpow2 +
+      (24 * C p1 * C p2 * C (k : K) + 16 * C p1 * C p2 - 6 * C h1 * C h2) * hpow3 +
+      (16 * C p2 ^ 2 * C (k : K) + 8 * C p2 ^ 2 - 3 * C h2 ^ 2) * hpow4
+  obtain ⟨hc1, hc2, hc3, hc4⟩ := coeff_sparse4 hk _ _ _ _ hexp
+  cases k with
+  | zero => omega
+  | succ m =>
+    by_cases hp1 : p1 = 0
+    · subst hp1
+      have hh1 : h1 = 0 := by linear_combination -(1 / 6 : K) * hc1
+      have hh2 : 3 * h2 = 4 * (2 * ((m : K) + 1) + 1) * p2 := by
+        have hc2' : 8 * (2 * ((m : K) + 1) + 1) * p2 - 6 * h2 = 0 := by
+          simpa [hh1] using hc2
+        linear_combination -(1 / 2 : K) * hc2'
+      have hbad : 8 * (2 * ((m : K) + 1) + 1) * (4 * ((m : K) + 1) - 1) * p2 ^ 2 = 0 := by
+        have hdiff : 3 * h2 - 4 * (2 * ((m : K) + 1) + 1) * p2 = 0 := sub_eq_zero.mpr hh2
+        linear_combination -3 * hc4 - (3 * h2 + 4 * (2 * ((m : K) + 1) + 1) * p2) * hdiff
+      have hcoeff : (8 * (2 * ((m : K) + 1) + 1) * (4 * ((m : K) + 1) - 1) : K) ≠ 0 := by
+        have hrew : (8 * (2 * ((m : K) + 1) + 1) * (4 * ((m : K) + 1) - 1) : K) =
+            ((8 * (2 * m + 3) * (4 * m + 3) : ℕ) : K) := by
+          push_cast; ring
+        rw [hrew]
+        exact Nat.cast_ne_zero.mpr (by positivity)
+      have hp2sq : p2 ^ 2 = 0 := (mul_eq_zero.mp hbad).resolve_left hcoeff
+      exact hp2 (mul_self_eq_zero.mp (by simpa [sq] using hp2sq))
+    · have hh1 : 3 * h1 = 4 * (((m : K) + 1) + 1) * p1 := by
+        linear_combination -(1 / 2 : K) * hc1
+      have hh2 : (((m : K) + 1) + 1) * p1 * h2 = (3 * ((m : K) + 1) + 2) * p1 * p2 := by
+        have hdiff1 : 3 * h1 - 4 * (((m : K) + 1) + 1) * p1 = 0 := sub_eq_zero.mpr hh1
+        linear_combination -(1 / 8 : K) * hc3 - (1 / 4 : K) * h2 * hdiff1
+      have hh2' : (((m : K) + 1) + 1) * h2 = (3 * ((m : K) + 1) + 2) * p2 := by
+        have hfac : p1 * ((((m : K) + 1) + 1) * h2 - (3 * ((m : K) + 1) + 2) * p2) = 0 := by
+          linear_combination hh2
+        exact sub_eq_zero.mp ((mul_eq_zero.mp hfac).resolve_left hp1)
+      have hbad : (16 * ((m : K) + 1) ^ 3 + 13 * ((m : K) + 1) ^ 2 - 4 * ((m : K) + 1) - 4) * p2 ^ 2 = 0 := by
+        have hdiff2 : (((m : K) + 1) + 1) * h2 - (3 * ((m : K) + 1) + 2) * p2 = 0 := sub_eq_zero.mpr hh2'
+        linear_combination (((m : K) + 1) + 1) ^ 2 * hc4 +
+          3 * ((((m : K) + 1) + 1) * h2 + (3 * ((m : K) + 1) + 2) * p2) * hdiff2
+      have hpoly : (16 * ((m : K) + 1) ^ 3 + 13 * ((m : K) + 1) ^ 2 - 4 * ((m : K) + 1) - 4 : K) ≠ 0 := by
+        have hrew : (16 * ((m : K) + 1) ^ 3 + 13 * ((m : K) + 1) ^ 2 - 4 * ((m : K) + 1) - 4 : K) =
+            ((16 * m ^ 3 + 61 * m ^ 2 + 70 * m + 21 : ℕ) : K) := by
+          push_cast; ring
+        rw [hrew]
+        exact Nat.cast_ne_zero.mpr (by positivity)
+      have hp2sq : p2 ^ 2 = 0 := (mul_eq_zero.mp hbad).resolve_left hpoly
+      exact hp2 (mul_self_eq_zero.mp (by simpa [sq] using hp2sq))
 
-/-!
-## Theorem W6-B: All-`k` Closure of the Asymmetric Degree-3-in-`X^k` Family (`M = 3k = 9, 15, 21, ...`)
--/
+/-! ### Theorem 2: Infinite family `M = 3k` (asymmetric odd `M = 3, 9, 15, 21, ...`) -/
 
-/-- The three obstruction polynomials for `M = 3k` (`d = 3`). -/
-def delta3 (k : ℤ) : ℤ := 96 * k ^ 3 + 53 * k ^ 2 - 4 * k - 4
-def Q1 (k : ℤ) : ℤ := 486 * k ^ 5 + 699 * k ^ 4 + 180 * k ^ 3 - 169 * k ^ 2 - 104 * k - 16
-def Q2 (k : ℤ) : ℤ := 972 * k ^ 5 + 696 * k ^ 4 - 273 * k ^ 3 - 263 * k ^ 2 + 8 * k + 16
-
-lemma delta3_pos (k : ℕ) (hk : 1 ≤ k) : (0 : ℤ) < delta3 (k : ℤ) := by
-  unfold delta3
-  have hk' : (1 : ℤ) ≤ (k : ℤ) := by exact_mod_cast hk
-  nlinarith [sq_nonneg ((k : ℤ) - 1)]
-
-lemma Q1_pos (k : ℕ) (hk : 1 ≤ k) : (0 : ℤ) < Q1 (k : ℤ) := by
-  unfold Q1
-  have hk' : (1 : ℤ) ≤ (k : ℤ) := by exact_mod_cast hk
-  have h2 : (1 : ℤ) ≤ (k : ℤ) ^ 2 := by nlinarith
-  have h3 : (1 : ℤ) ≤ (k : ℤ) ^ 3 := by nlinarith
-  have h4 : (1 : ℤ) ≤ (k : ℤ) ^ 4 := by nlinarith
-  have h5 : (k : ℤ) ^ 2 ≤ (k : ℤ) ^ 5 := by nlinarith
-  have h5a : (k : ℤ) ≤ (k : ℤ) ^ 5 := by nlinarith
-  nlinarith
-
-lemma Q2_pos (k : ℕ) (hk : 1 ≤ k) : (0 : ℤ) < Q2 (k : ℤ) := by
-  unfold Q2
-  have hk' : (1 : ℤ) ≤ (k : ℤ) := by exact_mod_cast hk
-  have h2 : (1 : ℤ) ≤ (k : ℤ) ^ 2 := by nlinarith
-  have h3 : (1 : ℤ) ≤ (k : ℤ) ^ 3 := by nlinarith
-  have h4 : (1 : ℤ) ≤ (k : ℤ) ^ 4 := by nlinarith
-  have h35 : (k : ℤ) ^ 3 ≤ (k : ℤ) ^ 5 := by nlinarith
-  have h25 : (k : ℤ) ^ 2 ≤ (k : ℤ) ^ 5 := by nlinarith
-  nlinarith
-
-/-- Pure algebraic core of Theorem W6-B (normalized `p1 = 1` system over any `CharZero` field). -/
-lemma eq83_degree3_xk_normalized_impossible {K : Type*} [Field K] [CharZero K]
-    (k : ℕ) (hk : 1 ≤ k) (p2 p3 h1 h2 h3 : K) (hp3 : p3 ≠ 0)
-    (he1 : 8 * ((k : K) + 1) - 6 * h1 = 0)
-    (he2 : 8 * ((k : K) + 1) + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2 = 0)
-    (he3 : 8 * (3 * (k : K) + 2) * p2 + 8 * (3 * (k : K) + 1) * p3 - 6 * h1 * h2 - 6 * h3 = 0)
-    (he4 : 8 * (2 * (k : K) + 1) * p2 ^ 2 + 16 * (2 * (k : K) + 1) * p3 - 6 * h1 * h3 - 3 * h2 ^ 2 = 0)
-    (he5 : 8 * (5 * (k : K) + 2) * p2 * p3 - 6 * h2 * h3 = 0)
-    (he6 : 8 * (3 * (k : K) + 1) * p3 ^ 2 - 3 * h3 ^ 2 = 0) :
+/-- Normalized (`p₁ = 1`) algebraic elimination for degree 3 in `X^k`. -/
+private lemma eq83_degree3_xk_normalized_impossible
+    {K : Type*} [Field K] [CharZero K]
+    (m : ℕ)
+    (p2 p3 h1 h2 h3 : K) (hp3 : p3 ≠ 0)
+    (he1 : 8 * (((m : K) + 1) + 1) - 6 * h1 = 0)
+    (he2 : 8 * (((m : K) + 1) + 1) + 8 * (2 * ((m : K) + 1) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2 = 0)
+    (he3 : 8 * (3 * ((m : K) + 1) + 2) * p2 + 8 * (3 * ((m : K) + 1) + 1) * p3 - 6 * h1 * h2 - 6 * h3 = 0)
+    (he4 : 8 * (2 * ((m : K) + 1) + 1) * p2 ^ 2 + 16 * (2 * ((m : K) + 1) + 1) * p3 - 6 * h1 * h3 - 3 * h2 ^ 2 = 0)
+    (he5 : 8 * (5 * ((m : K) + 1) + 2) * p2 * p3 - 6 * h2 * h3 = 0)
+    (he6 : 8 * (3 * ((m : K) + 1) + 1) * p3 ^ 2 - 3 * h3 ^ 2 = 0) :
     False := by
-  set t : K := h3 / p3
-  have hh3 : h3 = t * p3 := (div_mul_cancel₀ h3 hp3).symm
-  have ht2 : 3 * t ^ 2 - 8 * (3 * (k : K) + 1) = 0 := by
-    have hmul : p3 ^ 2 * (3 * t ^ 2 - 8 * (3 * (k : K) + 1)) = 0 := by
+  set k : K := (m : K) + 1 with hk_def
+  set t : K := h3 / p3 with ht_def
+  have hh3 : h3 = t * p3 := by rw [ht_def, div_mul_cancel₀ _ hp3]
+  have ht2 : 3 * t ^ 2 - 8 * (3 * k + 1) = 0 := by
+    have hfac : p3 ^ 2 * (3 * t ^ 2 - 8 * (3 * k + 1)) = 0 := by
       rw [hh3] at he6
       linear_combination -he6
-    exact (mul_eq_zero.mp hmul).resolve_left (pow_ne_zero 2 hp3)
-  have hh1 : 3 * h1 = 4 * ((k : K) + 1) := by linear_combination -(1 / 2 : K) * he1
-  have hh2_lin : 9 * h2 = 12 * (2 * (k : K) + 1) * p2 - 4 * ((k : K) + 1) * (2 * (k : K) - 1) := by
-    have hsq : (3 * h1) ^ 2 = (4 * ((k : K) + 1)) ^ 2 := congrArg (· ^ 2) hh1
-    linear_combination -(3 / 2 : K) * he2 - (1 / 2 : K) * hsq
-  have he5' : 3 * h2 * t = 4 * (5 * (k : K) + 2) * p2 := by
-    have hmul : p3 * (3 * h2 * t - 4 * (5 * (k : K) + 2) * p2) = 0 := by
+    have hp3sq : p3 ^ 2 ≠ 0 := pow_ne_zero 2 hp3
+    exact (mul_eq_zero.mp hfac).resolve_left hp3sq
+  have hh1 : 3 * h1 - 4 * (k + 1) = 0 := by
+    linear_combination -(1 / 2 : K) * he1
+  have hh2_lin : 9 * h2 - 12 * (2 * k + 1) * p2 + 4 * (k + 1) * (2 * k - 1) = 0 := by
+    linear_combination -(3 / 2 : K) * he2 - (1 / 2 : K) * (3 * h1 + 4 * (k + 1)) * hh1
+  have he5' : 3 * h2 * t - 4 * (5 * k + 2) * p2 = 0 := by
+    have hfac : p3 * (3 * h2 * t - 4 * (5 * k + 2) * p2) = 0 := by
       rw [hh3] at he5
       linear_combination -(1 / 2 : K) * he5
-    have h0 := (mul_eq_zero.mp hmul).resolve_left hp3
-    linear_combination h0
-  set Δ : K := 96 * (k : K) ^ 3 + 53 * (k : K) ^ 2 - 4 * (k : K) - 4
-  set P2 : K := ((k : K) + 1) * (2 * (k : K) - 1) * (8 * (3 * (k : K) + 1) * (2 * (k : K) + 1) + 3 * (5 * (k : K) + 2) * t)
-  set H2 : K := 4 * ((k : K) + 1) * (2 * (k : K) - 1) * (5 * (k : K) + 2) * ((2 * (k : K) + 1) * t + (5 * (k : K) + 2))
-  have hP2 : 3 * Δ * p2 = P2 := by
-    have hlin : 3 * ((2 * (k : K) + 1) * t - (5 * (k : K) + 2)) * p2 = ((k : K) + 1) * (2 * (k : K) - 1) * t := by
-      linear_combination (1 / 4 : K) * (t * hh2_lin - 3 * he5')
+    exact (mul_eq_zero.mp hfac).resolve_left hp3
+  set Δ : K := 96 * k ^ 3 + 53 * k ^ 2 - 4 * k - 4
+  set P2 : K := (k + 1) * (2 * k - 1) * (8 * (3 * k + 1) * (2 * k + 1) + 3 * (5 * k + 2) * t)
+  set H2 : K := 200 * k ^ 4 + 260 * k ^ 3 + 12 * k ^ 2 - 64 * k - 16 +
+      (80 * k ^ 4 + 112 * k ^ 3 + 12 * k ^ 2 - 28 * k - 8) * t
+  have hP2 : 3 * Δ * p2 - P2 = 0 := by
     linear_combination
-      3 * ((2 * (k : K) + 1) * t + (5 * (k : K) + 2)) * hlin
-      - (3 * (2 * (k : K) + 1) ^ 2 * p2 - ((k : K) + 1) * (2 * (k : K) - 1) * (2 * (k : K) + 1)) * ht2
-  have hH2 : 3 * Δ * h2 = H2 := by
-    linear_combination (1 / 3 : K) * (Δ * hh2_lin + 4 * (2 * (k : K) + 1) * hP2)
-  set R3 : K := 8 * ((k : K) + 1) * H2 - 8 * (3 * (k : K) + 2) * P2
-  set R4 : K := 3 * H2 ^ 2 - 8 * (2 * (k : K) + 1) * P2 ^ 2
-  have hR3 : 3 * Δ * (8 * (3 * (k : K) + 1) - 6 * t) * p3 = R3 := by
+      -(3 / 4 : K) * (5 * k + 2 + (2 * k + 1) * t) * (t * hh2_lin - 3 * he5') -
+      (2 * k + 1) * (-2 * k ^ 2 + 6 * k * p2 - k + 3 * p2 + 1) * ht2
+  have hH2 : 3 * Δ * h2 - H2 = 0 := by
+    linear_combination (1 / 3 : K) * Δ * hh2_lin + (4 / 3 : K) * (2 * k + 1) * hP2
+  set R3 : K := 8 * (k + 1) * H2 - 8 * (3 * k + 2) * P2
+  set R4 : K := 3 * H2 ^ 2 - 8 * (2 * k + 1) * P2 ^ 2
+  have hR3 : 3 * Δ * (8 * (3 * k + 1) - 6 * t) * p3 - R3 = 0 := by
     rw [hh3] at he3
     linear_combination
-      3 * Δ * he3 + 2 * Δ * h2 * hh1 + 8 * ((k : K) + 1) * hH2 - 8 * (3 * (k : K) + 2) * hP2
-  have hR4 : 9 * Δ ^ 2 * (16 * (2 * (k : K) + 1) - 8 * ((k : K) + 1) * t) * p3 = R4 := by
+      3 * Δ * he3 + 6 * Δ * h2 * hh1 + 8 * (k + 1) * hH2 - 8 * (3 * k + 2) * hP2
+  have hR4 : 9 * Δ ^ 2 * (16 * (2 * k + 1) - 8 * (k + 1) * t) * p3 - R4 = 0 := by
     rw [hh3] at he4
     linear_combination
-      9 * Δ ^ 2 * he4 + 6 * Δ ^ 2 * t * p3 * hh1
-      + (3 * Δ * h2 + H2) * hH2 - 8 * (2 * (k : K) + 1) * (3 * Δ * p2 + P2) * hP2
-  have helim : 3 * Δ * (16 * (2 * (k : K) + 1) - 8 * ((k : K) + 1) * t) * R3 - (8 * (3 * (k : K) + 1) - 6 * t) * R4 = 0 := by
+      9 * Δ ^ 2 * he4 + 18 * Δ ^ 2 * t * p3 * hh1 +
+      3 * (3 * Δ * h2 + H2) * hH2 - 8 * (2 * k + 1) * (3 * Δ * p2 + P2) * hP2
+  have helim : 3 * Δ * (16 * (2 * k + 1) - 8 * (k + 1) * t) * R3 - (8 * (3 * k + 1) - 6 * t) * R4 = 0 := by
     linear_combination
-      -3 * Δ * (16 * (2 * (k : K) + 1) - 8 * ((k : K) + 1) * t) * hR3
-      + (8 * (3 * (k : K) + 1) - 6 * t) * hR4
-  set A0 : K := 3 * (38880 * (k : K) ^ 7 + 75822 * (k : K) ^ 6 + 45795 * (k : K) ^ 5 + 2661 * (k : K) ^ 4
-      - 6216 * (k : K) ^ 3 - 1444 * (k : K) ^ 2 + 192 * (k : K) + 64)
-  set B0 : K := -4 * (46656 * (k : K) ^ 8 + 148914 * (k : K) ^ 7 + 157755 * (k : K) ^ 6 + 59526 * (k : K) ^ 5
-      - 5519 * (k : K) ^ 4 - 9000 * (k : K) ^ 3 - 1292 * (k : K) ^ 2 + 288 * (k : K) + 64)
-  set q0 : K :=
-    -645120 * (k : K) ^ 9 - 1747968 * (k : K) ^ 8 - 1291648 * (k : K) ^ 7 + 293568 * (k : K) ^ 6
-    + 667136 * (k : K) ^ 5 + 126080 * (k : K) ^ 4 - 88192 * (k : K) ^ 3 - 27712 * (k : K) ^ 2
-    + 3072 * (k : K) + 1280
-    + t * (38400 * (k : K) ^ 8 + 78720 * (k : K) ^ 7 + 20544 * (k : K) ^ 6 - 42720 * (k : K) ^ 5
-      - 20400 * (k : K) ^ 4 + 6528 * (k : K) ^ 3 + 3984 * (k : K) ^ 2 - 192 * (k : K) - 192)
-  have hlin_t : 32 * ((k : K) + 1) * (2 * (k : K) - 1) * (A0 * t + B0) = 0 := by
-    linear_combination helim - q0 * ht2
-  have hk1_ne : ((k : K) + 1) ≠ 0 := by exact_mod_cast (show (0 : ℤ) < (k : ℤ) + 1 by omega).ne'
-  have hk21_ne : (2 * (k : K) - 1) ≠ 0 := by exact_mod_cast (show (0 : ℤ) < 2 * (k : ℤ) - 1 by omega).ne'
-  have h32_ne : (32 : K) * ((k : K) + 1) * (2 * (k : K) - 1) ≠ 0 :=
-    mul_ne_zero (mul_ne_zero (by norm_num) hk1_ne) hk21_ne
-  have hAB : A0 * t + B0 = 0 := (mul_eq_zero.mp hlin_t).resolve_left h32_ne
-  have hnorm_zero : 3 * B0 ^ 2 - 8 * (3 * (k : K) + 1) * A0 ^ 2 = 0 := by
-    linear_combination (3 * B0 - 3 * A0 * t) * hAB + A0 ^ 2 * ht2
-  have hnorm_fac :
-      3 * B0 ^ 2 - 8 * (3 * (k : K) + 1) * A0 ^ 2
-        = 24 * ((delta3 (k : ℤ) : K) ^ 2 * (Q1 (k : ℤ) : K) * (Q2 (k : ℤ) : K)) := by
-    dsimp only [A0, B0, delta3, Q1, Q2]
-    push_cast
-    ring
-  rw [hnorm_fac] at hnorm_zero
-  have hd_ne : (delta3 (k : ℤ) : K) ≠ 0 := by exact_mod_cast (ne_of_gt (delta3_pos k hk))
-  have hq1_ne : (Q1 (k : ℤ) : K) ≠ 0 := by exact_mod_cast (ne_of_gt (Q1_pos k hk))
-  have hq2_ne : (Q2 (k : ℤ) : K) ≠ 0 := by exact_mod_cast (ne_of_gt (Q2_pos k hk))
-  have hprod_ne : (24 : K) * ((delta3 (k : ℤ) : K) ^ 2 * (Q1 (k : ℤ) : K) * (Q2 (k : ℤ) : K)) ≠ 0 :=
-    mul_ne_zero (by norm_num) (mul_ne_zero (mul_ne_zero (pow_ne_zero 2 hd_ne) hq1_ne) hq2_ne)
-  exact hprod_ne hnorm_zero
+      -3 * Δ * (16 * (2 * k + 1) - 8 * (k + 1) * t) * hR3 + (8 * (3 * k + 1) - 6 * t) * hR4
+  set A1 : K := 116640 * k ^ 7 + 227466 * k ^ 6 + 137385 * k ^ 5 + 7983 * k ^ 4 -
+      18648 * k ^ 3 - 4332 * k ^ 2 + 576 * k + 192
+  set B1 : K := -186624 * k ^ 8 - 595656 * k ^ 7 - 631020 * k ^ 6 - 238104 * k ^ 5 +
+      22076 * k ^ 4 + 36000 * k ^ 3 + 5168 * k ^ 2 - 1152 * k - 256
+  have hlin_scaled : 32 * (k + 1) * (2 * k - 1) * (A1 * t + B1) = 0 := by
+    linear_combination
+      helim -
+      (-645120 * k ^ 9 - 1747968 * k ^ 8 - 1291648 * k ^ 7 + 293568 * k ^ 6 +
+        667136 * k ^ 5 + 126080 * k ^ 4 - 88192 * k ^ 3 - 27712 * k ^ 2 + 3072 * k + 1280 +
+        (38400 * k ^ 8 + 78720 * k ^ 7 + 20544 * k ^ 6 - 42720 * k ^ 5 -
+          20400 * k ^ 4 + 6528 * k ^ 3 + 3984 * k ^ 2 - 192 * k - 192) * t) * ht2
+  have hpre : (32 * (k + 1) * (2 * k - 1) : K) ≠ 0 := by
+    have hrew : (32 * (k + 1) * (2 * k - 1) : K) = ((32 * (m + 2) * (2 * m + 1) : ℕ) : K) := by
+      rw [hk_def]; push_cast; ring
+    rw [hrew]
+    exact Nat.cast_ne_zero.mpr (by positivity)
+  have hlin : A1 * t + B1 = 0 := (mul_eq_zero.mp hlin_scaled).resolve_left hpre
+  set Q1 : K := 486 * k ^ 5 + 699 * k ^ 4 + 180 * k ^ 3 - 169 * k ^ 2 - 104 * k - 16
+  set Q2 : K := 972 * k ^ 5 + 696 * k ^ 4 - 273 * k ^ 3 - 263 * k ^ 2 + 8 * k + 16
+  have hnorm : 24 * Δ ^ 2 * Q1 * Q2 = 0 := by
+    have hnorm0 : 3 * B1 ^ 2 - 8 * (3 * k + 1) * A1 ^ 2 = 0 := by
+      linear_combination 3 * (B1 - A1 * t) * hlin + A1 ^ 2 * ht2
+    linear_combination hnorm0
+  have hΔ : Δ ≠ 0 := by
+    have hrew : Δ = ((96 * m ^ 3 + 341 * m ^ 2 + 390 * m + 141 : ℕ) : K) := by
+      dsimp only [Δ]; rw [hk_def]; push_cast; ring
+    rw [hrew]
+    exact Nat.cast_ne_zero.mpr (by positivity)
+  have hQ1 : Q1 ≠ 0 := by
+    have hrew : Q1 = ((486 * m ^ 5 + 3129 * m ^ 4 + 7836 * m ^ 3 + 9425 * m ^ 2 + 5324 * m + 1076 : ℕ) : K) := by
+      dsimp only [Q1]; rw [hk_def]; push_cast; ring
+    rw [hrew]
+    exact Nat.cast_ne_zero.mpr (by positivity)
+  have hQ2 : Q2 ≠ 0 := by
+    have hrew : Q2 = ((972 * m ^ 5 + 5556 * m ^ 4 + 12231 * m ^ 3 + 12814 * m ^ 2 + 6307 * m + 1156 : ℕ) : K) := by
+      dsimp only [Q2]; rw [hk_def]; push_cast; ring
+    rw [hrew]
+    exact Nat.cast_ne_zero.mpr (by positivity)
+  have hprod : 24 * Δ ^ 2 * Q1 * Q2 ≠ 0 := by
+    have h24 : (24 : K) ≠ 0 := by norm_num
+    exact mul_ne_zero (mul_ne_zero (mul_ne_zero h24 (pow_ne_zero 2 hΔ)) hQ1) hQ2
+  exact hprod hnorm
 
-/-- **Theorem W6-B (`M = 3k` Infinite-Family Closure, covering odd `M = 9, 15, 21, 27, ...`)**:
-For every `k ≥ 1`, over any field `K` of characteristic `0`, there is no solution
-`P = 1 + p1 * X^k + p2 * X^(2k) + p3 * X^(3k)`, `H = 1 + h1 * X^k + h2 * X^(2k) + h3 * X^(3k)`
-with `p3 ≠ 0` to `4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 = 3 * H ^ 2`. -/
-theorem eq83_degree3_xk_impossible {K : Type*} [Field K] [CharZero K]
-    (k : ℕ) (hk : 1 ≤ k) (p1 p2 p3 h1 h2 h3 : K) (hp3 : p3 ≠ 0)
-    (heq :
-      let P : K[X] := 1 + C p1 * X ^ k + C p2 * X ^ (2 * k) + C p3 * X ^ (3 * k)
-      let H : K[X] := 1 + C h1 * X ^ k + C h2 * X ^ (2 * k) + C h3 * X ^ (3 * k)
-      4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 = 3 * H ^ 2) :
-    False := by
-  dsimp only at heq
-  set P : K[X] := 1 + C p1 * X ^ k + C p2 * X ^ (2 * k) + C p3 * X ^ (3 * k)
-  set H : K[X] := 1 + C h1 * X ^ k + C h2 * X ^ (2 * k) + C h3 * X ^ (3 * k)
+theorem eq83_degree3_xk_impossible
+    {K : Type*} [Field K] [CharZero K]
+    (k : ℕ) (hk : 1 ≤ k)
+    (p1 p2 p3 h1 h2 h3 : K) (hp3 : p3 ≠ 0) :
+    let P : K[X] := 1 + C p1 * X ^ k + C p2 * X ^ (2 * k) + C p3 * X ^ (3 * k)
+    let H : K[X] := 1 + C h1 * X ^ k + C h2 * X ^ (2 * k) + C h3 * X ^ (3 * k)
+    4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 ≠ 3 * H ^ 2 := by
+  intro P H heq
   have hXdP : X * derivative P =
-      C p1 * ((k : K[X]) * X ^ k)
-      + C p2 * (((2 * k : ℕ) : K[X]) * X ^ (2 * k))
-      + C p3 * (((3 * k : ℕ) : K[X]) * X ^ (3 * k)) := by
+      C p1 * ((k : K[X]) * X ^ k) +
+      C p2 * (((2 * k : ℕ) : K[X]) * X ^ (2 * k)) +
+      C p3 * (((3 * k : ℕ) : K[X]) * X ^ (3 * k)) := by
     dsimp only [P]
-    rw [derivative_add, derivative_add, derivative_add, derivative_one, zero_add,
-      mul_add, mul_add,
-      X_mul_derivative_C_mul_X_pow, X_mul_derivative_C_mul_X_pow, X_mul_derivative_C_mul_X_pow]
+    simp only [derivative_add, derivative_one, derivative_mul, derivative_C, zero_mul, zero_add]
+    rw [mul_add, mul_add,
+        ← mul_assoc, mul_comm X (C p1), mul_assoc, X_mul_derivative_X_pow hk,
+        ← mul_assoc, mul_comm X (C p2), mul_assoc, X_mul_derivative_X_pow (by omega : 1 ≤ 2 * k),
+        ← mul_assoc, mul_comm X (C p3), mul_assoc, X_mul_derivative_X_pow (by omega : 1 ≤ 3 * k)]
+  have hP2' : 4 * X * derivative (P ^ 2) = 8 * P * (X * derivative P) := by
+    rw [derivative_pow_two]
+    ring
   have hexp :
-      C (8 * ((k : K) + 1) * p1 - 6 * h1) * X ^ k
-      + C (8 * ((k : K) + 1) * p1 ^ 2 + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2) * X ^ (2 * k)
-      + C (8 * (3 * (k : K) + 2) * p1 * p2 + 8 * (3 * (k : K) + 1) * p3 - 6 * h1 * h2 - 6 * h3) * X ^ (3 * k)
-      + C (8 * (2 * (k : K) + 1) * p2 ^ 2 + 16 * (2 * (k : K) + 1) * p1 * p3 - 6 * h1 * h3 - 3 * h2 ^ 2) * X ^ (4 * k)
-      + C (8 * (5 * (k : K) + 2) * p2 * p3 - 6 * h2 * h3) * X ^ (5 * k)
-      + C (8 * (3 * (k : K) + 1) * p3 ^ 2 - 3 * h3 ^ 2) * X ^ (6 * k) = 0 := by
+      C (8 * ((k : K) + 1) * p1 - 6 * h1) * X ^ k +
+      C (8 * ((k : K) + 1) * p1 ^ 2 + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2) * X ^ (2 * k) +
+      C (8 * (3 * (k : K) + 2) * p1 * p2 + 8 * (3 * (k : K) + 1) * p3 - 6 * h1 * h2 - 6 * h3) * X ^ (3 * k) +
+      C (8 * (2 * (k : K) + 1) * p2 ^ 2 + 16 * (2 * (k : K) + 1) * p1 * p3 - 6 * h1 * h3 - 3 * h2 ^ 2) * X ^ (4 * k) +
+      C (8 * (5 * (k : K) + 2) * p2 * p3 - 6 * h2 * h3) * X ^ (5 * k) +
+      C (8 * (3 * (k : K) + 1) * p3 ^ 2 - 3 * h3 ^ 2) * X ^ (6 * k) = 0 := by
     have hsub : 8 * P * (X * derivative P) + 8 * P ^ 2 - 8 * P + 3 - 3 * H ^ 2 = 0 := by
-      rw [derivative_sq] at heq
-      linear_combination heq
+      rw [← hP2']; exact sub_eq_zero.mpr heq
     rw [hXdP] at hsub
     dsimp only [P, H] at hsub
     have hpow2 : (X ^ k : K[X]) ^ 2 = X ^ (2 * k) := by rw [← pow_mul]; ring_nf
@@ -335,131 +327,71 @@ theorem eq83_degree3_xk_impossible {K : Type*} [Field K] [CharZero K]
     have hpow4b : (X ^ k : K[X]) * X ^ (3 * k) = X ^ (4 * k) := by rw [← pow_add]; ring_nf
     have hpow5 : (X ^ (2 * k) : K[X]) * X ^ (3 * k) = X ^ (5 * k) := by rw [← pow_add]; ring_nf
     have hpow6 : (X ^ (3 * k) : K[X]) ^ 2 = X ^ (6 * k) := by rw [← pow_mul]; ring_nf
-    have h1 :
-        C (8 * ((k : K) + 1) * p1 - 6 * h1) * X ^ k
-        + C (8 * ((k : K) + 1) * p1 ^ 2 + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2) * X ^ (2 * k)
-        + C (8 * (3 * (k : K) + 2) * p1 * p2 + 8 * (3 * (k : K) + 1) * p3 - 6 * h1 * h2 - 6 * h3) * X ^ (3 * k)
-        + C (8 * (2 * (k : K) + 1) * p2 ^ 2 + 16 * (2 * (k : K) + 1) * p1 * p3 - 6 * h1 * h3 - 3 * h2 ^ 2) * X ^ (4 * k)
-        + C (8 * (5 * (k : K) + 2) * p2 * p3 - 6 * h2 * h3) * X ^ (5 * k)
-        + C (8 * (3 * (k : K) + 1) * p3 ^ 2 - 3 * h3 ^ 2) * X ^ (6 * k)
-        = 8 * (1 + C p1 * X ^ k + C p2 * X ^ (2 * k) + C p3 * X ^ (3 * k))
-            * (C p1 * ((k : K[X]) * X ^ k)
-              + C p2 * (((2 * k : ℕ) : K[X]) * X ^ (2 * k))
-              + C p3 * (((3 * k : ℕ) : K[X]) * X ^ (3 * k)))
-          + 8 * (1 + C p1 * X ^ k + C p2 * X ^ (2 * k) + C p3 * X ^ (3 * k)) ^ 2
-          - 8 * (1 + C p1 * X ^ k + C p2 * X ^ (2 * k) + C p3 * X ^ (3 * k))
-          + 3 - 3 * (1 + C h1 * X ^ k + C h2 * X ^ (2 * k) + C h3 * X ^ (3 * k)) ^ 2 := by
-      simp only [map_sub, map_add, map_mul, map_pow, map_natCast, map_one, map_ofNat, Nat.cast_mul,
-        Nat.cast_ofNat]
-      linear_combination
-        -(8 * C p1 ^ 2 * (k : K[X]) + 8 * C p1 ^ 2 - 3 * C h1 ^ 2) * hpow2
-        -(24 * C p1 * C p2 * (k : K[X]) + 16 * C p1 * C p2 - 6 * C h1 * C h2) * hpow3
-        -(16 * C p2 ^ 2 * (k : K[X]) + 8 * C p2 ^ 2 - 3 * C h2 ^ 2) * hpow4a
-        -(32 * C p1 * C p3 * (k : K[X]) + 16 * C p1 * C p3 - 6 * C h1 * C h3) * hpow4b
-        -(40 * C p2 * C p3 * (k : K[X]) + 16 * C p2 * C p3 - 6 * C h2 * C h3) * hpow5
-        -(24 * C p3 ^ 2 * (k : K[X]) + 8 * C p3 ^ 2 - 3 * C h3 ^ 2) * hpow6
-    rw [h1, hsub]
-  -- Extract coefficients at k, 2k, 3k, 4k, 5k, 6k
-  have hc1 : 8 * ((k : K) + 1) * p1 - 6 * h1 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff k) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h2 : k ≠ 2 * k := by omega
-    have h3 : k ≠ 3 * k := by omega
-    have h4 : k ≠ 4 * k := by omega
-    have h5 : k ≠ 5 * k := by omega
-    have h6 : k ≠ 6 * k := by omega
-    simp only [ite_true, h2, h3, h4, h5, h6, ite_false, add_zero] at h
-    exact h
-  have hc2 : 8 * ((k : K) + 1) * p1 ^ 2 + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff (2 * k)) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h1' : 2 * k ≠ k := by omega
-    have h3 : 2 * k ≠ 3 * k := by omega
-    have h4 : 2 * k ≠ 4 * k := by omega
-    have h5 : 2 * k ≠ 5 * k := by omega
-    have h6 : 2 * k ≠ 6 * k := by omega
-    simp only [ite_true, h1', h3, h4, h5, h6, ite_false, zero_add, add_zero] at h
-    exact h
-  have hc3 : 8 * (3 * (k : K) + 2) * p1 * p2 + 8 * (3 * (k : K) + 1) * p3 - 6 * h1 * h2 - 6 * h3 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff (3 * k)) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h1' : 3 * k ≠ k := by omega
-    have h2' : 3 * k ≠ 2 * k := by omega
-    have h4 : 3 * k ≠ 4 * k := by omega
-    have h5 : 3 * k ≠ 5 * k := by omega
-    have h6 : 3 * k ≠ 6 * k := by omega
-    simp only [ite_true, h1', h2', h4, h5, h6, ite_false, zero_add, add_zero] at h
-    exact h
-  have hc4 : 8 * (2 * (k : K) + 1) * p2 ^ 2 + 16 * (2 * (k : K) + 1) * p1 * p3 - 6 * h1 * h3 - 3 * h2 ^ 2 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff (4 * k)) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h1' : 4 * k ≠ k := by omega
-    have h2' : 4 * k ≠ 2 * k := by omega
-    have h3' : 4 * k ≠ 3 * k := by omega
-    have h5 : 4 * k ≠ 5 * k := by omega
-    have h6 : 4 * k ≠ 6 * k := by omega
-    simp only [ite_true, h1', h2', h3', h5, h6, ite_false, zero_add, add_zero] at h
-    exact h
-  have hc5 : 8 * (5 * (k : K) + 2) * p2 * p3 - 6 * h2 * h3 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff (5 * k)) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h1' : 5 * k ≠ k := by omega
-    have h2' : 5 * k ≠ 2 * k := by omega
-    have h3' : 5 * k ≠ 3 * k := by omega
-    have h4' : 5 * k ≠ 4 * k := by omega
-    have h6 : 5 * k ≠ 6 * k := by omega
-    simp only [ite_true, h1', h2', h3', h4', h6, ite_false, zero_add, add_zero] at h
-    exact h
-  have hc6 : 8 * (3 * (k : K) + 1) * p3 ^ 2 - 3 * h3 ^ 2 = 0 := by
-    have h := congrArg (fun f : K[X] => f.coeff (6 * k)) hexp
-    simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero] at h
-    have h1' : 6 * k ≠ k := by omega
-    have h2' : 6 * k ≠ 2 * k := by omega
-    have h3' : 6 * k ≠ 3 * k := by omega
-    have h4' : 6 * k ≠ 4 * k := by omega
-    have h5' : 6 * k ≠ 5 * k := by omega
-    simp only [ite_true, h1', h2', h3', h4', h5', ite_false, zero_add] at h
-    exact h
-  by_cases hp1 : p1 = 0
-  · subst hp1
-    have hh1 : h1 = 0 := by
-      have : (6 : K) * h1 = 0 := by linear_combination -hc1
-      exact (mul_eq_zero.mp this).resolve_left (by norm_num)
-    rw [hh1] at hc2 hc3 hc4
-    have hh2 : 3 * h2 = 4 * (2 * (k : K) + 1) * p2 := by linear_combination -(1 / 2 : K) * hc2
-    have hp2_zero : p2 = 0 := by
-      have hbad : (2 * (k : K) + 1) * (4 * (k : K) - 1) * p2 ^ 2 = 0 := by
-        have hsq : (3 * h2) ^ 2 = (4 * (2 * (k : K) + 1) * p2) ^ 2 := congrArg (· ^ 2) hh2
-        linear_combination (1 / 8 : K) * hsq + (3 / 8 : K) * hc4
-      have hne1 : (2 * (k : K) + 1) ≠ 0 := by exact_mod_cast (show (0 : ℤ) < 2 * (k : ℤ) + 1 by omega).ne'
-      have hne2 : (4 * (k : K) - 1) ≠ 0 := by exact_mod_cast (show (0 : ℤ) < 4 * (k : ℤ) - 1 by omega).ne'
-      exact pow_eq_zero ((mul_eq_zero.mp hbad).resolve_left (mul_ne_zero hne1 hne2))
-    have hh3 : 3 * h3 = 4 * (3 * (k : K) + 1) * p3 := by linear_combination -(1 / 2 : K) * hc3
-    have hbad3 : (3 * (k : K) + 1) * (6 * (k : K) - 1) * p3 ^ 2 = 0 := by
-      have hsq : (3 * h3) ^ 2 = (4 * (3 * (k : K) + 1) * p3) ^ 2 := congrArg (· ^ 2) hh3
-      linear_combination (1 / 8 : K) * hsq + (3 / 8 : K) * hc6
-    have hne1 : (3 * (k : K) + 1) ≠ 0 := by exact_mod_cast (show (0 : ℤ) < 3 * (k : ℤ) + 1 by omega).ne'
-    have hne2 : (6 * (k : K) - 1) ≠ 0 := by exact_mod_cast (show (0 : ℤ) < 6 * (k : ℤ) - 1 by omega).ne'
-    exact hp3 (pow_eq_zero ((mul_eq_zero.mp hbad3).resolve_left (mul_ne_zero hne1 hne2)))
-  · have hp1_3 : p1 ^ 3 ≠ 0 := pow_ne_zero 3 hp1
-    refine eq83_degree3_xk_normalized_impossible k hk
-      (p2 / p1 ^ 2) (p3 / p1 ^ 3) (h1 / p1) (h2 / p1 ^ 2) (h3 / p1 ^ 3)
-      (div_ne_zero hp3 hp1_3) ?_ ?_ ?_ ?_ ?_ ?_
-    · field_simp [hp1]; linear_combination hc1
-    · field_simp [hp1]; linear_combination hc2
-    · field_simp [hp1]; linear_combination hc3
-    · field_simp [hp1]; linear_combination hc4
-    · field_simp [hp1]; linear_combination hc5
-    · field_simp [hp1]; linear_combination hc6
+    have hcast1 : ((k : ℕ) : K[X]) = C (k : K) := by simp
+    have hcast2 : ((2 * k : ℕ) : K[X]) = C (2 * (k : K)) := by push_cast; simp [map_mul, map_ofNat]
+    have hcast3 : ((3 * k : ℕ) : K[X]) = C (3 * (k : K)) := by push_cast; simp [map_mul, map_ofNat]
+    rw [hcast1, hcast2, hcast3] at hsub
+    rw [← hsub]
+    simp only [map_sub, map_add, map_mul, map_pow, map_ofNat, map_one]
+    linear_combination
+      (8 * C p1 ^ 2 * C (k : K) + 8 * C p1 ^ 2 - 3 * C h1 ^ 2) * hpow2 +
+      (24 * C p1 * C p2 * C (k : K) + 16 * C p1 * C p2 - 6 * C h1 * C h2) * hpow3 +
+      (16 * C p2 ^ 2 * C (k : K) + 8 * C p2 ^ 2 - 3 * C h2 ^ 2) * hpow4a +
+      (32 * C p1 * C p3 * C (k : K) + 16 * C p1 * C p3 - 6 * C h1 * C h3) * hpow4b +
+      (40 * C p2 * C p3 * C (k : K) + 16 * C p2 * C p3 - 6 * C h2 * C h3) * hpow5 +
+      (24 * C p3 ^ 2 * C (k : K) + 8 * C p3 ^ 2 - 3 * C h3 ^ 2) * hpow6
+  obtain ⟨hc1, hc2, hc3, hc4, hc5, hc6⟩ := coeff_sparse6 hk _ _ _ _ _ _ hexp
+  cases k with
+  | zero => omega
+  | succ m =>
+    by_cases hp1 : p1 = 0
+    · subst hp1
+      have hh1 : h1 = 0 := by linear_combination -(1 / 6 : K) * hc1
+      have hh2 : 3 * h2 = 4 * (2 * ((m : K) + 1) + 1) * p2 := by
+        have hc2' : 8 * (2 * ((m : K) + 1) + 1) * p2 - 6 * h2 = 0 := by
+          simpa [hh1] using hc2
+        linear_combination -(1 / 2 : K) * hc2'
+      have hp2_zero : p2 = 0 := by
+        have hc4' : 8 * (2 * ((m : K) + 1) + 1) * p2 ^ 2 - 3 * h2 ^ 2 = 0 := by
+          simpa [hh1] using hc4
+        have hdiff : 3 * h2 - 4 * (2 * ((m : K) + 1) + 1) * p2 = 0 := sub_eq_zero.mpr hh2
+        have hbad : 8 * (2 * ((m : K) + 1) + 1) * (4 * ((m : K) + 1) - 1) * p2 ^ 2 = 0 := by
+          linear_combination -3 * hc4' - (3 * h2 + 4 * (2 * ((m : K) + 1) + 1) * p2) * hdiff
+        have hcoeff : (8 * (2 * ((m : K) + 1) + 1) * (4 * ((m : K) + 1) - 1) : K) ≠ 0 := by
+          have hrew : (8 * (2 * ((m : K) + 1) + 1) * (4 * ((m : K) + 1) - 1) : K) =
+              ((8 * (2 * m + 3) * (4 * m + 3) : ℕ) : K) := by
+            push_cast; ring
+          rw [hrew]
+          exact Nat.cast_ne_zero.mpr (by positivity)
+        have hp2sq : p2 ^ 2 = 0 := (mul_eq_zero.mp hbad).resolve_left hcoeff
+        exact mul_self_eq_zero.mp (by simpa [sq] using hp2sq)
+      have hh3 : 3 * h3 = 4 * (3 * ((m : K) + 1) + 1) * p3 := by
+        have hc3' : 8 * (3 * ((m : K) + 1) + 1) * p3 - 6 * h3 = 0 := by
+          simpa [hh1, hp2_zero] using hc3
+        linear_combination -(1 / 2 : K) * hc3'
+      have hdiff3 : 3 * h3 - 4 * (3 * ((m : K) + 1) + 1) * p3 = 0 := sub_eq_zero.mpr hh3
+      have hbad3 : 8 * (3 * ((m : K) + 1) + 1) * (6 * ((m : K) + 1) - 1) * p3 ^ 2 = 0 := by
+        linear_combination -3 * hc6 - (3 * h3 + 4 * (3 * ((m : K) + 1) + 1) * p3) * hdiff3
+      have hcoeff3 : (8 * (3 * ((m : K) + 1) + 1) * (6 * ((m : K) + 1) - 1) : K) ≠ 0 := by
+        have hrew : (8 * (3 * ((m : K) + 1) + 1) * (6 * ((m : K) + 1) - 1) : K) =
+            ((8 * (3 * m + 4) * (6 * m + 5) : ℕ) : K) := by
+          push_cast; ring
+        rw [hrew]
+        exact Nat.cast_ne_zero.mpr (by positivity)
+      have hp3sq : p3 ^ 2 = 0 := (mul_eq_zero.mp hbad3).resolve_left hcoeff3
+      exact hp3 (mul_self_eq_zero.mp (by simpa [sq] using hp3sq))
+    · refine eq83_degree3_xk_normalized_impossible m
+        (p2 / p1 ^ 2) (p3 / p1 ^ 3) (h1 / p1) (h2 / p1 ^ 2) (h3 / p1 ^ 3)
+        (div_ne_zero hp3 (pow_ne_zero 3 hp1)) ?_ ?_ ?_ ?_ ?_ ?_
+      · field_simp [hp1]; linear_combination hc1
+      · field_simp [hp1]; linear_combination hc2
+      · field_simp [hp1]; linear_combination hc3
+      · field_simp [hp1]; linear_combination hc4
+      · field_simp [hp1]; linear_combination hc5
+      · field_simp [hp1]; linear_combination hc6
 
-/-!
-## Meta-Obstructions: Exact `M = 9 (mod 67)` Solution & Hensel 2-Adic Root Witness
--/
+/-! ### Theorem 3: Non-binomial asymmetric control system over `𝔽₆₇` at `M = 9` -/
 
-/-- **Meta-Obstruction 1 (`M = 9 (mod 67)` Non-Binomial Asymmetric Solution)**:
-Over `ZMod 67` (`p = 67 > 2M = 18`), `P = 1 + X^3 + 65*X^6 + 34*X^9` and
-`H = 1 + 50*X^3 + 32*X^6 + 30*X^9` satisfy Eq. (83) identically.
-Hence no purely algebraic / mod-`p` (`p > 2M`) argument can close odd `M ≥ 9`. -/
 theorem control_system_M9_mod67 :
     let P : (ZMod 67)[X] := 1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9
     let H : (ZMod 67)[X] := 1 + 50 * X ^ 3 + 32 * X ^ 6 + 30 * X ^ 9
@@ -467,55 +399,36 @@ theorem control_system_M9_mod67 :
   intro P H
   have hXdP : X * derivative P = 3 * X ^ 3 + 390 * X ^ 6 + 306 * X ^ 9 := by
     dsimp only [P]
-    rw [derivative_add, derivative_add, derivative_add, derivative_one, zero_add,
-      mul_add, mul_add]
-    have h3 : X * derivative (X ^ 3 : (ZMod 67)[X]) = 3 * X ^ 3 := by
-      simpa using (X_mul_derivative_X_pow (R := ZMod 67) 3)
-    have h6 : X * derivative ((65 : (ZMod 67)[X]) * X ^ 6) = 390 * X ^ 6 := by
-      have hc : (65 : (ZMod 67)[X]) = C (65 : ZMod 67) := (map_ofNat C 65).symm
-      rw [hc, X_mul_derivative_C_mul_X_pow]
-      simp only [map_ofNat, Nat.cast_ofNat]
-      ring
-    have h9 : X * derivative ((34 : (ZMod 67)[X]) * X ^ 9) = 306 * X ^ 9 := by
-      have hc : (34 : (ZMod 67)[X]) = C (34 : ZMod 67) := (map_ofNat C 34).symm
-      rw [hc, X_mul_derivative_C_mul_X_pow]
-      simp only [map_ofNat, Nat.cast_ofNat]
-      ring
-    rw [h3, h6, h9]
-  rw [derivative_sq]
-  have h1 : 4 * X * (2 * P * derivative P) = 8 * P * (X * derivative P) := by ring
-  rw [h1, hXdP]
-  dsimp only [P, H]
-  have h67 : (67 : (ZMod 67)[X]) = 0 := by
-    exact_mod_cast (ZMod.natCast_self 67)
-  have hdiff :
-      8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) * (3 * X ^ 3 + 390 * X ^ 6 + 306 * X ^ 9)
-      + 8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) ^ 2
-      - 8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) + 3
-      - 3 * (1 + 50 * X ^ 3 + 32 * X ^ 6 + 30 * X ^ 9) ^ 2
-      = 67 * (-4 * X ^ 3 - 60 * X ^ 6 - 20 * X ^ 9 + 3408 * X ^ 12 + 4400 * X ^ 15 + 1340 * X ^ 18) := by
+    simp only [derivative_add, derivative_one, derivative_mul, derivative_ofNat,
+      derivative_X_pow, zero_mul, zero_add]
     ring
-  have hzero :
-      8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) * (3 * X ^ 3 + 390 * X ^ 6 + 306 * X ^ 9)
-      + 8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) ^ 2
-      - 8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) + 3
-      - 3 * (1 + 50 * X ^ 3 + 32 * X ^ 6 + 30 * X ^ 9) ^ 2 = 0 := by
-    rw [hdiff, h67, zero_mul]
-  exact sub_eq_zero.mp hzero
+  have hP2' : 4 * X * derivative (P ^ 2) = 8 * P * (X * derivative P) := by
+    rw [derivative_pow_two]
+    ring
+  rw [hP2', hXdP]
+  have h67 : (67 : (ZMod 67)[X]) = 0 := by
+    rw [← map_ofNat C 67]
+    change C ((67 : ℕ) : ZMod 67) = 0
+    rw [ZMod.natCast_self, map_zero]
+  have hdiff :
+      8 * P * (3 * X ^ 3 + 390 * X ^ 6 + 306 * X ^ 9) + 8 * P ^ 2 - 8 * P + 3 - 3 * H ^ 2 =
+      67 * (1340 * X ^ 18 + 4400 * X ^ 15 + 3408 * X ^ 12 - 20 * X ^ 9 - 60 * X ^ 6 - 4 * X ^ 3) := by
+    dsimp only [P, H]
+    ring
+  rw [h67, zero_mul] at hdiff
+  exact sub_eq_zero.mp hdiff
 
-/-- **Meta-Obstruction 2 (Hensel 2-Adic Root Witness for `Q2`)**:
-`Q2(1) ≡ 0 (mod 2)`, `Q2'(1) ≡ 1 (mod 2)`, and `Q2(1909) ≡ 0 (mod 4096)`.
-By Hensel's Lemma, `Q2` has an odd 2-adic root `k_0 ∈ ℤ_2^×`, refuting any fixed-precision
-mod-`2^r` obstruction across all odd `M = 3k`. -/
+/-! ### Theorem 4: Hensel 2-adic root witness for `Q₂` (refuting fixed-precision mod-`2^r` proofs) -/
+
 theorem hensel_2adic_witness_Q2 :
-    Q2 1 % 2 = 0 ∧
-    (4860 * (1 : ℤ) ^ 4 + 2784 * (1 : ℤ) ^ 3 - 819 * (1 : ℤ) ^ 2 - 526 * (1 : ℤ) + 8) % 2 = 1 ∧
-    Q2 1909 % 4096 = 0 := by
-  decide
-
-#print axioms eq83_degree2_xk_impossible
-#print axioms eq83_degree3_xk_impossible
-#print axioms control_system_M9_mod67
-#print axioms hensel_2adic_witness_Q2
+    let Q2 : ℤ → ℤ := fun k => 972 * k ^ 5 + 696 * k ^ 4 - 273 * k ^ 3 - 263 * k ^ 2 + 8 * k + 16
+    let Q2' : ℤ → ℤ := fun k => 4860 * k ^ 4 + 2784 * k ^ 3 - 819 * k ^ 2 - 526 * k + 8
+    (1909 : ℤ) % 2 = 1 ∧ Q2 1909 % 4096 = 0 ∧ Q2' 1909 % 2 = 1 := by
+  norm_num
 
 end JC2.Wave6P1Zero
+
+#print axioms JC2.Wave6P1Zero.eq83_degree2_xk_impossible
+#print axioms JC2.Wave6P1Zero.eq83_degree3_xk_impossible
+#print axioms JC2.Wave6P1Zero.control_system_M9_mod67
+#print axioms JC2.Wave6P1Zero.hensel_2adic_witness_Q2
