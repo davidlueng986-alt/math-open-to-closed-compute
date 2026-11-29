@@ -95,6 +95,9 @@ lemma d5_add_C (p : k[X]) (c : k) : d5 (p + C c) = d5 p := by
 
 /-! ## Section 2: Antiderivatives, Degree, and Leading Coefficient Lemmas -/
 
+lemma ne_zero_of_natDegree_pos {p : k[X]} (hp : 1 ≤ p.natDegree) : p ≠ 0 := by
+  intro h; rw [h, natDegree_zero] at hp; omega
+
 lemma exists_antideriv (p : k[X]) : ∃ P : k[X], d1 P = p := by
   refine ⟨∑ i ∈ Finset.range (p.natDegree + 1), C (p.coeff i / ((i + 1 : ℕ) : k)) * X ^ (i + 1), ?_⟩
   rw [d1, map_sum]
@@ -145,7 +148,7 @@ lemma d1_ne_zero_of_natDegree_pos {p : k[X]} (hp : 1 ≤ p.natDegree) : d1 p ≠
   intro h
   have hc := coeff_d1_top p hp
   rw [h, coeff_zero] at hc
-  have hp0 : p ≠ 0 := by intro hp0; subst hp0; simp at hp
+  have hp0 : p ≠ 0 := ne_zero_of_natDegree_pos hp
   have hlc : p.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hp0
   have hn0 : (p.natDegree : k) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
   exact mul_ne_zero hn0 hlc hc.symm
@@ -155,7 +158,7 @@ lemma natDegree_d1_eq {p : k[X]} (hp : 1 ≤ p.natDegree) :
   apply le_antisymm (natDegree_d1_le p)
   apply le_natDegree_of_ne_zero
   rw [coeff_d1_top p hp]
-  have hp0 : p ≠ 0 := by intro hp0; subst hp0; simp at hp
+  have hp0 : p ≠ 0 := ne_zero_of_natDegree_pos hp
   exact mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) (leadingCoeff_ne_zero.mpr hp0)
 
 lemma leadingCoeff_d1_eq {p : k[X]} (hp : 1 ≤ p.natDegree) :
@@ -280,7 +283,7 @@ lemma coeff_pow_top (p : k[X]) (m : ℕ) (hp : p ≠ 0) :
 
 lemma coeff_d1_pow_top {p : k[X]} {r : ℕ} (hp : 1 ≤ p.natDegree) (hr : 1 ≤ r) :
     (d1 (p ^ r)).coeff (r * p.natDegree - 1) = (r : k) * (p.natDegree : k) * p.leadingCoeff ^ r := by
-  have hp0 : p ≠ 0 := by intro h; subst h; simp at hp
+  have hp0 : p ≠ 0 := ne_zero_of_natDegree_pos hp
   have hpos : 1 ≤ r * p.natDegree :=
     Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))
   rw [d1, coeff_derivative, Nat.sub_add_cancel hpos, coeff_pow_top p r hp0]
@@ -549,8 +552,7 @@ lemma deg_D4_pos {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hd1 : d1 D4 = 0 := d1_eq_zero_of_natDegree_eq_zero D4 hD0
   have hd2 : d2 D4 = 0 := d2_eq_zero_of_natDegree_le_one D4 (by omega)
   have hd4 : d4 D4 = 0 := d4_eq_zero_of_natDegree_le_three D4 (by omega)
-  have hWpos : 1 ≤ W.natDegree := deg_W_pos S
-  have hWne : W ≠ 0 := by intro hw; subst hw; simp at hWpos
+  have hWne : W ≠ 0 := ne_zero_of_natDegree_pos (deg_W_pos S)
   have hMDI0 : MDI_32 u W D4 c2 = 0 := by
     simp only [MDI_32, hd1, hd2, hd4, mul_zero, sub_zero, d1_add, d1_mul, d1_C,
       d1_pow, d1_3, d1_16, zero_mul, zero_add]
@@ -741,7 +743,7 @@ lemma coeff_u_op {u p : k[X]} (ha : 2 ≤ u.natDegree) (hd : 1 ≤ p.natDegree) 
       (2 * ((p.natDegree - 1 : ℕ) : k) + (u.natDegree : k)) * u.leadingCoeff * p.leadingCoeff := by
   set a := u.natDegree
   set d := p.natDegree
-  have hu0 : u ≠ 0 := by intro h; rw [h, natDegree_zero] at ha; omega
+  have hu0 : u ≠ 0 := ne_zero_of_natDegree_pos (by omega)
   have hu1 : d1 u ≠ 0 := d1_ne_zero_of_natDegree_pos (by omega)
   have hp1 : d1 p ≠ 0 := d1_ne_zero_of_natDegree_pos hd
   rw [d1, coeff_derivative, show a + d - 3 + 1 = a + d - 2 by omega, coeff_add]
@@ -778,7 +780,7 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hm : 1 ≤ m := deg_W_pos S
   have ha : 5 ≤ a := by omega
   have hu0 : u ≠ 0 := u_ne_zero S
-  have hW0 : W ≠ 0 := by intro h; rw [h, natDegree_zero] at hm; omega
+  have hW0 : W ≠ 0 := ne_zero_of_natDegree_pos hm
   have hW1 : d1 W ≠ 0 := d1_ne_zero_of_natDegree_pos hm
   have hU : u.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hu0
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
@@ -834,12 +836,12 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     omega
   set d := D4.natDegree
   have hd : 3 ≤ d := by omega
-  have hD4ne : D4 ≠ 0 := by intro h; rw [h, natDegree_zero] at hd; omega
+  have hD4ne : D4 ≠ 0 := ne_zero_of_natDegree_pos (by omega)
   have hD4lc : D4.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hD4ne
   have hrel1 : 3 * D4.leadingCoeff =
       4 * ((d + m : ℕ) : k) * ((d + 2 * m : ℕ) : k) * u.leadingCoeff := by
     have hdeg : D4.natDegree + (d1 W).natDegree = a + m - 3 := by
-      rw [hD4_deg, natDegree_d1_eq hm]; omega
+      rw [natDegree_d1_eq hm]; change d + (m - 1) = a + m - 3; omega
     have hL : (3 * D4 * d1 W).coeff (a + m - 3) =
         3 * D4.leadingCoeff * (m : k) * W.leadingCoeff := by
       rw [mul_assoc, coeff_3_mul, ← hdeg, coeff_mul_top hD4ne hW1, leadingCoeff_d1_eq hm]
@@ -948,9 +950,9 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hm : 1 ≤ m := deg_W_pos S
   have ha : u.natDegree = 2 * m + 2 := u_deg_eq S
   have hu0 : u ≠ 0 := u_ne_zero S
-  have hW0 : W ≠ 0 := by intro h; rw [h, natDegree_zero] at hm; omega
+  have hW0 : W ≠ 0 := ne_zero_of_natDegree_pos hm
   have hW1 : d1 W ≠ 0 := d1_ne_zero_of_natDegree_pos hm
-  have hD4ne : D4 ≠ 0 := by intro h; rw [h, natDegree_zero] at hd2m; omega
+  have hD4ne : D4 ≠ 0 := ne_zero_of_natDegree_pos (by omega)
   have hU : u.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hu0
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
   have hD4lc : D4.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hD4ne
@@ -1076,8 +1078,8 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have ha : u.natDegree = 2 * m + 2 := u_deg_eq S
   have hd_lt : d < 2 * m := lt_of_le_of_ne (D4_deg_le_2m S) (not_D4_deg_eq_2m S)
   have hu0 : u ≠ 0 := u_ne_zero S
-  have hW0 : W ≠ 0 := by intro h; rw [h, natDegree_zero] at hm; omega
-  have hD4ne : D4 ≠ 0 := by intro h; rw [h, natDegree_zero] at hd; omega
+  have hW0 : W ≠ 0 := ne_zero_of_natDegree_pos hm
+  have hD4ne : D4 ≠ 0 := ne_zero_of_natDegree_pos hd
   have hU : u.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hu0
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
   have hD4lc : D4.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hD4ne
@@ -1204,7 +1206,7 @@ theorem no_case2_system {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   set m := W.natDegree
   have hm : 1 ≤ m := deg_W_pos S
   have hdm : D4.natDegree = m := deg_D4_eq_deg_W S
-  have hW0 : W ≠ 0 := by intro h; rw [h, natDegree_zero] at hm; omega
+  have hW0 : W ≠ 0 := ne_zero_of_natDegree_pos hm
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
   set α : k := -(D4.leadingCoeff) / (2 * W.leadingCoeff)
   have S' := S.shift α
@@ -1227,8 +1229,8 @@ theorem no_case2_system {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     linear_combination hα
   have hD4'deg : ((W + C α) ^ 2 + 4 * R).natDegree = m := by
     rw [deg_D4_eq_deg_W S', hW'deg]
-  have hD4'ne : (W + C α) ^ 2 + 4 * R ≠ 0 := by
-    intro h; rw [h, natDegree_zero] at hD4'deg; omega
+  have hD4'ne : (W + C α) ^ 2 + 4 * R ≠ 0 :=
+    ne_zero_of_natDegree_pos (by omega)
   have hlc_ne : ((W + C α) ^ 2 + 4 * R).coeff m ≠ 0 := by
     rw [← hD4'deg]
     exact leadingCoeff_ne_zero.mpr hD4'ne
