@@ -70,7 +70,7 @@ theorem complement_schedule_duality {m : ℕ} (L : CrossRailLadder m) (s : Fin (
     refine Finset.sum_congr rfl fun j _ => ?_
     cases s j <;> simp [Nat.add_comm]
   have hbridges :
-      (∑ i : Fin m, if !(s i.castSucc) ≠ !(s i.succ) then L.b i else 0) =
+      (∑ i : Fin m, if (!s i.castSucc) ≠ (!s i.succ) then L.b i else 0) =
       (∑ i : Fin m, if s i.castSucc ≠ s i.succ then L.b i else 0) := by
     refine Finset.sum_congr rfl fun i _ => ?_
     cases s i.castSucc <;> cases s i.succ <;> simp

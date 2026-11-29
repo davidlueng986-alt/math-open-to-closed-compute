@@ -19,9 +19,8 @@ echo "=== Compiling Wave16Agent6CrossRail.lean (-DwarningAsError=true) ==="
 cd /opt/mathlib4
 lake env lean -DwarningAsError=true Wave16Agent6CrossRail.lean
 
-echo "=== Auditing axioms across all 14 theorems ==="
-cat << 'EOF' > /opt/mathlib4/AuditWave16Agent6.lean
-import Wave16Agent6CrossRail
+echo "=== Auditing axioms across all 15 theorems ==="
+cat Wave16Agent6CrossRail.lean - << 'EOF' > /opt/mathlib4/AuditWave16Agent6.lean
 
 #print axioms E64Wave16Agent6.complement_schedule_duality
 #print axioms E64Wave16Agent6.alternating_schedule_switch_count
