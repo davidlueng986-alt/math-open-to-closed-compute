@@ -4,14 +4,7 @@ on:
   push:
     branches:
       - jc2-w6-central-lean-audit
-    paths:
-      - 'jobs/jc2-w6-central-lean/**'
-      - '.github/workflows/jc2-w6-central-lean.yml'
   workflow_dispatch:
-
-concurrency:
-  group: jc2-w6-central-lean-audit
-  cancel-in-progress: true
 
 jobs:
   lean-verify:
@@ -19,10 +12,9 @@ jobs:
     container:
       image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Centralized Lean 4.36.0 Compile & Axiom Audit
+      - uses: actions/checkout@v4
+      - name: Audit and compile Wave6Consolidated.lean (Lean 4.36.0)
+        shell: bash
         run: |
           set -euo pipefail
           LEAN_FILE="$GITHUB_WORKSPACE/jobs/jc2-w6-central-lean/Wave6Consolidated.lean"
