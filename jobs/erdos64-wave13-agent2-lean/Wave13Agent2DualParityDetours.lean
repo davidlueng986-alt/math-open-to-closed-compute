@@ -38,7 +38,8 @@ Zero `sorry`, zero `native_decide`, standard axioms only (`propext`, `Classical.
 
 namespace E64Wave13Agent2
 
-/-- A stride-`s` interval `{a, a+s, ..., b}` contained in a length predicate `P`. -/\ndef StrideInterval (P : ℕ → Prop) (s a b : ℕ) : Prop :=
+/-- A stride-`s` interval `{a, a+s, ..., b}` contained in a length predicate `P`. -/
+def StrideInterval (P : ℕ → Prop) (s a b : ℕ) : Prop :=
   a ≤ b ∧ ∀ x : ℕ, a ≤ x → x ≤ b → x % s = a % s → P x
 
 /-- A stride-2 interval `{a, a+2, ..., b}` contained in `P`. -/
@@ -273,11 +274,11 @@ theorem even_octave_surplus_odd_flip_upgrade (PA : ℕ → Prop) (x1 x2 Δ_odd :
 
 /-! ## Section 2: Bridge 2 — Stride-2^r Octaves, Multi-Branch Completeness, & Monotone Rail Detours -/
 
-/-- Generalized Stride-`2^r` Octave Theorem: for any `r ≥ 1`, every stride-`2^r` interval
+/-- Generalized Stride-`2^r` Octave Theorem: for any `r : ℕ`, every stride-`2^r` interval
 `[Lmin, Lmax]` with `4 ≤ Lmin`, `2^r ≤ Lmin`, `Lmin % 2^r = 0`, `Lmin ≤ Lmax`, and
 `2 * Lmin - 2^(r+1) ≤ Lmax` contains a power of two `2^k` (`k ≥ 2`, `2^k % 2^r = 0`). -/
 theorem stride_pow2_octave_contains_pow2 (r Lmin Lmax : ℕ)
-    (hr : 1 ≤ r) (hLmin4 : 4 ≤ Lmin) (hLminr : 2 ^ r ≤ Lmin)
+    (hLmin4 : 4 ≤ Lmin) (hLminr : 2 ^ r ≤ Lmin)
     (hdvd : Lmin % (2 ^ r) = 0) (hle : Lmin ≤ Lmax)
     (hspan : 2 * Lmin - 2 ^ (r + 1) ≤ Lmax) :
     ∃ k : ℕ, 2 ≤ k ∧ Lmin ≤ 2 ^ k ∧ 2 ^ k ≤ Lmax ∧ (2 ^ k) % (2 ^ r) = 0 := by
@@ -307,7 +308,6 @@ theorem stride_pow2_octave_contains_pow2 (r Lmin Lmax : ℕ)
       Nat.lt_of_not_ge (Nat.find_min (exists_pow2_ge Lmin) (by omega))
     have hprev_dvd : (2 ^ (k - 1)) % (2 ^ r) = 0 := pow2_dvd_pow2 (by omega)
     have hstep : 2 ^ (k - 1) + 2 ^ r ≤ Lmin := by
-      have hpos : 0 < 2 ^ r := Nat.pos_of_ne_zero (by positivity)
       have hq1 : 2 ^ (k - 1) = (2 ^ r) * (2 ^ (k - 1) / 2 ^ r) := by
         have := Nat.div_add_mod (2 ^ (k - 1)) (2 ^ r)
         omega
@@ -388,7 +388,7 @@ theorem multi_branch_interval_gap_complete :
     simp only [List.map_nil, List.sum_nil] at ht
     show t = 0
     omega
-  | (S, M, g) :: rest, ⟨⟨hg1, hS0, hSM, hgap⟩, hgle, hrest⟩, t, ht => by
+  | (S, M, g) :: rest, ⟨⟨_, hS0, hSM, hgap⟩, hgle, hrest⟩, t, ht => by
     simp only [List.map_cons, List.sum_cons] at ht hgle ⊢
     let B := (rest.map (fun p => p.2.1)).sum
     by_cases hleB : t ≤ B
@@ -482,7 +482,7 @@ private theorem tight_monotone_detour_joint :
       (∀ rest, φ = false :: rest → n ≠ 2 → ∀ t, t ≤ n / 2 → AchievableHalfInc φ t) := by
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro φ hlen
     have hQ : ∀ rest, φ = false :: rest → n ≠ 2 → ∀ t, t ≤ n / 2 → AchievableHalfInc φ t := by
       intro rest hφ hne2 t ht
@@ -498,10 +498,8 @@ private theorem tight_monotone_detour_joint :
           simp at hlen
           omega
         | cons c r2 =>
-          -- φ = false :: b :: c :: r2, length = r2.length + 3
           cases b with
           | true =>
-            -- φ = false :: true :: c :: r2: first 3 elements give {0, 1, 2}!
             have hP_r2 := (ih r2.length (by simp at hlen; omega) r2 rfl).1
             by_cases ht0 : t = 0
             · subst ht0; exact achievable_zero _
@@ -509,26 +507,21 @@ private theorem tight_monotone_detour_joint :
               · subst ht1
                 cases c with
                 | false =>
-                  -- pair (false, false) skipping true gives 1 + 0
                   have := achievable_pair_skip1 false true false r2 (achievable_zero r2)
                   simpa [pairHalfInc] using this
                 | true =>
-                  -- skip false, pair (true, true) gives 1 + 0
                   have := AchievableHalfInc.skip (a := false)
                     (achievable_pair_adj true true r2 (achievable_zero r2))
                   simpa [pairHalfInc] using this
-              · -- t ≥ 2: pair (false, true) = 2, skip c, use IH on r2 for t - 2
-                have hrem : t - 2 ≤ (r2.length - 1) / 2 := by simp at hlen; omega
+              · have hrem : t - 2 ≤ (r2.length - 1) / 2 := by simp at hlen; omega
                 have hsub := hP_r2 (t - 2) hrem
                 have h1 := AchievableHalfInc.skip (a := c) hsub
                 have h2 := achievable_pair_adj false true (c :: r2) h1
                 have heq : pairHalfInc false true + (t - 2) = t := by simp [pairHalfInc]; omega
                 rwa [heq] at h2
           | false =>
-            -- φ = false :: false :: c :: r2
             cases c with
             | true =>
-              -- φ = false :: false :: true :: r2: first 3 elements give {0, 1, 2}!
               have hP_r2 := (ih r2.length (by simp at hlen; omega) r2 rfl).1
               by_cases ht0 : t = 0
               · subst ht0; exact achievable_zero _
@@ -536,17 +529,14 @@ private theorem tight_monotone_detour_joint :
                 · subst ht1
                   have := achievable_pair_adj false false (true :: r2) (achievable_zero (true :: r2))
                   simpa [pairHalfInc] using this
-                · -- t ≥ 2: skip first false, pair (false, true) = 2, use IH on r2 for t - 2
-                  have hrem : t - 2 ≤ (r2.length - 1) / 2 := by simp at hlen; omega
+                · have hrem : t - 2 ≤ (r2.length - 1) / 2 := by simp at hlen; omega
                   have hsub := hP_r2 (t - 2) hrem
                   have h1 := AchievableHalfInc.skip (a := false) (achievable_pair_adj false true r2 hsub)
                   have heq : pairHalfInc false true + (t - 2) = t := by simp [pairHalfInc]; omega
                   rwa [heq] at h1
             | false =>
-              -- φ = false :: false :: false :: r2
               by_cases hr2len : r2.length = 1
-              · -- length 4: false :: false :: false :: [d]
-                cases r2 with
+              · cases r2 with
                 | nil => simp at hr2len
                 | cons d r3 =>
                   cases r3 with
@@ -567,8 +557,7 @@ private theorem tight_monotone_detour_joint :
                         have h2 := AchievableHalfInc.skip (a := false)
                           (AchievableHalfInc.skip (a := false) h1)
                         simpa [pairHalfInc] using h2
-              · -- r2.length ≠ 1 => (false :: r2).length ≠ 2! Use Q on (false :: r2)!
-                have hQ_sub := (ih (r2.length + 1) (by simp at hlen; omega) (false :: r2) (by simp)).2
+              · have hQ_sub := (ih (r2.length + 1) (by simp at hlen; omega) (false :: r2) (by simp)).2
                   r2 rfl (by omega)
                 by_cases ht0 : t = 0
                 · subst ht0; exact achievable_zero _
@@ -598,7 +587,6 @@ private theorem tight_monotone_detour_joint :
         | cons b r1 =>
           cases b with
           | true =>
-            -- φ = true :: true :: r1: pair (true, true) = 1, use P on r1
             by_cases ht0 : t = 0
             · subst ht0; exact achievable_zero _
             · have hP_r1 := (ih r1.length (by simp at hlen; omega) r1 rfl).1
@@ -608,7 +596,6 @@ private theorem tight_monotone_detour_joint :
               have heq : pairHalfInc true true + (t - 1) = t := by simp [pairHalfInc]; omega
               rwa [heq] at h1
           | false =>
-            -- φ = true :: false :: r1
             cases r1 with
             | nil =>
               have ht0 : t = 0 := by simp at hlen; omega
@@ -616,7 +603,6 @@ private theorem tight_monotone_detour_joint :
             | cons c r2 =>
               cases r2 with
               | nil =>
-                -- length 3: true :: false :: [c], t ≤ 1
                 have ht_le1 : t ≤ 1 := by simp at hlen; omega
                 interval_cases t
                 · exact achievable_zero _
@@ -629,7 +615,6 @@ private theorem tight_monotone_detour_joint :
                     have h1 := achievable_pair_skip1 true false true [] AchievableHalfInc.nil
                     simpa [pairHalfInc] using h1
               | cons d r3 =>
-                -- length ≥ 4: skip leading true, apply Q on (false :: c :: d :: r3) (length = n - 1 ≥ 3 ≠ 2)
                 have hsub_len : (false :: c :: d :: r3).length = n - 1 := by simp at hlen ⊢; omega
                 have hQ_sub := (ih (n - 1) (by simp at hlen; omega)
                   (false :: c :: d :: r3) hsub_len).2 (c :: d :: r3) rfl (by simp at hlen; omega)
