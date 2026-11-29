@@ -1,0 +1,66 @@
+name: Wave 15 Unified 8-File JC2 Lean 4.36.0 Batch Verification & Axiom Audit
+
+on:
+  push:
+    branches:
+      - ci/wave15-unified-lean-audit-20261129
+  workflow_dispatch:
+
+jobs:
+  unified-lean-audit-w15:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Audit all 8 Wave 15 JC2 Lean 4.36.0 files (non-aborting)
+        shell: bash
+        run: |
+          set +e
+          git config --global --add safe.directory '*'
+          mkdir -p /tmp/w15_lean
+
+          declare -A BRANCHES=(
+            ["JC2PStarW15.lean"]="ci/jc2-w15-pstar-20261129:jobs/jc2-w15-pstar/JC2PStarW15.lean"
+            ["JC2QStarW15.lean"]="ci/jc2-w15-qstar-20261129:research/JACOBIAN-C2/wave15-qstar/JC2QStarW15.lean"
+            ["JC2LStarW15.lean"]="ci/jc2-w15-lstar-20261129:research/JACOBIAN-C2/wave15-lstar/JC2LStarW15.lean"
+            ["JC2A1SW15.lean"]="ci/jc2-w15-a1s-20261129:research/JACOBIAN-C2/wave15-a1s/JC2A1SW15.lean"
+            ["JC2DStarW15.lean"]="ci/jc2-w15-dstar-20261129:research/JACOBIAN-C2/wave15-dstar/JC2DStarW15.lean"
+            ["JC2AStarW15.lean"]="ci/jc2-w15-astar-20261129:research/JACOBIAN-C2/wave15-astar/JC2AStarW15.lean"
+            ["JC2CStarW15.lean"]="ci/jc2-w15-cstar-20261129:research/JACOBIAN-C2/wave15-cstar/JC2CStarW15.lean"
+            ["JC2LastEdgeBin2W15.lean"]="ci/jc2-w15-closedag-lasteres-20261129:research/JACOBIAN-C2/wave15-closedag-lasteres/JC2LastEdgeBin2W15.lean"
+          )
+
+          OVERALL_RC=0
+          echo "=== WAVE 15 UNIFIED 8-FILE JC2 LEAN 4.36.0 AUDIT ==="
+          for fname in JC2PStarW15.lean JC2QStarW15.lean JC2LStarW15.lean JC2A1SW15.lean JC2DStarW15.lean JC2AStarW15.lean JC2CStarW15.lean JC2LastEdgeBin2W15.lean; do
+            spec="${BRANCHES[$fname]}"
+            branch="${spec%%:*}"
+            fpath="${spec#*:}"
+            echo ""
+            echo "------------------------------------------------------------"
+            echo "Auditing $fname from $branch ($fpath)"
+            git fetch origin "$branch" --depth=1
+            git show "origin/$branch:$fpath" > "/tmp/w15_lean/$fname"
+            if [ ! -s "/tmp/w15_lean/$fname" ]; then
+              echo "RESULT $fname: FETCH_FAILED"
+              OVERALL_RC=1
+              continue
+            fi
+            (cd /opt/mathlib4 && lake env lean -DwarningAsError=true "/tmp/w15_lean/$fname") > "/tmp/w15_lean/$fname.log" 2>&1
+            rc=$?
+            cat "/tmp/w15_lean/$fname.log"
+            bad_axioms=$(grep -E "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler" "/tmp/w15_lean/$fname.log" | wc -l)
+            echo "SUMMARY $fname: exit_code=$rc axiom_bad=$bad_axioms"
+            if [ "$rc" -ne 0 ] || [ "$bad_axioms" -ne 0 ]; then
+              OVERALL_RC=1
+            fi
+          done
+
+          echo ""
+          echo "=== FINAL EXIT CODE: $OVERALL_RC ==="
+          exit $OVERALL_RC
