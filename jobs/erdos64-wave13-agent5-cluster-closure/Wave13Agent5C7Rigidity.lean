@@ -684,7 +684,7 @@ theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [De
                         simpa [Walk.support_cons] using hnd
                       have hne_vj : vj ≠ u := by intro heq; subst heq; exact hnb.1 rfl
                       have hne_ui : ui ≠ v := by
-                        intro heq; subst heq
+                        intro heq; subst ui
                         simp only [Walk.support_cons, List.nodup_cons] at hnd_r1
                         have hm : v ∈ r2.support := by
                           rw [hr2_eq, Walk.support_append]
