@@ -36,7 +36,7 @@ namespace E64Wave17Agent4
 
 /-! ## Part 1: Even-Stride Dyadic Covering & Slot-Delta Definitions -/
 
-/-- A set `S ⊆ ℕ` covers the even-stride block `{2x : u ≤ x ≤ v}`. -/\n
+/-- A set `S ⊆ ℕ` covers the even-stride block `{2x : u ≤ x ≤ v}`. -/
 def CoversEvenBlock (S : Set ℕ) (u v : ℕ) : Prop :=
   ∀ x : ℕ, u ≤ x → x ≤ v → 2 * x ∈ S
 
@@ -99,7 +99,7 @@ Moving one exit port by distance `1` along a cycle `C_L` (`1 ≤ a`, `a + 1 < L`
 delta `Δ(L, a)` by `±2` in every case except the unique odd antipodal crossing `L = 2a + 1`
 (where `Δ(L, a) = Δ(L, a + 1) = 1`). When `L` is even, `|Δ(L, a) - Δ(L, a + 1)| = 2` unconditionally.
 -/
-theorem consecutive_port_delta_shift_two {L a : ℕ} (ha1 : 1 ≤ a) (ha2 : a + 1 < L) :
+theorem consecutive_port_delta_shift_two {L a : ℕ} (_ha1 : 1 ≤ a) (_ha2 : a + 1 < L) :
     (slotDelta L a = slotDelta L (a + 1) + 2 ∨
      slotDelta L (a + 1) = slotDelta L a + 2 ∨
      (slotDelta L a = 1 ∧ slotDelta L (a + 1) = 1)) ∧
@@ -119,17 +119,16 @@ For any consecutive-port shift `(a, a + 1)` on `C_L` (`1 ≤ a`, `a + 1 < L`),
 theorem consecutive_port_gcd_divides_two {L a : ℕ} (ha1 : 1 ≤ a) (ha2 : a + 1 < L) :
     Nat.gcd (slotDelta L a) (slotDelta L (a + 1)) ∣ 2 := by
   have hshift := (consecutive_port_delta_shift_two ha1 ha2).1
-  have hga : Nat.gcd (slotDelta L a) (slotDelta L (a + 1)) ∣ slotDelta L a :=
-    Nat.gcd_dvd_left _ _
-  have hgb : Nat.gcd (slotDelta L a) (slotDelta L (a + 1)) ∣ slotDelta L (a + 1) :=
-    Nat.gcd_dvd_right _ _
+  set g : ℕ := Nat.gcd (slotDelta L a) (slotDelta L (a + 1))
+  have hga : g ∣ slotDelta L a := Nat.gcd_dvd_left _ _
+  have hgb : g ∣ slotDelta L (a + 1) := Nat.gcd_dvd_right _ _
   rcases hshift with h1 | h2 | ⟨h3, _⟩
   · rw [h1] at hga
-    exact (Nat.dvd_add_left hgb).mp hga
+    exact (Nat.dvd_add_right hgb).mp hga
   · rw [h2] at hgb
-    exact (Nat.dvd_add_left hga).mp hgb
+    exact (Nat.dvd_add_right hga).mp hgb
   · rw [h3] at hga
-    exact dvd_trans hga (by decide)
+    exact dvd_trans hga (by norm_num)
 
 /--
 **Theorem 3 (`odd_prime_trap_impossibility_consecutive_ports`)**:
@@ -173,7 +172,7 @@ theorem cycle_pigeonhole_adjacent_ports {L : ℕ} (hL : 3 ≤ L) (A : Finset (Fi
     (hmaj : L < 2 * A.card) :
     ∃ v ∈ A, cycNext L (by omega) v ∈ A := by
   by_contra hnone
-  push_neg at hnone
+  push Not at hnone
   have hLpos : 0 < L := by omega
   have hdisj : Disjoint A (A.image (cycNext L hLpos)) := by
     rw [Finset.disjoint_left]
@@ -316,16 +315,15 @@ theorem consecutive_semigroup_bounded_interval {d Q n : ℕ}
   have hdiv : d * q + r = n := Nat.div_add_mod n d
   have hr_lt : r < d := Nat.mod_lt n (by omega)
   have hq_ge : d - 1 ≤ q := by
-    have : d * (d - 1) ≤ d * q + r := by omega
     by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have h1 : q + 1 ≤ d - 1 := by omega
     have h2 : d * (q + 1) ≤ d * (d - 1) := Nat.mul_le_mul_left d h1
     have h3 : d * (q + 1) = d * q + d := by ring
     omega
   have hq_le : q ≤ Q := by
     by_contra hgt
-    push_neg at hgt
+    push Not at hgt
     have h1 : Q + 1 ≤ q := by omega
     have h2 : d * (Q + 1) ≤ d * q := Nat.mul_le_mul_left d h1
     have h3 : d * (Q + 1) = d * Q + d := by ring
@@ -352,6 +350,7 @@ theorem coprime_even_deltas_frobenius_dyadic_closure {B d Q : ℕ}
     HasPow2Ge4 {n : ℕ | ∃ x y : ℕ, x + y ≤ Q ∧ n = 2 * B + 2 * (x * d + y * (d + 1))} := by
   refine coversEvenBlock_dyadic_hasPow2 hm ?_
   intro z hz1 hz2
+  have hmul2 : 2 * d * (d - 1) = 2 * (d * (d - 1)) := by ring
   have hlo : d * (d - 1) ≤ z - B := by omega
   have hhi : z - B ≤ d * Q := by omega
   rcases consecutive_semigroup_bounded_interval hd hlo hhi with ⟨x, y, hxy, hsum⟩
@@ -376,9 +375,7 @@ theorem consecutive_port_even_block_dyadic_closure {B h a₁ a₂ : ℕ}
   have ha_hi : a ≤ a₂ := by omega
   refine ⟨a, ha_lo, ha_hi, ?_⟩
   dsimp only [slotDelta]
-  have hle : 2 * a ≤ 2 * h := by omega
-  rw [if_pos hle]
-  omega
+  split_ifs <;> omega
 
 /--
 **Theorem 10 (`mobius_ladder_unconditional_pow2_closure`) — Unconditional `m = 1` Möbius Ladder Class**:
@@ -435,6 +432,7 @@ theorem two_component_majority_bridge_coupled_closure {h : ℕ} (hh : 2 ≤ h)
   rcases pigeonhole_triple_consecutive_ports_smashes_odd_primes (L := 2 * h) (by omega) A hmaj with
     ⟨u, _, v, _, _, _, _, ha1, ha2, _, hno_odd⟩
   refine ⟨(v.val + 2 * h - u.val) % (2 * h), ha1, ha2, hno_odd, ?_⟩
+  dsimp only
   intro B Q hd hm hQ
   exact coprime_even_deltas_frobenius_dyadic_closure hd hm hQ
 
@@ -471,7 +469,7 @@ theorem bounded_multiplicity_frobenius_obstruction {k : ℕ} (hk : 3 ≤ k) :
       have h1 := Nat.gcd_dvd_left (2 ^ (k - 1) + 1) (2 ^ (k - 1) + 1 + 1)
       have h2 := Nat.gcd_dvd_right (2 ^ (k - 1) + 1) (2 ^ (k - 1) + 1 + 1)
       have hd1 : Nat.gcd (2 ^ (k - 1) + 1) (2 ^ (k - 1) + 1 + 1) ∣ 1 :=
-        (Nat.dvd_add_left h1).mp h2
+        (Nat.dvd_add_right h1).mp h2
       exact Nat.dvd_one.mp hd1
     rw [hcop]
   · rintro ⟨r, _, hr⟩
@@ -488,20 +486,17 @@ theorem bounded_multiplicity_frobenius_obstruction {k : ℕ} (hk : 3 ≤ k) :
         _ ≤ 2 ^ (k - 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hr
     rcases hr with hr1 | hr2 | hr3
-    · -- 2^r = 2^k + 2, strictly between 2^k and 2^(k+1)
-      have hlo : 2 ^ k < 2 ^ r := by omega
+    · have hlo : 2 ^ k < 2 ^ r := by omega
       have hhi : 2 ^ r < 2 ^ (k + 1) := by omega
       have hr_gt : k < r := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp hlo
       have hr_lt : r < k + 1 := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp hhi
       omega
-    · -- 2^r = 2^(k+1) + 4, strictly between 2^(k+1) and 2^(k+2)
-      have hlo : 2 ^ (k + 1) < 2 ^ r := by omega
+    · have hlo : 2 ^ (k + 1) < 2 ^ r := by omega
       have hhi : 2 ^ r < 2 ^ (k + 2) := by omega
       have hr_gt : k + 1 < r := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp hlo
       have hr_lt : r < k + 2 := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp hhi
       omega
-    · -- 2^r = 2^(k+1) + 6, strictly between 2^(k+1) and 2^(k+2)
-      have hlo : 2 ^ (k + 1) < 2 ^ r := by omega
+    · have hlo : 2 ^ (k + 1) < 2 ^ r := by omega
       have hhi : 2 ^ r < 2 ^ (k + 2) := by omega
       have hr_gt : k + 1 < r := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp hlo
       have hr_lt : r < k + 2 := (Nat.pow_lt_pow_iff_right (by norm_num : 1 < 2)).mp hhi
