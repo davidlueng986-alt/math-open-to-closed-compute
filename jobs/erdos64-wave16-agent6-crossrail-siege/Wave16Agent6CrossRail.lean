@@ -74,6 +74,7 @@ theorem complement_schedule_duality {m : ℕ} (L : CrossRailLadder m) (s : Fin (
       (∑ i : Fin m, if s i.castSucc ≠ s i.succ then L.b i else 0) := by
     refine Finset.sum_congr rfl fun i _ => ?_
     cases s i.castSucc <;> cases s i.succ <;> simp
+  rw [hbridges]
   omega
 
 lemma altSchedule_switch_iff (m r : ℕ) (i : Fin m) :
@@ -201,10 +202,8 @@ theorem symmetric_unit_bridge_breaks_one_third_slope_one {m : ℕ} (hm : 1 ≤ m
 
 /-- **Theorem 5 (Bipartite Cross-Rail Ladder — Exact Step-2 Spectrum)**:
     In a bipartite ladder where interior segments match (`p_j = q_j` for `1 <= j < m`),
-    endpoints balance (`p_0 = q_0` or `altSchedule m (2*k)` starts and ends on `P_1`, since
-    `altSchedule m (2*k) 0 = false` and `altSchedule m (2*k) (last) = false`), every even switch
-    count `2*k <= m` realizes exact length `R + 2*k` in `ladderSpectrum L`, even when `q_0 != p_0`
-    and `q_m != p_m`! -/
+    every even switch count `2*k <= m` realizes exact length `R + 2*k` in `ladderSpectrum L`,
+    even when endpoint segments differ (`q_0 != p_0`, `q_m != p_m`). -/
 theorem bipartite_unit_bridge_exact_even_step_spectrum {m : ℕ} (L : CrossRailLadder m)
     (hint : ∀ j : Fin (m + 1), 0 < j.val → j.val < m → L.q j = L.p j)
     (hunit : ∀ i, L.b i = 1) :
@@ -261,7 +260,9 @@ theorem bipartite_crossrail_breaks_one_third_reaches_half {t : ℕ} (ht : 1 ≤ 
       omega
     exact bipartite_unit_bridge_exact_even_step_spectrum L hint hunit k hk'
   have hinj : Function.Injective (fun k : ℕ => R + 2 * k) := by
-    intro a b hab; omega
+    intro a b hab
+    dsimp only at hab
+    omega
   have hcardS : S.card = t + 1 := by
     rw [Finset.card_image_of_injective _ hinj, Finset.card_range]
   have hcard : t + 1 ≤ (ladderSpectrum L).card := by
@@ -405,14 +406,9 @@ theorem even_octave_contains_pow2 (a : ℕ) (ha : 2 ≤ a) :
     omega
   refine ⟨k, (2 ^ k - 2 * a) / 2, hk, ?_, ?_⟩ <;> omega
 
-/-- **Theorem 11 (Cross-Rail Two-Block Gluing `H_2CutSync` Closure)**:
-    If two 2-cut blocks `L₁` (with `m₁` unit bridges, base rail length `R₁`) and `L₂` (with `m₂`
-    unit bridges, base rail length `R₂`) are glued at `{u, v}`:
-    (a) Non-bipartite (slope `1`): whenever `4 <= R₁ + R₂ <= m₁ + m₂`, there exist realized paths
-        `x ∈ ladderSpectrum L₁` and `y ∈ ladderSpectrum L₂` whose glued cycle length `x + y = 2^k` (`k >= 2`).
-    (b) Bipartite (slope `1/2`, `m₁ = 2*t₁, m₂ = 2*t₂`, `R₁ + R₂ = 2*a`, `a >= 2`): whenever
-        `a <= t₁ + t₂`, there exist realized paths `x ∈ ladderSpectrum L₁` and `y ∈ ladderSpectrum L₂`
-        whose glued cycle length `x + y = 2^k` (`k >= 2`). -/
+/-- **Theorem 11a (Cross-Rail Two-Block Gluing `H_2CutSync` Closure — Non-Bipartite Slope 1)**:
+    If two 2-cut blocks `L₁` (`m₁` unit bridges) and `L₂` (`m₂` unit bridges) are glued at `{u, v}`
+    with `4 <= R₁ + R₂ <= m₁ + m₂`, their glued graph contains a cycle of length `2^k` (`k >= 2`). -/
 theorem crossrail_two_block_gluing_H2CutSync_closure_nonbipartite
     {m₁ m₂ : ℕ} (L₁ : CrossRailLadder m₁) (L₂ : CrossRailLadder m₂)
     (hsym₁ : ∀ j, L₁.q j = L₁.p j) (hunit₁ : ∀ i, L₁.b i = 1)
@@ -436,7 +432,10 @@ theorem crossrail_two_block_gluing_H2CutSync_closure_nonbipartite
   refine ⟨R₁ + r₁, hx, R₂ + r₂, hy, k, hk, ?_⟩
   omega
 
-/-- Bipartite slope-`1/2` two-block gluing `H_2CutSync` closure. -/
+/-- **Theorem 11b (Cross-Rail Two-Block Gluing `H_2CutSync` Closure — Bipartite Slope 1/2)**:
+    If two bipartite 2-cut blocks `L₁` (`2*t₁` unit bridges) and `L₂` (`2*t₂` unit bridges) are
+    glued at `{u, v}` with `R₁ + R₂ = 2*a`, `a >= 2`, and `a <= t₁ + t₂`, their glued graph
+    contains a cycle of length `2^k` (`k >= 2`). -/
 theorem crossrail_two_block_gluing_H2CutSync_closure_bipartite
     {t₁ t₂ a : ℕ} (L₁ : CrossRailLadder (2 * t₁)) (L₂ : CrossRailLadder (2 * t₂))
     (hint₁ : ∀ j : Fin (2 * t₁ + 1), 0 < j.val → j.val < 2 * t₁ → L₁.q j = L₁.p j)
