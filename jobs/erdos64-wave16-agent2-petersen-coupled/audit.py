@@ -50,15 +50,12 @@ def main():
         out_text = f.read()
 
     axioms = {}
-    for line in out_text.splitlines():
-        m = re.match(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$", line.strip())
-        if m:
-            thm = m.group(1)
-            ax_list = [a.strip() for a in m.group(2).split(",") if a.strip()]
-            axioms[thm] = ax_list
-        m0 = re.match(r"^'([^']+)' does not depend on any axioms$", line.strip())
-        if m0:
-            axioms[m0.group(1)] = []
+    for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", out_text, re.DOTALL):
+        thm = m.group(1)
+        ax_list = [a.strip() for a in m.group(2).split(",") if a.strip()]
+        axioms[thm] = ax_list
+    for m0 in re.finditer(r"'([^']+)' does not depend on any axioms", out_text):
+        axioms[m0.group(1)] = []
 
     missing = [t for t in EXPECTED_THEOREMS if t not in axioms]
     if missing:

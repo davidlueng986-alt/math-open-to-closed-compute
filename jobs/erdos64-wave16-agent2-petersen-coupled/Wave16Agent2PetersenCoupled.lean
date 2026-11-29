@@ -33,7 +33,7 @@ Consequently, any even-stride dyadic interval `{2m, 2m+2, ..., 4m}` unconditiona
 theorem even_dyadic_interval_contains_pow2 (m : ℕ) (hm : 2 ≤ m) :
     ∃ k : ℕ, 2 ≤ k ∧ 2 * m ≤ 2 ^ k ∧ 2 ^ k ≤ 4 * m ∧ Even (2 ^ k) := by
   induction m using Nat.strong_induction_on with
-  | h m ih =>
+  | ind m ih =>
     by_cases h2 : m = 2
     · subst h2
       exact ⟨2, le_rfl, by norm_num, by norm_num, ⟨2, by norm_num⟩⟩
@@ -77,6 +77,18 @@ lemma pow_three_mod_two (k : ℕ) : 3 ^ k % 2 = 1 := by
   | succ k ih =>
     rw [pow_succ]
     omega
+
+/-- Helper: 3 never divides any power of 2. -/
+lemma not_three_dvd_pow_two (k : ℕ) : ¬ (3 ∣ 2 ^ k) := by
+  induction k with
+  | zero => decide
+  | succ k ih =>
+    intro hdiv
+    have hp : Nat.Prime 3 := by decide
+    rw [pow_succ] at hdiv
+    rcases hp.dvd_mul.mp hdiv with h1 | h2
+    · exact ih h1
+    · norm_num at h2
 
 /--
 **Theorem 2 (`even_dyadic_misses_all_pow3`) — Control-System Sanity Theorem**:
@@ -190,20 +202,8 @@ require multi-cycle residue coupling.
 theorem coarse_stride_misses_pow2_obstruction :
     ¬ HasPow2Ge4 {n : ℕ | ∃ j : ℕ, n = 6 + 6 * j} := by
   rintro ⟨k, _, j, hj⟩
-  have h3 : 3 ∣ 2 ^ k := by
-    refine ⟨2 + 2 * j, ?_⟩
-    omega
-  have hnot3 : ¬ (3 ∣ 2 ^ k) := by
-    induction k with
-    | zero => decide
-    | succ k ih =>
-      intro hdiv
-      have hp : Nat.Prime 3 := by decide
-      rw [pow_succ] at hdiv
-      rcases hp.dvd_mul.mp hdiv with h1 | h2
-      · exact ih h1
-      · norm_num at h2
-  exact hnot3 h3
+  have h3 : 3 ∣ 2 ^ k := ⟨2 + 2 * j, by omega⟩
+  exact not_three_dvd_pow_two k h3
 
 /--
 **Theorem 6 (`coupled_residue_shift_even_dyadic_pow2`) — Breaking the `Δ₁ > 2` Stride Wall**:
@@ -257,7 +257,7 @@ theorem even_subset_sum_brown_complete (B : ℕ) (ds : List ℕ) (hB : BrownStep
     intro x hx1 hx2
     simp only [List.sum_nil, add_zero] at hx2
     have hx : x = B := by omega
-    subst hx
+    rw [hx]
     exact Set.mem_singleton (2 * B)
   | cons d ds ih =>
     rcases hB with ⟨hd, hds⟩
