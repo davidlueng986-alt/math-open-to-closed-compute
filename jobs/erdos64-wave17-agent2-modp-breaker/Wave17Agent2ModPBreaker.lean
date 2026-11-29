@@ -46,30 +46,14 @@ private lemma dvd_of_dvd_two_mul {p a : ℕ} (hp : p % 2 = 1) (h : p ∣ 2 * a) 
     have h1 : (p * k) % 2 = (2 * a) % 2 := by rw [← hk]
     rw [Nat.mul_mod, hp] at h1
     omega
-  refine ⟨k / 2, ?_⟩
-  have hk2 : k = 2 * (k / 2) := by omega
-  have h2 : 2 * a = 2 * (p * (k / 2)) := by
+  let m := k / 2
+  refine ⟨m, ?_⟩
+  have hk2 : k = 2 * m := by omega
+  have h2 : 2 * a = 2 * (p * m) := by
     calc
       2 * a = p * k := hk
-      _ = p * (2 * (k / 2)) := by rw [hk2]
-      _ = 2 * (p * (k / 2)) := by ring
-  omega
-
-/-- Helper: Integer version of odd-p cancellation of factor 2. -/
-private lemma int_dvd_of_dvd_two_mul {p : ℕ} {a : ℤ} (hp : p % 2 = 1)
-    (h : (p : ℤ) ∣ 2 * a) : (p : ℤ) ∣ a := by
-  rcases h with ⟨k, hk⟩
-  have hq : (p : ℤ) = 2 * ((p / 2 : ℕ) : ℤ) + 1 := by omega
-  have hk_even : k % 2 = 0 := by
-    have h1 : (2 * ((p / 2 : ℕ) : ℤ) + 1) * k = 2 * a := by rw [← hq, ← hk]
-    omega
-  refine ⟨k / 2, ?_⟩
-  have hk2 : k = 2 * (k / 2) := by omega
-  have h2 : 2 * a = 2 * ((p : ℤ) * (k / 2)) := by
-    calc
-      2 * a = (p : ℤ) * k := hk
-      _ = (p : ℤ) * (2 * (k / 2)) := by rw [hk2]
-      _ = 2 * ((p : ℤ) * (k / 2)) := by ring
+      _ = p * (2 * m) := by rw [hk2]
+      _ = 2 * (p * m) := by ring
   omega
 
 /-- Theorem 1 (Theta Mod-p Rigidity Lemma):
@@ -321,7 +305,7 @@ theorem mod_p_residue_diversity_at_least_two {L p : ℕ}
     (sys : CycleEarSystem L) (hL_zero : L % p = 0) :
     ∃ c1 c2, sys.HasCycle c1 ∧ sys.HasCycle c2 ∧ c1 % p ≠ c2 % p := by
   by_contra hno
-  push_neg at hno
+  push Not at hno
   apply minimum_arc_ear_descent_contradiction hp_odd hp3 sys
   intro c hc
   have hmod : c % p = L % p := hno c L hc sys.base_cycle
@@ -336,7 +320,6 @@ theorem coprime_even_adjusters_cover_all_mod_p_residues {p L0 d1 d2 r : ℕ}
     (hp_odd : p % 2 = 1) (hp3 : 3 ≤ p) (hr : r < p)
     (hcop : Nat.gcd d1 d2 = 1) :
     ∃ x y : ℕ, (L0 + x * (2 * d1) + y * (2 * d2)) % p = r := by
-  have hp_pos : (0 : ℤ) < (p : ℤ) := by omega
   have hbez : ((Int.gcd (d1 : ℤ) (d2 : ℤ)) : ℤ) =
       (d1 : ℤ) * Int.gcdA (d1 : ℤ) (d2 : ℤ) + (d2 : ℤ) * Int.gcdB (d1 : ℤ) (d2 : ℤ) :=
     Int.gcd_eq_gcd_ab (d1 : ℤ) (d2 : ℤ)
@@ -353,45 +336,42 @@ theorem coprime_even_adjusters_cover_all_mod_p_residues {p L0 d1 d2 r : ℕ}
   refine ⟨x, y, ?_⟩
   have hx_eq : (x : ℤ) = u % (p : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg u (by omega))
   have hy_eq : (y : ℤ) = v % (p : ℤ) := Int.toNat_of_nonneg (Int.emod_nonneg v (by omega))
+  have hx_mod : ((x : ℤ) * (2 * (d1 : ℤ))) % (p : ℤ) = (u * (2 * (d1 : ℤ))) % (p : ℤ) := by
+    rw [hx_eq, Int.mul_emod, Int.emod_emod, ← Int.mul_emod]
+  have hy_mod : ((y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ) = (v * (2 * (d2 : ℤ))) % (p : ℤ) := by
+    rw [hy_eq, Int.mul_emod, Int.emod_emod, ← Int.mul_emod]
+  have huv : u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ)) = ((p : ℤ) + 1) * t := by
+    calc
+      u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ))
+          = (2 * inv2) * ((d1 : ℤ) * Int.gcdA (d1 : ℤ) (d2 : ℤ) +
+              (d2 : ℤ) * Int.gcdB (d1 : ℤ) (d2 : ℤ)) * t := by ring
+      _ = ((p : ℤ) + 1) * 1 * t := by rw [h2inv, ← hbez]; ring
+      _ = ((p : ℤ) + 1) * t := by ring
   have h_combo_mod : ((L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ)) + (y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ) =
       (r : ℤ) := by
-    have h1 : (p : ℤ) ∣ ((x : ℤ) - u) := by
-      rw [hx_eq]
-      refine ⟨-(u / (p : ℤ)), ?_⟩
-      have := Int.ediv_add_emod u (p : ℤ)
-      linarith
-    have h2 : (p : ℤ) ∣ ((y : ℤ) - v) := by
-      rw [hy_eq]
-      refine ⟨-(v / (p : ℤ)), ?_⟩
-      have := Int.ediv_add_emod v (p : ℤ)
-      linarith
-    have huv : u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ)) = ((p : ℤ) + 1) * t := by
-      calc
-        u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ))
-            = (2 * inv2) * ((d1 : ℤ) * Int.gcdA (d1 : ℤ) (d2 : ℤ) +
-                (d2 : ℤ) * Int.gcdB (d1 : ℤ) (d2 : ℤ)) * t := by ring
-        _ = ((p : ℤ) + 1) * 1 * t := by rw [h2inv, ← hbez]; ring
-        _ = ((p : ℤ) + 1) * t := by ring
-    have hdiff_p : (p : ℤ) ∣ ((L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ)) + (y : ℤ) * (2 * (d2 : ℤ)) - (r : ℤ)) := by
-      have hL0_div : (p : ℤ) ∣ ((L0 : ℤ) - ((L0 % p : ℕ) : ℤ)) := by
-        refine ⟨((L0 / p : ℕ) : ℤ), ?_⟩
-        have := Nat.div_add_mod L0 p
-        omega
-      have hdecomp :
-          (L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ)) + (y : ℤ) * (2 * (d2 : ℤ)) - (r : ℤ) =
-          ((x : ℤ) - u) * (2 * (d1 : ℤ)) + ((y : ℤ) - v) * (2 * (d2 : ℤ)) +
-          (p : ℤ) * t + (p : ℤ) + ((L0 : ℤ) - ((L0 % p : ℕ) : ℤ)) := by
-        have hlin : (u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ))) = (p : ℤ) * t + t := by
-          rw [huv]; ring
-        dsimp [t] at hlin ⊢
-        linarith
-      rw [hdecomp]
-      exact dvd_add (dvd_add (dvd_add (dvd_add (dvd_mul_of_dvd_left h1 _) (dvd_mul_of_dvd_left h2 _))
-        (dvd_mul_right (p : ℤ) t)) (dvd_refl (p : ℤ))) hL0_div
-    rcases hdiff_p with ⟨q, hq⟩
-    have hval : (L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ)) + (y : ℤ) * (2 * (d2 : ℤ)) =
-        (r : ℤ) + (p : ℤ) * q := by linarith
-    rw [hval, Int.add_mul_emod_self_left, Int.emod_eq_of_lt (by omega) (by omega)]
+    calc
+      ((L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ)) + (y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ)
+          = (((L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ))) % (p : ℤ) +
+              ((y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ)) % (p : ℤ) := by rw [Int.add_emod]
+      _ = (((L0 : ℤ) % (p : ℤ) + ((x : ℤ) * (2 * (d1 : ℤ))) % (p : ℤ)) % (p : ℤ) +
+              ((y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ)) % (p : ℤ) := by rw [Int.add_emod]
+      _ = (((L0 : ℤ) % (p : ℤ) + (u * (2 * (d1 : ℤ))) % (p : ℤ)) % (p : ℤ) +
+              (v * (2 * (d2 : ℤ))) % (p : ℤ)) % (p : ℤ) := by rw [hx_mod, hy_mod]
+      _ = ((L0 : ℤ) + u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ))) % (p : ℤ) := by
+            rw [← Int.add_emod, ← Int.add_emod]
+      _ = ((L0 : ℤ) + ((p : ℤ) + 1) * t) % (p : ℤ) := by
+            have : (L0 : ℤ) + u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ)) =
+                (L0 : ℤ) + ((p : ℤ) + 1) * t := by linarith
+            rw [this]
+      _ = ((r : ℤ) + (p : ℤ) * (t + 1 + ((L0 / p : ℕ) : ℤ))) % (p : ℤ) := by
+            congr 1
+            have hdiv := Nat.div_add_mod L0 p
+            have hz : ((p * (L0 / p) + L0 % p : ℕ) : ℤ) = (L0 : ℤ) := congrArg Nat.cast hdiv
+            push_cast at hz
+            dsimp [t]
+            linarith
+      _ = (r : ℤ) := by
+            rw [Int.add_mul_emod_self_left, Int.emod_eq_of_lt (by omega) (by omega)]
   have hcast : (((L0 + x * (2 * d1) + y * (2 * d2)) % p : ℕ) : ℤ) = (r : ℤ) := by
     have : (((L0 + x * (2 * d1) + y * (2 * d2)) % p : ℕ) : ℤ) =
         ((L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ)) + (y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ) := by
