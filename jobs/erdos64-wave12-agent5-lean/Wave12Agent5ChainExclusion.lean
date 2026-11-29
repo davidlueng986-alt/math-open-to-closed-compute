@@ -160,6 +160,32 @@ theorem subsetSum_prefix_dominant_complete (ds : List ℕ) (hdom : PrefixDominan
       rw [show x = d + (x - d) by omega]
       exact .take hs
 
+private lemma exists_mod_inv_of_coprime (v u : ℕ) (hcop : Nat.Coprime v u) (hu : 1 < u) :
+    ∃ inv : ℕ, (v * inv) % u = 1 := by
+  have hbez : (1 : ℤ) = (v : ℤ) * Int.gcdA (v : ℤ) (u : ℤ) + (u : ℤ) * Int.gcdB (v : ℤ) (u : ℤ) := by
+    have h := Int.gcd_eq_gcd_ab (v : ℤ) (u : ℤ)
+    have hg : Int.gcd (v : ℤ) (u : ℤ) = 1 := by
+      simpa [Int.gcd_natCast_natCast] using hcop
+    rw [hg] at h
+    simpa using h
+  have hu0 : (u : ℤ) ≠ 0 := by omega
+  let a_mod : ℤ := Int.gcdA (v : ℤ) (u : ℤ) % (u : ℤ)
+  have ha_nonneg : 0 ≤ a_mod := Int.emod_nonneg _ hu0
+  let inv : ℕ := a_mod.toNat
+  have hinv_cast : (inv : ℤ) = a_mod := Int.toNat_of_nonneg ha_nonneg
+  refine ⟨inv, ?_⟩
+  have hmod_int : (((v * inv : ℕ) % u : ℕ) : ℤ) = 1 := by
+    rw [Int.natCast_emod, Nat.cast_mul, hinv_cast]
+    dsimp [a_mod]
+    rw [Int.mul_emod_right, ← Int.mul_emod, Int.mul_emod]
+    have hmul_mod : ((v : ℤ) * Int.gcdA (v : ℤ) (u : ℤ)) % (u : ℤ) = 1 := by
+      have heq : (v : ℤ) * Int.gcdA (v : ℤ) (u : ℤ) = 1 + (u : ℤ) * (-Int.gcdB (v : ℤ) (u : ℤ)) := by
+        linarith
+      rw [heq, Int.add_mul_emod_self_left]
+      exact Int.emod_eq_of_lt (by omega) (by omega)
+    rw [← Int.mul_emod, hmul_mod]
+  exact Int.ofNat.inj hmod_int
+
 /-- **Symmetric Finite Frobenius Covering Theorem (Two Coprime Scales)**:
 given `c1 ≥ v - 1` copies of `u` and `c2 ≥ u - 1` copies of `v` with `gcd(u, v) = 1`,
 every integer `m` in `[(u - 1) * (v - 1), c1 * u + c2 * v - (u - 1) * (v - 1)]`
@@ -193,7 +219,7 @@ theorem frobenius_two_step_complete_interval (u v c1 c2 m : ℕ)
           nlinarith
         omega
   · have hu2 : 1 < u := by omega
-    obtain ⟨inv, hinv⟩ := Nat.exists_mul_emod_eq_one_of_coprime (Nat.Coprime.symm hcop) hu2
+    obtain ⟨inv, hinv⟩ := exists_mod_inv_of_coprime v u (Nat.Coprime.symm hcop) hu2
     let y0 := (m * inv) % u
     have hy0_lt : y0 < u := Nat.mod_lt _ (by omega)
     have hy0_le : y0 ≤ u - 1 := by omega
@@ -441,17 +467,20 @@ theorem odd_mod_stride_hits_pow2 (m A S j t : ℕ)
     rw [pow2_add_mul_mod m j t htmod n, hAmod]
   have h2t_pos : 1 ≤ 2 ^ t := Nat.one_le_two_pow
   have hupper : 2 ^ (j + n * t) ≤ 2 ^ t * A := by
-    cases n with
-    | zero =>
+    by_cases hn0 : n = 0
+    · rw [hn0]
       simp only [zero_mul, add_zero]
       have h1 : 2 ^ j ≤ 2 ^ (t + 1) := Nat.pow_le_pow_right (by norm_num) hj_le
       have h2 : 2 ^ (t + 1) = 2 * 2 ^ t := by rw [Nat.pow_succ]; omega
       nlinarith
-    | succ n' =>
-      have hprev : 2 ^ (j + n' * t) < A :=
-        Nat.lt_of_not_ge (Nat.find_min hex (Nat.lt_succ_self n'))
-      have hstep : 2 ^ (j + (n' + 1) * t) = 2 ^ t * 2 ^ (j + n' * t) := by
-        rw [show j + (n' + 1) * t = (j + n' * t) + t by ring, Nat.pow_add, mul_comm]
+    · have hprev : 2 ^ (j + (n - 1) * t) < A :=
+        Nat.lt_of_not_ge (Nat.find_min hex (by omega : n - 1 < n))
+      have hstep : 2 ^ (j + n * t) = 2 ^ t * 2 ^ (j + (n - 1) * t) := by
+        have : j + n * t = (j + (n - 1) * t) + t := by
+          have : n = (n - 1) + 1 := by omega
+          conv_lhs => rw [this]
+          ring
+        rw [this, Nat.pow_add, mul_comm]
       rw [hstep]
       exact Nat.mul_le_mul_left (2 ^ t) (le_of_lt hprev)
   have hhi : 2 ^ (j + n * t) ≤ A + S := by
