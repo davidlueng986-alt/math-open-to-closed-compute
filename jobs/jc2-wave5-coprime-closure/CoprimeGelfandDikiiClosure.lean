@@ -55,8 +55,8 @@ characteristic `0` with `P^q = Q^p` and zero `(p - 1)`-th coefficient, then `P =
 theorem dispersionless_nonvanishing_coprime
     {K : Type*} [Field K] [CharZero K]
     {p q : ℕ} (hp : 2 ≤ p) (hcop : Nat.Coprime p q)
-    {P Q : K[X]} (hP_monic : P.Monic) (hQ_monic : Q.Monic)
-    (hP_deg : P.natDegree = p) (hQ_deg : Q.natDegree = q)
+    {P Q : K[X]} (hP_monic : P.Monic) (_hQ_monic : Q.Monic)
+    (hP_deg : P.natDegree = p) (_hQ_deg : Q.natDegree = q)
     (heq : P ^ q = Q ^ p) (htrace : P.coeff (p - 1) = 0) :
     P = X ^ p := by
   have hP_ne : P ≠ 0 := hP_monic.ne_zero
@@ -96,16 +96,22 @@ theorem dispersionless_nonvanishing_coprime
       intro h0
       rw [h0, zero_pow hp0] at hu
       exact hP_ne (by simpa using hu.symm)
+    have hlc_ne : R.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hR_ne
     let R0 : K[X] := C (R.leadingCoeff⁻¹) * R
     have hR0_monic : R0.Monic := by
       dsimp only [R0]
       rw [Polynomial.Monic, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C,
-        inv_mul_cancel₀ (Polynomial.leadingCoeff_ne_zero.mpr hR_ne)]
+        inv_mul_cancel₀ hlc_ne]
+    have hR0_mul : R0 * C R.leadingCoeff = R := by
+      dsimp only [R0]
+      rw [mul_comm (C (R.leadingCoeff⁻¹)) R, mul_assoc, ← map_mul, inv_mul_cancel₀ hlc_ne,
+        map_one, mul_one]
+    have hC_unit : IsUnit (C R.leadingCoeff : K[X]) :=
+      Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr hlc_ne)
+    rcases hC_unit with ⟨u0, hu0⟩
     have hR0_pow_assoc : Associated (R0 ^ p) P := by
-      have h1 : Associated R0 R := by
-        refine ⟨Units.mk0 (C (R.leadingCoeff⁻¹)) (by simp [Polynomial.leadingCoeff_ne_zero.mpr hR_ne]), ?_⟩
-        simp [R0, mul_comm]
-      exact (h1.pow p).trans ⟨u, hu⟩
+      refine ⟨u0 ^ p * u, ?_⟩
+      rw [Units.val_mul, Units.val_pow_eq_pow_val, hu0, ← mul_assoc, ← mul_pow, hR0_mul, hu]
     have hR0_pow_eq : R0 ^ p = P :=
       Polynomial.eq_of_monic_of_associated (hR0_monic.pow p) hP_monic hR0_pow_assoc
     exact ⟨R0, hR0_monic, hR0_pow_eq⟩
@@ -117,17 +123,25 @@ theorem dispersionless_nonvanishing_coprime
     have hp0 : 0 < p := by omega
     nlinarith
   have hR_form : R = X + C (R.coeff 0) := by
-    have := Polynomial.eq_X_add_C_of_degree_le_one (Polynomial.degree_le_of_natDegree_le (le_of_eq hR_deg))
-    rw [hR_monic.coeff_natDegree, hR_deg] at this
-    simpa using this
+    have hlin := Polynomial.eq_X_add_C_of_degree_le_one
+      (Polynomial.degree_le_of_natDegree_le (le_of_eq hR_deg))
+    have hc1 : R.coeff 1 = 1 := by
+      rw [← hR_deg]
+      exact hR_monic.coeff_natDegree
+    rw [hc1, map_one, one_mul] at hlin
+    exact hlin
   set c : K := R.coeff 0
   have hcoeff : ((X + C c : K[X]) ^ p).coeff (p - 1) = (p : K) * c := by
-    rw [add_pow, Polynomial.finset_sum_coeff]
+    rw [add_pow]
+    change Polynomial.lcoeff K (p - 1) (∑ m ∈ Finset.range (p + 1), X ^ m * C c ^ (p - m) * ↑(p.choose m)) = (p : K) * c
+    rw [map_sum]
+    simp only [Polynomial.lcoeff_apply]
     rw [Finset.sum_eq_single (p - 1)]
     · have hp1 : p - (p - 1) = 1 := by omega
       rw [hp1, pow_one, Nat.choose_symm (by omega : p - 1 ≤ p), hp1, Nat.choose_one_right]
-      simp [Polynomial.coeff_X_pow_mul', Polynomial.coeff_C_mul, mul_comm]
-    · intro k hk hkne
+      rw [← C_eq_natCast, mul_assoc, ← map_mul, Polynomial.coeff_mul_C, Polynomial.coeff_X_pow]
+      simp [mul_comm]
+    · intro k _ hkne
       have hne : p - 1 ≠ k := hkne.symm
       rw [← C_pow, ← C_eq_natCast, mul_assoc, ← map_mul, Polynomial.coeff_mul_C,
         Polynomial.coeff_X_pow]
@@ -164,7 +178,8 @@ theorem char_p_dispersionless_counterexample (p q : ℕ) [Fact (Nat.Prime p)] :
   · rw [hP_eq]
     intro h
     have h0 := congr_arg (fun f : (ZMod p)[X] => f.coeff 0) h
-    simp [Polynomial.coeff_X_pow, Nat.ne_of_gt hp_pos] at h0
+    have hp0 : 0 ≠ p := by omega
+    simp [Polynomial.coeff_X_pow, hp0] at h0
 
 /-! ### 3. Darboux-Descent Well-Founded Induction Measure -/
 
@@ -248,8 +263,7 @@ theorem integer_root_poly_ne_zero_at_nonint {p : ℕ} (α : Fin p → ℤ)
     (m : ℤ) (r : ℂ) (hr : ∀ n : ℤ, r ≠ (n : ℂ)) :
     (∏ i : Fin p, (((m : ℂ) + r) - (α i : ℂ))) ≠ 0 := by
   rw [Finset.prod_ne_zero_iff]
-  intro i _
-  intro hzero
+  intro i _ hzero
   have hEq : r = ((α i - m : ℤ) : ℂ) := by
     push_cast
     linear_combination hzero
@@ -283,7 +297,7 @@ theorem fourier_coprimality_base_case {p q : ℕ} (hp : 1 ≤ p) (hcop : Nat.Cop
     (hq_eq : (lam + ω) ^ q = lam ^ q) : False := by
   by_cases hlam : lam = 0
   · rw [hlam, zero_add, zero_pow (by omega : p ≠ 0)] at hp_eq
-    exact hω (pow_eq_zero hp_eq)
+    exact pow_ne_zero p hω hp_eq
   · set ζ : ℂ := (lam + ω) / lam
     have hζ_p : ζ ^ p = 1 := by
       dsimp only [ζ]
@@ -320,7 +334,7 @@ theorem fourier_coprimality_base_case {p q : ℕ} (hp : 1 ≤ p) (hcop : Nat.Cop
 /-- For ALL `p, q ≥ 2` and `2 ≤ k ≤ p`, `k / (p + q - 1)` lies strictly in `(0, 1)`,
 so no integer `d ∈ ℤ` satisfies `d * (p + q - 1) = k`. -/
 theorem infinity_exponent_obstruction_all_pq {p q k : ℕ}
-    (hp : 2 ≤ p) (hq : 2 ≤ q) (hk_lo : 2 ≤ k) (hk_hi : k ≤ p) :
+    (_hp : 2 ≤ p) (hq : 2 ≤ q) (hk_lo : 2 ≤ k) (hk_hi : k ≤ p) :
     ∀ d : ℤ, d * ((p + q - 1 : ℕ) : ℤ) ≠ (k : ℤ) := by
   intro d hd
   have hdenom : (p + q - 1 : ℕ) > k := by omega
@@ -347,15 +361,13 @@ theorem selfadjoint_commutator_ne_one {R : Type*} [Ring R]
     {P Q : R} (hP : adj P = P) (hQ : adj Q = Q) :
     P * Q - Q * P ≠ 1 := by
   intro hcomm
-  have h1 : adj (P * Q - Q * P) = 1 := by rw [hcomm, hadj_one]
   have h2' : adj (P * Q - Q * P) = -(P * Q - Q * P) := by
     rw [hadj_sub, hadj_mul, hadj_mul, hP, hQ]
     abel
-  rw [hcomm] at h2'
-  have hneg : (1 : R) = -1 := by rw [← h1, h2']
+  rw [hcomm, hadj_one] at h2'
   have hzero : (2 : R) = 0 := by
     calc (2 : R) = 1 + 1 := one_add_one_eq_two.symm
-      _ = 1 + (-1) := by nth_rw 2 [hneg]
+      _ = 1 + (-1) := by nth_rw 2 [h2']
       _ = 0 := add_neg_cancel 1
   exact h2 hzero
 
