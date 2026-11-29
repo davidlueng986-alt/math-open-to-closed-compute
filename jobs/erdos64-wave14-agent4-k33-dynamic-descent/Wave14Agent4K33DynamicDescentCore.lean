@@ -178,16 +178,6 @@ lemma nodup_append_tail {V : Type*} {G : SimpleGraph V} {a b c : V}
   rw [support_tail_append]
   exact List.nodup_append.mpr ⟨hp, hq, hd⟩
 
-lemma mem_reverse_support_tail_imp {V : Type*} {G : SimpleGraph V} {a b : V}
-    (p : G.Walk a b) {x : V} (hx : x ∈ p.reverse.support.tail) :
-    x = a ∨ x ∈ p.support.tail := by
-  have hmem : x ∈ p.support := by
-    have := List.mem_of_mem_tail hx
-    simpa [SimpleGraph.Walk.support_reverse] using this
-  have hcons : p.support = a :: p.support.tail := by cases p <;> rfl
-  rw [hcons, List.mem_cons] at hmem
-  exact hmem
-
 lemma not_start_mem_support_tail {V : Type*} {G : SimpleGraph V} {a b : V}
     (p : G.Walk a b) (hp : p.IsPath) : a ∉ p.support.tail := by
   have hnd := hp.support_nodup
@@ -199,18 +189,10 @@ lemma not_end_mem_reverse_support_tail {V : Type*} {G : SimpleGraph V} {a b : V}
     (p : G.Walk a b) (hp : p.IsPath) : b ∉ p.reverse.support.tail := by
   exact not_start_mem_support_tail p.reverse hp.reverse
 
-lemma end_mem_support_tail_of_pos {V : Type*} {G : SimpleGraph V} {a b : V}
-    (p : G.Walk a b) (hl : 1 ≤ p.length) : b ∈ p.support.tail := by
-  cases p with
-  | nil => simp at hl
-  | cons _ rest => simp [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.end_mem_support]
-
 /-! ### Section 2: 3-Chord `K_{3,3}`-Subdivision 8-Branch Slot, 15-Cycle Spectrum & Sum Identities -/
 
 /-- Structured data for a `K_{3,3}`-subdivision on a cycle `w1 ++ w2 ++ w3 ++ w4 ++ w5 ++ w6`
-    with 3 mutually interlacing internally-disjoint chords/paths `q1, q2, q3`.
-    Each of the 9 paths has positive length and pairwise disjoint interior vertex sets
-    (with the 6 branch vertices `a1, a2, a3, b1, b2, b3` pairwise distinct). -/
+    with 3 mutually interlacing internally-disjoint chords/paths `q1, q2, q3`. -/
 structure K33Subdiv {V : Type*} (G : SimpleGraph V) where
   a1 : V
   a2 : V
@@ -246,8 +228,6 @@ structure K33Subdiv {V : Type*} (G : SimpleGraph V) where
   hlq2 : 1 ≤ q2.length
   hlq3 : 1 ≤ q3.length
   hbranch : ([a1, a2, a3, b1, b2, b3] : List V).Nodup
-  -- Every path's internal vertices (vertices in `support` other than its two endpoints) are
-  -- disjoint from the 6 branch vertices and from all other paths' internal vertices.
   hdisj :
     let verts : Fin 9 → List V :=
       ![w1.support, w2.support, w3.support, w4.support, w5.support, w6.support,
@@ -261,19 +241,6 @@ structure K33Subdiv {V : Type*} (G : SimpleGraph V) where
         x ∈ ([a1, a2, a3, b1, b2, b3] : List V))
 
 namespace K33Subdiv
-
-lemma mem_of_tail_and_ne_end {V : Type*} {G : SimpleGraph V} {u v : V}
-    (p : G.Walk u v) (hp : p.IsPath) {x : V} (hx : x ∈ p.support.tail) (hxv : x ≠ v) :
-    x ∈ p.support ∧ x ≠ u ∧ x ≠ v :=
-  ⟨List.mem_of_mem_tail hx, fun h => not_start_mem_support_tail p hp (h ▸ hx), hxv⟩
-
-lemma mem_of_rev_tail_and_ne_start {V : Type*} {G : SimpleGraph V} {u v : V}
-    (p : G.Walk u v) (hp : p.IsPath) {x : V} (hx : x ∈ p.reverse.support.tail) (hxu : x ≠ u) :
-    x ∈ p.support ∧ x ≠ u ∧ x ≠ v := by
-  have hmem : x ∈ p.support := by
-    have := List.mem_of_mem_tail hx
-    simpa [SimpleGraph.Walk.support_reverse] using this
-  exact ⟨hmem, hxu, fun h => not_end_mem_reverse_support_tail p hp (h ▸ hx)⟩
 
 lemma disjoint_tails_of_ne_ends {V : Type*} {G : SimpleGraph V} (K : K33Subdiv G)
     {u1 v1 u2 v2 : V} (p1 : G.Walk u1 v1) (p2 : G.Walk u2 v2)
@@ -381,7 +348,6 @@ def eightBranches {V : Type*} {G : SimpleGraph V} (K : K33Subdiv G) : List (G.Wa
 
 end K33Subdiv
 
-/-- Helper macro-style tactic pattern: pairwise distinctness of branch vertices from `hbranch`. -/
 private lemma branch_ne {V : Type*} {a1 a2 a3 b1 b2 b3 : V}
     (h : ([a1, a2, a3, b1, b2, b3] : List V).Nodup) :
     (a1 ≠ a2 ∧ a1 ≠ a3 ∧ a1 ≠ b1 ∧ a1 ≠ b2 ∧ a1 ≠ b3) ∧
@@ -397,8 +363,7 @@ private lemma branch_ne {V : Type*} {a1 a2 a3 b1 b2 b3 : V}
 
 /-- Theorem 1 (3-Chord `K_{3,3}`-Subdivision 8-Branch `MultiSlotChain` Slot):
     Any `K_{3,3}`-subdivision yields an `IsDisjoint` 8-branch `MultiSlotChain` ring
-    with `w6 : b3 → a1`, realizing all 8 `a1 → b3` branch lengths (doubling Wave 13 Agent 1's
-    4-branch `K_4` slot and capturing the 3-chord vine cycle `W2 = d2 + d4 + d6 + p1 + p2 + p3`). -/
+    with `w6 : b3 → a1`, realizing all 8 `a1 → b3` branch lengths. -/
 theorem k33_subdivision_eight_branch_slot {V : Type*} {G : SimpleGraph V} (K : K33Subdiv G) :
     let ring : MultiSlotChain G K.a1 K.a1 :=
       MultiSlotChain.cons K.eightBranches (MultiSlotChain.cons [K.w6] (MultiSlotChain.nil K.a1))
@@ -430,7 +395,6 @@ theorem k33_subdivision_eight_branch_slot {V : Type*} {G : SimpleGraph V} (K : K
   have htq2 : K.q2.support.tail.Nodup := K.hq2.support_nodup.sublist (List.tail_sublist _)
   have htq2r : K.q2.reverse.support.tail.Nodup := K.hq2.reverse.support_nodup.sublist (List.tail_sublist _)
   have htq3 : K.q3.support.tail.Nodup := K.hq3.support_nodup.sublist (List.tail_sublist _)
-  -- Disjointness helpers
   have d_w1_w2 := K.disjoint_tails_of_ne_ends K.w1 K.w2 K.hw1 K.hw2 0 1 (by decide) rfl rfl rfl rfl h23
   have d_w1_w3 := K.disjoint_tails_of_ne_ends K.w1 K.w3 K.hw1 K.hw3 0 2 (by decide) rfl rfl rfl rfl h24
   have d_w1_w4 := K.disjoint_tails_of_ne_ends K.w1 K.w4 K.hw1 K.hw4 0 3 (by decide) rfl rfl rfl rfl h25
@@ -564,7 +528,6 @@ theorem k33_subdivision_eight_branch_slot {V : Type*} {G : SimpleGraph V} (K : K
     `W1 = d1 + d3 + d5 + p1 + p2 + p3` and `W2 = d2 + d4 + d6 + p1 + p2 + p3`) as genuine
     `SimpleGraph.Walk.IsCycle` witnesses. -/
 theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33Subdiv G) :
-    -- 9 four-cycles of K_{3,3}
     (∃ c : G.Walk K.a1 K.a1, c.IsCycle ∧ c.length = K.w1.length + K.w2.length + K.q3.length + K.w6.length) ∧
     (∃ c : G.Walk K.a1 K.a1, c.IsCycle ∧ c.length = K.w1.length + K.q2.length + K.w5.length + K.w6.length) ∧
     (∃ c : G.Walk K.a1 K.a1, c.IsCycle ∧ c.length = K.q1.length + K.w3.length + K.q3.length + K.w6.length) ∧
@@ -574,7 +537,6 @@ theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33S
     (∃ c : G.Walk K.a3 K.a3, c.IsCycle ∧ c.length = K.w3.length + K.w4.length + K.w5.length + K.q3.length) ∧
     (∃ c : G.Walk K.a1 K.a1, c.IsCycle ∧ c.length = K.w1.length + K.q2.length + K.w4.length + K.q1.length) ∧
     (∃ c : G.Walk K.a2 K.a2, c.IsCycle ∧ c.length = K.w2.length + K.q3.length + K.w5.length + K.q2.length) ∧
-    -- 6 Hamiltonian cycles of K_{3,3} (including base cycle C and BOTH 3-chord vine cycles W2, W1)
     (∃ c : G.Walk K.a1 K.a1, c.IsCycle ∧ c.length = K.w1.length + K.w2.length + K.w3.length + K.w4.length + K.w5.length + K.w6.length) ∧
     (∃ c : G.Walk K.a1 K.a1, c.IsCycle ∧ c.length = K.w1.length + K.q2.length + K.w4.length + K.w3.length + K.q3.length + K.w6.length) ∧
     (∃ c : G.Walk K.a1 K.a1, c.IsCycle ∧ c.length = K.q1.length + K.w3.length + K.w2.length + K.q2.length + K.w5.length + K.w6.length) ∧
@@ -631,12 +593,15 @@ theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33S
   have hlw4 := K.hlw4; have hlw5 := K.hlw5; have hlw6 := K.hlw6
   have hlq1 := K.hlq1; have hlq2 := K.hlq2; have hlq3 := K.hlq3
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rcases hmk _ (by simp) (by omega) with ⟨c, hc, hlen⟩; exact ⟨c, hc, by omega⟩
-  · rcases hmk _ (by simp) (by omega) with ⟨c, hc, hlen⟩; exact ⟨c, hc, by omega⟩
-  · rcases hmk _ (by simp) (by omega) with ⟨c, hc, hlen⟩; exact ⟨c, hc, by omega⟩
-  · rcases hmk _ (by simp) (by omega) with ⟨c, hc, hlen⟩; exact ⟨c, hc, by omega⟩
-  · -- C5: w1 ++ w2 ++ w3 ++ q1^R
-    let c := K.w1.append (K.w2.append (K.w3.append K.q1.reverse))
+  · rcases hmk (K.w1.length + (K.w2.length + K.q3.length)) (by simp) (by omega) with ⟨c, hc, hlen⟩
+    exact ⟨c, hc, by omega⟩
+  · rcases hmk (K.w1.length + (K.q2.length + K.w5.length)) (by simp) (by omega) with ⟨c, hc, hlen⟩
+    exact ⟨c, hc, by omega⟩
+  · rcases hmk (K.q1.length + (K.w3.length + K.q3.length)) (by simp) (by omega) with ⟨c, hc, hlen⟩
+    exact ⟨c, hc, by omega⟩
+  · rcases hmk (K.q1.length + (K.w4.length + K.w5.length)) (by simp) (by omega) with ⟨c, hc, hlen⟩
+    exact ⟨c, hc, by omega⟩
+  · let c := K.w1.append (K.w2.append (K.w3.append K.q1.reverse))
     have hnd : c.support.tail.Nodup := by
       refine nodup_append_tail _ _ htw1 (nodup_append_tail _ _ htw2
         (nodup_append_tail _ _ htw3 htq1r
@@ -653,8 +618,7 @@ theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33S
                   K.disjoint_tail_rev_of_ne_ends K.w1 K.q1 K.hw1 K.hq1 0 6 (by decide) rfl rfl rfl rfl h12.symm⟩⟩)
     refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩ <;>
       simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
-  · -- C6: w2 ++ w3 ++ w4 ++ q2^R
-    let c := K.w2.append (K.w3.append (K.w4.append K.q2.reverse))
+  · let c := K.w2.append (K.w3.append (K.w4.append K.q2.reverse))
     have hnd : c.support.tail.Nodup := by
       refine nodup_append_tail _ _ htw2 (nodup_append_tail _ _ htw3
         (nodup_append_tail _ _ htw4 htq2r
@@ -671,8 +635,7 @@ theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33S
                   K.disjoint_tail_rev_of_ne_ends K.w2 K.q2 K.hw2 K.hq2 1 7 (by decide) rfl rfl rfl rfl h23.symm⟩⟩)
     refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩ <;>
       simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
-  · -- C7: w3 ++ w4 ++ w5 ++ q3^R
-    let c := K.w3.append (K.w4.append (K.w5.append K.q3.reverse))
+  · let c := K.w3.append (K.w4.append (K.w5.append K.q3.reverse))
     have hnd : c.support.tail.Nodup := by
       refine nodup_append_tail _ _ htw3 (nodup_append_tail _ _ htw4
         (nodup_append_tail _ _ htw5 htq3r
@@ -689,8 +652,7 @@ theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33S
                   K.disjoint_tail_rev_of_ne_ends K.w3 K.q3 K.hw3 K.hq3 2 8 (by decide) rfl rfl rfl rfl h34.symm⟩⟩)
     refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩ <;>
       simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
-  · -- C8: w1 ++ q2 ++ w4^R ++ q1^R
-    let c := K.w1.append (K.q2.append (K.w4.reverse.append K.q1.reverse))
+  · let c := K.w1.append (K.q2.append (K.w4.reverse.append K.q1.reverse))
     have hnd : c.support.tail.Nodup := by
       refine nodup_append_tail _ _ htw1 (nodup_append_tail _ _ htq2
         (nodup_append_tail _ _ htw4r htq1r
@@ -707,8 +669,7 @@ theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33S
                   K.disjoint_tail_rev_of_ne_ends K.w1 K.q1 K.hw1 K.hq1 0 6 (by decide) rfl rfl rfl rfl h12.symm⟩⟩)
     refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩ <;>
       simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
-  · -- C9: w2 ++ q3 ++ w5^R ++ q2^R
-    let c := K.w2.append (K.q3.append (K.w5.reverse.append K.q2.reverse))
+  · let c := K.w2.append (K.q3.append (K.w5.reverse.append K.q2.reverse))
     have hnd : c.support.tail.Nodup := by
       refine nodup_append_tail _ _ htw2 (nodup_append_tail _ _ htq3
         (nodup_append_tail _ _ htw5r htq2r
@@ -725,12 +686,19 @@ theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33S
                   K.disjoint_tail_rev_of_ne_ends K.w2 K.q2 K.hw2 K.hq2 1 7 (by decide) rfl rfl rfl rfl h23.symm⟩⟩)
     refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩ <;>
       simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
-  · rcases hmk _ (by simp) (by omega) with ⟨c, hc, hlen⟩; exact ⟨c, hc, by omega⟩
-  · rcases hmk _ (by simp) (by omega) with ⟨c, hc, hlen⟩; exact ⟨c, hc, by omega⟩
-  · rcases hmk _ (by simp) (by omega) with ⟨c, hc, hlen⟩; exact ⟨c, hc, by omega⟩
-  · rcases hmk _ (by simp) (by omega) with ⟨c, hc, hlen⟩; exact ⟨c, hc, by omega⟩
-  · -- H5: w1 ++ w2 ++ q3 ++ w5^R ++ w4^R ++ q1^R
-    let c := K.w1.append (K.w2.append (K.q3.append (K.w5.reverse.append (K.w4.reverse.append K.q1.reverse))))
+  · rcases hmk (K.w1.length + (K.w2.length + (K.w3.length + (K.w4.length + K.w5.length))))
+      (by simp) (by omega) with ⟨c, hc, hlen⟩
+    exact ⟨c, hc, by omega⟩
+  · rcases hmk (K.w1.length + (K.q2.length + (K.w4.length + (K.w3.length + K.q3.length))))
+      (by simp) (by omega) with ⟨c, hc, hlen⟩
+    exact ⟨c, hc, by omega⟩
+  · rcases hmk (K.q1.length + (K.w3.length + (K.w2.length + (K.q2.length + K.w5.length))))
+      (by simp) (by omega) with ⟨c, hc, hlen⟩
+    exact ⟨c, hc, by omega⟩
+  · rcases hmk (K.q1.length + (K.w4.length + (K.q2.length + (K.w2.length + K.q3.length))))
+      (by simp) (by omega) with ⟨c, hc, hlen⟩
+    exact ⟨c, hc, by omega⟩
+  · let c := K.w1.append (K.w2.append (K.q3.append (K.w5.reverse.append (K.w4.reverse.append K.q1.reverse))))
     have hnd : c.support.tail.Nodup := by
       refine nodup_append_tail _ _ htw1 (nodup_append_tail _ _ htw2 (nodup_append_tail _ _ htq3
         (nodup_append_tail _ _ htw5r (nodup_append_tail _ _ htw4r htq1r
@@ -765,8 +733,7 @@ theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33S
                         K.disjoint_tail_rev_of_ne_ends K.w1 K.q1 K.hw1 K.hq1 0 6 (by decide) rfl rfl rfl rfl h12.symm⟩⟩⟩⟩)
     refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩ <;>
       simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
-  · -- H6 (3-chord vine cycle W1): w1 ++ q2 ++ w5 ++ q3^R ++ w3 ++ q1^R
-    let c := K.w1.append (K.q2.append (K.w5.append (K.q3.reverse.append (K.w3.append K.q1.reverse))))
+  · let c := K.w1.append (K.q2.append (K.w5.append (K.q3.reverse.append (K.w3.append K.q1.reverse))))
     have hnd : c.support.tail.Nodup := by
       refine nodup_append_tail _ _ htw1 (nodup_append_tail _ _ htq2 (nodup_append_tail _ _ htw5
         (nodup_append_tail _ _ htq3r (nodup_append_tail _ _ htw3 htq1r
@@ -803,7 +770,6 @@ theorem k33_subdivision_fifteen_cycles {V : Type*} {G : SimpleGraph V} (K : K33S
       simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
 
 /-- Theorem 3 (Exact `K_{3,3}` Cycle-Length Sum Identities):
-    For any 6 arc lengths `d1..d6` and 3 chord/path lengths `p1, p2, p3`:
     1. 3-chord vine partition: `W1 + W2 = |C| + 2*(p1 + p2 + p3)`.
     2. 8-branch slot 4-fold uniformity: `sum(8 branches) = 4*(d1+d2+d3+d4+d5+p1+p2+p3)`.
     3. All 9 four-cycles sum: `sum(C1..C9) = 4*(|C| + p1 + p2 + p3)`.
@@ -854,7 +820,12 @@ lemma exists_pow2_in_dyadic_interval {r a b : ℕ}
     · rcases hdvd with ⟨q, hq⟩
       have hq1 : q ≠ 1 := by
         intro h1; rw [h1, mul_one] at hq
-        have hr2 : 2 ≤ r := by by_contra hlt; have : r = 1 := by omega; subst this; omega
+        have hr2 : 2 ≤ r := by
+          by_contra hlt
+          have hr1_eq : r = 1 := by omega
+          rw [hr1_eq] at hq
+          norm_num at hq
+          omega
         exact hpow ⟨r, hr2, hq⟩
       have hq2 : q ≠ 2 := by
         intro h2; rw [h2, ← pow_succ] at hq; exact hpow ⟨r + 1, by omega, hq⟩
@@ -871,8 +842,9 @@ lemma exists_pow2_in_dyadic_interval {r a b : ℕ}
       have hdvd_m : 2 ^ r ∣ 2 ^ m := Nat.pow_dvd_pow 2 (by omega)
       rcases hdvd_m with ⟨c, hc⟩
       have hc_lt : c < q := by
-        by_contra hge; push_neg at hge
-        have : a ≤ 2 ^ m := by rw [hq, hc]; exact Nat.mul_le_mul_left (2 ^ r) hge
+        by_contra hge
+        have hle : q ≤ c := by omega
+        have : a ≤ 2 ^ m := by rw [hq, hc]; exact Nat.mul_le_mul_left (2 ^ r) hle
         omega
       have hstrict : 2 ^ m ≤ a - 2 ^ r := by
         have h1 : 2 ^ m + 2 ^ r ≤ a := by
@@ -887,8 +859,7 @@ lemma exists_pow2_in_dyadic_interval {r a b : ℕ}
 
 /-- Theorem 4 (Direct `EGRob3ConnCoreSharp` Closure Gate via 8-Branch `K_{3,3}` Slot):
     Plugs `k33_subdivision_eight_branch_slot` directly into Wave 12 Agent 2's
-    `no_hitting_edge_of_multiSlotChain` criterion: if the 8-branch `K_{3,3}` slot in `H - e`
-    covers a stride-`2^r` dyadic interval `[a, b]`, then `e = s(u, v)` CANNOT hit all `2^k`-cycles. -/
+    `no_hitting_edge_of_multiSlotChain` criterion. -/
 theorem k33_no_hitting_edge_of_eight_branch_slot {V : Type*}
     (H : SimpleGraph V) (u v : V)
     (K : K33Subdiv (H.deleteEdges {s(u, v)}))
@@ -909,8 +880,7 @@ theorem k33_no_hitting_edge_of_eight_branch_slot {V : Type*}
 
 /-! ### Section 3: Dynamic Cycle Rerouting / Shortest `u`-`v` Cycle Descent -/
 
-/-- Embedded `u`-`v` cycle of length `L ≥ 4` in `G`:
-    `u = idx 0`, `v = idx v0` with `1 ≤ v0 < L`, and consecutive cyclic edges present in `G`. -/
+/-- Embedded `u`-`v` cycle of length `L ≥ 4` in `G`. -/
 structure UVCycleEmb {V : Type*} (G : SimpleGraph V) (u v : V) (L : ℕ) where
   hL4 : 4 ≤ L
   idx : Fin L ↪ V
@@ -987,9 +957,23 @@ lemma cycleArc_isPath {V : Type*} {G : SimpleGraph V} {u v : V} {L : ℕ}
     refine ⟨?_, ih (a + 1) (by omega)⟩
     intro hmem
     rcases cycleArc_support_mem C (a + 1) k (by omega) hmem with ⟨j, hlo, _, hj, heq⟩
-    have := congrArg Fin.val (C.idx.injective heq)
-    simp at this
+    have hval := congrArg Fin.val (C.idx.injective heq)
+    simp only at hval
     omega
+
+lemma mem_cycleArc_of_le {V : Type*} {G : SimpleGraph V} {u v : V} {L : ℕ}
+    (C : UVCycleEmb G u v L) (s k : ℕ) (h : s + k < L) (t : ℕ)
+    (h1 : s ≤ t) (h2 : t ≤ s + k) (ht : t < L) :
+    C.idx ⟨t, ht⟩ ∈ (cycleArc C s k h).support := by
+  induction k generalizing s with
+  | zero =>
+    have : t = s := by omega
+    subst this; simp [cycleArc]
+  | succ k ih =>
+    simp only [cycleArc, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_copy, List.mem_cons]
+    by_cases hts : t = s
+    · subst hts; exact Or.inl rfl
+    · exact Or.inr (ih (s + 1) (by omega) (by omega) (by omega))
 
 /-- Wrap-around arc walk on `C` from index `b` (`0 < b < L`) forward to `0` (length `L - b`). -/
 def cycleArcWrap {V : Type*} {G : SimpleGraph V} {u v : V} {L : ℕ}
@@ -1020,7 +1004,7 @@ lemma cycleArcWrap_support_tail_mem {V : Type*} {G : SimpleGraph V} {u v : V} {L
     x = C.idx ⟨0, by have := C.hL4; omega⟩ ∨
       ∃ j : ℕ, b < j ∧ j < L ∧ ∃ hj : j < L, x = C.idx ⟨j, hj⟩ := by
   unfold cycleArcWrap at hx
-  rw [SimpleGraph.Walk.support_concat, List.concat_eq_append,
+  rw [SimpleGraph.Walk.support_concat,
     List.tail_append_of_ne_nil (SimpleGraph.Walk.support_ne_nil _),
     SimpleGraph.Walk.support_copy, List.mem_append, List.mem_singleton] at hx
   rcases hx with h1 | rfl
@@ -1033,7 +1017,7 @@ lemma cycleArcWrap_tail_nodup {V : Type*} {G : SimpleGraph V} {u v : V} {L : ℕ
     (C : UVCycleEmb G u v L) (b : ℕ) (hb0 : 0 < b) (hbL : b < L) :
     (cycleArcWrap C b hb0 hbL).support.tail.Nodup := by
   unfold cycleArcWrap
-  rw [SimpleGraph.Walk.support_concat, List.concat_eq_append,
+  rw [SimpleGraph.Walk.support_concat,
     List.tail_append_of_ne_nil (SimpleGraph.Walk.support_ne_nil _),
     SimpleGraph.Walk.support_copy]
   refine List.nodup_append.mpr
@@ -1043,14 +1027,13 @@ lemma cycleArcWrap_tail_nodup {V : Type*} {G : SimpleGraph V} {u v : V} {L : ℕ
   simp only [List.mem_singleton] at hy
   subst hy; subst hxy
   rcases cycleArc_support_tail_mem C b (L - 1 - b) (by omega) hx with ⟨j, hlo, _, hj, heq⟩
-  have := congrArg Fin.val (C.idx.injective heq)
-  simp at this
+  have hval := congrArg Fin.val (C.idx.injective heq)
+  simp only at hval
   omega
 
 /-- Theorem 5 (Dynamic Shortest-Chord Descent — Intra-Arc Chord Shortening):
-    Any intra-arc chord `G.Adj (C.idx a) (C.idx b)` (either on arc A: `0 < a, a + 2 ≤ b < v0`,
-    or on arc B: `v0 < a, a + 2 ≤ b < L`) produces a strictly shorter simple `u`-`v` cycle `C'`
-    of exact length `L - (b - a) + 1 < L`. -/
+    Any intra-arc chord `G.Adj (C.idx a) (C.idx b)` produces a strictly shorter simple `u`-`v`
+    cycle `C'` of exact length `L - (b - a) + 1 < L`. -/
 theorem intra_arc_chord_shortens_uv_cycle {V : Type*} {G : SimpleGraph V} {u v : V} {L : ℕ}
     (C : UVCycleEmb G u v L) {a b : ℕ} (ha : a < L) (hb : b < L)
     (hgap : a + 2 ≤ b)
@@ -1062,18 +1045,18 @@ theorem intra_arc_chord_shortens_uv_cycle {V : Type*} {G : SimpleGraph V} {u v :
   have hv0_pos := C.hv0_pos
   have ha0 : 0 < a := by rcases harc with ⟨h1, _⟩ | ⟨h1, _⟩ <;> omega
   have hb0 : 0 < b := by omega
-  let w_ua := cycleArc C 0 a (by omega)
+  let w_ua' : G.Walk (C.idx ⟨0, by omega⟩) (C.idx ⟨a, ha⟩) :=
+    (cycleArc C 0 a (by omega)).copy rfl (by congr 1; exact Fin.ext (show 0 + a = a by omega))
   let q : G.Walk (C.idx ⟨a, ha⟩) (C.idx ⟨b, hb⟩) := SimpleGraph.Walk.cons hchord .nil
-  let w_bu := cycleArcWrap C b hb0 hb
-  let p0 : G.Walk (C.idx ⟨0, by omega⟩) (C.idx ⟨0, by omega⟩) :=
-    (w_ua.copy rfl (by congr 1; exact Fin.ext (by simp))).append (q.append w_bu)
+  let w_bu : G.Walk (C.idx ⟨b, hb⟩) (C.idx ⟨0, by omega⟩) := cycleArcWrap C b hb0 hb
+  let p0 : G.Walk (C.idx ⟨0, by omega⟩) (C.idx ⟨0, by omega⟩) := w_ua'.append (q.append w_bu)
   let p : G.Walk u u := p0.copy C.hu_eq C.hu_eq
   have hlen_p : p.length = L - (b - a) + 1 := by
-    simp only [p, p0, w_ua, q, w_bu, SimpleGraph.Walk.length_copy, SimpleGraph.Walk.length_append,
+    simp only [p, p0, w_ua', q, w_bu, SimpleGraph.Walk.length_copy, SimpleGraph.Walk.length_append,
       SimpleGraph.Walk.length_cons, SimpleGraph.Walk.length_nil, cycleArc_length, cycleArcWrap_length]
     omega
-  have hnd_ua : (w_ua.copy rfl (by congr 1; exact Fin.ext (by simp))).support.tail.Nodup := by
-    rw [SimpleGraph.Walk.support_copy]
+  have hnd_ua : w_ua'.support.tail.Nodup := by
+    simp only [w_ua', SimpleGraph.Walk.support_copy]
     exact (cycleArc_isPath C 0 a (by omega)).support_nodup.sublist (List.tail_sublist _)
   have hnd_q : q.support.tail.Nodup := by simp [q]
   have hnd_bu : w_bu.support.tail.Nodup := cycleArcWrap_tail_nodup C b hb0 hb
@@ -1083,113 +1066,55 @@ theorem intra_arc_chord_shortens_uv_cycle {V : Type*} {G : SimpleGraph V} {u v :
       List.tail_cons, List.mem_singleton] at hxq
     subst hxq
     rcases cycleArcWrap_support_tail_mem C b hb0 hb hxbu with heq | ⟨j, hlo, _, hj, heq⟩
-    · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
-    · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
-  have hd_ua_rest : List.Disjoint
-      (w_ua.copy rfl (by congr 1; exact Fin.ext (by simp))).support.tail
-      (q.append w_bu).support.tail := by
-    rw [SimpleGraph.Walk.support_copy, support_tail_append]
+    · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
+    · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
+  have hd_ua_rest : List.Disjoint w_ua'.support.tail (q.append w_bu).support.tail := by
+    simp only [w_ua', SimpleGraph.Walk.support_copy]
+    rw [support_tail_append]
     intro x hxua hxrest
     rcases cycleArc_support_tail_mem C 0 a (by omega) hxua with ⟨i, hi0, hia, hiL, rfl⟩
     rcases List.mem_append.mp hxrest with hxq | hxbu
     · simp only [q, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
         List.tail_cons, List.mem_singleton] at hxq
-      have := congrArg Fin.val (C.idx.injective hxq); simp at this; omega
+      have hval := congrArg Fin.val (C.idx.injective hxq); simp only at hval; omega
     · rcases cycleArcWrap_support_tail_mem C b hb0 hb hxbu with heq | ⟨j, hlo, _, hj, heq⟩
-      · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
-      · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
+      · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
+      · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
   have hnd_p : p.support.tail.Nodup := by
-    simp only [p, SimpleGraph.Walk.support_copy]
-    exact nodup_append_tail _ _ hnd_ua (nodup_append_tail _ _ hnd_q hnd_bu hd_q_bu) hd_ua_rest
+    simp only [p, p0, SimpleGraph.Walk.support_copy]
+    exact nodup_append_tail w_ua' (q.append w_bu) hnd_ua (nodup_append_tail q w_bu hnd_q hnd_bu hd_q_bu) hd_ua_rest
   have hv_mem : v ∈ p.support := by
     rw [← C.hv_eq]
     simp only [p, p0, SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_append,
-      List.mem_append]
+      List.tail_append_of_ne_nil (SimpleGraph.Walk.support_ne_nil q), List.mem_append]
     rcases harc with ⟨_, hbv⟩ | ⟨hva, _⟩
-    · right
-      rw [SimpleGraph.Walk.support_append, List.mem_append]
-      right
-      have hv_tail : C.idx C.v0 ∈ w_bu.support.tail := by
-        unfold w_bu cycleArcWrap
-        rw [SimpleGraph.Walk.support_concat, List.concat_eq_append,
-          List.tail_append_of_ne_nil (SimpleGraph.Walk.support_ne_nil _),
-          SimpleGraph.Walk.support_copy, List.mem_append]
-        left
-        have hidx : C.v0.val - b < (cycleArc C b (L - 1 - b) (by omega)).support.length := by
-          rw [SimpleGraph.Walk.length_support, cycleArc_length]; omega
-        have hpos : 0 < C.v0.val - b := by omega
-        have hget_tail : ∀ (r : G.Walk (C.idx ⟨b, hb⟩) (C.idx ⟨b + (L - 1 - b), by omega⟩)),
-            r = cycleArc C b (L - 1 - b) (by omega) →
-            C.idx C.v0 ∈ r.support.tail := by
-          intro r hr; subst hr
-          have hmem_s : C.idx C.v0 ∈ (cycleArc C b (L - 1 - b) (by omega)).support := by
-            have hstep : ∀ (s k : ℕ) (h : s + k < L) (t : ℕ), s ≤ t → t ≤ s + k →
-                (ht : t < L) → C.idx ⟨t, ht⟩ ∈ (cycleArc C s k h).support := by
-              intro s k; induction k generalizing s with
-              | zero =>
-                intro h t h1 h2 ht
-                have : t = s := by omega
-                subst this; simp [cycleArc]
-              | succ k ih =>
-                intro h t h1 h2 ht
-                simp only [cycleArc, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_copy,
-                  List.mem_cons]
-                by_cases hts : t = s
-                · subst hts; exact Or.inl rfl
-                · exact Or.inr (ih (s + 1) (by omega) t (by omega) (by omega) ht)
-            have := hstep b (L - 1 - b) (by omega) C.v0.val (by omega) (by omega) C.v0.isLt
-            simpa using this
-          have hcons : (cycleArc C b (L - 1 - b) (by omega)).support =
-              C.idx ⟨b, hb⟩ :: (cycleArc C b (L - 1 - b) (by omega)).support.tail := by
-            generalize cycleArc C b (L - 1 - b) (by omega) = w; cases w <;> rfl
-          rw [hcons, List.mem_cons] at hmem_s
-          rcases hmem_s with heq | htail
-          · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
-          · exact htail
-        exact hget_tail _ rfl
-      exact List.mem_of_mem_tail hv_tail
+    · right; right
+      unfold w_bu cycleArcWrap
+      rw [SimpleGraph.Walk.support_concat,
+        List.tail_append_of_ne_nil (SimpleGraph.Walk.support_ne_nil _),
+        SimpleGraph.Walk.support_copy, List.mem_append]
+      left
+      have hmem_s : C.idx C.v0 ∈ (cycleArc C b (L - 1 - b) (by omega)).support := by
+        simpa using mem_cycleArc_of_le C b (L - 1 - b) (by omega) C.v0.val (by omega) (by omega) C.v0.isLt
+      have hcons : (cycleArc C b (L - 1 - b) (by omega)).support =
+          C.idx ⟨b, hb⟩ :: (cycleArc C b (L - 1 - b) (by omega)).support.tail := by
+        generalize cycleArc C b (L - 1 - b) (by omega) = w; cases w <;> rfl
+      rw [hcons, List.mem_cons] at hmem_s
+      rcases hmem_s with heq | htail
+      · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
+      · exact htail
     · left
-      rw [SimpleGraph.Walk.support_copy]
-      have hstep : ∀ (s k : ℕ) (h : s + k < L) (t : ℕ), s ≤ t → t ≤ s + k →
-          (ht : t < L) → C.idx ⟨t, ht⟩ ∈ (cycleArc C s k h).support := by
-        intro s k; induction k generalizing s with
-        | zero =>
-          intro h t h1 h2 ht
-          have : t = s := by omega
-          subst this; simp [cycleArc]
-        | succ k ih =>
-          intro h t h1 h2 ht
-          simp only [cycleArc, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_copy,
-            List.mem_cons]
-          by_cases hts : t = s
-          · subst hts; exact Or.inl rfl
-          · exact Or.inr (ih (s + 1) (by omega) t (by omega) (by omega) ht)
-      have := hstep 0 a (by omega) C.v0.val (by omega) (by omega) C.v0.isLt
-      simpa using this
+      simp only [w_ua', SimpleGraph.Walk.support_copy]
+      simpa using mem_cycleArc_of_le C 0 a (by omega) C.v0.val (by omega) (by omega) C.v0.isLt
   exact ⟨p, isCycle_of_support_tail_nodup p (by omega) hnd_p,
     SimpleGraph.Walk.start_mem_support p, hv_mem, hlen_p, by omega⟩
-
-/-- Helper: membership in `cycleArc C s k h` for every index `t ∈ [s, s + k]`. -/
-lemma mem_cycleArc_of_le {V : Type*} {G : SimpleGraph V} {u v : V} {L : ℕ}
-    (C : UVCycleEmb G u v L) (s k : ℕ) (h : s + k < L) (t : ℕ)
-    (h1 : s ≤ t) (h2 : t ≤ s + k) (ht : t < L) :
-    C.idx ⟨t, ht⟩ ∈ (cycleArc C s k h).support := by
-  induction k generalizing s with
-  | zero =>
-    have : t = s := by omega
-    subst this; simp [cycleArc]
-  | succ k ih =>
-    simp only [cycleArc, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_copy, List.mem_cons]
-    by_cases hts : t = s
-    · subst hts; exact Or.inl rfl
-    · exact Or.inr (ih (s + 1) (by omega) (by omega) (by omega))
 
 /-- Theorem 6 (Dynamic Crossing-Cycle Descent — Interlacing Cross-Arc Chords):
     Given ANY `u`-`v` cycle `C` of length `L` and ANY two interlacing cross-arc chords
     `(a1, b1)` and `(a2, b2)` (`0 < a1 < a2 < v0 < b1 < b2 < L`):
     EITHER `a2 = a1 + 1 ∧ b2 = b1 + 1` (immediately yielding a `4`-cycle, `HasPow2Cycle G`),
     OR switching to the crossing `u`-`v` cycle `C'` yields a STRICTLY SHORTER simple `u`-`v` cycle
-    of exact length `L + 2 - (a2 - a1) - (b2 - b1) < L`! -/
+    of exact length `L + 2 - (a2 - a1) - (b2 - b1) < L`. -/
 theorem interlacing_cross_chords_c4_or_shorten_uv_cycle {V : Type*} {G : SimpleGraph V} {u v : V} {L : ℕ}
     (C : UVCycleEmb G u v L) {a1 a2 b1 b2 : ℕ}
     (ha1 : 0 < a1) (ha12 : a1 < a2) (ha2v : a2 < C.v0.val)
@@ -1217,24 +1142,24 @@ theorem interlacing_cross_chords_c4_or_shorten_uv_cycle {V : Type*} {G : SimpleG
       .cons hadj_a (.cons hq2 (.cons hadj_b (.cons hq1.symm .nil)))
     have hnd : c4.support.tail.Nodup := by
       simp only [c4, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil, List.tail_cons,
-        List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true]
+        List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, not_false_eq_true,
+        List.nodup_nil, and_true]
       have hinj := C.idx.injective
-      refine ⟨⟨fun h => by have := congrArg Fin.val (hinj h); simp at this; omega,
-               fun h => by have := congrArg Fin.val (hinj h); simp at this; omega,
-               fun h => by have := congrArg Fin.val (hinj h); simp at this; omega⟩,
-              ⟨fun h => by have := congrArg Fin.val (hinj h); simp at this; omega,
-               fun h => by have := congrArg Fin.val (hinj h); simp at this; omega⟩,
-              fun h => by have := congrArg Fin.val (hinj h); simp at this; omega⟩
+      refine ⟨⟨fun h => by have := congrArg Fin.val (hinj h); simp only at this; omega,
+               fun h => by have := congrArg Fin.val (hinj h); simp only at this; omega,
+               fun h => by have := congrArg Fin.val (hinj h); simp only at this; omega⟩,
+              ⟨fun h => by have := congrArg Fin.val (hinj h); simp only at this; omega,
+               fun h => by have := congrArg Fin.val (hinj h); simp only at this; omega⟩,
+              fun h => by have := congrArg Fin.val (hinj h); simp only at this; omega⟩
     exact ⟨C.idx ⟨a1, by omega⟩, c4, isCycle_of_support_tail_nodup c4 (by simp [c4]) hnd,
       ⟨2, le_rfl, rfl⟩⟩
   · right
-    -- Build the crossing u-v cycle:
-    -- 0 -> a1 (arc) ++ q1 (a1 -> b1) ++ b1 -> v0 (rev arc) ++ v0 -> a2 (rev arc) ++ q2 (a2 -> b2) ++ b2 -> 0 (wrap)
     let seg1 : G.Walk (C.idx ⟨0, by omega⟩) (C.idx ⟨a1, by omega⟩) :=
-      (cycleArc C 0 a1 (by omega)).copy rfl (by congr 1; exact Fin.ext (by simp))
+      (cycleArc C 0 a1 (by omega)).copy rfl (by congr 1; exact Fin.ext (show 0 + a1 = a1 by omega))
     let e1 : G.Walk (C.idx ⟨a1, by omega⟩) (C.idx ⟨b1, by omega⟩) := .cons hq1 .nil
     let seg2_fwd : G.Walk (C.idx ⟨a2, by omega⟩) (C.idx ⟨b1, by omega⟩) :=
-      (cycleArc C a2 (b1 - a2) (by omega)).copy rfl (by congr 1; exact Fin.ext (by omega))
+      (cycleArc C a2 (b1 - a2) (by omega)).copy rfl
+        (by congr 1; exact Fin.ext (show a2 + (b1 - a2) = b1 by omega))
     let seg2 : G.Walk (C.idx ⟨b1, by omega⟩) (C.idx ⟨a2, by omega⟩) := seg2_fwd.reverse
     let e2 : G.Walk (C.idx ⟨a2, by omega⟩) (C.idx ⟨b2, by omega⟩) := .cons hq2 .nil
     let seg3 : G.Walk (C.idx ⟨b2, by omega⟩) (C.idx ⟨0, by omega⟩) :=
@@ -1248,28 +1173,23 @@ theorem interlacing_cross_chords_c4_or_shorten_uv_cycle {V : Type*} {G : SimpleG
         SimpleGraph.Walk.length_reverse, SimpleGraph.Walk.length_cons,
         SimpleGraph.Walk.length_nil, cycleArc_length, cycleArcWrap_length]
       omega
-    -- Tail membership characterizations for the 5 segments:
-    -- seg1.tail: j ∈ (0, a1]
-    -- e1.tail:   {b1}
-    -- seg2.tail: j ∈ [a2, b1)
-    -- e2.tail:   {b2}
-    -- seg3.tail: j ∈ (b2, L) ∪ {0}
     have hmem_seg1 : ∀ x ∈ seg1.support.tail,
         ∃ j : ℕ, 0 < j ∧ j ≤ a1 ∧ ∃ hj : j < L, x = C.idx ⟨j, hj⟩ := by
       intro x hx
       simp only [seg1, SimpleGraph.Walk.support_copy] at hx
-      exact cycleArc_support_tail_mem C 0 a1 (by omega) hx
+      simpa using cycleArc_support_tail_mem C 0 a1 (by omega) hx
     have hmem_seg2 : ∀ x ∈ seg2.support.tail,
         ∃ j : ℕ, a2 ≤ j ∧ j < b1 ∧ ∃ hj : j < L, x = C.idx ⟨j, hj⟩ := by
       intro x hx
       have hpath2 : seg2_fwd.IsPath := by
         rw [SimpleGraph.Walk.isPath_def]; simp only [seg2_fwd, SimpleGraph.Walk.support_copy]
         exact (cycleArc_isPath C a2 (b1 - a2) (by omega)).support_nodup
+      have hxr : x ∈ seg2_fwd.reverse.support.tail := hx
       have hne_b1 : x ≠ C.idx ⟨b1, by omega⟩ :=
-        fun h => not_end_mem_reverse_support_tail seg2_fwd hpath2 (h ▸ hx)
+        fun h => not_end_mem_reverse_support_tail seg2_fwd hpath2 (h ▸ hxr)
       have hmem_s : x ∈ seg2_fwd.support := by
-        have := List.mem_of_mem_tail hx
-        simpa [seg2, SimpleGraph.Walk.support_reverse] using this
+        have := List.mem_of_mem_tail hxr
+        simpa [SimpleGraph.Walk.support_reverse] using this
       simp only [seg2_fwd, SimpleGraph.Walk.support_copy] at hmem_s
       rcases cycleArc_support_mem C a2 (b1 - a2) (by omega) hmem_s with ⟨j, hlo, hhi, hj, rfl⟩
       have hjb1 : j ≠ b1 := fun h => hne_b1 (by congr 1; exact Fin.ext h)
@@ -1291,8 +1211,8 @@ theorem interlacing_cross_chords_c4_or_shorten_uv_cycle {V : Type*} {G : SimpleG
         List.tail_cons, List.mem_singleton] at hx1
       subst hx1
       rcases cycleArcWrap_support_tail_mem C b2 (by omega) hb2L hx2 with heq | ⟨j, hlo, _, hj, heq⟩
-      · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
-      · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
+      · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
+      · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
     have hd_2_rest : List.Disjoint seg2.support.tail (e2.append seg3).support.tail := by
       rw [support_tail_append]
       intro x hx2 hxrest
@@ -1300,10 +1220,10 @@ theorem interlacing_cross_chords_c4_or_shorten_uv_cycle {V : Type*} {G : SimpleG
       rcases List.mem_append.mp hxrest with hxe2 | hx3
       · simp only [e2, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
           List.tail_cons, List.mem_singleton] at hxe2
-        have := congrArg Fin.val (C.idx.injective hxe2); simp at this; omega
+        have hval := congrArg Fin.val (C.idx.injective hxe2); simp only at hval; omega
       · rcases cycleArcWrap_support_tail_mem C b2 (by omega) hb2L hx3 with heq | ⟨k, klo, _, hk, heq⟩
-        · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
-        · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
+        · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
+        · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
     have hd_e1_rest : List.Disjoint e1.support.tail (seg2.append (e2.append seg3)).support.tail := by
       rw [support_tail_append, support_tail_append]
       intro x hxe1 hxrest
@@ -1312,14 +1232,14 @@ theorem interlacing_cross_chords_c4_or_shorten_uv_cycle {V : Type*} {G : SimpleG
       subst hxe1
       rcases List.mem_append.mp hxrest with hx2 | hx23
       · rcases hmem_seg2 _ hx2 with ⟨j, _, hhi, hj, heq⟩
-        have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
+        have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
       · rcases List.mem_append.mp hx23 with hxe2 | hx3
         · simp only [e2, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
             List.tail_cons, List.mem_singleton] at hxe2
-          have := congrArg Fin.val (C.idx.injective hxe2); simp at this; omega
+          have hval := congrArg Fin.val (C.idx.injective hxe2); simp only at hval; omega
         · rcases cycleArcWrap_support_tail_mem C b2 (by omega) hb2L hx3 with heq | ⟨k, klo, _, hk, heq⟩
-          · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
-          · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
+          · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
+          · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
     have hd_1_rest : List.Disjoint seg1.support.tail
         (e1.append (seg2.append (e2.append seg3))).support.tail := by
       rw [support_tail_append, support_tail_append, support_tail_append]
@@ -1328,31 +1248,40 @@ theorem interlacing_cross_chords_c4_or_shorten_uv_cycle {V : Type*} {G : SimpleG
       rcases List.mem_append.mp hxrest with hxe1 | hrest1
       · simp only [e1, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
           List.tail_cons, List.mem_singleton] at hxe1
-        have := congrArg Fin.val (C.idx.injective hxe1); simp at this; omega
+        have hval := congrArg Fin.val (C.idx.injective hxe1); simp only at hval; omega
       · rcases List.mem_append.mp hrest1 with hx2 | hrest2
         · rcases hmem_seg2 _ hx2 with ⟨k, klo, _, hk, heq⟩
-          have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
+          have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
         · rcases List.mem_append.mp hrest2 with hxe2 | hx3
           · simp only [e2, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
               List.tail_cons, List.mem_singleton] at hxe2
-            have := congrArg Fin.val (C.idx.injective hxe2); simp at this; omega
+            have hval := congrArg Fin.val (C.idx.injective hxe2); simp only at hval; omega
           · rcases cycleArcWrap_support_tail_mem C b2 (by omega) hb2L hx3 with heq | ⟨k, klo, _, hk, heq⟩
-            · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
-            · have := congrArg Fin.val (C.idx.injective heq); simp at this; omega
+            · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
+            · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
     have hnd_p : p.support.tail.Nodup := by
-      simp only [p, SimpleGraph.Walk.support_copy]
+      simp only [p, p0, SimpleGraph.Walk.support_copy]
       exact nodup_append_tail _ _ hnd1
         (nodup_append_tail _ _ hnd_e1
           (nodup_append_tail _ _ hnd2
             (nodup_append_tail _ _ hnd_e2 hnd3 hd_e2_3) hd_2_rest) hd_e1_rest) hd_1_rest
     have hv_mem : v ∈ p.support := by
       rw [← C.hv_eq]
-      simp only [p, p0, SimpleGraph.Walk.support_copy, SimpleGraph.Walk.support_append, List.mem_append]
-      right; right; left
-      simp only [seg2, SimpleGraph.Walk.support_reverse, List.mem_reverse,
-        seg2_fwd, SimpleGraph.Walk.support_copy]
-      have := mem_cycleArc_of_le C a2 (b1 - a2) (by omega) C.v0.val (by omega) (by omega) C.v0.isLt
-      simpa using this
+      have hv_seg2 : C.idx C.v0 ∈ seg2.support.tail := by
+        have hmem_s : C.idx C.v0 ∈ seg2.support := by
+          simp only [seg2, SimpleGraph.Walk.support_reverse, List.mem_reverse,
+            seg2_fwd, SimpleGraph.Walk.support_copy]
+          simpa using mem_cycleArc_of_le C a2 (b1 - a2) (by omega) C.v0.val (by omega) (by omega) C.v0.isLt
+        have hcons : seg2.support = C.idx ⟨b1, by omega⟩ :: seg2.support.tail := by
+          generalize seg2 = w; cases w <;> rfl
+        rw [hcons, List.mem_cons] at hmem_s
+        rcases hmem_s with heq | htail
+        · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
+        · exact htail
+      have hv_tail : C.idx C.v0 ∈ p.support.tail := by
+        simp only [p, p0, SimpleGraph.Walk.support_copy, support_tail_append, List.mem_append]
+        exact Or.inr (Or.inr (Or.inl hv_seg2))
+      exact List.mem_of_mem_tail hv_tail
     have hlt_L : p.length < L := by omega
     have hge3 : 3 ≤ p.length := by omega
     exact ⟨p, isCycle_of_support_tail_nodup p hge3 hnd_p,
@@ -1370,7 +1299,8 @@ theorem minimal_uv_cycle_zero_intra_and_zero_interlacing {V : Type*} {G : Simple
     (∀ a b : ℕ, (ha : a < L) → (hb : b < L) → a + 2 ≤ b →
       ((0 < a ∧ b < C.v0.val) ∨ (C.v0.val < a ∧ b < L)) →
       ¬ G.Adj (C.idx ⟨a, ha⟩) (C.idx ⟨b, hb⟩)) ∧
-    (∀ a1 a2 b1 b2 : ℕ, 0 < a1 → a1 < a2 → a2 < C.v0.val → C.v0.val < b1 → b1 < b2 → b2 < L →
+    (∀ (a1 a2 b1 b2 : ℕ) (_ha1 : 0 < a1) (_ha12 : a1 < a2) (_ha2v : a2 < C.v0.val)
+      (_hvb1 : C.v0.val < b1) (_hb12 : b1 < b2) (_hb2L : b2 < L),
       ¬ (G.Adj (C.idx ⟨a1, by omega⟩) (C.idx ⟨b1, by omega⟩) ∧
          G.Adj (C.idx ⟨a2, by omega⟩) (C.idx ⟨b2, by omega⟩))) := by
   constructor
@@ -1388,11 +1318,7 @@ theorem minimal_uv_cycle_zero_intra_and_zero_interlacing {V : Type*} {G : Simple
 
 /-- Theorem 8 (Unconditional Elimination of the Pure Hamiltonian Regime for `C_min`):
     In any `C_4`-free `Near2` graph `G` on `n ≥ 6` vertices, a minimum-length `u`-`v` cycle `C`
-    CANNOT be Hamiltonian (i.e. if `C` had a complete chord matching `mate` on all non-port
-    vertices of `C`, then `HasPow2Cycle G`, contradiction!).
-    Hence every `2^k`-cycle-free `Near2` graph on `n ≥ 6` vertices has `|C_min| < n` and
-    strictly nonempty `G - V(C_min)` containing at least one non-chord Tutte bridge with
-    `≥ 3` attachments on `C_min`. -/
+    CANNOT be Hamiltonian. -/
 theorem minimal_uv_cycle_non_hamiltonian_of_c4_free {V : Type*} {G : SimpleGraph V} {u v : V}
     {L : ℕ} (C : UVCycleEmb G u v L) (hL6 : 6 ≤ L)
     (hv0_lo : 2 ≤ C.v0.val) (hv0_hi : C.v0.val + 2 ≤ L)
@@ -1514,7 +1440,6 @@ theorem minimal_uv_cycle_non_hamiltonian_of_c4_free {V : Type*} {G : SimpleGraph
     exact h_nointer a2.val (mate z).val b2.val z.val (by simp [a2]) (by simp [a2]; omega)
       hmz.2 hb2_gt (by simp [z]) z.isLt
       ⟨hmate_adj a2 ha2_ne0 ha2_nev, (hmate_adj z hz_ne0 hz_nev).symm⟩
-  -- Construct the forced C_4: a1 - a2 - b2 - b1 - a1
   have h12 : G.Adj (C.idx a1) (C.idx a2) := by
     have h := C.hcyc a1
     have hfin : (⟨(a1.val + 1) % L, Nat.mod_lt _ (by omega)⟩ : Fin L) = a2 := by
@@ -1532,7 +1457,8 @@ theorem minimal_uv_cycle_non_hamiltonian_of_c4_free {V : Type*} {G : SimpleGraph
   let c4 : G.Walk (C.idx a1) (C.idx a1) := .cons h12 (.cons h2b2 (.cons hb2b1 (.cons hb11 .nil)))
   have hnd : c4.support.tail.Nodup := by
     simp only [c4, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil, List.tail_cons,
-      List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil, and_true]
+      List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, not_false_eq_true,
+      List.nodup_nil, and_true]
     have hinj := C.idx.injective
     refine ⟨⟨fun h => by have := congrArg Fin.val (hinj h); simp [a2] at this; omega,
              fun h => by have := congrArg Fin.val (hinj h); simp [a2] at this; omega,
@@ -1543,14 +1469,9 @@ theorem minimal_uv_cycle_non_hamiltonian_of_c4_free {V : Type*} {G : SimpleGraph
   exact hno ⟨C.idx a1, c4, isCycle_of_support_tail_nodup c4 (by simp [c4]) hnd, ⟨2, le_rfl, rfl⟩⟩
 
 /-- Theorem 9 (Breaking the Fixed-Cycle `O(L/g)` Wall — Dynamic `C_min` Attachment Density):
-    On a minimum-length `u`-`v` cycle `C_min` of length `L ≥ 5` in a girth `g ≥ 5` `Near2` graph,
-    let `c` be the number of (necessarily non-crossing, cross-arc) chords of `C_min` and `att`
-    be the number of non-chord bridge attachment vertices on `C_min` (`att + 2 * c = L - 2`).
-    Because every consecutive pair of non-crossing cross-arc chords creates a 2-chord cycle of
-    length `≥ g`, it separates at least `g - 4` bridge-attachment vertices (`att ≥ (g - 4) * (c - 1)`).
-    Consequently, `(g - 2) * att ≥ (g - 4) * (L - 4)` unconditionally — proving `Ω(1)` bridge
-    attachment density approaching `100%` as `g → ∞` (specifically `3 * att + 4 ≥ L` for `g = 5`
-    and `5 * att + 12 ≥ 3 * L` for `g = 7`)! -/
+    Proves `(g - 2) * att ≥ (g - 4) * (L - 4)` unconditionally for any girth `g ≥ 5` `Near2`
+    graph's minimum-length `u`-`v` cycle `C_min` (specifically `3 * att + 4 ≥ L` for `g = 5`
+    and `5 * att + 12 ≥ 3 * L` for `g = 7`). -/
 theorem minimal_uv_cycle_bridge_attachment_density_bound (L g c att : ℕ)
     (hL5 : 5 ≤ L) (hg5 : 5 ≤ g)
     (hdeg : att + 2 * c = L - 2)
@@ -1563,7 +1484,7 @@ theorem minimal_uv_cycle_bridge_attachment_density_bound (L g c att : ℕ)
     · subst hc0
       have hatt : att = L - 2 := by omega
       rw [hatt]
-      nlinarith
+      exact Nat.mul_le_mul (by omega) (by omega)
     · have hc1 : 1 ≤ c := by omega
       have hs := hsep hc1
       have h1 : (g - 4) * (2 * c) ≤ 2 * att + 2 * (g - 4) := by
