@@ -117,19 +117,19 @@ theorem schur_G_v2v2_from_unimodular (D : TwoDicriticalData)
       1 - D.K_inf * D.absDelta1 * (D.d01 * D.d01) := by
   have hU := D.unimodular
   rw [htD2, hD2] at hU ⊢
-  have h1 :
-      D.K_inf * (D.tD1 * 1 * (D.d02 * D.d02) + (-1) * D.absDelta1 * (D.d01 * D.d01)) =
+  have h_neg : (-1 : Int) * D.absDelta1 = -D.absDelta1 := by omega
+  have h_one1 : D.tD1 * 1 = D.tD1 := by omega
+  have h_one2 : D.absDelta1 * 1 = D.absDelta1 := by omega
+  rw [h_neg, h_one1, h_one2] at hU
+  have h_exp :
+      D.K_inf * (D.tD1 * (D.d02 * D.d02) + -D.absDelta1 * (D.d01 * D.d01)) =
         D.K_inf * (D.d02 * D.d02) * D.tD1 - D.K_inf * D.absDelta1 * (D.d01 * D.d01) := by
-    simp only [Int.mul_add, Int.mul_one, Int.one_mul, Int.neg_mul, Int.mul_neg]
-    have ha : D.K_inf * (D.tD1 * (D.d02 * D.d02)) = D.K_inf * (D.d02 * D.d02) * D.tD1 := by
-      rw [Int.mul_comm D.tD1 (D.d02 * D.d02), ← Int.mul_assoc]
-    have hb : D.K_inf * (D.absDelta1 * (D.d01 * D.d01)) =
-        D.K_inf * D.absDelta1 * (D.d01 * D.d01) := by
-      rw [← Int.mul_assoc]
-    rw [ha, hb]
-    omega
-  rw [h1, Int.mul_one] at hU
-  simp only [Int.neg_mul, Int.one_mul]
+    rw [Int.mul_add, Int.neg_mul, Int.mul_neg, ← Int.sub_eq_add_neg,
+        Int.mul_comm D.tD1 (D.d02 * D.d02), ← Int.mul_assoc, ← Int.mul_assoc]
+  rw [h_exp] at hU
+  have h_lhs : (-1 : Int) * (D.absDelta1 * D.R12 + D.K_inf * (D.d02 * D.d02) * D.tD1) =
+      -(D.absDelta1 * D.R12 + D.K_inf * (D.d02 * D.d02) * D.tD1) := by omega
+  rw [h_lhs]
   omega
 
 /-- Symmetric Schur-complement inverse diagonal entry `G(v_1, v_1)` when `D̃_1 = -1, |Δ_1| = 1`:
@@ -140,19 +140,19 @@ theorem schur_G_v1v1_from_unimodular (D : TwoDicriticalData)
       1 - D.K_inf * D.absDelta2 * (D.d02 * D.d02) := by
   have hU := D.unimodular
   rw [htD1, hD1] at hU ⊢
-  have h1 :
-      D.K_inf * ((-1) * D.absDelta2 * (D.d02 * D.d02) + D.tD2 * 1 * (D.d01 * D.d01)) =
+  have h_neg : (-1 : Int) * D.absDelta2 = -D.absDelta2 := by omega
+  have h_one1 : D.tD2 * 1 = D.tD2 := by omega
+  have h_one2 : (1 : Int) * D.absDelta2 = D.absDelta2 := by omega
+  rw [h_neg, h_one1, h_one2] at hU
+  have h_exp :
+      D.K_inf * (-D.absDelta2 * (D.d02 * D.d02) + D.tD2 * (D.d01 * D.d01)) =
         D.K_inf * (D.d01 * D.d01) * D.tD2 - D.K_inf * D.absDelta2 * (D.d02 * D.d02) := by
-    simp only [Int.mul_add, Int.mul_one, Int.one_mul, Int.neg_mul, Int.mul_neg]
-    have ha : D.K_inf * (D.tD2 * (D.d01 * D.d01)) = D.K_inf * (D.d01 * D.d01) * D.tD2 := by
-      rw [Int.mul_comm D.tD2 (D.d01 * D.d01), ← Int.mul_assoc]
-    have hb : D.K_inf * (D.absDelta2 * (D.d02 * D.d02)) =
-        D.K_inf * D.absDelta2 * (D.d02 * D.d02) := by
-      rw [← Int.mul_assoc]
-    rw [ha, hb]
-    omega
-  rw [h1, Int.one_mul] at hU
-  simp only [Int.neg_mul, Int.one_mul]
+    rw [Int.add_comm, Int.mul_add, Int.neg_mul, Int.mul_neg, ← Int.sub_eq_add_neg,
+        Int.mul_comm D.tD2 (D.d01 * D.d01), ← Int.mul_assoc, ← Int.mul_assoc]
+  rw [h_exp] at hU
+  have h_lhs : (-1 : Int) * (D.absDelta2 * D.R12 + D.K_inf * (D.d01 * D.d01) * D.tD2) =
+      -(D.absDelta2 * D.R12 + D.K_inf * (D.d01 * D.d01) * D.tD2) := by omega
+  rw [h_lhs]
   omega
 
 /-- Off-diagonal entry `G(v_1, v_2) = K_∞ d_{01} d_{02} D̃_1 D̃_2 = K_∞ d_{01} d_{02}` when
@@ -294,7 +294,13 @@ theorem w11_barrier_witness_eliminated_all_N (N : Int)
     R12 := (N - 1) * (N - 1)
     unimodular := w11_witness_satisfies_unimodular N
   }
-  have hbound := double_contraction_forces_genus_bound D rfl rfl rfl (by decide) (by decide) hnef
+  have hk2 : D.k2 ≥ D.K_inf * (D.d01 * D.d01) := by
+    change (1 : Int) ≥ 1 * (1 * 1)
+    omega
+  have hd1 : D.g_inf * D.d01 ≥ 1 := by
+    change (1 : Int) * 1 ≥ 1
+    omega
+  have hbound := double_contraction_forces_genus_bound D rfl rfl rfl hk2 hd1 hnef
   have hg2 : (0 : Nat) ≥ 2 := hbound.2
   omega
 
