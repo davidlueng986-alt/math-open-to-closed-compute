@@ -92,9 +92,6 @@ theorem eq83_degree2_xk_impossible {K : Type*} [Field K] [CharZero K]
     have hpow2 : (X ^ k : K[X]) ^ 2 = X ^ (2 * k) := by rw [← pow_mul]; ring_nf
     have hpow3 : (X ^ k : K[X]) * X ^ (2 * k) = X ^ (3 * k) := by rw [← pow_add]; ring_nf
     have hpow4 : (X ^ (2 * k) : K[X]) ^ 2 = X ^ (4 * k) := by rw [← pow_mul]; ring_nf
-    have hCnat : ∀ n : ℕ, (n : K[X]) = C (n : K) := fun n => (map_natCast C n).symm
-    have hCofNat : ∀ n : ℕ, (OfNat.ofNat n : K[X]) = C (OfNat.ofNat n : K) :=
-      fun n => (map_ofNat C n).symm
     have h1 :
         C (8 * ((k : K) + 1) * p1 - 6 * h1) * X ^ k
         + C (8 * ((k : K) + 1) * p1 ^ 2 + 8 * (2 * (k : K) + 1) * p2 - 3 * h1 ^ 2 - 6 * h2) * X ^ (2 * k)
@@ -146,8 +143,7 @@ theorem eq83_degree2_xk_impossible {K : Type*} [Field K] [CharZero K]
     simp only [ite_true, h1', h2', h3', ite_false, zero_add] at h
     exact h
   by_cases hp1 : p1 = 0
-  · -- Degenerate case p1 = 0: h1 = 0, 6 h2 = 8(2k+1)p2, 3 h2^2 = 8(2k+1)p2^2 => (4k-1)(2k+1)p2^2 = 0
-    subst hp1
+  · subst hp1
     have hh1 : h1 = 0 := by
       have : (6 : K) * h1 = 0 := by linear_combination -hc1
       exact (mul_eq_zero.mp this).resolve_left (by norm_num)
@@ -164,8 +160,7 @@ theorem eq83_degree2_xk_impossible {K : Type*} [Field K] [CharZero K]
     have hp2sq : p2 ^ 2 = 0 :=
       (mul_eq_zero.mp hbad).resolve_left (mul_ne_zero hne1 hne2)
     exact hp2 (pow_eq_zero hp2sq)
-  · -- Non-degenerate case p1 ≠ 0: 3 h1 = 4(k+1)p1, so (k+1) h2 = (3k+2) p2, plug into hc4
-    have hh1 : 3 * h1 = 4 * ((k : K) + 1) * p1 := by linear_combination -(1 / 2 : K) * hc1
+  · have hh1 : 3 * h1 = 4 * ((k : K) + 1) * p1 := by linear_combination -(1 / 2 : K) * hc1
     have hh2_fac : p1 * (8 * ((k : K) + 1) * h2 - 8 * (3 * (k : K) + 2) * p2) = 0 := by
       linear_combination -hc3 - 2 * h2 * hh1
     have hh2 : ((k : K) + 1) * h2 = (3 * (k : K) + 2) * p2 := by
@@ -426,8 +421,7 @@ theorem eq83_degree3_xk_impossible {K : Type*} [Field K] [CharZero K]
     simp only [ite_true, h1', h2', h3', h4', h5', ite_false, zero_add] at h
     exact h
   by_cases hp1 : p1 = 0
-  · -- Degenerate case p1 = 0: forces h1 = 0, then p2 = h2 = 0, then (6k-1)(3k+1)p3^2 = 0
-    subst hp1
+  · subst hp1
     have hh1 : h1 = 0 := by
       have : (6 : K) * h1 = 0 := by linear_combination -hc1
       exact (mul_eq_zero.mp this).resolve_left (by norm_num)
@@ -447,12 +441,7 @@ theorem eq83_degree3_xk_impossible {K : Type*} [Field K] [CharZero K]
     have hne1 : (3 * (k : K) + 1) ≠ 0 := by exact_mod_cast (show (0 : ℤ) < 3 * (k : ℤ) + 1 by omega).ne'
     have hne2 : (6 * (k : K) - 1) ≠ 0 := by exact_mod_cast (show (0 : ℤ) < 6 * (k : ℤ) - 1 by omega).ne'
     exact hp3 (pow_eq_zero ((mul_eq_zero.mp hbad3).resolve_left (mul_ne_zero hne1 hne2)))
-  · -- Non-degenerate case p1 ≠ 0: rescale by p1 to normalize p1 = 1!
-    have hp1_2 : p1 ^ 2 ≠ 0 := pow_ne_zero 2 hp1
-    have hp1_3 : p1 ^ 3 ≠ 0 := pow_ne_zero 3 hp1
-    have hp1_4 : p1 ^ 4 ≠ 0 := pow_ne_zero 4 hp1
-    have hp1_5 : p1 ^ 5 ≠ 0 := pow_ne_zero 5 hp1
-    have hp1_6 : p1 ^ 6 ≠ 0 := pow_ne_zero 6 hp1
+  · have hp1_3 : p1 ^ 3 ≠ 0 := pow_ne_zero 3 hp1
     refine eq83_degree3_xk_normalized_impossible k hk
       (p2 / p1 ^ 2) (p3 / p1 ^ 3) (h1 / p1) (h2 / p1 ^ 2) (h3 / p1 ^ 3)
       (div_ne_zero hp3 hp1_3) ?_ ?_ ?_ ?_ ?_ ?_
@@ -497,8 +486,6 @@ theorem control_system_M9_mod67 :
   have h1 : 4 * X * (2 * P * derivative P) = 8 * P * (X * derivative P) := by ring
   rw [h1, hXdP]
   dsimp only [P, H]
-  apply Polynomial.ext
-  intro n
   have h67 : (67 : (ZMod 67)[X]) = 0 := by
     exact_mod_cast (ZMod.natCast_self 67)
   have hdiff :
@@ -506,7 +493,7 @@ theorem control_system_M9_mod67 :
       + 8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) ^ 2
       - 8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) + 3
       - 3 * (1 + 50 * X ^ 3 + 32 * X ^ 6 + 30 * X ^ 9) ^ 2
-      = 67 * (-4 * X ^ 3 + 178 * X ^ 6 + 1502 * X ^ 9 + 5584 * X ^ 12 + 7848 * X ^ 15 + 1332 * X ^ 18) := by
+      = 67 * (-4 * X ^ 3 - 60 * X ^ 6 - 20 * X ^ 9 + 3408 * X ^ 12 + 4400 * X ^ 15 + 1340 * X ^ 18) := by
     ring
   have hzero :
       8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) * (3 * X ^ 3 + 390 * X ^ 6 + 306 * X ^ 9)
@@ -514,7 +501,7 @@ theorem control_system_M9_mod67 :
       - 8 * (1 + X ^ 3 + 65 * X ^ 6 + 34 * X ^ 9) + 3
       - 3 * (1 + 50 * X ^ 3 + 32 * X ^ 6 + 30 * X ^ 9) ^ 2 = 0 := by
     rw [hdiff, h67, zero_mul]
-  exact congrArg (fun f : (ZMod 67)[X] => f.coeff n) (sub_eq_zero.mp hzero)
+  exact sub_eq_zero.mp hzero
 
 /-- **Meta-Obstruction 2 (Hensel 2-Adic Root Witness for `Q2`)**:
 `Q2(1) ≡ 0 (mod 2)`, `Q2'(1) ≡ 1 (mod 2)`, and `Q2(1909) ≡ 0 (mod 4096)`.
