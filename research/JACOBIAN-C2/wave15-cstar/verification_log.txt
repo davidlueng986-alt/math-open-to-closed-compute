@@ -1,0 +1,28 @@
+[TEST 1] Exact Poisson-comb growth formula for in_{(1,1)}(P) = x^a y^b (a, b >= 1)
+  PASS: All 16 pairs (a,b) in [1..4]^2 match exact nonzero factorial-product formula for n=1..5.
+
+[TEST 2] Abdesselam/BCW tree-inversion G_{(m)} on Laurent CE2 vs. tame polynomial map
+  Laurent CE2 (normalized at (1,1)) exact G_{(m)}:
+    m=1: G1_(1) = U,  G2_(1) = V
+    m=2: G1_(2) = U**2,  G2_(2) = -3*U**2 - 2*U*V
+    m=3: G1_(3) = U**3,  G2_(3) = 2*U**3 + U**2*V
+    m=4: G1_(4) = U**4,  G2_(4) = 0
+    m=5: G1_(5) = U**5,  G2_(5) = 0
+    m=6: G1_(6) = U**6,  G2_(6) = 0
+  PASS: CE2 has non-vanishing tree sum G1_{(m)} = U^m for all m=1..6; tame map vanishes for m >= 3.
+
+[TEST 3] Theorem A (gcd(a,b)=1) and Theorem B (leading proportionality)
+  PASS: Leading Jacobian vanishing uniquely forces in(Q) = c' (x^a0 y^b0)^k (and Q_1 = 0).
+
+[TEST 4] Theorem C & D (a = b = g, gcd(g, k) = 1): Quasihomogeneous UFD & Diagonal Collapse
+  PASS: Exact symbolic checks for Theorem C & D (g=2,3,5) and full (4,6) deg-7/deg-6 elimination verified.
+
+[TEST 5] Lift-Obstruction Witnesses (why Theorem D does NOT naively lift)
+  PASS: Both Lift-Obstruction witnesses verified (gcd(g,k)=2 and asymmetric (a0,b0)=(2,1)).
+
+[TEST 6] Mandatory Control-System Sanity Tests (CE2, 3D/Alpoge, Char-p Frobenius)
+  (i)  Laurent CE2: P = x^2 y, Q = x^{-1} => J(P,Q) = 1 (deg Q = -1 < 1 breaks Theorems A-D).
+  (ii) 3D Polynomial: P = x^2 y^2 + z, Q = x, R = y => J3(P,Q,R) = 1 (breaks 2D proportionality).
+  (iii) Char-p Frobenius (p=2,3,5,7): J(x^p y + x, y) = 1 and J(x^p y^p + x, y) = 1 in F_p[x,y].
+
+ALL 6 EXACT SYMPY VERIFICATION SUITES PASSED (ZERO FLOATS).
