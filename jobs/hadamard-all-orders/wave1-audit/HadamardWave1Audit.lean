@@ -59,24 +59,24 @@ private lemma pow_mul_mod_one (a m k : ℕ) (hm : 1 < m) (h : a ^ k % m = 1) (j 
 private lemma pow65_312_mod_313 : 65 ^ 312 % 313 = 1 := by
   have h2 : 65 ^ 2 % 313 = 156 := by norm_num
   have h4 : 65 ^ 4 % 313 = 235 := by
-    rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, Nat.mul_mod, h2]
+    rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, Nat.mul_mod, h2]; norm_num
   have h8 : 65 ^ 8 % 313 = 137 := by
-    rw [show (8 : ℕ) = 4 + 4 by rfl, pow_add, Nat.mul_mod, h4]
+    rw [show (8 : ℕ) = 4 + 4 by rfl, pow_add, Nat.mul_mod, h4]; norm_num
   have h16 : 65 ^ 16 % 313 = 302 := by
-    rw [show (16 : ℕ) = 8 + 8 by rfl, pow_add, Nat.mul_mod, h8]
+    rw [show (16 : ℕ) = 8 + 8 by rfl, pow_add, Nat.mul_mod, h8]; norm_num
   have h32 : 65 ^ 32 % 313 = 121 := by
-    rw [show (32 : ℕ) = 16 + 16 by rfl, pow_add, Nat.mul_mod, h16]
+    rw [show (32 : ℕ) = 16 + 16 by rfl, pow_add, Nat.mul_mod, h16]; norm_num
   have h64 : 65 ^ 64 % 313 = 243 := by
-    rw [show (64 : ℕ) = 32 + 32 by rfl, pow_add, Nat.mul_mod, h32]
+    rw [show (64 : ℕ) = 32 + 32 by rfl, pow_add, Nat.mul_mod, h32]; norm_num
   have h128 : 65 ^ 128 % 313 = 205 := by
-    rw [show (128 : ℕ) = 64 + 64 by rfl, pow_add, Nat.mul_mod, h64]
+    rw [show (128 : ℕ) = 64 + 64 by rfl, pow_add, Nat.mul_mod, h64]; norm_num
   have h256 : 65 ^ 256 % 313 = 83 := by
-    rw [show (256 : ℕ) = 128 + 128 by rfl, pow_add, Nat.mul_mod, h128]
+    rw [show (256 : ℕ) = 128 + 128 by rfl, pow_add, Nat.mul_mod, h128]; norm_num
   have h24 : 65 ^ 24 % 313 = 73 := by
-    rw [show (24 : ℕ) = 16 + 8 by rfl, pow_add, Nat.mul_mod, h16, h8]
+    rw [show (24 : ℕ) = 16 + 8 by rfl, pow_add, Nat.mul_mod, h16, h8]; norm_num
   have h56 : 65 ^ 56 % 313 = 64 := by
-    rw [show (56 : ℕ) = 32 + 24 by rfl, pow_add, Nat.mul_mod, h32, h24]
-  rw [show (312 : ℕ) = 256 + 56 by rfl, pow_add, Nat.mul_mod, h256, h56]
+    rw [show (56 : ℕ) = 32 + 24 by rfl, pow_add, Nat.mul_mod, h32, h24]; norm_num
+  rw [show (312 : ℕ) = 256 + 56 by rfl, pow_add, Nat.mul_mod, h256, h56]; norm_num
 
 /-- **Theorem 1 (`POWER65-COVER` Inside `D`)** `[PROVED]`:
 For every `j : ℕ`, `v = 65 ^ (312 * j + 2)` has `5 ∣ v`, `13 ∣ v`, `3 ∣ (2 * v + 1)`,
