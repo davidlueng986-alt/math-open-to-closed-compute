@@ -1140,9 +1140,22 @@ theorem no_monic_4_6_case2 (u w V : k[X]) (c2 : k)
   have hD1_lt : D1.natDegree < W0.natDegree := by
     have hle : D1.natDegree ≤ W0.natDegree := by
       rw [hD1_eq]
-      refine natDegree_add_le_iff_left.mpr ?_ |>.trans ?_
-      all_goals sorry
-    sorry
+      have h1 : (D0 + C ((2 : k)⁻¹ * α) * W0).natDegree ≤ W0.natDegree :=
+        le_trans (natDegree_add_le _ _) (max_le (by omega) (natDegree_C_mul_le _ _))
+      exact le_trans (natDegree_add_le _ _) (max_le h1 (by simp))
+    have hcoeff0 : D1.coeff W0.natDegree = 0 := by
+      rw [hD1_eq, coeff_add, coeff_add, coeff_C_mul,
+        show (C ((4 : k)⁻¹ * α ^ 2) : k[X]).coeff W0.natDegree = 0 from
+          coeff_eq_zero_of_natDegree_lt (by rw [natDegree_C]; omega),
+        add_zero, ← hD0_deg, coeff_natDegree, hD0_deg, coeff_natDegree]
+      simp only [α]
+      field_simp [hW0_lc]
+      ring
+    by_contra hge
+    have heq : D1.natDegree = W0.natDegree := by omega
+    rw [← heq, coeff_natDegree] at hcoeff0
+    have hD1_ne : D1 ≠ 0 := by intro h; simp [h] at heq; omega
+    exact leadingCoeff_ne_zero.mpr hD1_ne hcoeff0
   have hD1_deg := deg_D_eq_deg_W S1
   omega
 
