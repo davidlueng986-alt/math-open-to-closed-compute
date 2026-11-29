@@ -1,10 +1,10 @@
-name: "E64 Wave 17 Agent 6 — Mission 1 Clean Exhaustive g>=5 Cubic (n=10..24) & Near2"
+name: "E64 Wave 17 Agent 6 — Mission 1 Clean Exhaustive g>=5 Cubic (n=10..24 sharded)"
 
 on:
   workflow_dispatch:
 
 jobs:
-  cubic-g5-n10-24:
+  cubic-g5-n10-22:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -14,7 +14,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq nauty
           cd jobs/erdos64-wave17-agent6-congruence-frontier
           g++ -O3 -std=c++20 -fopenmp -march=native -o mission1_modp_traps mission1_modp_traps.cpp
-      - name: Run Exhaustive g>=5 Cubic n=10..24 (with exact edge count 3n/2)
+      - name: Run Exhaustive g>=5 Cubic n=10..22
         run: |
           cd jobs/erdos64-wave17-agent6-congruence-frontier
           set -euo pipefail
@@ -23,12 +23,35 @@ jobs:
               e=$(( 3*n / 2 ))
               nauty-geng -q -c -t -f -d3 -D3 $n ${e}:${e} | ./mission1_modp_traps --stdin --mode 1 --max-def 0 --label "cubic_g5_n${n}"
             done
-            for n in 22 24; do
-              e=$(( 3*n / 2 ))
-              nauty-geng -q -c -t -f -d3 -D3 $n ${e}:${e} | ./mission1_modp_traps --stdin --mode 0 --max-def 0 --label "cubic_g5_n${n}"
-            done
-          } | tee mission1_cubic_g5_n10_24.log
+            n=22
+            e=$(( 3*n / 2 ))
+            nauty-geng -q -c -t -f -d3 -D3 $n ${e}:${e} | ./mission1_modp_traps --stdin --mode 0 --max-def 0 --label "cubic_g5_n22"
+          } | tee mission1_cubic_g5_n10_22.log
       - uses: actions/upload-artifact@v4
         with:
-          name: wave17-agent6-mission1-cubic-g5-n10-24
-          path: jobs/erdos64-wave17-agent6-congruence-frontier/mission1_cubic_g5_n10_24.log
+          name: wave17-agent6-mission1-cubic-g5-n10-22
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/mission1_cubic_g5_n10_22.log
+
+  cubic-g5-n24:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install nauty & compile Mission 1 C++20/OpenMP
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq nauty
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          g++ -O3 -std=c++20 -fopenmp -march=native -o mission1_modp_traps mission1_modp_traps.cpp
+      - name: Run Exhaustive g>=5 Cubic n=24 Shard ${{ matrix.shard }}/16
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          set -euo pipefail
+          nauty-geng -q -c -t -f -d3 -D3 24 36:36 ${{ matrix.shard }}/16 | ./mission1_modp_traps --stdin --mode 0 --max-def 0 --label "cubic_g5_n24_s${{ matrix.shard }}" | tee "mission1_cubic_g5_n24_s${{ matrix.shard }}.log"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave17-agent6-mission1-cubic-g5-n24-s${{ matrix.shard }}
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/mission1_cubic_g5_n24_s${{ matrix.shard }}.log
