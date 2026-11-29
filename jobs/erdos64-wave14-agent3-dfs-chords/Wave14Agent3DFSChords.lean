@@ -377,8 +377,10 @@ theorem cubic_path_cut_le_card_add_two
     _ = P.length + 1 + 1 := by
         have h1 : (∑ _i : Fin P.length, (1 : ℕ)) = P.length := by simp
         have h2 : (∑ i : Fin P.length, if i.val = 0 then (1 : ℕ) else 0) = 1 := by
-          rw [Finset.sum_ite_eq' Finset.univ (⟨0, by omega⟩ : Fin P.length)]
-          · simp
+          have heq : ∀ i : Fin P.length, (i.val = 0) ↔ (i = ⟨0, by omega⟩) :=
+            fun i => by simp [Fin.ext_iff]
+          simp_rw [heq]
+          simp
         have h3 : (∑ i : Fin P.length, if i.val = P.length - 1 then (1 : ℕ) else 0) = 1 := by
           have heq : ∀ i : Fin P.length, (i.val = P.length - 1) ↔ (i = ⟨P.length - 1, by omega⟩) :=
             fun i => by simp [Fin.ext_iff]
@@ -400,7 +402,7 @@ def DisjointChords (G : SimpleGraph V) (P : List V) : ℕ → ℕ → List (ℕ 
 /-- Spliced index sequence along `[lo, hi]` according to a boolean activation mask. -/
 def spliceIndices : ℕ → ℕ → List (ℕ × ℕ) → List Bool → List ℕ
   | lo, hi, [], _ => List.range' lo (hi - lo + 1)
-  | lo, hi, (i, j) :: rest, [] => List.range' lo (hi - lo + 1)
+  | lo, hi, (_, _) :: _, [] => List.range' lo (hi - lo + 1)
   | lo, hi, (i, j) :: rest, b :: bs =>
     if b then
       List.range' lo (i - lo + 1) ++ spliceIndices j hi rest bs
@@ -586,7 +588,8 @@ private lemma spliceIndices_head_last_strict (G : SimpleGraph V) (P : List V) :
         · have := hmemR x hx; omega
       · have hm : j - lo = (j - lo - 1) + 1 := by omega
         rw [List.head?_append_of_ne_nil _ hAne]
-        simp only [A, hm, List.range'_succ]; rfl
+        dsimp only [A]
+        rw [hm, List.range'_succ]; rfl
       · rw [List.getLast?_append_of_ne_nil _ hneR, hlastR]
       · rw [List.length_append, hAlen]
         have hlenR' : R.length + chordSavings rest bs = hi - j + 1 := hlenR
@@ -1252,7 +1255,7 @@ theorem chord_matching_trichotomy
     let emb := lefts.orderEmbOfFin hlefts_card
     have hex_chord : ∀ r : Fin strict.card, ∃ c ∈ strict, c.1 = emb r := by
       intro r
-      have hmem : emb r ∈ lefts := emb.mem_of_orderEmbOfFin r
+      have hmem : emb r ∈ lefts := Finset.orderEmbOfFin_mem lefts hlefts_card r
       rw [Finset.mem_image] at hmem
       exact hmem
     let ch : Fin strict.card → ℕ × ℕ := fun r => (hex_chord r).choose
