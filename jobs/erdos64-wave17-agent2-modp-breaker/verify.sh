@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+git config --global --add safe.directory "$(pwd)"
+git config --global --add safe.directory /opt/mathlib4
+
 JOB_DIR="jobs/erdos64-wave17-agent2-modp-breaker"
 LEAN_FILE="${JOB_DIR}/Wave17Agent2ModPBreaker.lean"
 OUT_DIR="out"
