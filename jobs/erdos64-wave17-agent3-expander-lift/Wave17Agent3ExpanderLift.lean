@@ -217,14 +217,12 @@ lemma indIterBall_mem_walk (G : SimpleGraph V) [DecidableRel G.Adj] (U F A : Fin
       refine ⟨a, wlk.concat hadj, ha, ?_, ?_, ?_⟩
       · rw [Walk.length_concat]; omega
       · intro x hx
-        simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
-          List.mem_singleton] at hx
+        simp only [Walk.support_concat, List.mem_append, List.mem_singleton] at hx
         rcases hx with hx | rfl
         · exact hinU x hx
         · exact hwU
       · intro x hx
-        simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
-          List.mem_singleton] at hx
+        simp only [Walk.support_concat, List.mem_append, List.mem_singleton] at hx
         rcases hx with hx | rfl
         · exact havoid x hx
         · exact hnotF
@@ -407,7 +405,7 @@ theorem induced_expander_disjoint_short_paths (G : SimpleGraph V) [DecidableRel 
         intro x hx0 hxi
         exact (hInU' i' x (List.mem_toFinset.mp hxi)).2 (Finset.mem_union_right _ hx0)
       · intro i' j' hij
-        exact hDisj' i' j' (fun h => hij (congrArg Fin.succ h))
+        exact hDisj' i' j' (fun h => hij (congrArg Fin.succ h.symm))
 
 end ResidualExpanderPacking
 
@@ -672,8 +670,7 @@ theorem contiguous_block_disjoint_ear_system [Fintype V] [DecidableEq V]
     simp only [earWalk, Walk.support_cons, List.mem_cons] at hx
     rcases hx with rfl | hx
     · exact Or.inl rfl
-    · simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
-        List.mem_singleton] at hx
+    · simp only [Walk.support_concat, List.mem_append, List.mem_singleton] at hx
       rcases hx with hx | rfl
       · exact Or.inr (Or.inr hx)
       · exact Or.inr (Or.inl rfl)
@@ -695,8 +692,7 @@ theorem contiguous_block_disjoint_ear_system [Fintype V] [DecidableEq V]
       · exact absurd rfl (hNotOnP (hQinU r _ hxQ).1 (j r))
     refine Walk.IsPath.cons hConcatPath ?_
     intro hiMem
-    simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
-      List.mem_singleton] at hiMem
+    simp only [Walk.support_concat, List.mem_append, List.mem_singleton] at hiMem
     rcases hiMem with hInQ | hEqIJ
     · exact absurd rfl (hNotOnP (hQinU r _ hInQ).1 (i r))
     · have := hInj hEqIJ
@@ -825,7 +821,8 @@ theorem contiguous_block_disjoint_ear_system [Fintype V] [DecidableEq V]
           intro hk
           refine ⟨Walk.IsPath.nil, ?_⟩
           intro x hx
-          simp only [spliceChain, Walk.support_nil, List.mem_singleton] at hx
+          dsimp only [spliceChain] at hx
+          rw [Walk.support_nil, List.mem_singleton] at hx
           exact Or.inl ⟨blkStart 0, le_rfl, hx.symm⟩
         | succ k ih =>
           intro hk
@@ -882,13 +879,16 @@ theorem contiguous_block_disjoint_ear_system [Fintype V] [DecidableEq V]
                   (Finset.disjoint_left.mp (hQdisj r₁ r hNe) (List.mem_toFinset.mpr hxQ₁))
           refine ⟨hNewPath, ?_⟩
           intro x hx
+          dsimp only [spliceChain] at hx
           have hSp : x ∈ (spliceChain (fun m => backbone (blkStart m))
                 (fun r => backbone (blkStart r.succ)) shortP longP (fun _ => Walk.nil)
-                S k (Nat.le_of_succ_le hk)).support ∨ x ∈ segR.support := by
-            simpa [spliceChain, Walk.mem_support_append_iff] using hx
+                S k (Nat.le_of_succ_le hk)).support ∨ x ∈ segR.support :=
+            Walk.mem_support_append_iff.mp hx
           rcases hSp with hx1 | hx2
           · rcases hPrevSup x hx1 with ⟨m₁, hm₁, hm₁x⟩ | ⟨r₁, hr₁Lt, hxQ₁⟩
-            · exact Or.inl ⟨m₁, le_trans hm₁ (hBlkMono (Fin.le_def.mpr (by omega))), hm₁x⟩
+            · have hIdxLe : (⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩ : Fin (t + 1)) ≤
+                  ⟨k + 1, Nat.lt_succ_of_le hk⟩ := Fin.le_def.mpr (by show k ≤ k + 1; omega)
+              exact Or.inl ⟨m₁, le_trans hm₁ (hBlkMono hIdxLe), hm₁x⟩
             · exact Or.inr ⟨r₁, Nat.lt_succ_of_lt hr₁Lt, hxQ₁⟩
           · rcases hSegSup x hx2 with ⟨m₂, _, hm₂Hi, hm₂x⟩ | hxQr
             · exact Or.inl ⟨m₂, hm₂Hi, hm₂x⟩
@@ -991,7 +991,7 @@ theorem disjoint_ear_adjusters_subset_sum_cycles {G : SimpleGraph V} {t : ℕ}
       (∑ r : Fin t, ((sys.shortP r).length + (sys.conn r).length)) + ∑ r ∈ S, sys.delta r := by
     have h1 := spliceChain_length sys S t le_rfl
     have hFilt : Finset.univ.filter (fun r : Fin t => r.1 < t) = Finset.univ := by
-      ext r; simp [r.2]
+      ext r; simp
     rw [hFilt] at h1
     rw [h1, Finset.sum_add_distrib, Finset.sum_ite_mem, Finset.univ_inter]
   have hLenGe2 : 2 ≤ P.length := by
@@ -1308,7 +1308,7 @@ theorem cubic_backbone_ports_vs_odd_prime_subdivision [Fintype V] [DecidableEq V
     (∀ (G : SimpleGraph V) [DecidableRel G.Adj] (L : ℕ)
       (backbone : Fin (L + 1) → V),
       (∀ v : V, G.degree v = 3) →
-      ∀ k : Fin (L + 1), 0 < k.1 → k.1 < L →
+      ∀ (k : Fin (L + 1)), 0 < k.1 → ∀ (hkL : k.1 < L),
         ∃ w : V, G.Adj (backbone k) w ∧
           w ≠ backbone ⟨k.1 - 1, by have := k.2; omega⟩ ∧
           w ≠ backbone ⟨k.1 + 1, by omega⟩) ∧
@@ -1316,7 +1316,7 @@ theorem cubic_backbone_ports_vs_odd_prime_subdivision [Fintype V] [DecidableEq V
       (∀ L : ℕ, HasCycleLen G L → p ∣ L) →
       (¬ HasPower G) ∧ (∀ a b : ℕ, p ∣ 2 * a → p ∣ 2 * b → ¬ Nat.Coprime a b)) := by
   constructor
-  · intro G _ L backbone hCubic k hk0 hkL
+  · intro G _ L backbone hCubic k _ hkL
     let vPrev : V := backbone ⟨k.1 - 1, by have := k.2; omega⟩
     let vNext : V := backbone ⟨k.1 + 1, by omega⟩
     let S : Finset V := G.neighborFinset (backbone k) \ {vPrev, vNext}
