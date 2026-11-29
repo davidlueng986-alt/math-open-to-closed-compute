@@ -146,12 +146,12 @@ lemma natDegree_d5_le (p : k[X]) : (d5 p).natDegree ≤ p.natDegree - 5 := by
     _ ≤ (p.natDegree - 4) - 1 := Nat.sub_le_sub_right (natDegree_d4_le p) 1
     _ = p.natDegree - 5 := by omega
 
-lemma d2_eq_zero_of_natDegree_le_one {p : k[X]} (hp : p.natDegree ≤ 1) : d2 p = 0 := by
+lemma d2_eq_zero_of_natDegree_le_one (p : k[X]) (hp : p.natDegree ≤ 1) : d2 p = 0 := by
   have h1 : (d1 p).natDegree = 0 := by have := natDegree_d1_le p; omega
   change (d1 p).derivative = 0
   rw [eq_C_of_natDegree_eq_zero h1, derivative_C]
 
-lemma d3_eq_zero_of_natDegree_le_two {p : k[X]} (hp : p.natDegree ≤ 2) : d3 p = 0 := by
+lemma d3_eq_zero_of_natDegree_le_two (p : k[X]) (hp : p.natDegree ≤ 2) : d3 p = 0 := by
   have h2 : (d2 p).natDegree = 0 := by have := natDegree_d2_le p; omega
   change (d2 p).derivative = 0
   rw [eq_C_of_natDegree_eq_zero h2, derivative_C]
@@ -194,7 +194,7 @@ lemma natDegree_u_op_le (u f : k[X]) :
         _ ≤ u.natDegree + (d2 f).natDegree := natDegree_mul_le
         _ ≤ u.natDegree + (f.natDegree - 2) := by gcongr; exact natDegree_d2_le f
         _ = u.natDegree + f.natDegree - 2 := by omega
-    · simp [d2_eq_zero_of_natDegree_le_one (by omega)]
+    · simp [d2_eq_zero_of_natDegree_le_one f (by omega)]
   · apply degree_le_of_natDegree_le
     by_cases hu : u.natDegree = 0
     · rw [eq_C_of_natDegree_eq_zero hu]; simp [d1]
@@ -232,7 +232,7 @@ lemma coeff_u_op_top (u f : k[X]) (hf : 1 ≤ f.natDegree) (hsum : 2 ≤ u.natDe
         coeff_C_mul, hidx, coeff_mul_add_eq, hd2_lc]
       ring
     · have hf1 : f.natDegree = 1 := by omega
-      simp [d2_eq_zero_of_natDegree_le_one (by omega), hf1]
+      simp [d2_eq_zero_of_natDegree_le_one f (by omega), hf1]
   have h2 : (d1 u * d1 f).coeff (u.natDegree + f.natDegree - 2) =
       u.leadingCoeff * f.leadingCoeff * ((u.natDegree : k) * (f.natDegree : k)) := by
     by_cases hu1 : 1 ≤ u.natDegree
@@ -599,12 +599,12 @@ lemma not_case_A {u W D R : k[X]} {c2 K1 K2 K3 : k}
               _ ≤ u.natDegree + (d2 R).natDegree := natDegree_mul_le
               _ ≤ u.natDegree + (R.natDegree - 2) := by gcongr; exact natDegree_d2_le R
               _ < N := by omega
-          · simp [d2_eq_zero_of_natDegree_le_one (by omega)]; omega
+          · simp [d2_eq_zero_of_natDegree_le_one R (by omega)]; omega
         have h4 : (d1 u * d1 R).natDegree < N := by
           by_cases hR1 : 1 ≤ R.natDegree
           · calc (d1 u * d1 R).natDegree ≤ (d1 u).natDegree + (d1 R).natDegree := natDegree_mul_le
-              _ ≤ (u.natDegree - 1) + (R.natDegree - 1) := by
-                  exact add_le_add (natDegree_d1_le u) (natDegree_d1_le R)
+              _ ≤ (u.natDegree - 1) + (R.natDegree - 1) :=
+                  add_le_add (natDegree_d1_le u) (natDegree_d1_le R)
               _ < N := by omega
           · have h0 : d1 R = 0 := by rw [eq_C_of_natDegree_eq_zero (by omega)]; simp [d1]
             simp [h0]; omega
@@ -622,7 +622,7 @@ lemma not_case_A {u W D R : k[X]} {c2 K1 K2 K3 : k}
               _ ≤ (W.natDegree - 1) + (W.natDegree - 3) :=
                   add_le_add (natDegree_d1_le W) (natDegree_d3_le W)
               _ < N := by omega
-          · simp [d3_eq_zero_of_natDegree_le_two (by omega)]; omega
+          · simp [d3_eq_zero_of_natDegree_le_two W (by omega)]; omega
         have h7 : (C ((8 : k)⁻¹) * (5 * (d2 W) ^ 2)).natDegree < N := by
           by_cases hW2 : 2 ≤ W.natDegree
           · rw [show C ((8 : k)⁻¹) * (5 * (d2 W) ^ 2) = C ((8 : k)⁻¹ * 5) * (d2 W) ^ 2 by
@@ -632,7 +632,7 @@ lemma not_case_A {u W D R : k[X]} {c2 K1 K2 K3 : k}
               _ = 2 * (d2 W).natDegree := natDegree_pow (d2 W) 2
               _ ≤ 2 * (W.natDegree - 2) := by have := natDegree_d2_le W; omega
               _ < N := by omega
-          · simp [d2_eq_zero_of_natDegree_le_one (by omega)]; omega
+          · simp [d2_eq_zero_of_natDegree_le_one W (by omega)]; omega
         simp only [I1_poly, coeff_sub, coeff_add,
           coeff_eq_zero_of_natDegree_lt h1, coeff_eq_zero_of_natDegree_lt h2,
           coeff_eq_zero_of_natDegree_lt h3, coeff_eq_zero_of_natDegree_lt h4,
