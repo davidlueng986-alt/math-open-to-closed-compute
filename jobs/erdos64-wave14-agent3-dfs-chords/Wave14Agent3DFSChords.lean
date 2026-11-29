@@ -47,51 +47,51 @@ def IsEdgeExpander [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel
 
 /-! ## Section 1: Cycle Walk Builder from a Nodup Cyclic List -/
 
-private def walkOfList (G : SimpleGraph V) :
-    (L : List V) → (hne : L ≠ []) →
-    (hadj : ∀ i (h : i + 1 < L.length), G.Adj L[i] L[i + 1]) →
-    G.Walk (L.head hne) (L.getLast hne)
-  | [a], _, _ => SimpleGraph.Walk.nil
-  | a :: b :: t, _, hadj =>
-    have h0 : G.Adj a b := hadj 0 (by simp)
-    have htail : ∀ i (h : i + 1 < (b :: t).length), G.Adj (b :: t)[i] (b :: t)[i + 1] :=
-      fun i hi => hadj (i + 1) (by simpa using hi)
-    SimpleGraph.Walk.cons h0 (walkOfList G (b :: t) (by simp) htail)
+private def walkOfCons (G : SimpleGraph V) :
+    (a : V) → (t : List V) →
+    (hadj : ∀ i (h : i + 1 < (a :: t).length), G.Adj (a :: t)[i] (a :: t)[i + 1]) →
+    G.Walk a ((a :: t).getLast (by simp))
+  | _, [], _ => SimpleGraph.Walk.nil
+  | a, b :: t, hadj =>
+    SimpleGraph.Walk.cons (hadj 0 (by simp))
+      (walkOfCons G b t (fun i hi => hadj (i + 1) (by simpa using hi)))
 
-private lemma walkOfList_support (G : SimpleGraph V) :
-    ∀ (L : List V) (hne : L ≠ [])
-      (hadj : ∀ i (h : i + 1 < L.length), G.Adj L[i] L[i + 1]),
-    (walkOfList G L hne hadj).support = L
-  | [_], _, _ => rfl
-  | a :: b :: t, _, hadj => by
-    dsimp only [walkOfList]
-    rw [SimpleGraph.Walk.support_cons, walkOfList_support G (b :: t) (by simp)]
+private lemma walkOfCons_support (G : SimpleGraph V) :
+    ∀ (a : V) (t : List V)
+      (hadj : ∀ i (h : i + 1 < (a :: t).length), G.Adj (a :: t)[i] (a :: t)[i + 1]),
+    (walkOfCons G a t hadj).support = a :: t
+  | _, [], _ => rfl
+  | a, b :: t, hadj => by
+    simp only [walkOfCons, SimpleGraph.Walk.support_cons]
+    congr 1
+    exact walkOfCons_support G b t _
 
-private lemma walkOfList_length (G : SimpleGraph V) (L : List V) (hne : L ≠ [])
-    (hadj : ∀ i (h : i + 1 < L.length), G.Adj L[i] L[i + 1]) :
-    (walkOfList G L hne hadj).length = L.length - 1 := by
-  have h := SimpleGraph.Walk.length_support (walkOfList G L hne hadj)
-  rw [walkOfList_support] at h
+private lemma walkOfCons_length (G : SimpleGraph V) (a : V) (t : List V)
+    (hadj : ∀ i (h : i + 1 < (a :: t).length), G.Adj (a :: t)[i] (a :: t)[i + 1]) :
+    (walkOfCons G a t hadj).length = t.length := by
+  have h := SimpleGraph.Walk.length_support (walkOfCons G a t hadj)
+  rw [walkOfCons_support] at h
+  simp only [List.length_cons] at h
   omega
 
-private lemma walkOfList_isPath (G : SimpleGraph V) (L : List V) (hne : L ≠ [])
-    (hnodup : L.Nodup)
-    (hadj : ∀ i (h : i + 1 < L.length), G.Adj L[i] L[i + 1]) :
-    (walkOfList G L hne hadj).IsPath := by
-  rw [SimpleGraph.Walk.isPath_def, walkOfList_support]
+private lemma walkOfCons_isPath (G : SimpleGraph V) (a : V) (t : List V)
+    (hnodup : (a :: t).Nodup)
+    (hadj : ∀ i (h : i + 1 < (a :: t).length), G.Adj (a :: t)[i] (a :: t)[i + 1]) :
+    (walkOfCons G a t hadj).IsPath := by
+  rw [SimpleGraph.Walk.isPath_def, walkOfCons_support]
   exact hnodup
 
-private lemma mem_edges_walkOfList_iff (G : SimpleGraph V) (e : Sym2 V) :
-    ∀ (L : List V) (hne : L ≠ [])
-      (hadj : ∀ i (h : i + 1 < L.length), G.Adj L[i] L[i + 1]),
-    e ∈ (walkOfList G L hne hadj).edges →
-    ∃ i, ∃ (h : i + 1 < L.length), e = s(L[i], L[i + 1])
-  | [_], _, _, he => by simp [walkOfList] at he
-  | a :: b :: t, _, hadj, he => by
-    simp only [walkOfList, SimpleGraph.Walk.edges_cons, List.mem_cons] at he
+private lemma mem_edges_walkOfCons_iff (G : SimpleGraph V) (e : Sym2 V) :
+    ∀ (a : V) (t : List V)
+      (hadj : ∀ i (h : i + 1 < (a :: t).length), G.Adj (a :: t)[i] (a :: t)[i + 1]),
+    e ∈ (walkOfCons G a t hadj).edges →
+    ∃ i, ∃ (h : i + 1 < (a :: t).length), e = s((a :: t)[i], (a :: t)[i + 1])
+  | _, [], _, he => by simp [walkOfCons] at he
+  | a, b :: t, hadj, he => by
+    simp only [walkOfCons, SimpleGraph.Walk.edges_cons, List.mem_cons] at he
     rcases he with rfl | he'
     · exact ⟨0, by simp, rfl⟩
-    · obtain ⟨i, hi, rfl⟩ := mem_edges_walkOfList_iff G e (b :: t) (by simp) _ he'
+    · obtain ⟨i, hi, rfl⟩ := mem_edges_walkOfCons_iff G e b t _ he'
       exact ⟨i + 1, by simpa using hi, rfl⟩
 
 lemma hasCycleOfLength_of_list (G : SimpleGraph V) (L : List V)
@@ -100,36 +100,40 @@ lemma hasCycleOfLength_of_list (G : SimpleGraph V) (L : List V)
     (hclose : G.Adj (L.getLast (by intro h; simp [h] at hlen))
                     (L.head (by intro h; simp [h] at hlen))) :
     HasCycleOfLength G L.length := by
-  have hne : L ≠ [] := by intro h; simp [h] at hlen
-  let p := walkOfList G L hne hadj
-  have hp_path : p.IsPath := walkOfList_isPath G L hne hnodup hadj
-  let c : G.Walk (L.getLast hne) (L.getLast hne) := SimpleGraph.Walk.cons hclose p
-  have hnotmem : s(L.getLast hne, L.head hne) ∉ p.edges := by
-    intro hmem
-    obtain ⟨i, hi, heq⟩ := mem_edges_walkOfList_iff G _ L hne hadj hmem
-    have hhead : L.head hne = L[0] := List.head_eq_getElem hne
-    have hlast : L.getLast hne = L[L.length - 1] := List.getLast_eq_getElem hne
-    rw [hlast, hhead, Sym2.eq_iff] at heq
-    rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · have hi1 : L.length - 1 = i := (List.Nodup.getElem_inj_iff hnodup).mp h1
-      omega
-    · have hi1 : L.length - 1 = i + 1 := (List.Nodup.getElem_inj_iff hnodup).mp h1
-      have hi2 : 0 = i := (List.Nodup.getElem_inj_iff hnodup).mp h2
-      omega
-  have hc_edges : c.edges.Nodup := by
-    simp only [c, SimpleGraph.Walk.edges_cons, List.nodup_cons]
-    exact ⟨hnotmem, hp_path.isTrail.edges_nodup⟩
-  have hc_cycle : c.IsCycle :=
-    { edges_nodup := hc_edges
-      ne_nil := by simp [c]
-      support_nodup := by
-        simp only [c, SimpleGraph.Walk.support_cons, List.tail_cons]
-        rw [walkOfList_support]
-        exact hnodup }
-  refine ⟨L.getLast hne, c, hc_cycle, ?_⟩
-  simp only [c, SimpleGraph.Walk.length_cons]
-  rw [walkOfList_length]
-  omega
+  cases L with
+  | nil => simp at hlen
+  | cons a t =>
+    let p := walkOfCons G a t hadj
+    have hp_path : p.IsPath := walkOfCons_isPath G a t hnodup hadj
+    have hclose' : G.Adj ((a :: t).getLast (by simp)) a := hclose
+    let c : G.Walk ((a :: t).getLast (by simp)) ((a :: t).getLast (by simp)) :=
+      SimpleGraph.Walk.cons hclose' p
+    have hnotmem : s((a :: t).getLast (by simp), a) ∉ p.edges := by
+      intro hmem
+      obtain ⟨i, hi, heq⟩ := mem_edges_walkOfCons_iff G _ a t hadj hmem
+      have hhead : a = (a :: t)[0] := rfl
+      have hlast : (a :: t).getLast (by simp) = (a :: t)[(a :: t).length - 1] :=
+        List.getLast_eq_getElem (by simp)
+      rw [hlast, hhead, Sym2.eq_iff] at heq
+      rcases heq with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · have hi1 : (a :: t).length - 1 = i := (List.Nodup.getElem_inj_iff hnodup).mp h1
+        omega
+      · have hi1 : (a :: t).length - 1 = i + 1 := (List.Nodup.getElem_inj_iff hnodup).mp h1
+        have hi2 : 0 = i := (List.Nodup.getElem_inj_iff hnodup).mp h2
+        omega
+    have hc_edges : c.edges.Nodup := by
+      simp only [c, SimpleGraph.Walk.edges_cons, List.nodup_cons]
+      exact ⟨hnotmem, hp_path.isTrail.edges_nodup⟩
+    have hc_cycle : c.IsCycle :=
+      { edges_nodup := hc_edges
+        ne_nil := by simp [c]
+        support_nodup := by
+          simp only [c, SimpleGraph.Walk.support_cons, List.tail_cons]
+          rw [walkOfCons_support]
+          exact hnodup }
+    refine ⟨(a :: t).getLast (by simp), c, hc_cycle, ?_⟩
+    simp only [c, SimpleGraph.Walk.length_cons, List.length_cons]
+    rw [walkOfCons_length]
 
 /-! ## Section 2: Theorem 1 & Theorem 2 — Cubic Path Third-Edge Partition & Tight Cut Bound -/
 
@@ -276,7 +280,8 @@ theorem cubic_path_cut_le_card_add_two
       have hu : (G.neighborFinset P[i.val] ∩ S) ∪ (G.neighborFinset P[i.val] ∩ Sᶜ) =
           G.neighborFinset P[i.val] := by
         ext x
-        by_cases hx : x ∈ S <;> simp [hx]
+        simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_compl]
+        tauto
       rw [← Finset.card_union_of_disjoint hd, hu]
       exact hreg P[i.val]
     by_cases h0 : i.val = 0
@@ -401,7 +406,7 @@ private lemma append_adj_step (G : SimpleGraph V) (P : List V) (A R : List ℕ)
   have hk_len : k + 1 < A.length + R.length := by simpa [List.length_append] using hk
   by_cases hk1 : k + 1 < A.length
   · left
-    rw [List.getElem_append_left (by omega), List.getElem_append_left hk1]
+    rw [List.getElem_append_left hk1, List.getElem_append_left (by omega)]
     exact hA k hk1
   · by_cases hk2 : k < A.length
     · have hkeq : k = A.length - 1 := by omega
@@ -502,7 +507,6 @@ private lemma spliceIndices_head_last_strict (G : SimpleGraph V) (P : List V) :
         rw [List.range'_succ]; rfl
       · rw [List.getLast?_append_of_ne_nil _ hneR, hlastR]
       · rw [List.length_append, hAlen]
-        change (i - lo + 1) + R.length + ((j - i - 1) + chordSavings rest bs) = hi - lo + 1
         have hlenR' : R.length + chordSavings rest bs = hi - j + 1 := hlenR
         omega
       · refine append_adj_step G P A R ?_ hadjR ?_
@@ -511,7 +515,9 @@ private lemma spliceIndices_head_last_strict (G : SimpleGraph V) (P : List V) :
         · intro hAne' hRne'
           right
           have hlastA : A[A.length - 1]'(by omega) = i := by
-            simp only [A, List.getElem_range']; omega
+            simp only [A, List.getElem_range']
+            have hAlen' : (List.range' lo (i - lo + 1)).length = i - lo + 1 := List.length_range'
+            omega
           rw [hlastA, hR_head]
           exact ⟨hiL, hjL, hadj_ij⟩
     | false =>
@@ -556,7 +562,9 @@ private lemma spliceIndices_head_last_strict (G : SimpleGraph V) (P : List V) :
         · intro hAne' hRne'
           left
           have hlastA : A[A.length - 1]'(by omega) = j - 1 := by
-            simp only [A, List.getElem_range']; omega
+            simp only [A, List.getElem_range']
+            have hAlen' : (List.range' lo (j - lo)).length = j - lo := List.length_range'
+            omega
           rw [hlastA, hR_head]
           omega
 
@@ -577,9 +585,18 @@ theorem path_disjoint_chords_subset_sum_cycles
     (mask : List Bool) (hml : chords.length = mask.length)
     (hmin : 3 ≤ (b - a + Q_int.length + 1) - chordSavings chords mask) :
     HasCycleOfLength G ((b - a + Q_int.length + 1) - chordSavings chords mask) := by
+  have hQ_nil : Q_int = [] → G.Adj P[b] P[a] := by
+    intro h; subst h; exact hQ_connect
+  have hQ_cons : ∀ (hneQ : Q_int ≠ []),
+      G.Adj P[b] (Q_int.head hneQ) ∧ G.Adj (Q_int.getLast hneQ) P[a] := by
+    cases Q_int with
+    | nil => intro h; exact absurd rfl h
+    | cons q0 qt => intro _; exact hQ_connect
   obtain ⟨hneI, hpairI, hmemI, hheadI, hlastI, hlenI, hadjI⟩ :=
     spliceIndices_head_last_strict G P chords mask a b hdc hml
   let idxs := spliceIndices a b chords mask
+  have hneI' : 0 < idxs.length := List.length_pos_iff.mpr hneI
+  have hlenI' : idxs.length + chordSavings chords mask = b - a + 1 := hlenI
   have hltP : ∀ x ∈ idxs, x < P.length := fun x hx => by
     have := hmemI x hx; omega
   let P_sub : List V := idxs.pmap (fun x hx => P[x]'hx) hltP
@@ -590,6 +607,7 @@ theorem path_disjoint_chords_subset_sum_cycles
   have hPsub_nodup : P_sub.Nodup := by
     rw [List.nodup_iff_injective_getElem]
     intro i j hij
+    dsimp only at hij
     have hi : i.val < idxs.length := by omega
     have hj : j.val < idxs.length := by omega
     rw [hPsub_get i.val hi, hPsub_get j.val hj] at hij
@@ -597,12 +615,12 @@ theorem path_disjoint_chords_subset_sum_cycles
     have hpair_nodup : idxs.Nodup := hpairI.imp (fun h => ne_of_lt h)
     exact Fin.ext ((List.Nodup.getElem_inj_iff hpair_nodup).mp hidx_eq)
   have hPsub_ne : P_sub ≠ [] := by
-    intro h; simp [h] at hPsub_len; exact hneI (List.eq_nil_of_length_eq_zero hPsub_len.symm)
+    intro h; simp [h] at hPsub_len; omega
   have hPsub_head : P_sub.head hPsub_ne = P[a] := by
-    rw [List.head_eq_getElem, hPsub_get 0 (List.length_pos_iff.mpr hneI)]
-    have h0 : idxs[0]'(List.length_pos_iff.mpr hneI) = a := by
+    rw [List.head_eq_getElem, hPsub_get 0 hneI']
+    have h0 : idxs[0]'hneI' = a := by
       have := List.head?_eq_getElem? (l := idxs)
-      rw [hheadI, List.getElem?_eq_getElem (List.length_pos_iff.mpr hneI)] at this
+      rw [hheadI, List.getElem?_eq_getElem hneI'] at this
       exact (Option.some.inj this).symm
     simp only [h0]
   have hPsub_last : P_sub.getLast hPsub_ne = P[b] := by
@@ -617,9 +635,16 @@ theorem path_disjoint_chords_subset_sum_cycles
     intro k hk
     rw [hPsub_get k (by omega), hPsub_get (k + 1) (by omega)]
     rcases hadjI k (by omega) with hstep | ⟨_, _, hadj_c⟩
-    · have hlt : idxs[k] + 1 < P.length := by
-        have := hltP idxs[k + 1] (List.getElem_mem (by omega)); omega
-      simpa [hstep] using hP.2 idxs[k] hlt
+    · have hlt : idxs[k]'(by omega) + 1 < P.length := by
+        have hstep' : idxs[k + 1]'(by omega) = idxs[k]'(by omega) + 1 := hstep
+        have := hltP (idxs[k + 1]'(by omega)) (List.getElem_mem (by omega))
+        omega
+      have hpeq : P[idxs[k]'(by omega) + 1]'hlt =
+          P[idxs[k + 1]'(by omega)]'(hltP _ (List.getElem_mem (by omega))) := by
+        congr 1
+        exact hstep.symm
+      rw [← hpeq]
+      exact hP.2 (idxs[k]'(by omega)) hlt
     · exact hadj_c
   let cyc := P_sub ++ Q_int
   have hcyc_len : cyc.length = (b - a + Q_int.length + 1) - chordSavings chords mask := by
@@ -632,55 +657,48 @@ theorem path_disjoint_chords_subset_sum_cycles
     rw [List.mem_iff_getElem] at hvP
     rcases hvP with ⟨k, hk, rfl⟩
     rw [hPsub_get k (by omega)] at hwQ
-    have hm := hmemI idxs[k] (List.getElem_mem (by omega))
-    exact hQ_disj _ hwQ idxs[k] hm.1 hm.2 (hltP _ (List.getElem_mem (by omega))) rfl
+    have hm := hmemI (idxs[k]'(by omega)) (List.getElem_mem (by omega))
+    exact hQ_disj _ hwQ (idxs[k]'(by omega)) hm.1 hm.2 (hltP _ (List.getElem_mem (by omega))) rfl
   have hcyc_adj : ∀ k (hk : k + 1 < cyc.length), G.Adj cyc[k] cyc[k + 1] := by
     intro k hk
-    simp only [cyc, List.length_append] at hk
+    have hk_len : k + 1 < P_sub.length + Q_int.length := by simpa [cyc, List.length_append] using hk
     by_cases hk1 : k + 1 < P_sub.length
     · simp only [cyc]
       rw [List.getElem_append_left (by omega), List.getElem_append_left hk1]
       exact hPsub_adj k hk1
     · by_cases hk2 : k < P_sub.length
-      · cases hQ : Q_int with
-        | nil => simp [hQ] at hk; omega
-        | cons q0 qt =>
-          simp only [hQ] at hQ_connect
-          have hkeq : k = P_sub.length - 1 := by omega
-          have h1 : cyc[k] = P[b] := by
-            simp only [cyc]; rw [List.getElem_append_left hk2]
-            simpa [hkeq, List.getLast_eq_getElem] using hPsub_last
-          have h2 : cyc[k + 1] = q0 := by
-            simp only [cyc, hQ]; rw [List.getElem_append_right (by omega)]
-            have hz : k + 1 - P_sub.length = 0 := by omega
-            simp [hz]
-          rw [h1, h2]
-          exact hQ_connect.1
+      · have hneQ : Q_int ≠ [] := by intro h; simp [h] at hk_len; omega
+        have hkeq : k = P_sub.length - 1 := by omega
+        have h1 : cyc[k]'(by omega) = P[b] := by
+          simp only [cyc]; rw [List.getElem_append_left hk2]
+          simpa [hkeq, List.getLast_eq_getElem] using hPsub_last
+        have h2 : cyc[k + 1]'hk = Q_int.head hneQ := by
+          simp only [cyc]; rw [List.getElem_append_right (by omega), List.head_eq_getElem hneQ]
+          congr 1; omega
+        rw [h1, h2]
+        exact (hQ_cons hneQ).1
       · simp only [cyc]
         rw [List.getElem_append_right (by omega), List.getElem_append_right (by omega)]
         have hshift : k + 1 - P_sub.length = (k - P_sub.length) + 1 := by omega
         simp only [hshift]
         exact hQ_adj (k - P_sub.length) (by omega)
-  have hcyc_close : G.Adj (cyc.getLast (by intro h; simp [h] at hcyc_len; omega))
-                          (cyc.head (by intro h; simp [h] at hcyc_len; omega)) := by
-    have hhead_cyc : cyc.head (by intro h; simp [h] at hcyc_len; omega) = P[a] := by
+  have hcyc_ne : cyc ≠ [] := by intro h; simp [h] at hcyc_len; omega
+  have hcyc_close : G.Adj (cyc.getLast hcyc_ne) (cyc.head hcyc_ne) := by
+    have hhead_cyc : cyc.head hcyc_ne = P[a] := by
       simp only [cyc]
       rw [List.head_append_of_ne_nil hPsub_ne]
       exact hPsub_head
     rw [hhead_cyc]
-    cases hQ : Q_int with
-    | nil =>
-      simp only [hQ] at hQ_connect
-      have hlast_cyc : cyc.getLast (by intro h; simp [h] at hcyc_len; omega) = P[b] := by
-        simp only [cyc, hQ, List.append_nil]; exact hPsub_last
-      rw [hlast_cyc]; exact hQ_connect
-    | cons q0 qt =>
-      simp only [hQ] at hQ_connect
-      have hlast_cyc : cyc.getLast (by intro h; simp [h] at hcyc_len; omega) =
-          (q0 :: qt).getLast (by simp) := by
-        simp only [cyc, hQ]
-        exact List.getLast_append_of_ne_nil _ (by simp)
-      rw [hlast_cyc]; exact hQ_connect.2
+    by_cases hQnil : Q_int = []
+    · have hlast_cyc : cyc.getLast hcyc_ne = P[b] := by
+        simp only [cyc, hQnil, List.append_nil]; exact hPsub_last
+      rw [hlast_cyc]
+      exact hQ_nil hQnil
+    · have hlast_cyc : cyc.getLast hcyc_ne = Q_int.getLast hQnil := by
+        simp only [cyc]
+        exact List.getLast_append_of_ne_nil _ hQnil
+      rw [hlast_cyc]
+      exact (hQ_cons hQnil).2
   have hres := hasCycleOfLength_of_list G cyc (by omega) hcyc_nodup hcyc_adj hcyc_close
   rwa [hcyc_len] at hres
 
@@ -862,6 +880,7 @@ theorem path_mobius_ladder_distinct_cycles
     have hcyc_nodup : cyc.Nodup := by
       rw [List.nodup_iff_injective_getElem]
       intro a b hab
+      dsimp only at hab
       rw [hcyc_get a.val (by omega), hcyc_get b.val (by omega)] at hab
       have heq := (List.Nodup.getElem_inj_iff hP.1).mp hab
       exact Fin.ext ((List.Nodup.getElem_inj_iff hInodup).mp heq)
@@ -920,7 +939,7 @@ theorem path_mobius_ladder_distinct_cycles
     rw [hcyc_len, hIlen] at hres
     exact hres
 
-lemma erdos_szekeres_nat {n k : ℕ} (hk : 1 ≤ k) (hn : k * k < n)
+lemma erdos_szekeres_nat {n k : ℕ} (hn : k * k < n)
     (a : Fin n → ℕ) (hinj : Function.Injective a) :
     (∃ s : Fin (k + 1) → Fin n, StrictMono s ∧ StrictMono (a ∘ s)) ∨
     (∃ s : Fin (k + 1) → Fin n, StrictMono s ∧ StrictAnti (a ∘ s)) := by
@@ -1124,7 +1143,7 @@ lemma interval_greedy_dichotomy (t M : ℕ) :
 
 /-- **Theorem 6 (Chord-Matching Trichotomy on a Path)** -/
 theorem chord_matching_trichotomy
-    (t k : ℕ) (hk : 1 ≤ k) (C : Finset (ℕ × ℕ))
+    (t k : ℕ) (C : Finset (ℕ × ℕ))
     (hlt : ∀ c ∈ C, c.1 < c.2)
     (hmatch : ∀ c1 ∈ C, ∀ c2 ∈ C, c1 ≠ c2 →
       c1.1 ≠ c2.1 ∧ c1.2 ≠ c2.2 ∧ c1.1 ≠ c2.2 ∧ c1.2 ≠ c2.1)
@@ -1199,7 +1218,7 @@ theorem chord_matching_trichotomy
         have h1 : (ch r1).1 = (ch r2).1 := congrArg Prod.fst h
         exact hne (hch_fst_mono.injective h1)
       exact (hmatch (ch r1) (hch_C r1) (ch r2) (hch_C r2) hch_ne).2.1 heq
-    rcases erdos_szekeres_nat hk hstrict_card (fun r => (ch r).2) hch_snd_inj with
+    rcases erdos_szekeres_nat hstrict_card (fun r => (ch r).2) hch_snd_inj with
       ⟨s, hs_mono, hs_inc⟩ | ⟨s, hs_mono, hs_dec⟩
     · right
       refine ⟨fun r => ch (s r), fun r => hch_C (s r),
