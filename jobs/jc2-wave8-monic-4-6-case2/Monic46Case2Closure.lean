@@ -459,8 +459,8 @@ lemma comm_Q8_P2_2 (u W R : k[X]) (c2 : k) :
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num
   simp only [dN, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
-    d1_zero, d1_one, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
-    d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, sub_zero, map_ofNat, map_one]
+    d1_zero, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
+    d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, map_ofNat]
   norm_num
   ring
 
@@ -473,8 +473,8 @@ lemma comm_Q8_P2_1 (u W R : k[X]) (c2 : k) :
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num
   simp only [dN, MDI_32, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
-    d1_zero, d1_one, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
-    d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, sub_zero, map_ofNat, map_one]
+    d1_zero, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
+    d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, map_ofNat]
   norm_num
   ring
 
@@ -487,8 +487,8 @@ lemma comm_Q8_P2_0 (u W R : k[X]) (c2 : k) :
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num
   simp only [dN, I0_8, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
-    d1_zero, d1_one, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
-    d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, sub_zero, map_ofNat, map_one]
+    d1_zero, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
+    d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, map_ofNat]
   norm_num
   ring
 
@@ -556,8 +556,6 @@ lemma deg_D4_pos {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hMDI0 : MDI_32 u W D4 c2 = 0 := by
     simp only [MDI_32, hd1, hd2, hd4, mul_zero, sub_zero, d1_add, d1_mul, d1_C,
       d1_pow, d1_3, d1_16, zero_mul, zero_add]
-    norm_num
-    rw [hd1]; ring
   have hK1W : 4 * C K1 * W = 0 := by rw [← S.hMDI, hMDI0]
   have h4ne : (4 : k[X]) ≠ 0 := by norm_num
   have hK1 : C K1 = 0 := by
@@ -599,13 +597,23 @@ lemma R_deg_bound {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     rw [h8c]
     exact (natDegree_C_mul_le _ _).trans (natDegree_d1_le W)
   have hT2 : (4 * d1 (2 * u * d2 W + d1 u * d1 W)).natDegree ≤ u.natDegree + W.natDegree - 3 := by
-    have ha1 : (2 * u * d2 W).natDegree ≤ u.natDegree + (W.natDegree - 2) := by
-      rw [mul_assoc]
-      exact (natDegree_2_mul_le _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d2_le W))
-    have ha2 : (d1 u * d1 W).natDegree ≤ (u.natDegree - 1) + (W.natDegree - 1) :=
-      natDegree_mul_le_of_le (natDegree_d1_le u) (natDegree_d1_le W)
-    have hsum : (2 * u * d2 W + d1 u * d1 W).natDegree ≤ u.natDegree + W.natDegree - 2 := by
-      apply natDegree_add_le_of_le <;> omega
+    have ha1 : (2 * u * d2 W).natDegree ≤ u.natDegree + W.natDegree - 2 := by
+      by_cases hm2 : W.natDegree < 2
+      · have : d2 W = 0 := d2_eq_zero_of_natDegree_le_one W (by omega)
+        rw [this, mul_zero, natDegree_zero]; omega
+      · have : (2 * u * d2 W).natDegree ≤ u.natDegree + (W.natDegree - 2) := by
+          rw [mul_assoc]
+          exact (natDegree_2_mul_le _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d2_le W))
+        omega
+    have ha2 : (d1 u * d1 W).natDegree ≤ u.natDegree + W.natDegree - 2 := by
+      by_cases ha0 : u.natDegree = 0
+      · have : d1 u = 0 := d1_eq_zero_of_natDegree_eq_zero u ha0
+        rw [this, zero_mul, natDegree_zero]; omega
+      · have : (d1 u * d1 W).natDegree ≤ (u.natDegree - 1) + (W.natDegree - 1) :=
+          natDegree_mul_le_of_le (natDegree_d1_le u) (natDegree_d1_le W)
+        omega
+    have hsum : (2 * u * d2 W + d1 u * d1 W).natDegree ≤ u.natDegree + W.natDegree - 2 :=
+      natDegree_add_le_of_le ha1 ha2
     have hd := natDegree_d1_le (2 * u * d2 W + d1 u * d1 W)
     have h4 := natDegree_4_mul_le (d1 (2 * u * d2 W + d1 u * d1 W))
     omega
@@ -667,7 +675,10 @@ lemma not_u_deg_lt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     omega
   · have hLHS_deg : (12 * u * d1 W ^ 2).natDegree = u.natDegree + 2 * W.natDegree - 2 := by
       have h12u : 12 * u ≠ 0 := by
-        intro h; rcases mul_eq_zero.mp h with h12 | hu; · norm_num at h12; · exact hu0 hu
+        intro h
+        rcases mul_eq_zero.mp h with h12 | hu
+        · norm_num at h12
+        · exact hu0 hu
       rw [natDegree_mul h12u (pow_ne_zero 2 hW1), natDegree_12_mul_eq u,
           natDegree_pow (d1 W) 2, natDegree_d1_eq hm]
       omega
