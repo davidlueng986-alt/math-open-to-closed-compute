@@ -3,7 +3,7 @@ set -euo pipefail
 
 JOB_DIR="$(cd "$(dirname "$0")" && pwd)"
 OUT_DIR="${JOB_DIR}/out"
-mkdir -p "${OUT_DIR}"
+mkdir -p "${OUT_DIR}" out
 
 echo "=== Toolchain Info ==="
 lean --version
@@ -21,5 +21,5 @@ echo "=== Compiling Height4TwoAdicClosure.lean ==="
 (cd "${LAKE_DIR}" && lake env lean "${JOB_DIR}/Height4TwoAdicClosure.lean") 2>&1 | tee "${OUT_DIR}/lean_output.txt"
 
 echo "=== Running Zero-Sorry & Axiom Audit ==="
-python3 "${JOB_DIR}/audit.py" "${JOB_DIR}/Height4TwoAdicClosure.lean" "${OUT_DIR}/lean_output.txt" "${OUT_DIR}/audit_report.json"
-cat "${OUT_DIR}/audit_report.json"
+python3 "${JOB_DIR}/audit.py" "${JOB_DIR}/Height4TwoAdicClosure.lean" "${OUT_DIR}/lean_output.txt" | tee "${OUT_DIR}/audit_report.json"
+cp "${OUT_DIR}/lean_output.txt" "${OUT_DIR}/audit_report.json" out/
