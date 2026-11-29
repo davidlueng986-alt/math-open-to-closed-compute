@@ -24,6 +24,7 @@ EXPECTED_THEOREMS = [
     "E64Wave16Agent4.expander_iterBall_growth",
     "E64Wave16Agent4.expander_robust_short_path_avoiding",
     "E64Wave16Agent4.expander_disjoint_short_paths_packing",
+    "E64Wave16Agent4.path_crossing_external_ear",
     "E64Wave16Agent4.even_dyadic_interval_hasPower",
     "E64Wave16Agent4.coprime_coin_interval_cover",
     "E64Wave16Agent4.coprime_even_steps_hasPower",

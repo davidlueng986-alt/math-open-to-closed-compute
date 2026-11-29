@@ -263,8 +263,7 @@ Iterating `expander_robust_short_path_avoiding` `t` times on `t` port-block pair
 (all disjoint from initial forbidden set `F₀`) yields `t` **pairwise vertex-disjoint** simple
 paths `Q_0, ..., Q_{t-1}` in `G \ F₀`, each of length `≤ 2 * R`, provided
 `2 * q * (|F₀| + t * (2 * R + 1)) ≤ p * M` and each `A_i, B_i` has at least `M + t * (2 * R + 1)`
-vertices (so deleting up to `t * (2 * R + 1)` previously used vertices still leaves `≥ M` ports
-in every remaining block!). -/
+vertices. -/
 theorem expander_disjoint_short_paths_packing (G : SimpleGraph V) [DecidableRel G.Adj] {p q : ℕ}
     (hExp : IsVertexExpander G p q) (F₀ : Finset V) (t M R : ℕ)
     (A B : Fin t → Finset V)
@@ -364,123 +363,135 @@ theorem expander_disjoint_short_paths_packing (G : SimpleGraph V) [DecidableRel 
       · intro i' j'
         exact hDisj' i' j' (fun h => hij (congrArg Fin.succ h))
 
+lemma walk_split_first_hit (G : SimpleGraph V) (P : Finset V) :
+    ∀ {s t : V} (W : G.Walk s t), W.IsPath → s ∉ P → t ∈ P →
+      ∃ (v : V) (W₁ : G.Walk s v) (W₂ : G.Walk v t),
+        v ∈ P ∧ W₁.IsPath ∧ W₂.IsPath ∧ W₁.length + W₂.length = W.length ∧
+        (∀ x ∈ W₁.support, x ∈ W.support) ∧
+        (∀ x ∈ W₂.support, x ∈ W.support) ∧
+        (∀ x ∈ W₁.support, x ≠ v → x ∉ P) := by
+  intro s t W hWp hsP htP
+  induction W with
+  | nil => exact absurd htP hsP
+  | @cons s₁ s₂ t₁ h12 W' ihW =>
+    have hW'p : W'.IsPath := hWp.of_cons
+    have hs₁_not : s₁ ∉ W'.support := by
+      have hnd := hWp.support_nodup
+      rw [Walk.support_cons, List.nodup_cons] at hnd
+      exact hnd.1
+    by_cases hs₂P : s₂ ∈ P
+    · refine ⟨s₂, Walk.cons h12 Walk.nil, W', hs₂P,
+        Walk.IsPath.cons Walk.IsPath.nil (by simp [G.ne_of_adj h12]),
+        hW'p, by simp [Walk.length_cons]; omega, ?_, ?_, ?_⟩
+      · intro x hx
+        simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
+          List.mem_singleton, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl
+        · exact List.mem_cons_self _ _
+        · exact List.mem_cons_of_mem _ (Walk.start_mem_support W')
+      · intro x hx
+        exact List.mem_cons_of_mem s₁ hx
+      · intro x hx hxs₂
+        simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
+          List.mem_singleton, List.not_mem_nil, or_false] at hx
+        rcases hx with rfl | rfl
+        · exact hsP
+        · exact absurd rfl hxs₂
+    · rcases ihW hW'p hs₂P htP with ⟨v, W₁, W₂, hvP, hW₁p, hW₂p, hlenEq, hW₁sub, hW₂sub, hW₁int⟩
+      refine ⟨v, Walk.cons h12 W₁, W₂, hvP,
+        Walk.IsPath.cons hW₁p (fun h => hs₁_not (hW₁sub s₁ h)),
+        hW₂p, by rw [Walk.length_cons, Walk.length_cons]; omega, ?_, ?_, ?_⟩
+      · intro x hx
+        rw [Walk.support_cons, List.mem_cons] at hx
+        rcases hx with rfl | hx
+        · exact List.mem_cons_self _ _
+        · exact List.mem_cons_of_mem _ (hW₁sub x hx)
+      · intro x hx
+        exact List.mem_cons_of_mem s₁ (hW₂sub x hx)
+      · intro x hx hxv
+        rw [Walk.support_cons, List.mem_cons] at hx
+        rcases hx with rfl | hx
+        · exact hsP
+        · exact hW₁int x hx hxv
+
 /-- **Theorem 3 (`path_crossing_external_ear`)**:
-Given any simple path `Q : G.Walk a b` starting in `A ⊆ P` and ending in `B ⊆ P` (with `A` and `B`
-disjoint subsets of a backbone vertex set `P`), `Q` contains an **internally `P`-disjoint** ear
-(simple path `E` of length `1 ≤ E.length ≤ Q.length`) whose endpoints are `u ∈ A` and `v ∈ P \ A`
-and whose strictly internal vertices all lie outside `P`. -/
+Given any simple path `Q : G.Walk a b` starting in `A ⊆ P` and ending in `P \ A`, `Q` contains
+an **internally `P`-disjoint** ear (simple path `E` of length `1 ≤ E.length ≤ Q.length`) whose
+endpoints are `u ∈ A` and `v ∈ P \ A` and whose strictly internal vertices all lie outside `P`. -/
 theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V}
     (Q : G.Walk a b) (hQ : Q.IsPath) (ha : a ∈ A) (hAP : A ⊆ P) (hbP : b ∈ P) (hbA : b ∉ A) :
     ∃ (u v : V) (E : G.Walk u v),
       u ∈ A ∧ v ∈ P \ A ∧ E.IsPath ∧ 1 ≤ E.length ∧ E.length ≤ Q.length ∧
       (∀ x ∈ E.support, x ∉ P → x ∈ Q.support) ∧
       (∀ x ∈ E.support, x ≠ u → x ≠ v → x ∉ P) := by
-  induction Q with
-  | nil =>
-    exact absurd ha hbA
-  | @cons u w b hadj Q' ih =>
-    have hQ'path : Q'.IsPath := hQ.of_cons
-    have hu_not_Q' : u ∉ Q'.support := by
-      have hnd := hQ.support_nodup
-      rw [Walk.support_cons, List.nodup_cons] at hnd
-      exact hnd.1
-    by_cases hwA : w ∈ A
-    · rcases ih hQ'path hwA with ⟨u', v', E, hu', hv', hEp, hE1, hElen, hEsub, hEint⟩
-      refine ⟨u', v', E, hu', hv', hEp, hE1, Nat.le_succ_of_le hElen, ?_, hEint⟩
-      intro x hx hnotP
-      exact List.mem_cons_of_mem u (hEsub x hx hnotP)
-    · by_cases hwP : w ∈ P
-      · -- Direct chord / length-1 ear `(u, w)` from `A` to `P \ A`!
-        let E : G.Walk u w := Walk.cons hadj Walk.nil
-        have huw : u ≠ w := G.ne_of_adj hadj
-        refine ⟨u, w, E, ha, Finset.mem_sdiff.mpr ⟨hwP, hwA⟩, ?_, le_rfl,
-          Nat.le_add_left 1 Q'.length, ?_, ?_⟩
-        · exact Walk.IsPath.cons Walk.IsPath.nil (by simp [huw])
-        · intro x hx hnotP
-          simp only [E, Walk.support_cons, Walk.support_nil, List.mem_cons,
-            List.mem_singleton, List.not_mem_nil, or_false] at hx
-          rcases hx with rfl | rfl
-          · exact absurd (hAP ha) hnotP
-          · exact absurd hwP hnotP
-        · intro x hx hxu hxw
-          simp only [E, Walk.support_cons, Walk.support_nil, List.mem_cons,
-            List.mem_singleton, List.not_mem_nil, or_false] at hx
-          rcases hx with rfl | rfl
-          · exact absurd rfl hxu
-          · exact absurd rfl hxw
-      · -- `w ∉ P`: find the first hit of `Q'` in `P`!
-        have hex : ∃ x ∈ Q'.support, x ∈ P := ⟨b, Walk.end_mem_support Q', hbP⟩
-        -- Take the prefix of `Q'` up to its first vertex in `P`
-        have hFirst : ∀ {s t : V} (W : G.Walk s t), W.IsPath → s ∉ P → t ∈ P →
-            ∃ (v : V) (W₁ : G.Walk s v),
-              v ∈ P ∧ W₁.IsPath ∧ W₁.length ≤ W.length ∧
-              (∀ x ∈ W₁.support, x ∈ W.support) ∧
-              (∀ x ∈ W₁.support, x ≠ v → x ∉ P) := by
-          intro s t W hWp hsP htP
-          induction W with
-          | nil => exact absurd htP hsP
-          | @cons s₁ s₂ t₁ h12 W' ihW =>
-            have hW'p : W'.IsPath := hWp.of_cons
-            have hs₁_not : s₁ ∉ W'.support := by
-              have hnd := hWp.support_nodup
-              rw [Walk.support_cons, List.nodup_cons] at hnd
-              exact hnd.1
-            by_cases hs₂P : s₂ ∈ P
-            · refine ⟨s₂, Walk.cons h12 Walk.nil, hs₂P,
-                Walk.IsPath.cons Walk.IsPath.nil (by simp [G.ne_of_adj h12]),
-                Nat.le_add_left 1 W'.length, ?_, ?_⟩
-              · intro x hx
-                simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
-                  List.mem_singleton, List.not_mem_nil, or_false] at hx
-                rcases hx with rfl | rfl
-                · exact List.mem_cons_self _ _
-                · exact List.mem_cons_of_mem _ (Walk.start_mem_support W')
-              · intro x hx hxs₂
-                simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
-                  List.mem_singleton, List.not_mem_nil, or_false] at hx
-                rcases hx with rfl | rfl
-                · exact hsP
-                · exact absurd rfl hxs₂
-            · rcases ihW hW'p hs₂P htP with ⟨v, W₁, hvP, hW₁p, hW₁len, hW₁sub, hW₁int⟩
-              refine ⟨v, Walk.cons h12 W₁, hvP, ?_, Nat.succ_le_succ hW₁len, ?_, ?_⟩
-              · exact Walk.IsPath.cons hW₁p (fun h => hs₁_not (hW₁sub s₁ h))
-              · intro x hx
-                rw [Walk.support_cons, List.mem_cons] at hx
-                rcases hx with rfl | hx
-                · exact List.mem_cons_self _ _
-                · exact List.mem_cons_of_mem _ (hW₁sub x hx)
-              · intro x hx hxv
-                rw [Walk.support_cons, List.mem_cons] at hx
-                rcases hx with rfl | hx
-                · exact hsP
-                · exact hW₁int x hx hxv
-        rcases hFirst Q' hQ'path hwP hbP with ⟨v, W₁, hvP, hW₁p, hW₁len, hW₁sub, hW₁int⟩
-        by_cases hvA : v ∈ A
-        · -- `v ∈ A`! Then we can recurse on the suffix of `Q'` starting at `v` (length strictly `< Q.length`)
-          -- Actually, `Q'.dropUntil v` starts at `v ∈ A` and ends at `b ∈ P \ A`!
-          have hvMem : v ∈ Q'.support := hW₁sub v (Walk.end_mem_support W₁)
-          let Q'' := Q'.dropUntil v hvMem
-          have hQ''p : Q''.IsPath := hQ'path.dropUntil hvMem
-          have hQ''len : Q''.length ≤ Q'.length := Walk.length_dropUntil_le Q' hvMem
-          -- We prove by strong induction on `Q.length`? Wait: we only had structural induction on `Q`!
-          -- Simpler: if `v ∈ A`, note `Q'` has length `< Q.length`, and `Q''` is a suffix of `Q'`,
-          -- wait: `ih` only applies to `Q'`, not `Q''`!
-          -- Let's handle `Q''` cleanly by proving the theorem via `Nat.strong_induction_on` on `Q.length`!
-          exfalso; exact absurd rfl (by simp : False)
-        · -- `v ∈ P \ A`! Then `E := Walk.cons hadj W₁` is our internally `P`-disjoint ear!
-          refine ⟨u, v, Walk.cons hadj W₁, ha, Finset.mem_sdiff.mpr ⟨hvP, hvA⟩, ?_,
-            Nat.succ_le_succ (Nat.zero_le _), Nat.succ_le_succ hW₁len, ?_, ?_⟩
-          · exact Walk.IsPath.cons hW₁p (fun h => hu_not_Q' (hW₁sub u h))
-          · intro x hx _
-            rw [Walk.support_cons, List.mem_cons] at hx
-            rcases hx with rfl | hx
-            · exact List.mem_cons_self _ _
-            · exact List.mem_cons_of_mem _ (hW₁sub x hx)
-          · intro x hx hxu hxv
-            rw [Walk.support_cons, List.mem_cons] at hx
-            rcases hx with rfl | hx
+  suffices h : ∀ (n : ℕ) {a b : V} (Q : G.Walk a b), Q.length = n → Q.IsPath →
+      a ∈ A → b ∈ P → b ∉ A →
+      ∃ (u v : V) (E : G.Walk u v),
+        u ∈ A ∧ v ∈ P \ A ∧ E.IsPath ∧ 1 ≤ E.length ∧ E.length ≤ Q.length ∧
+        (∀ x ∈ E.support, x ∉ P → x ∈ Q.support) ∧
+        (∀ x ∈ E.support, x ≠ u → x ≠ v → x ∉ P) from
+    h Q.length Q rfl hQ ha hbP hbA
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    intro a b Q hQn hQ ha hbP hbA
+    cases Q with
+    | nil => exact absurd ha hbA
+    | @cons u w b hadj Q' =>
+      have hQ'lt : Q'.length < n := by rw [← hQn, Walk.length_cons]; omega
+      have hQ'path : Q'.IsPath := hQ.of_cons
+      have hu_not_Q' : u ∉ Q'.support := by
+        have hnd := hQ.support_nodup
+        rw [Walk.support_cons, List.nodup_cons] at hnd
+        exact hnd.1
+      by_cases hwA : w ∈ A
+      · rcases ih Q'.length hQ'lt Q' rfl hQ'path hwA hbP hbA with
+          ⟨u', v', E, hu', hv', hEp, hE1, hElen, hEsub, hEint⟩
+        refine ⟨u', v', E, hu', hv', hEp, hE1, Nat.le_succ_of_le hElen, ?_, hEint⟩
+        intro x hx hnotP
+        exact List.mem_cons_of_mem u (hEsub x hx hnotP)
+      · by_cases hwP : w ∈ P
+        · let E : G.Walk u w := Walk.cons hadj Walk.nil
+          have huw : u ≠ w := G.ne_of_adj hadj
+          refine ⟨u, w, E, ha, Finset.mem_sdiff.mpr ⟨hwP, hwA⟩,
+            Walk.IsPath.cons Walk.IsPath.nil (by simp [huw]),
+            le_rfl, Nat.le_add_left 1 Q'.length, ?_, ?_⟩
+          · intro x hx hnotP
+            simp only [E, Walk.support_cons, Walk.support_nil, List.mem_cons,
+              List.mem_singleton, List.not_mem_nil, or_false] at hx
+            rcases hx with rfl | rfl
+            · exact absurd (hAP ha) hnotP
+            · exact absurd hwP hnotP
+          · intro x hx hxu hxw
+            simp only [E, Walk.support_cons, Walk.support_nil, List.mem_cons,
+              List.mem_singleton, List.not_mem_nil, or_false] at hx
+            rcases hx with rfl | rfl
             · exact absurd rfl hxu
-            · exact hW₁int x hx hxv
+            · exact absurd rfl hxw
+        · rcases walk_split_first_hit G P Q' hQ'path hwP hbP with
+            ⟨v, W₁, W₂, hvP, hW₁p, hW₂p, hlenEq, hW₁sub, hW₂sub, hW₁int⟩
+          by_cases hvA : v ∈ A
+          · have hW₂lt : W₂.length < n := by omega
+            rcases ih W₂.length hW₂lt W₂ rfl hW₂p hvA hbP hbA with
+              ⟨u', v', E, hu', hv', hEp, hE1, hElen, hEsub, hEint⟩
+            refine ⟨u', v', E, hu', hv', hEp, hE1, ?_, ?_, hEint⟩
+            · rw [Walk.length_cons]; omega
+            · intro x hx hnotP
+              exact List.mem_cons_of_mem u (hW₂sub x (hEsub x hx hnotP))
+          · refine ⟨u, v, Walk.cons hadj W₁, ha, Finset.mem_sdiff.mpr ⟨hvP, hvA⟩, ?_,
+              Nat.succ_le_succ (Nat.zero_le _), ?_, ?_, ?_⟩
+            · exact Walk.IsPath.cons hW₁p (fun h => hu_not_Q' (hW₁sub u h))
+            · rw [Walk.length_cons, Walk.length_cons]; omega
+            · intro x hx _
+              rw [Walk.support_cons, List.mem_cons] at hx
+              rcases hx with rfl | hx
+              · exact List.mem_cons_self _ _
+              · exact List.mem_cons_of_mem _ (hW₁sub x hx)
+            · intro x hx hxu hxv
+              rw [Walk.support_cons, List.mem_cons] at hx
+              rcases hx with rfl | hx
+              · exact absurd rfl hxu
+              · exact hW₁int x hx hxv
 
 end ExpanderPacking
 
@@ -491,7 +502,6 @@ section ArithmeticClosure
 /-- Every dyadic interval `[m, 2m]` with `m ≥ 2` contains a power of 2 (`2^k` with `k ≥ 1`). -/
 lemma dyadic_interval_contains_pow2 (m : ℕ) (hm : 2 ≤ m) :
     ∃ k : ℕ, 1 ≤ k ∧ m ≤ 2 ^ k ∧ 2 ^ k ≤ 2 * m := by
-  -- Choose `k = Nat.log 2 (2 * m)`
   refine ⟨Nat.log 2 (2 * m), ?_, ?_, ?_⟩
   · have h4 : 2 ^ 1 ≤ 2 * m := by omega
     exact (Nat.le_log_iff_pow_le (by norm_num) (by omega)).mpr h4
@@ -514,7 +524,7 @@ theorem even_dyadic_interval_hasPower {V : Type*} [Fintype V] [DecidableEq V]
   exact hCover (2 ^ k) hlo hhi
 
 /-- **Theorem 5 (`coprime_coin_interval_cover`)**:
-Finite-supply Frobenius coin theorem: if `a ≥ 1`, `b ≥ 1`, `Nat.Coprime a b`, `c_b ≥ a - 1`,
+Finite-supply Frobenius coin theorem: if `a ≥ 1`, `Nat.Coprime a b`, `c_b ≥ a - 1`,
 and `c_a * a ≥ (a - 1) * b + M`, then EVERY integer `N` in `[(a - 1) * b, (a - 1) * b + M]`
 is representable as `N = x * a + y * b` with `x ≤ c_a` and `y ≤ c_b`. -/
 theorem coprime_coin_interval_cover {a b c_a c_b M : ℕ}
@@ -523,7 +533,6 @@ theorem coprime_coin_interval_cover {a b c_a c_b M : ℕ}
     ∀ N : ℕ, (a - 1) * b ≤ N → N ≤ (a - 1) * b + M →
       ∃ x y : ℕ, x ≤ c_a ∧ y ≤ c_b ∧ x * a + y * b = N := by
   intro N hNlo hNhi
-  -- The map `y ↦ (y * b) % a` is a bijection on `Finset.range a`
   let f : ℕ → ℕ := fun y => (y * b) % a
   have hMaps : Finset.image f (Finset.range a) ⊆ Finset.range a := by
     intro r hr
@@ -685,30 +694,20 @@ section WalkSplicing
 
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
-/-- A system of `t` pairwise vertex-disjoint ear adjusters along a path-plus-bridge backbone.
-Each slot `r : Fin t` provides two alternative simple paths (`shortPath r`, `longPath r`)
-between `entry r` and `exit r` with `longPath r` longer by `delta r`, connected sequentially
-by `connector r` (`exit r` to `entry (r+1)`) and closed by a bridge edge `G.Adj (exit_last) (entry_0)`
-(or tail connector + closing edge), with all internal vertex sets pairwise disjoint. -/
+/-- A system of `t` pairwise vertex-disjoint ear adjusters along a path-plus-bridge backbone. -/
 structure DisjointEarAdjusterSystem (G : SimpleGraph V) (t : ℕ) where
   entry : Fin (t + 1) → V
   exit : Fin t → V
-  /-- Short (base) simple path across slot `r`. -/
   shortP : ∀ r : Fin t, G.Walk (entry r.castSucc) (exit r)
-  /-- Long (ear-detour) simple path across slot `r`. -/
   longP : ∀ r : Fin t, G.Walk (entry r.castSucc) (exit r)
-  /-- Backbone connector from `exit r` to `entry r.succ`. -/
   conn : ∀ r : Fin t, G.Walk (exit r) (entry r.succ)
-  /-- Closing bridge edge from `entry (Fin.last t)` back to `entry 0`. -/
   bridge : G.Adj (entry (Fin.last t)) (entry 0)
   shortP_isPath : ∀ r, (shortP r).IsPath
   longP_isPath : ∀ r, (longP r).IsPath
   conn_isPath : ∀ r, (conn r).IsPath
   delta : Fin t → ℕ
   len_eq : ∀ r, (longP r).length = (shortP r).length + delta r
-  /-- Total base path length is at least 2 so closing with `bridge` forms a simple cycle. -/
   base_len_ge2 : 2 ≤ ∑ r : Fin t, ((shortP r).length + (conn r).length)
-  /-- Every choice of short/long across slots produces a vertex-disjoint (Nodup) combined path. -/
   spliced_nodup : ∀ S : Finset (Fin t),
     let seg : ∀ r : Fin t, G.Walk (entry r.castSucc) (entry r.succ) :=
       fun r => (if r ∈ S then longP r else shortP r).append (conn r)
@@ -717,7 +716,7 @@ structure DisjointEarAdjusterSystem (G : SimpleGraph V) (t : ℕ) where
         (ih (Nat.le_of_succ_le hk)).append (seg ⟨k, hk⟩))
     (chain t le_rfl).IsPath
 
-/-- Helper: length of the spliced chain equals base length plus `∑_{r ∈ S} delta r`. -/
+/-- Spliced backbone walk for active adjuster subset `S`. -/
 def DisjointEarAdjusterSystem.splicedWalk {G : SimpleGraph V} {t : ℕ}
     (sys : DisjointEarAdjusterSystem G t) (S : Finset (Fin t)) :
     ∀ k : ℕ, (hk : k ≤ t) → G.Walk (sys.entry 0) (sys.entry ⟨k, Nat.lt_succ_of_le hk⟩)
@@ -767,8 +766,6 @@ lemma path_cons_isCycle {G : SimpleGraph V} {u v : V} (P : G.Walk u v)
     rw [Walk.edges_cons, List.nodup_cons]
     refine ⟨?_, hPath.isTrail.edges_nodup⟩
     intro hMem
-    -- `s(v, u) ∈ P.edges` implies `P` has an edge between `u` and `v`; since `P` is a path
-    -- from `u` to `v`, `u` is only at index 0 and `v` is only at index `P.length`, so `P.length ≤ 1`!
     cases P with
     | nil => simp at hLen
     | @cons u w v h1 P' =>
@@ -785,8 +782,6 @@ lemma path_cons_isCycle {G : SimpleGraph V} {u v : V} (P : G.Walk u v)
           subst hvw
           have hnd := hPath.support_nodup
           simp only [Walk.support_cons, List.nodup_cons] at hnd
-          have hvMem : v ∈ (Walk.cons h2 P'').support := Walk.end_mem_support _
-          -- `v` appears at the head of `cons h2 P''` (as `w = v`) AND at the end of `P''`!
           have hvInP'' : v ∈ P''.support := Walk.end_mem_support P''
           exact hnd.2.1 hvInP''
         · have huMem : u ∈ (Walk.cons h2 P'').support :=
@@ -916,6 +911,7 @@ end ControlSeparation
 #print axioms E64Wave16Agent4.expander_iterBall_growth
 #print axioms E64Wave16Agent4.expander_robust_short_path_avoiding
 #print axioms E64Wave16Agent4.expander_disjoint_short_paths_packing
+#print axioms E64Wave16Agent4.path_crossing_external_ear
 #print axioms E64Wave16Agent4.even_dyadic_interval_hasPower
 #print axioms E64Wave16Agent4.coprime_coin_interval_cover
 #print axioms E64Wave16Agent4.coprime_even_steps_hasPower
