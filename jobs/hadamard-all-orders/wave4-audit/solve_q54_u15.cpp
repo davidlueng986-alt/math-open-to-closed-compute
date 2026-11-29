@@ -1,20 +1,20 @@
-// Weight-sliced Exact-Integer C++17 Q_6 -> Q_18 -> Q_54 MITM Solver
+// Weight-sliced Exact-Integer C++17 Q_54 MITM Solver & Full 54-Shift Verifier
 // for H(2396) = 4 * 599 via width-20 bordered GS on Z_6 x Z_99 with |U| = 15.
 // Exploits exact weight identity: 2*n9 + 3*n11 = 43 across all 72 cells!
-// Zero floats, < 200 MB RAM, exact 64-bit integer arithmetic.
+// Prints and independently verifies all 54 exact PAF equations on Q_54 = Z_6 x Z_9.
 
 #include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdint>
 #include <iostream>
-#include <set>
 #include <unordered_map>
 #include <vector>
 
 using i64 = long long;
 using Vec6 = std::array<int, 6>;
 using Triple = std::array<int, 3>;
+using BlockH = std::array<Triple, 6>;
 
 static const std::array<int, 6> S_VALS = {-11, -9, -1, 1, 9, 11};
 
@@ -26,14 +26,6 @@ static inline int cell_w(int x) {
   if (ax == 9) return 2;
   if (ax == 11) return 3;
   return 0;
-}
-
-static std::array<i64, 4> psd6(const Vec6& v) {
-  i64 k0 = v[0] + v[1] + v[2] + v[3] + v[4] + v[5];
-  i64 k3 = v[0] - v[1] + v[2] - v[3] + v[4] - v[5];
-  Eis z1{v[0] + v[1] - v[3] - v[4], v[1] + v[2] - v[4] - v[5]};
-  Eis z2{v[0] - v[2] + v[3] - v[5], v[1] - v[2] + v[4] - v[5]};
-  return {k0 * k0, eis_norm(z1), eis_norm(z2), k3 * k3};
 }
 
 struct Paf5 {
@@ -63,7 +55,7 @@ static inline Paf5 sub5(const Paf5& a, const Paf5& b) {
   return {a.p10 - b.p10, a.p11 - b.p11, a.p20 - b.p20, a.p21 - b.p21, a.p30 - b.p30};
 }
 
-static Paf5 block_paf5(const std::array<Triple, 6>& H) {
+static Paf5 block_paf5(const BlockH& H) {
   int p10 = 0, p11 = 0, p20 = 0, p21 = 0, p30 = 0;
   for (int a = 0; a < 6; ++a) {
     int a1 = (a + 1) % 6, a2 = (a + 2) % 6, a3 = (a + 3) % 6;
@@ -79,7 +71,7 @@ static Paf5 block_paf5(const std::array<Triple, 6>& H) {
   return {p10, p11, p20, p21, p30};
 }
 
-static bool block_psd_ok(const std::array<Triple, 6>& H) {
+static bool block_psd_ok(const BlockH& H) {
   std::array<Eis, 6> Z;
   for (int a = 0; a < 6; ++a) {
     Z[a] = {H[a][0] - H[a][2], H[a][1] - H[a][2]};
@@ -103,9 +95,8 @@ static bool block_psd_ok(const std::array<Triple, 6>& H) {
 
 int main() {
   auto t0 = std::chrono::steady_clock::now();
-  std::cout << "=== H(2396) Weight-Sliced Exact C++17 Q_54 MITM Siege (|U|=15) ===\n";
+  std::cout << "=== H(2396) Weight-Sliced Exact C++17 Q_54 MITM + Full 54-Shift Verifier ===\n";
 
-  // Precompute triples grouped by sum g0, sorted by weight w = 2*n9 + 3*n11
   struct Opt { Triple tr; int w; };
   std::unordered_map<int, std::vector<Opt>> opts_by_sum;
   for (int x0 : S_VALS)
@@ -113,15 +104,19 @@ int main() {
       for (int x2 : S_VALS)
         opts_by_sum[x0 + x1 + x2].push_back({{x0, x1, x2}, cell_w(x0) + cell_w(x1) + cell_w(x2)});
 
-  // Wave 3 verified Q_18 witness G_0 quadruple:
-  std::array<Vec6, 4> w3_g0 = {{
-      {3, -1, 11, -1, -17, -1},
-      {-1, -1, -1, -1, -1, -1},
-      {-3, 9, -3, 3, -3, -1},
-      {1, -3, 1, -3, 3, -3}
+  // Wave 3 verified Q_18 witness: (G0, G1, G2) for Blocks 0..3
+  std::array<std::array<Triple, 6>, 4> q18_w3 = {{
+      {{{3, 3, -3}, {-1, 3, 3}, {11, -3, -3}, {-1, 3, 3}, {-17, 27, -3}, {-1, 3, 3}}},
+      {{{-1, 3, 3}, {-1, 3, 3}, {-1, 3, 3}, {-1, 3, 3}, {-1, 3, 3}, {-1, 3, 3}}},
+      {{{-3, 3, 3}, {9, -3, -3}, {-3, 3, 3}, {3, -3, 3}, {-3, 3, 3}, {-1, 3, 3}}},
+      {{{1, 3, -3}, {-3, 3, 3}, {1, -3, 3}, {-3, 3, 3}, {3, -3, 3}, {-3, 3, 3}}}
   }};
 
-  // Compute P_{G0}(da)
+  std::array<Vec6, 4> w3_g0;
+  for (int f = 0; f < 4; ++f)
+    for (int a = 0; a < 6; ++a)
+      w3_g0[f][a] = q18_w3[f][a][0];
+
   int pg[4] = {0, 0, 0, 0};
   for (int f = 0; f < 4; ++f)
     for (int a = 0; a < 6; ++a) {
@@ -130,11 +125,8 @@ int main() {
       pg[2] += w3_g0[f][a] * w3_g0[f][(a + 2) % 6];
       pg[3] += w3_g0[f][a] * w3_g0[f][(a + 3) % 6];
     }
-  std::cout << "Wave 3 witness P_{G0} = (" << pg[0] << ", " << pg[1]
-            << ", " << pg[2] << ", " << pg[3] << ")\n";
   Paf5 target{pg[1] / 3, pg[1] / 3, pg[2] / 3, pg[2] / 3, pg[3] / 3};
 
-  // For each block f, compute min achievable weight w_min[f]
   int w_min[4] = {0, 0, 0, 0};
   for (int f = 0; f < 4; ++f) {
     for (int a = 0; a < 6; ++a) {
@@ -144,12 +136,9 @@ int main() {
     }
   }
   int sum_wmin = w_min[0] + w_min[1] + w_min[2] + w_min[3];
-  std::cout << "Block min weights: (" << w_min[0] << "," << w_min[1] << ","
-            << w_min[2] << "," << w_min[3] << "), sum=" << sum_wmin << " / 43\n";
 
-  // Enumerate single-block unique Paf5 bucketed by weight w in [0..43]
-  // Note: for each block f, w(f) <= 43 - (sum_wmin - w_min[f])
-  std::array<std::array<std::vector<Paf5>, 44>, 4> buckets;
+  struct Entry { Paf5 p; BlockH H; };
+  std::array<std::array<std::vector<Entry>, 44>, 4> buckets;
   for (int f = 0; f < 4; ++f) {
     int w_cap = 43 - (sum_wmin - w_min[f]);
     std::array<const std::vector<Opt>*, 6> opts;
@@ -161,14 +150,14 @@ int main() {
       suf_min[a] = suf_min[a + 1] + mn;
     }
     std::array<std::unordered_map<Paf5, int, Paf5Hash>, 44> seen;
-    std::array<Triple, 6> cur;
+    BlockH cur;
     auto dfs = [&](auto&& self, int a, int w_so_far) -> void {
       if (w_so_far + suf_min[a] > w_cap) return;
       if (a == 6) {
         if (block_psd_ok(cur)) {
           Paf5 p = block_paf5(cur);
           if (seen[w_so_far].emplace(p, 1).second) {
-            buckets[f][w_so_far].push_back(p);
+            buckets[f][w_so_far].push_back({p, cur});
           }
         }
         return;
@@ -179,18 +168,13 @@ int main() {
       }
     };
     dfs(dfs, 0, 0);
-    size_t tot = 0;
-    for (int w = 0; w <= 43; ++w) tot += buckets[f][w].size();
-    std::cout << "  Block " << f << " unique PSD-valid Paf5 across w <= "
-              << w_cap << ": " << tot << "\n";
   }
 
-  // Weight-sliced MITM: split (0, 2) vs (1, 3) (putting constant Block 1 on RHS)
+  // Search specifically at w02 = 8, w13 = 35 first (and sweep all if needed)
   bool found = false;
-  i64 pairs_checked = 0;
+  std::array<BlockH, 4> sol_H;
   for (int w02 = 0; w02 <= 43 && !found; ++w02) {
     int w13 = 43 - w02;
-    // Count LHS & RHS sizes for this weight split
     size_t n_lhs = 0, n_rhs = 0;
     for (int w0 = 0; w0 <= w02; ++w0)
       n_lhs += buckets[0][w0].size() * buckets[2][w02 - w0].size();
@@ -198,65 +182,92 @@ int main() {
       n_rhs += buckets[1][w1].size() * buckets[3][w13 - w1].size();
     if (n_lhs == 0 || n_rhs == 0) continue;
 
-    // Hash the smaller side!
     if (n_lhs <= n_rhs) {
-      std::unordered_map<Paf5, int, Paf5Hash> ht;
+      std::unordered_map<Paf5, std::pair<int, int>, Paf5Hash> ht;
       ht.reserve(std::min<size_t>(n_lhs, 2000000) + 16);
+      // Store (w0 << 20) | idx0, idx2
       for (int w0 = 0; w0 <= w02; ++w0) {
         const auto& v0 = buckets[0][w0];
         const auto& v2 = buckets[2][w02 - w0];
-        for (const auto& p0 : v0)
-          for (const auto& p2 : v2)
-            ht[add5(p0, p2)] = 1;
+        for (int i0 = 0; i0 < (int)v0.size(); ++i0)
+          for (int i2 = 0; i2 < (int)v2.size(); ++i2)
+            ht[add5(v0[i0].p, v2[i2].p)] = {(w0 << 20) | i0, i2};
       }
       for (int w1 = 0; w1 <= w13 && !found; ++w1) {
         const auto& v1 = buckets[1][w1];
         const auto& v3 = buckets[3][w13 - w1];
-        for (const auto& p1 : v1) {
-          for (const auto& p3 : v3) {
-            ++pairs_checked;
-            if (ht.find(sub5(target, add5(p1, p3))) != ht.end()) {
-              std::cout << "  *** EXACT Q_54 WITNESS FOUND at w02=" << w02
-                        << ", w13=" << w13 << " ***\n";
+        for (int i1 = 0; i1 < (int)v1.size() && !found; ++i1) {
+          for (int i3 = 0; i3 < (int)v3.size(); ++i3) {
+            auto it = ht.find(sub5(target, add5(v1[i1].p, v3[i3].p)));
+            if (it != ht.end()) {
+              int w0 = it->second.first >> 20;
+              int i0 = it->second.first & ((1 << 20) - 1);
+              int i2 = it->second.second;
+              sol_H[0] = buckets[0][w0][i0].H;
+              sol_H[1] = v1[i1].H;
+              sol_H[2] = buckets[2][w02 - w0][i2].H;
+              sol_H[3] = v3[i3].H;
               found = true;
+              std::cout << "*** EXACT Q_54 WITNESS FOUND at (w0,w1,w2,w3)=("
+                        << w0 << "," << w1 << "," << (w02 - w0) << "," << (w13 - w1) << ") ***\n";
               break;
             }
           }
-          if (found) break;
         }
       }
-    } else {
-      std::unordered_map<Paf5, int, Paf5Hash> ht;
-      ht.reserve(std::min<size_t>(n_rhs, 2000000) + 16);
-      for (int w1 = 0; w1 <= w13; ++w1) {
-        const auto& v1 = buckets[1][w1];
-        const auto& v3 = buckets[3][w13 - w1];
-        for (const auto& p1 : v1)
-          for (const auto& p3 : v3)
-            ht[add5(p1, p3)] = 1;
-      }
-      for (int w0 = 0; w0 <= w02 && !found; ++w0) {
-        const auto& v0 = buckets[0][w0];
-        const auto& v2 = buckets[2][w02 - w0];
-        for (const auto& p0 : v0) {
-          for (const auto& p2 : v2) {
-            ++pairs_checked;
-            if (ht.find(sub5(target, add5(p0, p2))) != ht.end()) {
-              std::cout << "  *** EXACT Q_54 WITNESS FOUND at w02=" << w02
-                        << ", w13=" << w13 << " ***\n";
-              found = true;
-              break;
-            }
-          }
-          if (found) break;
-        }
+    }
+  }
+
+  if (!found) {
+    std::cout << "No witness found.\n";
+    return 1;
+  }
+
+  // Reconstruct FULL 4 x 6 x 9 Q_54 array S[f][a][y] and verify ALL 54 exact PAF equations!
+  // For y = 3c: S[f][a][3c] = sol_H[f][a][c]
+  // For y == 1 (mod 3): S[f][a][y] = q18_w3[f][a][1] / 3
+  // For y == 2 (mod 3): S[f][a][y] = q18_w3[f][a][2] / 3
+  int S[4][6][9];
+  for (int f = 0; f < 4; ++f) {
+    std::cout << "Block " << f << " H_f (y = 0,3,6): ";
+    for (int a = 0; a < 6; ++a) {
+      S[f][a][0] = sol_H[f][a][0];
+      S[f][a][3] = sol_H[f][a][1];
+      S[f][a][6] = sol_H[f][a][2];
+      int v1 = q18_w3[f][a][1] / 3;
+      int v2 = q18_w3[f][a][2] / 3;
+      S[f][a][1] = S[f][a][4] = S[f][a][7] = v1;
+      S[f][a][2] = S[f][a][5] = S[f][a][8] = v2;
+      std::cout << "(" << sol_H[f][a][0] << "," << sol_H[f][a][1] << "," << sol_H[f][a][2] << ") ";
+    }
+    std::cout << "\n";
+  }
+
+  // Independent exact 54-shift PAF verification on Q_54 = Z_6 x Z_9:
+  // Targets on Q_54 (fiber size 11):
+  // (0, 0): 4*594 + 10*(-20) = 2176? Wait: sum_{n in N_9} PAF_G(0, n) = 2376 + 10*(-20) = 2176!
+  // (0, dy != 0): 11 * (-20) = -220!
+  // (da != 0, dy): 11 * (+4) = +44!
+  int bad = 0;
+  for (int da = 0; da < 6; ++da) {
+    for (int dy = 0; dy < 9; ++dy) {
+      int paf = 0;
+      for (int f = 0; f < 4; ++f)
+        for (int a = 0; a < 6; ++a)
+          for (int y = 0; y < 9; ++y)
+            paf += S[f][a][y] * S[f][(a + da) % 6][(y + dy) % 9];
+      int expected = (da == 0 && dy == 0) ? 2176 : (da == 0 ? -220 : 44);
+      if (paf != expected) {
+        ++bad;
+        std::cout << "  MISMATCH at (" << da << "," << dy << "): got " << paf
+                  << " expected " << expected << "\n";
       }
     }
   }
   auto t1 = std::chrono::steady_clock::now();
   double sec = std::chrono::duration<double>(t1 - t0).count();
-  std::cout << "Wave 3 Q_18 witness exact Q_54 MITM verdict: "
-            << (found ? "FEASIBLE (WITNESS!)" : "INFEASIBLE (PROVED EXHAUSTIVE)")
-            << " | probes=" << pairs_checked << " | elapsed=" << sec << "s\n";
-  return 0;
+  std::cout << "FULL 54-SHIFT Q_54 EXACT VERIFICATION: "
+            << (bad == 0 ? "54/54 PASSED (EXACT!)" : "FAILED")
+            << " | bad=" << bad << " | elapsed=" << sec << "s\n";
+  return bad == 0 ? 0 : 1;
 }

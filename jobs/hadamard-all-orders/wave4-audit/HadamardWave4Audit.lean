@@ -218,15 +218,17 @@ theorem route1_2adic_parity_dead_end (t s c1 cw eps : ℤ)
     (ht : t % 2 = 1) (hs : s % 2 = 1)
     (hsum : 2 * c1 + eps * (4 * t) = 2 * t * s)
     (hpar : cw % 2 = c1 % 2) (hzero : cw = 0) : False := by
-  have hts : (t * s) % 2 = 1 := by
-    have ht1 : t = 2 * (t / 2) + 1 := by omega
-    have hs1 : s = 2 * (s / 2) + 1 := by omega
-    have h1 : t * s = 2 * (2 * (t / 2) * (s / 2) + t / 2 + s / 2) + 1 := by
-      rw [ht1, hs1]; ring
-    generalize 2 * (t / 2) * (s / 2) + t / 2 + s / 2 = u at h1
+  have ht1 : ∃ qt : ℤ, t = 2 * qt + 1 := ⟨t / 2, by omega⟩
+  have hs1 : ∃ qs : ℤ, s = 2 * qs + 1 := ⟨s / 2, by omega⟩
+  rcases ht1 with ⟨qt, rfl⟩
+  rcases hs1 with ⟨qs, rfl⟩
+  have hts : ((2 * qt + 1) * (2 * qs + 1)) % 2 = 1 := by
+    have h1 : (2 * qt + 1) * (2 * qs + 1) = 2 * (2 * qt * qs + qt + qs) + 1 := by ring
+    generalize 2 * qt * qs + qt + qs = u at h1
     omega
-  have hc1 : c1 = t * s - 2 * (eps * t) := by linarith
-  generalize eps * t = u at hc1
+  have hc1 : c1 = (2 * qt + 1) * (2 * qs + 1) - 2 * (eps * (2 * qt + 1)) := by linarith
+  generalize eps * (2 * qt + 1) = u at hc1
+  generalize (2 * qt + 1) * (2 * qs + 1) = v at hts hc1
   omega
 
 /-- 10. Wave 4 Agent 8: Exact Q_54 order-9 collapse arithmetic for n = 2396
