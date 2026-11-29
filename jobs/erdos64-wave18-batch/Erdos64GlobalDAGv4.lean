@@ -1074,11 +1074,11 @@ theorem consecutive_port_delta_shift_smashes_odd_primes {L a : ℕ}
     have hgb := Nat.gcd_dvd_right (slotDelta L a) (slotDelta L (a + 1))
     rcases hshift with h1 | h2 | ⟨h3, _⟩
     · rw [h1] at hga
-      exact (Nat.dvd_add_left hgb).mp hga
+      exact (Nat.dvd_add_right hgb).mp hga
     · rw [h2] at hgb
-      exact (Nat.dvd_add_left hga).mp hgb
+      exact (Nat.dvd_add_right hga).mp hgb
     · rw [h3] at hga
-      exact dvd_trans hga (by decide)
+      exact dvd_trans hga (by decide : 1 ∣ 2)
   refine ⟨hgcd2, ?_⟩
   intro p hp ⟨h1, h2⟩
   have hdvd2 : p ∣ 2 := dvd_trans (Nat.dvd_gcd h1 h2) hgcd2
@@ -1150,7 +1150,7 @@ theorem bounded_multiplicity_frobenius_obstruction {k : ℕ} (hk : 3 ≤ k) :
     have hcop : Nat.gcd (2 ^ (k - 1) + 1) (2 ^ (k - 1) + 1 + 1) = 1 := by
       have h1 := Nat.gcd_dvd_left (2 ^ (k - 1) + 1) (2 ^ (k - 1) + 1 + 1)
       have h2 := Nat.gcd_dvd_right (2 ^ (k - 1) + 1) (2 ^ (k - 1) + 1 + 1)
-      exact Nat.dvd_one.mp ((Nat.dvd_add_left h1).mp h2)
+      exact Nat.dvd_one.mp ((Nat.dvd_add_right h1).mp h2)
     rw [hcop]
   · intro r
     have hpow_k : 2 ^ k = 2 * 2 ^ (k - 1) := by
@@ -1270,7 +1270,7 @@ private lemma asym_constant_step_spectrum (p q b : ℕ → ℕ) (m d : ℕ)
       rw [Finset.sum_range_succ, Finset.sum_eq_sum_Ico_succ_bot hk_lt]
       push_cast
       ring
-    rw [hk_succ, hstep (m - (r + 1)) hk_lt] at hdiff
+    rw [hstep (m - (r + 1)) hk_lt, hk_succ] at hdiff
     have hprev := ih hr_le
     omega
 
