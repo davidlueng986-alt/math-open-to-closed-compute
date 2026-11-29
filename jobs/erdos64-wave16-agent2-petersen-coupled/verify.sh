@@ -6,6 +6,7 @@ LEAN_FILE="${JOB_DIR}/Wave16Agent2PetersenCoupled.lean"
 OUT_DIR="out"
 mkdir -p "${OUT_DIR}"
 
+git config --global --add safe.directory '*' || true
 git rev-parse HEAD | tee "${OUT_DIR}/source_commit.txt"
 
 LAKE_DIR="/opt/mathlib4"
