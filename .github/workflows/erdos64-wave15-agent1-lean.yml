@@ -1,0 +1,23 @@
+name: E64 Wave 15 Agent 1 — Petersen 2-Factor + Matching-Switch Adjuster (Lean 4.36.0)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/erdos64-wave15-agent1-petersen-2factor/**'
+      - '.github/workflows/erdos64-wave15-agent1-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Wave15Agent1Petersen2Factor in Lean 4.36.0
+        run: bash jobs/erdos64-wave15-agent1-petersen-2factor/verify.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave15-agent1-petersen-2factor
+          path: out/
