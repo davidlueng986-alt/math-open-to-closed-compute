@@ -106,6 +106,7 @@ theorem pigeonhole_clean_window (bad : ℕ → Prop) [DecidablePred bad] :
           exact ⟨by omega, by omega, hx.2⟩
         have hinj : Set.InjOn (· + (j + 1)) ↑((Finset.range (M - (j + 1))).filter bad') := by
           intro a _ b _ hab
+          dsimp only at hab
           omega
         have h1 : ((Finset.range (M - (j + 1))).filter bad').card =
             (((Finset.range (M - (j + 1))).filter bad').image (· + (j + 1))).card :=
