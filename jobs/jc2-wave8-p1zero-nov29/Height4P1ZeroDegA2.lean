@@ -1402,10 +1402,11 @@ private lemma hatPQ_eval_succ4
       + f3 * 6 * a1 * P3
       - f4 * (2 * (N - (M : K) - 2)) * Q4 := by
   dsimp only [hatPQ]
-  constructor <;>
-    (simp only [eval₂_sub, eval₂_add, eval₂_neg, eval₂_mul, eval₂_C, eval₂_pow, eval₂_X,
-      eq_intCast, Int.cast_mul, Int.cast_sub, Int.cast_add, Int.cast_natCast, Int.cast_ofNat,
-      Int.cast_one]; ring)
+  constructor <;> (
+    simp only [eval₂_sub, eval₂_add, eval₂_neg, eval₂_mul, eval₂_C, eval₂_pow, eval₂_X]
+    simp only [eq_intCast, Int.cast_mul, Int.cast_sub, Int.cast_add, Int.cast_natCast,
+      Int.cast_ofNat, Int.cast_one]
+    ring)
 
 private lemma ode_coeff_formula
     {K : Type*} [Field K] [CharZero K]
@@ -1631,8 +1632,8 @@ private lemma ode_coeff_formula
         - 2 * ((N : K) - (M : K) - 2) * (2 * (N : K) - 3) * (2 * (N : K) - 5) * (2 * (N : K) - 7) * ih4
         - 2 * ((N : K) - (M : K) - 2) * B.coeff m *
             (hof3K + (2 * (N : K) - 3) * hof2K + (2 * (N : K) - 3) * (2 * (N : K) - 5) * hof1K)
-        - 2 * (2 * (N : K) - 3) * Q2K * hw
-        - 2 * (2 * (N : K) - 3) * (2 * (N : K) - 5) * a1 * Q3K * hw
+        + 2 * (2 * (N : K) - 3) * Q2K * hw
+        + 2 * (2 * (N : K) - 3) * (2 * (N : K) - 5) * a1 * Q3K * hw
 
 /-! ### Main Theorem: Unconditional All-Odd-`M` Closure of `deg A = 2` -/
 
