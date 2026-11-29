@@ -60,7 +60,8 @@ private lemma coeff_linear_pow_top {K : Type*} [CommRing K] (a c : K) :
       Polynomial.coeff_mul_C, Polynomial.coeff_mul_C, ih]
     have hlin : (C a * X + C c).natDegree ≤ 1 :=
       (Polynomial.natDegree_add_le _ _).trans
-        (max_le ((Polynomial.natDegree_C_mul_le a X).trans (by simp)) (by simp))
+        (max_le ((Polynomial.natDegree_C_mul_le a X).trans Polynomial.natDegree_X_le)
+          (by rw [Polynomial.natDegree_C]; exact Nat.zero_le 1))
     have hdeg : ((C a * X + C c) ^ n).natDegree ≤ n := by
       calc ((C a * X + C c) ^ n).natDegree ≤ n * (C a * X + C c).natDegree := Polynomial.natDegree_pow_le
         _ ≤ n * 1 := Nat.mul_le_mul_left n hlin
