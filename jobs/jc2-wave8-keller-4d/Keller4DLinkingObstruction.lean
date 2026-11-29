@@ -30,6 +30,8 @@ theorem keller_local_diffeo_euler_term (d np rp1 dp : Int)
   have h2 : (d - np) * dp ≥ 0 := Int.mul_nonneg (by omega) (by omega)
   have e1 : (d - np) * (dp - rp1) = (d - np) * dp - (d - np) * rp1 := Int.mul_sub (d - np) dp rp1
   have e2 : (d - np) * dp = d * dp - np * dp := Int.sub_mul d np dp
+  have e3 : 2 * np * dp = 2 * (np * dp) := Int.mul_assoc 2 np dp
+  have e4 : 2 * d * dp = 2 * (d * dp) := Int.mul_assoc 2 d dp
   omega
 
 /-- All 4 explicit Wave 7 `d = 5` `A_5`-monodromy `S^3`-boundary witnesses on `cable_(2, a2)(T(5, 2))`
@@ -61,6 +63,7 @@ theorem bound_a2_term (b1 p2 : Int) (hb : b1 ≥ 1) (hp2 : p2 ≥ 2) :
     (p2 - 1) * (4 * b1 * p2 + 2 * p2 - 2) ≤ 2 * p2 * p2 * (2 * b1 + 1) := by
   have h1 : 4 * b1 * p2 + 2 * p2 - 2 ≥ 0 := by
     have : b1 * p2 ≥ 0 := Int.mul_nonneg (by omega) (by omega)
+    have : 4 * b1 * p2 = 4 * (b1 * p2) := Int.mul_assoc 4 b1 p2
     omega
   have h2 : (p2 - 1) * (4 * b1 * p2 + 2 * p2 - 2) ≤ p2 * (4 * b1 * p2 + 2 * p2 - 2) := by
     have : (p2 - (p2 - 1)) * (4 * b1 * p2 + 2 * p2 - 2) ≥ 0 := Int.mul_nonneg (by omega) h1
@@ -98,7 +101,8 @@ theorem bound_linear_p2 (b1 p2 : Int) (hb : b1 ≥ 1) (hp2 : p2 ≥ 2) :
     exact Int.mul_nonneg h1 h2
   rw [Int.mul_sub] at h3
   have e1 : b1 * (2 * b1 + 1) * (2 * p2) = 2 * b1 * (2 * b1 + 1) * p2 := by
-    rw [Int.mul_left_comm (b1 * (2 * b1 + 1)) 2 p2, ← Int.mul_assoc 2 b1 (2 * b1 + 1)]
+    rw [Int.mul_left_comm (b1 * (2 * b1 + 1)) 2 p2]
+    simp [Int.mul_assoc]
   omega
 
 /-- Core quadratic positivity helper for Theorem 8:
@@ -108,7 +112,8 @@ theorem quadratic_pos_regimes (b1 c : Int)
     (hreg : (b1 ≥ 5 ∧ c ≥ 5) ∨ (b1 ≥ 3 ∧ c ≥ 7) ∨ (b1 ≥ 2 ∧ c ≥ 11)) :
     2 * b1 * (b1 - 1) * c > 2 * (b1 + 1) * (2 * b1 + 1) + b1 * (2 * b1 + 1) + b1 := by
   have hexpR : 2 * (b1 + 1) * (2 * b1 + 1) + b1 * (2 * b1 + 1) + b1 = 6 * (b1 * b1) + 8 * b1 + 2 := by
-    rw [Int.mul_add, Int.add_mul, Int.add_mul, Int.mul_add, Int.mul_one, Int.one_mul]
+    have h0 : 2 * (b1 + 1) = 2 * b1 + 2 := by omega
+    rw [h0, Int.add_mul, Int.mul_add, Int.mul_add, Int.mul_add, Int.mul_one]
     have t1 : 2 * b1 * (2 * b1) = 4 * (b1 * b1) := by
       rw [Int.mul_assoc 2 b1 (2 * b1), Int.mul_left_comm b1 2 b1, ← Int.mul_assoc 2 2]
       rfl
@@ -211,7 +216,7 @@ theorem keller_4d_noncyclic_all_d (b1 p2 a2 c : Int)
   have n2 : p2 * p2 * (2 * (b1 + 1) * (2 * b1 + 1)) = (b1 + 1) * (2 * p2 * p2 * (2 * b1 + 1)) := by
     rw [Int.mul_assoc 2 (b1 + 1) (2 * b1 + 1), Int.mul_left_comm 2 (b1 + 1) (2 * b1 + 1)]
     rw [Int.mul_left_comm (p2 * p2) (b1 + 1) (2 * (2 * b1 + 1))]
-    rw [Int.mul_left_comm (p2 * p2) 2 (2 * b1 + 1), ← Int.mul_assoc 2 p2 p2, ← Int.mul_assoc (2 * p2 * p2) 1]
+    rw [Int.mul_left_comm (p2 * p2) 2 (2 * b1 + 1)]
     simp [Int.mul_assoc]
   have n3 : p2 * p2 * (b1 * (2 * b1 + 1)) = b1 * (2 * b1 + 1) * (p2 * p2) :=
     Int.mul_comm (p2 * p2) (b1 * (2 * b1 + 1))
