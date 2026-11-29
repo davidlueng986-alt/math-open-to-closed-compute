@@ -57,9 +57,9 @@ lemma coeff_eq_zero_of_two_X_deriv_eq_sub_one {K : Type*} [Field K] [CharZero K]
   intro n hn
   have hc := congrArg (fun f : K[X] => f.coeff n) h
   rcases Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hn) with ⟨m, rfl⟩
-  simp only [mul_assoc, coeff_C_mul, coeff_X_mul_succ, coeff_derivative, coeff_sub,
-    coeff_one, Nat.succ_ne_zero, ↓reduceIte, sub_zero] at hc
-  -- hc : (2 : K) * (P.coeff (m + 1) * ↑(m + 1)) = P.coeff (m + 1)
+  have h2 : (2 : K[X]) = C (2 : K) := (map_ofNat C 2).symm
+  rw [mul_assoc, h2, coeff_C_mul, coeff_X_mul_succ, coeff_derivative,
+    coeff_sub, coeff_one, if_neg (Nat.succ_ne_zero m), sub_zero] at hc
   have hfactor : (((2 * m + 1 : ℕ) : K)) * P.coeff (m + 1) = 0 := by
     push_cast
     linear_combination hc
@@ -109,8 +109,8 @@ theorem eq83_p1_zero_degA_lt_k_impossible {K : Type*} [Field K] [CharZero K]
       Polynomial.natDegree_le_of_dvd hV2A_dvd hsub_ne
     rw [Polynomial.natDegree_X_pow] at hle
     have h2A_deg : (2 * A).natDegree ≤ A.natDegree := by
-      have : (2 : K[X]) = C (2 : K) := by simp
-      rw [this]
+      have h2 : (2 : K[X]) = C (2 : K) := (map_ofNat C 2).symm
+      rw [h2]
       exact Polynomial.natDegree_C_mul_le (2 : K) A
     have hlt : (V - 2 * A).natDegree < k := by
       calc
@@ -192,7 +192,8 @@ theorem control_system_char_p_binomial {R : Type*} [CommRing R] (M : ℕ) (hM : 
       rfl
     have hR : (2 * (M : R) - 1) = 0 := by rw [← hcast]; exact hchar
     have hC := congrArg (C : R →+* R[X]) hR
-    simpa [map_sub, map_mul, map_ofNat, map_natCast, map_one, map_zero] using hC
+    rw [map_sub, map_mul, map_ofNat, map_natCast, map_one, map_zero] at hC
+    exact hC
   rw [derivative_sq]
   have hcalc :
       4 * X * (2 * P * derivative P) + 8 * P ^ 2 - 8 * P + 3 - 3 * H ^ 2
@@ -232,11 +233,11 @@ lemma coeff_comp_neg_X {R : Type*} [CommRing R] (f : R[X]) :
   · intro p q hp hq n
     rw [add_comp, coeff_add, hp n, hq n, coeff_add, mul_add]
   · intro m a n
-    rw [monomial_comp, neg_eq_neg_one_mul, mul_pow, ← C_eq_natCast, C_neg, C_1]
+    rw [monomial_comp, neg_eq_neg_one_mul, mul_pow]
+    have h1 : (-1 : R[X]) ^ m = C ((-1 : R) ^ m) := by
+      rw [map_pow, map_neg, map_one]
     have hmon : C a * ((-1 : R[X]) ^ m * X ^ m) = Polynomial.monomial m (a * (-1) ^ m) := by
-      rw [← C_mul_X_pow_eq_monomial]
-      have h1 : (-1 : R[X]) ^ m = C ((-1 : R) ^ m) := by simp
-      rw [h1, ← mul_assoc, ← map_mul]
+      rw [← C_mul_X_pow_eq_monomial, h1, ← mul_assoc, ← map_mul]
     rw [hmon, coeff_monomial, coeff_monomial]
     by_cases hmn : m = n
     · subst hmn
@@ -252,7 +253,7 @@ lemma mul_derivative_pow_mul {R : Type*} [CommRing R] (A C : R[X]) (r : ℕ) :
     simp
   | succ k ih =>
     rw [pow_succ, mul_assoc, derivative_mul]
-    have hmul : A * (A ^ k * derivative (A * C) + derivative (A ^ k) * (A * C))
+    have hmul : A * (derivative (A ^ k) * (A * C) + A ^ k * derivative (A * C))
         = A ^ k * (A * derivative (A * C)) + (A * derivative (A ^ k * 1)) * (A * C) := by
       simp only [mul_one]
       ring
@@ -329,9 +330,10 @@ theorem eq83_p1_zero_even_AV_odd_M_impossible {K : Type*} [Field K] [CharZero K]
           = 8 * A ^ 2 * (X * derivative B)
             + (8 * A * (X * derivative A) + 8 * A ^ 2 - 3 * V ^ 2) * B := by ring
       rw [haux]
-      simp only [add_comp, sub_comp, mul_comp, pow_comp, ofNat_comp, hAeven, hVeven, Bneg]
+      simp only [add_comp, sub_comp, mul_comp, pow_comp, ofNat_comp, Nat.cast_ofNat,
+        hAeven, hVeven, Bneg]
     have hrew2 : (8 * A - 6 * V).comp (-X) = 8 * A - 6 * V := by
-      simp only [sub_comp, mul_comp, ofNat_comp, hAeven, hVeven]
+      simp only [sub_comp, mul_comp, ofNat_comp, Nat.cast_ofNat, hAeven, hVeven]
     rw [hrew1, hrew2, hA_xd, hB_xd] at hcomp
     linear_combination hcomp
   -- Step 3: Subtract to get the homogeneous ODE for B_odd := B - Bneg
@@ -344,7 +346,7 @@ theorem eq83_p1_zero_even_AV_odd_M_impossible {K : Type*} [Field K] [CharZero K]
           + (8 * X * A * derivative A + 8 * A ^ 2 - 3 * V ^ 2) * Bneg) = 0 := by
       rw [hode_B, hode_Bneg, sub_self]
     have hderiv_sub : derivative Bodd = derivative B - derivative Bneg := derivative_sub
-    linear_combination -hsub + 8 * X * A ^ 2 * hderiv_sub
+    linear_combination -hsub - 8 * X * A ^ 2 * hderiv_sub
   -- Step 4: Coprimality of A and 3 * V ^ 2 from B * V - X ^ 2 * A * U = 2
   have hbezout : B * V - X ^ 2 * A * U = 2 := by
     calc
@@ -353,8 +355,8 @@ theorem eq83_p1_zero_even_AV_odd_M_impossible {K : Type*} [Field K] [CharZero K]
   have hcop_AV : IsCoprime A V := by
     refine ⟨C (-2 : K)⁻¹ * (X ^ 2 * U), C (2 : K)⁻¹ * B, ?_⟩
     have h2 : (C (2 : K)⁻¹ : K[X]) * 2 = 1 := by
-      have : (2 : K[X]) = C (2 : K) := by simp
-      rw [this, ← map_mul, inv_mul_cancel₀ (by norm_num : (2 : K) ≠ 0), map_one]
+      have hc2 : (2 : K[X]) = C (2 : K) := (map_ofNat C 2).symm
+      rw [hc2, ← map_mul, inv_mul_cancel₀ (by norm_num : (2 : K) ≠ 0), map_one]
     have hneg2 : (C (-2 : K)⁻¹ : K[X]) = - C (2 : K)⁻¹ := by
       rw [inv_neg, map_neg]
     rw [hneg2]
@@ -365,8 +367,8 @@ theorem eq83_p1_zero_even_AV_odd_M_impossible {K : Type*} [Field K] [CharZero K]
       _ = 1 := h2
   have hcop_A3 : IsCoprime A (3 : K[X]) := by
     refine ⟨0, C (3 : K)⁻¹, ?_⟩
-    have : (3 : K[X]) = C (3 : K) := by simp
-    rw [zero_mul, zero_add, this, ← map_mul, inv_mul_cancel₀ (by norm_num : (3 : K) ≠ 0), map_one]
+    have hc3 : (3 : K[X]) = C (3 : K) := (map_ofNat C 3).symm
+    rw [zero_mul, zero_add, hc3, ← map_mul, inv_mul_cancel₀ (by norm_num : (3 : K) ≠ 0), map_one]
   have hcop_A3V2 : IsCoprime A (3 * V ^ 2) :=
     hcop_A3.mul_right (hcop_AV.pow_right)
   -- Step 5: Infinite descent: A ^ r ∣ Bodd for all r : ℕ
