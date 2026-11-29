@@ -193,7 +193,9 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
     | 0 =>
       simp only [hatPQ]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · intro j hj; have hj0 : j ≠ 0 := by omega; simp [coeff_one, hj0]
+      · intro j hj
+        have hj0 : j ≠ 0 := by omega
+        simp [coeff_one, hj0]
       · exact ⟨⟨0, by simp⟩, by simp⟩
       · intro j hj; omega
       · intro _; exact ⟨1, ⟨0, by norm_num⟩, by simp⟩
@@ -279,7 +281,6 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
         dsimp only [hatPQ, N, P1, Q1, P2, Q2, P3, Q3, P4, Q4, f2, f3, f4]
         simp only [neg_mul, coeff_sub, coeff_add, coeff_neg, coeff_C_mul,
           coeff_C_mul_X_mul, coeff_C_mul_X_sq_mul]
-        ring
       have hQ_coeff : ∀ j : ℕ, (hatPQ M N).2.coeff j =
           -(if j = 0 then 0 else 4 * ((N : ℤ) - 1) * Q1.coeff (j - 1))
           - (if j < 2 then 0 else f2 * (2 * (N : ℤ) - 3) * Q2.coeff (j - 2))
@@ -292,7 +293,6 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
         dsimp only [hatPQ, N, P1, Q1, P2, Q2, P3, Q3, P4, Q4, f2, f3, f4]
         simp only [neg_mul, coeff_sub, coeff_add, coeff_neg, coeff_C_mul,
           coeff_C_mul_X_mul, coeff_C_mul_X_sq_mul]
-        ring
       have hP_any : ∀ (k : ℕ) (hk : k < N) (i : ℕ), i ≤ k → i % 2 = k % 2 →
           (2 : ℤ) ^ ((k - i) / 4) ∣ (hatPQ M k).1.coeff i := by
         intro k hk i hi hpar
