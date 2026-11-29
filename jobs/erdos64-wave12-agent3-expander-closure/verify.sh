@@ -6,6 +6,7 @@ JOB_DIR="$REPO_ROOT/jobs/erdos64-wave12-agent3-expander-closure"
 OUT_DIR="$REPO_ROOT/out"
 mkdir -p "$OUT_DIR"
 
+git config --global --add safe.directory '*' || true
 git -C "$REPO_ROOT" rev-parse HEAD | tee "$OUT_DIR/source_commit.txt"
 
 # Locate prebuilt Mathlib Lake workspace inside the Lean container
