@@ -177,13 +177,13 @@ private lemma exists_mod_inv_of_coprime (v u : ℕ) (hcop : Nat.Coprime v u) (hu
   have hmod_int : (((v * inv : ℕ) % u : ℕ) : ℤ) = 1 := by
     rw [Int.natCast_emod, Nat.cast_mul, hinv_cast]
     dsimp [a_mod]
-    rw [Int.mul_emod_right, ← Int.mul_emod, Int.mul_emod]
+    rw [Int.mul_emod, Int.emod_emod, ← Int.mul_emod]
     have hmul_mod : ((v : ℤ) * Int.gcdA (v : ℤ) (u : ℤ)) % (u : ℤ) = 1 := by
       have heq : (v : ℤ) * Int.gcdA (v : ℤ) (u : ℤ) = 1 + (u : ℤ) * (-Int.gcdB (v : ℤ) (u : ℤ)) := by
         linarith
       rw [heq, Int.add_mul_emod_self_left]
       exact Int.emod_eq_of_lt (by omega) (by omega)
-    rw [← Int.mul_emod, hmul_mod]
+    exact hmul_mod
   exact Int.ofNat.inj hmod_int
 
 /-- **Symmetric Finite Frobenius Covering Theorem (Two Coprime Scales)**:
