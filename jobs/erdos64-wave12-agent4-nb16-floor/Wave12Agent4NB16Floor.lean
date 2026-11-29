@@ -168,7 +168,7 @@ private theorem isCycle_of_nb_nodup_tail {v : V} (p : G.Walk v v)
         refine ⟨?_⟩
         simp only [Walk.edges_cons, List.nodup_cons]
         exact ⟨hnotmem, hrest_path.isTrail.edges_nodup⟩
-      exact ⟨htrail, by simp, hnd⟩
+      exact ⟨⟨htrail, by simp⟩, hnd⟩
 
 private theorem exists_append_of_mem_support_aux :
     ∀ {u v : V} (w : G.Walk u v) {x : V},
@@ -492,7 +492,9 @@ private theorem rot1_iterate_append :
       rw [Function.iterate_succ_apply]
       have h1 : rot1 ⟨_, Walk.cons h (rest.append b)⟩ =
           ⟨_, rest.append (b.append (Walk.cons h Walk.nil))⟩ := by
-        simp [rot1]
+        simp only [rot1]
+        congr 1
+        rw [Walk.append_assoc]
       rw [h1, rot1_iterate_append rest (b.append (Walk.cons h Walk.nil))]
       congr 1
       rw [← Walk.append_assoc]
@@ -514,7 +516,7 @@ private theorem rot1_cnb {v : V} {p : G.Walk v v} (hcyc : IsCyclicallyNonBacktra
       have h2 : IsNonBacktracking ((Walk.cons h rest).append (Walk.cons h Walk.nil)) := by
         have heq : (Walk.cons h rest).append (Walk.cons h rest) =
             ((Walk.cons h rest).append (Walk.cons h Walk.nil)).append rest := by
-          rw [Walk.cons_append, Walk.cons_append, ← Walk.append_assoc]
+          rw [Walk.cons_append, Walk.cons_append, Walk.cons_append, ← Walk.append_assoc]
           rfl
         exact isNonBacktracking_of_append_left (heq ▸ hcyc)
       have h3 : (rest.append (Walk.cons h Walk.nil)).append (rest.append (Walk.cons h Walk.nil)) =
@@ -605,8 +607,7 @@ private theorem rot1_isCycle {v : V} {c : G.Walk v v} (hc : c.IsCycle) :
               List.nodup_singleton, List.mem_singleton, true_and]
             simp only [Walk.support_cons, List.nodup_cons] at hnd_orig
             refine ⟨hnd_orig.2, ?_⟩
-            intro a ha heq
-            subst heq
+            rintro a ha b rfl rfl
             exact hnd_orig.1 ha
       exact isCycle_of_nb_nodup_tail (rest.append (.cons h .nil)) hnb_rot (by simp) hnd_tail
 
@@ -790,7 +791,7 @@ theorem nonSimple_cnb16_exists_exit_cycle (hg : GirthAtLeast G 5) (hno8 : NoCycl
                   · rw [show k₀ + (m + 1) = (k₀ + m) + 1 by omega, Function.iterate_succ_apply', hxp]
                     simp only [rot1, Walk.cons_append]
                     congr 1
-                    rw [← Walk.append_assoc]
+                    rw [← Walk.append_assoc, ← Walk.append_assoc]
                     rfl
                   · rw [Function.iterate_succ_apply', hxc]
                     rfl
@@ -888,7 +889,7 @@ private theorem cubic_cycle_ext_neighbor_card (G : SimpleGraph V) [DecidableRel 
             simp only [Walk.length_reverse, Walk.length_nil] at h0
             simp only [Walk.length_cons] at h3
             omega
-        | cons ha _ =>
+        | cons ha rrev =>
             rename_i u
             have h1 : (Walk.cons h₁ rest).reverse.snd = u := by
               rw [Walk.reverse_cons, hrv]; simp [Walk.cons_append]
