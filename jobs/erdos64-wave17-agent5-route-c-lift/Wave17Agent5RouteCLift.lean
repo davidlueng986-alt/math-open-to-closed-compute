@@ -319,24 +319,24 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
           subst hv1'
           rw [← hv2'] at hu₂
           exact False.elim (h2c.hno_common_pinch v hvU hu₁ hu₂)
-        · simp only [h1, h2, ↓reduceIte] at hid
+        · rw [if_pos h1, if_neg h2] at hid
           omega
       · by_cases h2 : s₂ ∉ W ∧ G.Adj v s₂
-        · simp only [h1, h2, ↓reduceIte] at hid
+        · rw [if_neg h1, if_pos h2] at hid
           omega
-        · simp only [h1, h2, ↓reduceIte] at hid
+        · rw [if_neg h1, if_neg h2] at hid
           omega
     · -- v = s₁ ∈ W
       rw [hv1] at hvW ⊢
       have hc : 2 ≤ (G.neighborFinset s₁ ∩ U).card := hs₁_mem_iff.mp hvW
       have hsub : G.neighborFinset s₁ ∩ U ⊆ G.neighborFinset s₁ ∩ W :=
-        Finset.inter_subset_inter_right hUW
+        Finset.inter_subset_inter_left hUW
       exact le_trans hc (Finset.card_le_card hsub)
     · -- v = s₂ ∈ W
       rw [hv2] at hvW ⊢
       have hc : 2 ≤ (G.neighborFinset s₂ ∩ U).card := hs₂_mem_iff.mp hvW
       have hsub : G.neighborFinset s₂ ∩ U ⊆ G.neighborFinset s₂ ∩ W :=
-        Finset.inter_subset_inter_right hUW
+        Finset.inter_subset_inter_left hUW
       exact le_trans hc (Finset.card_le_card hsub)
   -- At most 2 vertices in W have inducedDeg = 2:
   -- Construct an explicit 2-element superset {p₁, p₂} containing all degree-2 vertices of W!
@@ -375,7 +375,7 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
         · by_cases h2 : s₂ ∉ W ∧ G.Adj v s₂
           · rw [hp₂_out h2.1 v hvU h2.2]
             simp
-          · simp only [h1, h2, ↓reduceIte] at hid
+          · rw [if_neg h1, if_neg h2] at hid
             omega
       · rw [hv1] at hvW ⊢
         rw [← hp₁_in hvW]
@@ -517,6 +517,7 @@ theorem asym_constant_step_spectrum_and_slope (p q b : ℕ → ℕ) (m d : ℕ)
     have hdiff := asym_step_shift_exact_identity p q b hk_lt
     rw [hstep (m - (r + 1)) hk_lt, hk_succ] at hdiff
     have hprev := ih hr_le
+    have hmul : d * (r + 1) = d * r + d := by ring
     omega
 
 /-- **Theorem 6 (Odd-Prime Mod-`p` Trap-Breaking Dichotomy)**:
