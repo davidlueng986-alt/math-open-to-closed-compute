@@ -79,19 +79,16 @@ def main() -> int:
         return aproc.returncode
 
     axioms_found = {}
-    for line in aproc.stdout.splitlines():
-        m1 = re.match(r"^'([^']+)' depends on axioms: \[([^\]]*)\]", line.strip())
-        m2 = re.match(r"^'([^']+)' does not depend on any axioms", line.strip())
-        if m1:
-            name = m1.group(1)
-            axs = [a.strip() for a in m1.group(2).split(",") if a.strip()]
-            axioms_found[name] = axs
-            bad_axs = [a for a in axs if a not in ALLOWED_AXIOMS]
-            if bad_axs:
-                print(f"FAIL: {name} uses disallowed axioms: {bad_axs}", file=sys.stderr)
-                return 1
-        elif m2:
-            axioms_found[m2.group(1)] = []
+    for m1 in re.finditer(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", aproc.stdout, flags=re.S):
+        name = m1.group(1)
+        axs = [a.strip() for a in m1.group(2).split(",") if a.strip()]
+        axioms_found[name] = axs
+        bad_axs = [a for a in axs if a not in ALLOWED_AXIOMS]
+        if bad_axs:
+            print(f"FAIL: {name} uses disallowed axioms: {bad_axs}", file=sys.stderr)
+            return 1
+    for m2 in re.finditer(r"'([^']+)' does not depend on any axioms", aproc.stdout):
+        axioms_found[m2.group(1)] = []
 
     if len(axioms_found) != len(decls):
         print(f"FAIL: expected {len(decls)} axiom reports, got {len(axioms_found)}", file=sys.stderr)
