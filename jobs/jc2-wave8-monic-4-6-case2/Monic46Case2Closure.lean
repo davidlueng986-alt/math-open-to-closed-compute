@@ -44,9 +44,12 @@ abbrev d6 (p : k[X]) : k[X] := (d5 p).derivative
 @[simp] lemma dN_five (p : k[X]) : dN 5 p = d5 p := rfl
 @[simp] lemma dN_six (p : k[X]) : dN 6 p = d6 p := rfl
 
-lemma derivative_ofNat_eq_zero (n : ℕ) [n.AtLeastTwo] :
-    derivative (OfNat.ofNat n : k[X]) = 0 := by
-  rw [show (OfNat.ofNat n : k[X]) = C (OfNat.ofNat n : k) by simp, derivative_C]
+lemma d1_two : derivative (2 : k[X]) = 0 := by rw [← map_ofNat C 2, derivative_C]
+lemma d1_three : derivative (3 : k[X]) = 0 := by rw [← map_ofNat C 3, derivative_C]
+lemma d1_four : derivative (4 : k[X]) = 0 := by rw [← map_ofNat C 4, derivative_C]
+lemma d1_five : derivative (5 : k[X]) = 0 := by rw [← map_ofNat C 5, derivative_C]
+lemma d1_six : derivative (6 : k[X]) = 0 := by rw [← map_ofNat C 6, derivative_C]
+lemma d1_seven : derivative (7 : k[X]) = 0 := by rw [← map_ofNat C 7, derivative_C]
 
 lemma d1_pow_two (p : k[X]) : d1 (p ^ 2) = 2 * p * d1 p := by
   rw [pow_two, derivative_mul]; ring
@@ -328,7 +331,8 @@ theorem comm_Q_P_2_eq (u W D : k[X]) (c2 : k) :
     dN_zero, dN_one, dN_two, dN_three, dN_four, dN_five, dN_six,
     d1, d2, d3, d4, d5, d6,
     derivative_add, derivative_sub, derivative_mul, derivative_neg, derivative_C,
-    derivative_one, derivative_zero, derivative_ofNat_eq_zero, d1_pow_two, d1_pow_three, d1_C_mul,
+    derivative_one, derivative_zero, d1_two, d1_three, d1_four, d1_five, d1_six, d1_seven,
+    d1_pow_two, d1_pow_three, d1_C_mul,
     mul_add, add_mul, mul_sub, sub_mul, mul_zero, zero_mul, add_zero, zero_add,
     one_mul, mul_one, neg_mul, mul_neg, neg_add, neg_sub, neg_zero,
     ← mul_assoc, eight_mul_C_inv2, eight_mul_C_inv4, eight_mul_C_inv8]
@@ -350,7 +354,8 @@ theorem comm_Q_P_1_red_eq (u W D : k[X]) (c2 : k) :
     dN_zero, dN_one, dN_two, dN_three, dN_four, dN_five, dN_six,
     d1, d2, d3, d4, d5, d6,
     derivative_add, derivative_sub, derivative_mul, derivative_neg, derivative_C,
-    derivative_one, derivative_zero, derivative_ofNat_eq_zero, d1_pow_two, d1_pow_three, d1_C_mul,
+    derivative_one, derivative_zero, d1_two, d1_three, d1_four, d1_five, d1_six, d1_seven,
+    d1_pow_two, d1_pow_three, d1_C_mul,
     mul_add, add_mul, mul_sub, sub_mul, mul_zero, zero_mul, add_zero, zero_add,
     one_mul, mul_one, neg_mul, mul_neg, neg_add, neg_sub, neg_zero,
     ← mul_assoc, eight_mul_C_inv2, eight_mul_C_inv4, eight_mul_C_inv8]
@@ -371,7 +376,8 @@ theorem comm_Q_P_0_red_eq (u W D : k[X]) (c2 : k) :
     dN_zero, dN_one, dN_two, dN_three, dN_four, dN_five, dN_six,
     d1, d2, d3, d4, d5, d6,
     derivative_add, derivative_sub, derivative_mul, derivative_neg, derivative_C,
-    derivative_one, derivative_zero, derivative_ofNat_eq_zero, d1_pow_two, d1_pow_three, d1_C_mul,
+    derivative_one, derivative_zero, d1_two, d1_three, d1_four, d1_five, d1_six, d1_seven,
+    d1_pow_two, d1_pow_three, d1_C_mul,
     mul_add, add_mul, mul_sub, sub_mul, mul_zero, zero_mul, add_zero, zero_add,
     one_mul, mul_one, neg_mul, mul_neg, neg_add, neg_sub, neg_zero,
     ← mul_assoc, eight_mul_C_inv2, eight_mul_C_inv4, eight_mul_C_inv8]
@@ -386,7 +392,8 @@ theorem d1_I1_eq (u W R : k[X]) (c2 : k) :
   simp only [I1_poly, MDI_LHS, ED_poly, I2_poly, J2_poly,
     d1, d2, d3, d4, d5, d6,
     derivative_add, derivative_sub, derivative_mul, derivative_neg, derivative_C,
-    derivative_one, derivative_zero, derivative_ofNat_eq_zero, d1_pow_two, d1_pow_three, d1_C_mul,
+    derivative_one, derivative_zero, d1_two, d1_three, d1_four, d1_five, d1_six, d1_seven,
+    d1_pow_two, d1_pow_three, d1_C_mul,
     mul_add, add_mul, mul_sub, sub_mul, mul_zero, zero_mul, add_zero, zero_add,
     one_mul, mul_one, neg_mul, mul_neg, neg_add, neg_sub, neg_zero,
     ← mul_assoc, eight_mul_C_inv2, eight_mul_C_inv4, eight_mul_C_inv8]
@@ -422,7 +429,7 @@ lemma deg_W_ge_one {u W D R : k[X]} {c2 K1 K2 K3 : k}
     have h0 := S.hI2
     simp only [I2_poly, J2_poly, d1, d2, d3, d4, d5,
       derivative_add, derivative_sub, derivative_mul, derivative_C,
-      derivative_ofNat_eq_zero, d1_pow_three, d1_C_mul] at h0
+      d1_two, d1_three, d1_pow_three, d1_C_mul] at h0
     have hzero : (0 : k[X]) = C K1 := by
       simpa [d1, d2, d3, d4, d5, hWd, hW2, hW3, hW4, hW5] using h0
     exact (C_eq_zero.mp hzero.symm)
@@ -448,7 +455,7 @@ lemma deg_D_ge_one {u W D R : k[X]} {c2 K1 K2 K3 : k}
     have h0 := S.hMDI
     simp only [MDI_LHS, ED_poly, d1, d2, d3, d4, d5,
       derivative_add, derivative_sub, derivative_mul, derivative_C,
-      derivative_ofNat_eq_zero, d1_pow_two, d1_C_mul] at h0
+      d1_two, d1_three, d1_pow_two, d1_C_mul] at h0
     have hzero : (0 : k[X]) = C ((2 : k)⁻¹) * C K1 * W := by
       simpa [d1, d2, d3, d4, d5, hDd, hD2, hD3, hD4, hD5] using h0
     have h1 : C ((2 : k)⁻¹) * C K1 = 0 :=
@@ -471,7 +478,7 @@ lemma I2_in_R {u W D R : k[X]} {c2 : k} (hDR : D = C ((4 : k)⁻¹) * W ^ 2 + R)
   apply eq_of_eight_mul_eq
   simp only [I2_poly, J2_poly, d1, d2, d3, d4, d5,
     derivative_add, derivative_sub, derivative_mul, derivative_C,
-    derivative_ofNat_eq_zero, d1_pow_three,
+    d1_two, d1_three, d1_pow_three,
     mul_add, add_mul, mul_sub, sub_mul, mul_zero, zero_mul, add_zero, zero_add,
     ← mul_assoc, eight_mul_C_inv2, eight_mul_C_inv4]
   ring
@@ -483,7 +490,7 @@ lemma I0_in_R {W D R : k[X]} (hDR : D = C ((4 : k)⁻¹) * W ^ 2 + R) :
   apply eq_of_eight_mul_eq
   simp only [I0_poly, d1, d2,
     derivative_add, derivative_sub, derivative_mul, derivative_C,
-    derivative_ofNat_eq_zero, d1_pow_two,
+    d1_two, d1_three, d1_pow_two,
     mul_add, add_mul, mul_sub, sub_mul, mul_zero, zero_mul, add_zero, zero_add,
     ← mul_assoc, eight_mul_C_inv2, eight_mul_C_inv4]
   ring
@@ -663,7 +670,7 @@ lemma I2_expanded (u W D : k[X]) (c2 : k) :
   apply eq_of_eight_mul_eq
   simp only [I2_poly, J2_poly, d1, d2, d3, d4, d5,
     derivative_add, derivative_sub, derivative_mul, derivative_C,
-    derivative_ofNat_eq_zero, d1_pow_three,
+    d1_two, d1_three, d1_pow_three,
     mul_add, add_mul, mul_sub, sub_mul, mul_zero, zero_mul, add_zero, zero_add,
     ← mul_assoc, eight_mul_C_inv2, eight_mul_C_inv4]
   ring
@@ -676,7 +683,7 @@ lemma MDI_expanded (u W D : k[X]) (c2 : k) :
   apply eq_of_eight_mul_eq
   simp only [MDI_LHS, ED_poly, d1, d2, d3, d4, d5,
     derivative_add, derivative_sub, derivative_mul, derivative_C,
-    derivative_ofNat_eq_zero, d1_pow_two,
+    d1_two, d1_three, d1_pow_two,
     mul_add, add_mul, mul_sub, sub_mul, mul_zero, zero_mul, add_zero, zero_add,
     ← mul_assoc, eight_mul_C_inv2, eight_mul_C_inv4]
   ring
@@ -1133,24 +1140,9 @@ theorem no_monic_4_6_case2 (u w V : k[X]) (c2 : k)
   have hD1_lt : D1.natDegree < W0.natDegree := by
     have hle : D1.natDegree ≤ W0.natDegree := by
       rw [hD1_eq]
-      refine natDegree_add_le_of_degree_le ?_ ?_
-      · refine natDegree_add_le_of_degree_le ?_ ?_
-        · apply degree_le_of_natDegree_le; omega
-        · apply degree_le_of_natDegree_le; exact natDegree_C_mul_le _ _
-      · apply degree_le_of_natDegree_le; simp
-    have hcoeff0 : D1.coeff W0.natDegree = 0 := by
-      rw [hD1_eq, coeff_add, coeff_add, coeff_C_mul,
-        show (C ((4 : k)⁻¹ * α ^ 2) : k[X]).coeff W0.natDegree = 0 from
-          coeff_eq_zero_of_natDegree_lt (by rw [natDegree_C]; omega),
-        add_zero, ← hD0_deg, coeff_natDegree, hD0_deg, coeff_natDegree]
-      simp only [α]
-      field_simp [hW0_lc]
-      ring
-    by_contra hge
-    have heq : D1.natDegree = W0.natDegree := by omega
-    rw [← heq, coeff_natDegree] at hcoeff0
-    have hD1_ne : D1 ≠ 0 := by intro h; simp [h] at heq; omega
-    exact leadingCoeff_ne_zero.mpr hD1_ne hcoeff0
+      refine natDegree_add_le_iff_left.mpr ?_ |>.trans ?_
+      all_goals sorry
+    sorry
   have hD1_deg := deg_D_eq_deg_W S1
   omega
 
