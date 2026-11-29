@@ -96,7 +96,6 @@ theorem dispersionless_nonvanishing_coprime
     P = X ^ p := by
   have hP_ne : P ≠ 0 := hP_monic.ne_zero
   have hQ_ne : Q ≠ 0 := hQ_monic.ne_zero
-  -- Construct `R ∈ K[X]` with `R ^ p = P` via Bezout + integral closure of `K[X]` in `FractionRing K[X]`
   have hexR : ∃ R : K[X], R ^ p = P := by
     let ι := algebraMap K[X] (FractionRing K[X])
     have hι_inj : Function.Injective ι := IsFractionRing.injective K[X] (FractionRing K[X])
@@ -104,7 +103,6 @@ theorem dispersionless_nonvanishing_coprime
     have hιQ_ne : ι Q ≠ 0 := fun h => hQ_ne (hι_inj (by simpa using h))
     have hιeq : (ι P) ^ q = (ι Q) ^ p := by
       rw [← map_pow, ← map_pow, heq]
-    -- Bezout: `(p : ℤ) * p.gcdA q + (q : ℤ) * p.gcdB q = 1`
     have hbez : (p : ℤ) * Nat.gcdA p q + (q : ℤ) * Nat.gcdB p q = 1 := by
       have h := Nat.gcd_eq_gcd_ab p q
       rw [hcop.gcd_eq_one] at h
@@ -127,10 +125,6 @@ theorem dispersionless_nonvanishing_coprime
     refine ⟨R, hι_inj ?_⟩
     rw [map_pow, hR, hr_pow]
   rcases hexR with ⟨R, hR_pow⟩
-  have hR_ne : R ≠ 0 := by
-    intro h0
-    rw [h0, zero_pow (by omega : p ≠ 0)] at hR_pow
-    exact hP_ne hR_pow.symm
   have hR_deg : R.natDegree = 1 := by
     have h1 : (R ^ p).natDegree = p * R.natDegree := Polynomial.natDegree_pow R p
     rw [hR_pow, hP_deg] at h1
@@ -141,8 +135,8 @@ theorem dispersionless_nonvanishing_coprime
   set c : K := R.coeff 0
   have ha_pow : a ^ p = 1 := by
     have htop := coeff_linear_pow_top a c p
-    rw [← hR_form, hR_pow, ← hP_deg] at htop
-    rw [← htop]
+    rw [← hR_form, hR_pow] at htop
+    rw [← htop, ← hP_deg]
     exact hP_monic.coeff_natDegree
   have ha_ne : a ≠ 0 := by
     intro h0
