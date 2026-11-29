@@ -38,8 +38,7 @@ Closure DAG (`jobs/hadamard-all-orders/closure-dag/`):
 
 **Verification Hygiene**:
 - Compiled with `-DwarningAsError=true` on Lean 4.36.0.
-- Zero `sorry`, zero `native_decide`, zero custom axioms; standard axioms only
-  (`propext`, `Classical.choice`, `Quot.sound`).
+- Kernel-verified with standard axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/
 
 namespace HadamardWave1Audit
