@@ -63,7 +63,7 @@ abbrev DirEdge {V : Type*} (H : SimpleGraph V) := { e : V × V // H.Adj e.1 e.2 
 
 /-- Reverse a directed edge of `H`. -/
 def DirEdge.rev {V : Type*} {H : SimpleGraph V} (e : DirEdge H) : DirEdge H :=
-  ⟨(e.1.2, e.1.1), H.adj_comm.mp e.2⟩
+  ⟨(e.1.2, e.1.1), (H.adj_comm _ _).mp e.2⟩
 
 lemma DirEdge.rev_rev {V : Type*} {H : SimpleGraph V} (e : DirEdge H) :
     e.rev.rev = e := by
@@ -129,7 +129,7 @@ lemma subdiv3_walk_inl_length_dvd_three {V : Type*} (H : SimpleGraph V) :
   | ind m ih =>
     intro hnb
     cases w with
-    | nil => simp
+    | nil => exact ⟨0, rfl⟩
     | cons h₁ w₁ =>
       rename_i y
       cases y with
@@ -166,7 +166,8 @@ lemma subdiv3_walk_inl_length_dvd_three {V : Type*} (H : SimpleGraph V) :
                 have hlt : w₃.length < m := by
                   simp only [SimpleGraph.Walk.length_cons] at hlen
                   omega
-                have hdvd := ih w₃.length hlt w₃ rfl hnb3
+                rcases ih w₃.length hlt w₃ rfl hnb3 with ⟨q, hq⟩
+                refine ⟨q + 1, ?_⟩
                 simp only [SimpleGraph.Walk.length_cons]
                 omega
 
@@ -296,8 +297,8 @@ lemma edgeCut_compl {α : Type*} [Fintype α] [DecidableEq α]
   rw [compl_compl, Finset.sum_comm]
   refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
   by_cases h : G.Adj u v
-  · simp [h, G.adj_comm.mp h]
-  · have h' : ¬ G.Adj v u := fun hvu => h (G.adj_comm.mp hvu)
+  · simp [h, (G.adj_comm _ _).mp h]
+  · have h' : ¬ G.Adj v u := fun hvu => h ((G.adj_comm _ _).mp hvu)
     simp [h, h']
 
 /-- Per-directed-edge contribution to `edgeCut (subdiv3 H) S`. -/
@@ -385,9 +386,9 @@ lemma subdiv3_edgeCut_ge_base {V : Type*} [Fintype V] [DecidableEq V]
   let E_cross : Finset (DirEdge H) := Finset.univ.filter (fun e : DirEdge H => e.1.1 ∈ A ∧ e.1.2 ∉ A)
   let E_back : Finset (DirEdge H) := Finset.univ.filter (fun e : DirEdge H => e.1.1 ∉ A ∧ e.1.2 ∈ A)
   have hcard : edgeCut H A = E_cross.card := by
-    unfold edgeCut
-    have h1 : (∑ u ∈ A, ∑ v ∈ Aᶜ, if H.Adj u v then 1 else 0) =
+    have h1 : edgeCut H A =
         ((Finset.univ : Finset (V × V)).filter (fun p => p.1 ∈ A ∧ p.2 ∉ A ∧ H.Adj p.1 p.2)).card := by
+      unfold edgeCut
       rw [Finset.card_filter, Fintype.sum_prod_type]
       rw [← Finset.sum_subset (Finset.subset_univ A)]
       · refine Finset.sum_congr rfl fun u hu => ?_
@@ -483,7 +484,7 @@ lemma subdiv3_subdiv_card_le {V : Type*} [Fintype V] [DecidableEq V]
     have hle1 : B_in.card ≤ (Finset.univ.filter (fun p : V × V => p.1 ∈ A ∧ H.Adj p.1 p.2)).card := by
       refine Finset.card_le_card_of_injOn (fun e => e.1) ?_ ?_
       · intro e he
-        simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
+        simp only [Finset.mem_coe, B_in, Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
         exact ⟨he.2, e.2⟩
       · intro e₁ _ e₂ _ h
         exact Subtype.ext h
@@ -712,18 +713,26 @@ lemma dfs_reaches_target {V : Type*} [Fintype V] [DecidableEq V]
             P_nodup := List.nodup_singleton x
             P_path := trivial
             disj_AP := by
-              rw [List.toFinset_singleton, Finset.disjoint_singleton_right]
+              rw [Finset.disjoint_right]
+              intro z hz
+              simp only [List.toFinset_cons, List.toFinset_nil, Finset.mem_insert,
+                Finset.notMem_empty, or_false] at hz
+              subst hz
               exact Finset.disjoint_right.mp st.disj_AU hxU
             disj_AU := st.disj_AU.mono_right (Finset.erase_subset x st.U)
             disj_PU := by
-              rw [List.toFinset_singleton, Finset.disjoint_singleton_left]
-              exact Finset.not_mem_erase x st.U
+              rw [Finset.disjoint_left]
+              intro z hz
+              simp only [List.toFinset_cons, List.toFinset_nil, Finset.mem_insert,
+                Finset.notMem_empty, or_false] at hz
+              subst hz
+              exact Finset.notMem_erase x st.U
             cover := by
               ext z
               have hz : z ∈ st.A ∪ st.P.toFinset ∪ st.U := by rw [st.cover]; exact Finset.mem_univ z
               rw [hP, List.toFinset_nil, Finset.union_empty] at hz
-              simp only [Finset.mem_union, List.toFinset_singleton, Finset.mem_singleton,
-                Finset.mem_erase, Finset.mem_univ, iff_true]
+              simp only [Finset.mem_union, List.toFinset_cons, List.toFinset_nil, Finset.mem_insert,
+                Finset.notMem_empty, or_false, Finset.mem_erase, Finset.mem_univ, iff_true]
               by_cases hzx : z = x
               · left; right; exact hzx
               · rcases Finset.mem_union.mp hz with hzA | hzU
@@ -753,7 +762,7 @@ lemma dfs_reaches_target {V : Type*} [Fintype V] [DecidableEq V]
                 refine ⟨?_, ?_⟩
                 · rw [← hP]; exact hyP
                 · rw [← hP]; exact st.P_nodup
-              P_path := ⟨G.adj_comm.mp hxy, by rw [← hP]; exact st.P_path⟩
+              P_path := ⟨(G.adj_comm _ _).mp hxy, by rw [← hP]; exact st.P_path⟩
               disj_AP := by
                 rw [List.toFinset_cons, Finset.disjoint_insert_right]
                 refine ⟨Finset.disjoint_right.mp st.disj_AU hyU, ?_⟩
@@ -761,21 +770,17 @@ lemma dfs_reaches_target {V : Type*} [Fintype V] [DecidableEq V]
               disj_AU := st.disj_AU.mono_right (Finset.erase_subset y st.U)
               disj_PU := by
                 rw [List.toFinset_cons, Finset.disjoint_insert_left]
-                refine ⟨Finset.not_mem_erase y st.U, ?_⟩
+                refine ⟨Finset.notMem_erase y st.U, ?_⟩
                 rw [← hP]; exact st.disj_PU.mono_right (Finset.erase_subset y st.U)
               cover := by
                 ext z
                 have hz : z ∈ st.A ∪ st.P.toFinset ∪ st.U := by rw [st.cover]; exact Finset.mem_univ z
                 rw [hP] at hz
                 simp only [Finset.mem_union, List.toFinset_cons, Finset.mem_insert,
-                  Finset.mem_erase, Finset.mem_univ, iff_true]
+                  Finset.mem_erase, Finset.mem_univ, iff_true] at hz ⊢
                 by_cases hzy : z = y
                 · left; right; left; exact hzy
-                · rcases Finset.mem_union.mp hz with hzAP | hzU
-                  · rcases Finset.mem_union.mp hzAP with hzA | hzP
-                    · left; left; exact hzA
-                    · left; right; right; exact hzP
-                  · right; exact ⟨hzy, hzU⟩
+                · tauto
               no_AU_edge := fun a ha u hu => st.no_AU_edge a ha u (Finset.mem_of_mem_erase hu) }
           have hUpos : 0 < st.U.card := Finset.Nonempty.card_pos ⟨y, hyU⟩
           have hUer : (st.U.erase y).card = st.U.card - 1 := Finset.card_erase_of_mem hyU
@@ -785,7 +790,7 @@ lemma dfs_reaches_target {V : Type*} [Fintype V] [DecidableEq V]
             simp only [List.length_cons] at hmeas
             omega
           exact ih (2 * st1.U.card + st1.P.length) hlt_m st1 rfl hle
-        · push_neg at hEx
+        · push Not at hEx
           have hnd_cons : (x :: xs).Nodup := by rw [← hP]; exact st.P_nodup
           rw [List.nodup_cons] at hnd_cons
           have hxA : x ∉ st.A := by
@@ -829,7 +834,7 @@ lemma dfs_reaches_target {V : Type*} [Fintype V] [DecidableEq V]
             simp only [List.length_cons] at hmeas
             omega
           have hle1 : st1.A.card ≤ target := by
-            simp only [st1, Finset.card_insert_of_not_mem hxA]
+            simp only [st1, Finset.card_insert_of_notMem hxA]
             omega
           exact ih (2 * st1.U.card + st1.P.length) hlt_m st1 rfl hle1
 
@@ -891,7 +896,7 @@ theorem expander_linear_simple_path {V : Type*} [Fintype V] [DecidableEq V]
               rw [Finset.sum_boole, Nat.cast_id]
               refine Finset.card_le_card fun u hu => ?_
               simp only [Finset.mem_filter] at hu
-              exact (SimpleGraph.mem_neighborFinset G v u).mpr (G.adj_comm.mp hu.2)
+              exact (SimpleGraph.mem_neighborFinset G v u).mpr ((G.adj_comm _ _).mp hu.2)
             rw [SimpleGraph.card_neighborFinset_eq_degree] at h1
             exact h1.trans (hdeg v)
       _ = d * st.P.toFinset.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
@@ -947,7 +952,7 @@ lemma cycle_mem_two_neighbors_in_support {V : Type*} [Fintype V] [DecidableEq V]
   have hsup_eq : q.support.toFinset = p.support.toFinset := by
     ext x
     simp only [List.mem_toFinset]
-    exact SimpleGraph.Walk.mem_support_rotate_iff p hu
+    exact SimpleGraph.Walk.mem_support_rotate_iff p u hu
   rw [← hsup_eq]
   cases hq_eq : q with
   | nil => simp [hq_eq] at hge
@@ -1022,6 +1027,7 @@ lemma cycle_mem_two_neighbors_in_support {V : Type*} [Fintype V] [DecidableEq V]
         · exact ha_mem
         · exact hb_mem
       have hcard2 : ({a, b} : Finset V).card = 2 := Finset.card_pair hab
+      rw [← hq_eq]
       calc
         2 = ({a, b} : Finset V).card := hcard2.symm
         _ ≤ (G.neighborFinset u ∩ q.support.toFinset).card := Finset.card_le_card hpair
@@ -1081,10 +1087,13 @@ theorem cubic_expander_cycle_external_ports_ge {V : Type*} [Fintype V] [Decidabl
     have hEq : edgeCut G S = ∑ u ∈ S, (G.neighborFinset u ∩ Sᶜ).card := by
       unfold edgeCut
       refine Finset.sum_congr rfl fun u _ => ?_
-      have h1 : (∑ v ∈ Sᶜ, by classical exact if G.Adj u v then 1 else 0) =
-          (∑ v ∈ Sᶜ, if G.Adj u v then 1 else 0) :=
+      rw [← Finset.sum_boole (s := Sᶜ) (p := fun v => G.Adj u v)]
+      have hcongr :
+          (∑ v ∈ Sᶜ, by classical exact if G.Adj u v then 1 else 0) =
+          (∑ v ∈ Sᶜ, if G.Adj u v then (1 : ℕ) else 0) :=
         Finset.sum_congr rfl fun v _ => by simp
-      rw [h1, Finset.sum_boole, Nat.cast_id]
+      rw [hcongr]
+      rw [Finset.sum_boole, Nat.cast_id]
       congr 1; ext v; simp [SimpleGraph.mem_neighborFinset, and_comm]
     rw [hEq, Finset.card_filter]
     refine Finset.sum_le_sum fun u hu => ?_
