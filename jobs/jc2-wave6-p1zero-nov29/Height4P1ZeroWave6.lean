@@ -40,7 +40,6 @@ private lemma coeff_sparse4 {K : Type*} [CommRing K] {k : ℕ} (hk : 1 ≤ k)
     (c1 c2 c3 c4 : K)
     (h : C c1 * X ^ k + C c2 * X ^ (2 * k) + C c3 * X ^ (3 * k) + C c4 * X ^ (4 * k) = 0) :
     c1 = 0 ∧ c2 = 0 ∧ c3 = 0 ∧ c4 = 0 := by
-  have hk0 : k ≠ 0 := by omega
   have h1 := congrArg (fun p : K[X] => p.coeff k) h
   have h2 := congrArg (fun p : K[X] => p.coeff (2 * k)) h
   have h3 := congrArg (fun p : K[X] => p.coeff (3 * k)) h
@@ -52,10 +51,10 @@ private lemma coeff_sparse4 {K : Type*} [CommRing K] {k : ℕ} (hk : 1 ≤ k)
   have ne24 : 2 * k ≠ 4 * k := by omega
   have ne34 : 3 * k ≠ 4 * k := by omega
   simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero,
-    if_pos rfl, if_neg ne12, if_neg ne13, if_neg ne14,
-    if_neg ne12.symm, if_neg ne23, if_neg ne24,
-    if_neg ne13.symm, if_neg ne23.symm, if_neg ne34,
-    if_neg ne14.symm, if_neg ne24.symm, if_neg ne34.symm,
+    ite_eq_right ne12, ite_eq_right ne13, ite_eq_right ne14,
+    ite_eq_right ne12.symm, ite_eq_right ne23, ite_eq_right ne24,
+    ite_eq_right ne13.symm, ite_eq_right ne23.symm, ite_eq_right ne34,
+    ite_eq_right ne14.symm, ite_eq_right ne24.symm, ite_eq_right ne34.symm,
     add_zero, zero_add] at h1 h2 h3 h4
   exact ⟨h1, h2, h3, h4⟩
 
@@ -87,19 +86,18 @@ private lemma coeff_sparse6 {K : Type*} [CommRing K] {k : ℕ} (hk : 1 ≤ k)
   have ne46 : 4 * k ≠ 6 * k := by omega
   have ne56 : 5 * k ≠ 6 * k := by omega
   simp only [coeff_add, coeff_C_mul_X_pow, coeff_zero,
-    if_pos rfl,
-    if_neg ne12, if_neg ne13, if_neg ne14, if_neg ne15, if_neg ne16,
-    if_neg ne12.symm, if_neg ne23, if_neg ne24, if_neg ne25, if_neg ne26,
-    if_neg ne13.symm, if_neg ne23.symm, if_neg ne34, if_neg ne35, if_neg ne36,
-    if_neg ne14.symm, if_neg ne24.symm, if_neg ne34.symm, if_neg ne45, if_neg ne46,
-    if_neg ne15.symm, if_neg ne25.symm, if_neg ne35.symm, if_neg ne45.symm, if_neg ne56,
-    if_neg ne16.symm, if_neg ne26.symm, if_neg ne36.symm, if_neg ne46.symm, if_neg ne56.symm,
+    ite_eq_right ne12, ite_eq_right ne13, ite_eq_right ne14, ite_eq_right ne15, ite_eq_right ne16,
+    ite_eq_right ne12.symm, ite_eq_right ne23, ite_eq_right ne24, ite_eq_right ne25, ite_eq_right ne26,
+    ite_eq_right ne13.symm, ite_eq_right ne23.symm, ite_eq_right ne34, ite_eq_right ne35, ite_eq_right ne36,
+    ite_eq_right ne14.symm, ite_eq_right ne24.symm, ite_eq_right ne34.symm, ite_eq_right ne45, ite_eq_right ne46,
+    ite_eq_right ne15.symm, ite_eq_right ne25.symm, ite_eq_right ne35.symm, ite_eq_right ne45.symm, ite_eq_right ne56,
+    ite_eq_right ne16.symm, ite_eq_right ne26.symm, ite_eq_right ne36.symm, ite_eq_right ne46.symm, ite_eq_right ne56.symm,
     add_zero, zero_add] at h1 h2 h3 h4 h5 h6
   exact ⟨h1, h2, h3, h4, h5, h6⟩
 
-/-- Helper: `X * derivative (X ^ n) = (n : K[X]) * X ^ n` for `n ≥ 1`. -/
+/-- Helper: `X * derivative (X ^ n) = C (n : K) * X ^ n` for `n ≥ 1`. -/
 private lemma X_mul_derivative_X_pow {K : Type*} [CommRing K] {n : ℕ} (hn : 1 ≤ n) :
-    X * derivative (X ^ n : K[X]) = (n : K[X]) * X ^ n := by
+    X * derivative (X ^ n : K[X]) = C (n : K) * X ^ n := by
   rw [derivative_X_pow]
   cases n with
   | zero => omega
@@ -117,13 +115,13 @@ theorem eq83_degree2_xk_impossible
     let H : K[X] := 1 + C h1 * X ^ k + C h2 * X ^ (2 * k)
     4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 ≠ 3 * H ^ 2 := by
   intro P H heq
-  have hXdP : X * derivative P = C p1 * ((k : K[X]) * X ^ k) + C p2 * (((2 * k : ℕ) : K[X]) * X ^ (2 * k)) := by
+  have hXdP : X * derivative P = C p1 * (C (k : K) * X ^ k) + C p2 * (C ((2 * k : ℕ) : K) * X ^ (2 * k)) := by
     dsimp only [P]
     simp only [derivative_add, derivative_one, derivative_mul, derivative_C, zero_mul, zero_add]
-    rw [mul_add, ← mul_assoc, mul_comm X (C p1), mul_assoc, X_mul_derivative_X_pow hk,
-        ← mul_assoc, mul_comm X (C p2), mul_assoc, X_mul_derivative_X_pow (by omega : 1 ≤ 2 * k)]
+    rw [mul_add, mul_left_comm X (C p1), X_mul_derivative_X_pow hk,
+        mul_left_comm X (C p2), X_mul_derivative_X_pow (by omega : 1 ≤ 2 * k)]
   have hP2' : 4 * X * derivative (P ^ 2) = 8 * P * (X * derivative P) := by
-    rw [derivative_pow_two]
+    rw [sq, derivative_mul]
     ring
   have hexp :
       C (8 * ((k : K) + 1) * p1 - 6 * h1) * X ^ k +
@@ -137,9 +135,8 @@ theorem eq83_degree2_xk_impossible
     have hpow2 : (X ^ k : K[X]) ^ 2 = X ^ (2 * k) := by rw [← pow_mul]; ring_nf
     have hpow3 : (X ^ k : K[X]) * X ^ (2 * k) = X ^ (3 * k) := by rw [← pow_add]; ring_nf
     have hpow4 : (X ^ (2 * k) : K[X]) ^ 2 = X ^ (4 * k) := by rw [← pow_mul]; ring_nf
-    have hcast2 : ((2 * k : ℕ) : K[X]) = C (2 * (k : K)) := by push_cast; simp [map_mul, map_ofNat]
-    have hcast1 : ((k : ℕ) : K[X]) = C (k : K) := by simp
-    rw [hcast1, hcast2] at hsub
+    have hcast2 : C ((2 * k : ℕ) : K) = 2 * C (k : K) := by push_cast; simp [map_mul, map_ofNat]
+    rw [hcast2] at hsub
     rw [← hsub]
     simp only [map_sub, map_add, map_mul, map_pow, map_ofNat, map_one]
     linear_combination
@@ -150,6 +147,7 @@ theorem eq83_degree2_xk_impossible
   cases k with
   | zero => omega
   | succ m =>
+    push_cast at hc1 hc2 hc3 hc4
     by_cases hp1 : p1 = 0
     · subst hp1
       have hh1 : h1 = 0 := by linear_combination -(1 / 6 : K) * hc1
@@ -298,17 +296,17 @@ theorem eq83_degree3_xk_impossible
     4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 ≠ 3 * H ^ 2 := by
   intro P H heq
   have hXdP : X * derivative P =
-      C p1 * ((k : K[X]) * X ^ k) +
-      C p2 * (((2 * k : ℕ) : K[X]) * X ^ (2 * k)) +
-      C p3 * (((3 * k : ℕ) : K[X]) * X ^ (3 * k)) := by
+      C p1 * (C (k : K) * X ^ k) +
+      C p2 * (C ((2 * k : ℕ) : K) * X ^ (2 * k)) +
+      C p3 * (C ((3 * k : ℕ) : K) * X ^ (3 * k)) := by
     dsimp only [P]
     simp only [derivative_add, derivative_one, derivative_mul, derivative_C, zero_mul, zero_add]
     rw [mul_add, mul_add,
-        ← mul_assoc, mul_comm X (C p1), mul_assoc, X_mul_derivative_X_pow hk,
-        ← mul_assoc, mul_comm X (C p2), mul_assoc, X_mul_derivative_X_pow (by omega : 1 ≤ 2 * k),
-        ← mul_assoc, mul_comm X (C p3), mul_assoc, X_mul_derivative_X_pow (by omega : 1 ≤ 3 * k)]
+        mul_left_comm X (C p1), X_mul_derivative_X_pow hk,
+        mul_left_comm X (C p2), X_mul_derivative_X_pow (by omega : 1 ≤ 2 * k),
+        mul_left_comm X (C p3), X_mul_derivative_X_pow (by omega : 1 ≤ 3 * k)]
   have hP2' : 4 * X * derivative (P ^ 2) = 8 * P * (X * derivative P) := by
-    rw [derivative_pow_two]
+    rw [sq, derivative_mul]
     ring
   have hexp :
       C (8 * ((k : K) + 1) * p1 - 6 * h1) * X ^ k +
@@ -327,10 +325,9 @@ theorem eq83_degree3_xk_impossible
     have hpow4b : (X ^ k : K[X]) * X ^ (3 * k) = X ^ (4 * k) := by rw [← pow_add]; ring_nf
     have hpow5 : (X ^ (2 * k) : K[X]) * X ^ (3 * k) = X ^ (5 * k) := by rw [← pow_add]; ring_nf
     have hpow6 : (X ^ (3 * k) : K[X]) ^ 2 = X ^ (6 * k) := by rw [← pow_mul]; ring_nf
-    have hcast1 : ((k : ℕ) : K[X]) = C (k : K) := by simp
-    have hcast2 : ((2 * k : ℕ) : K[X]) = C (2 * (k : K)) := by push_cast; simp [map_mul, map_ofNat]
-    have hcast3 : ((3 * k : ℕ) : K[X]) = C (3 * (k : K)) := by push_cast; simp [map_mul, map_ofNat]
-    rw [hcast1, hcast2, hcast3] at hsub
+    have hcast2 : C ((2 * k : ℕ) : K) = 2 * C (k : K) := by push_cast; simp [map_mul, map_ofNat]
+    have hcast3 : C ((3 * k : ℕ) : K) = 3 * C (k : K) := by push_cast; simp [map_mul, map_ofNat]
+    rw [hcast2, hcast3] at hsub
     rw [← hsub]
     simp only [map_sub, map_add, map_mul, map_pow, map_ofNat, map_one]
     linear_combination
@@ -344,6 +341,7 @@ theorem eq83_degree3_xk_impossible
   cases k with
   | zero => omega
   | succ m =>
+    push_cast at hc1 hc2 hc3 hc4 hc5 hc6
     by_cases hp1 : p1 = 0
     · subst hp1
       have hh1 : h1 = 0 := by linear_combination -(1 / 6 : K) * hc1
@@ -400,10 +398,10 @@ theorem control_system_M9_mod67 :
   have hXdP : X * derivative P = 3 * X ^ 3 + 390 * X ^ 6 + 306 * X ^ 9 := by
     dsimp only [P]
     simp only [derivative_add, derivative_one, derivative_mul, derivative_ofNat,
-      derivative_X_pow, zero_mul, zero_add]
+      derivative_X_pow, map_ofNat, zero_mul, zero_add]
     ring
   have hP2' : 4 * X * derivative (P ^ 2) = 8 * P * (X * derivative P) := by
-    rw [derivative_pow_two]
+    rw [sq, derivative_mul]
     ring
   rw [hP2', hXdP]
   have h67 : (67 : (ZMod 67)[X]) = 0 := by
