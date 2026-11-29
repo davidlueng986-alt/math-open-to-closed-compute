@@ -1,0 +1,63 @@
+name: Wave 14 Unified Lean 4.36.0 Batch Verification & Axiom Audit
+
+on:
+  push:
+    branches:
+      - ci/wave14-unified-lean-audit-20261129
+  workflow_dispatch:
+
+jobs:
+  unified-lean-audit:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Audit all 5 Wave 14 Lean 4.36.0 files (non-aborting)
+        shell: bash
+        run: |
+          set +e
+          git config --global --add safe.directory '*'
+          mkdir -p /tmp/w14_lean
+
+          declare -A BRANCHES=(
+            ["Erdos272SzaboW14.lean"]="ci/jsp233-w14-szabo-20261129:research/jsp233-w14-szabo-20261129/Erdos272SzaboW14.lean"
+            ["Erdos273PivotW14.lean"]="ci/jsp234-w14-pivot-20261129:research/jsp234-w14-pivot-20261129/Erdos273PivotW14.lean"
+            ["JC2NodeI6W14.lean"]="ci/jc2-w14-nodeI6-20261129:research/jc2-w14-nodeI6-20261129/JC2NodeI6W14.lean"
+            ["JC2NodeII3W14.lean"]="ci/jc2-w14-nodeII3-20261129:research/jc2-w14-nodeII3-20261129/JC2NodeII3W14.lean"
+            ["JC2NodeIII3W14.lean"]="ci/jc2-w14-nodeIII3-20261129:research/jc2-w14-nodeIII3-20261129/JC2NodeIII3W14.lean"
+          )
+
+          OVERALL_RC=0
+          echo "=== WAVE 14 UNIFIED LEAN 4.36.0 AUDIT ==="
+          for fname in Erdos272SzaboW14.lean Erdos273PivotW14.lean JC2NodeI6W14.lean JC2NodeII3W14.lean JC2NodeIII3W14.lean; do
+            spec="${BRANCHES[$fname]}"
+            branch="${spec%%:*}"
+            fpath="${spec#*:}"
+            echo ""
+            echo "------------------------------------------------------------"
+            echo "Auditing $fname from $branch ($fpath)"
+            git fetch origin "$branch" --depth=1
+            git show "origin/$branch:$fpath" > "/tmp/w14_lean/$fname"
+            if [ ! -s "/tmp/w14_lean/$fname" ]; then
+              echo "RESULT $fname: FETCH_FAILED"
+              OVERALL_RC=1
+              continue
+            fi
+            (cd /opt/mathlib4 && lake env lean -DwarningAsError=true "/tmp/w14_lean/$fname") > "/tmp/w14_lean/$fname.log" 2>&1
+            rc=$?
+            cat "/tmp/w14_lean/$fname.log"
+            bad_axioms=$(grep -E "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler" "/tmp/w14_lean/$fname.log" | wc -l)
+            echo "SUMMARY $fname: exit_code=$rc axiom_bad=$bad_axioms"
+            if [ "$rc" -ne 0 ] || [ "$bad_axioms" -ne 0 ]; then
+              OVERALL_RC=1
+            fi
+          done
+
+          echo ""
+          echo "=== FINAL EXIT CODE: $OVERALL_RC ==="
+          exit $OVERALL_RC
