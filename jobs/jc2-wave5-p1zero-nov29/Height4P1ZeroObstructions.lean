@@ -61,7 +61,8 @@ lemma coeff_eq_zero_of_two_X_deriv_eq_sub_one {K : Type*} [Field K] [CharZero K]
     have hc := congrArg (fun f : K[X] => f.coeff (m + 1)) h
     have h2 : (2 : K[X]) = C (2 : K) := (map_ofNat C 2).symm
     rw [mul_assoc, h2, coeff_C_mul, coeff_X_mul, coeff_derivative,
-      coeff_sub, coeff_one, if_neg (Nat.succ_ne_zero m), sub_zero] at hc
+      coeff_sub, coeff_one, ite_eq_right.mpr (fun h0 => absurd h0 (Nat.succ_ne_zero m)),
+      sub_zero] at hc
     have hfactor : (((2 * m + 1 : ℕ) : K)) * P.coeff (m + 1) = 0 := by
       push_cast
       linear_combination hc
@@ -180,9 +181,10 @@ theorem control_system_char_p_binomial {R : Type*} [CommRing R] (M : ℕ) (hM : 
     cases M with
     | zero => omega
     | succ m =>
-      rw [derivative_X_pow]
-      have hpow : X * ((↑(m + 1) : R[X]) * X ^ m) = (↑(m + 1) : R[X]) * (X * X ^ m) := by ring
-      rw [Nat.add_sub_cancel, hpow, ← pow_succ']
+      rw [derivative_X_pow, Nat.add_sub_cancel, map_natCast]
+      calc
+        X * ((↑(m + 1) : R[X]) * X ^ m) = (↑(m + 1) : R[X]) * (X * X ^ m) := by ring
+        _ = (↑(m + 1) : R[X]) * X ^ (m + 1) := by rw [← pow_succ']
   have hderivP : X * derivative P = (M : R[X]) * X ^ M := by
     dsimp only [P]
     rw [derivative_add, derivative_one, zero_add]
