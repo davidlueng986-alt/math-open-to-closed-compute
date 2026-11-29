@@ -199,8 +199,7 @@ lemma iterBall_mem_walk (G : SimpleGraph V) [DecidableRel G.Adj] (F A : Finset V
       refine ⟨a, wlk.concat hadj, ha, ?_, ?_⟩
       · rw [Walk.length_concat]; omega
       · intro x hx
-        simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
-          List.mem_singleton] at hx
+        simp only [Walk.support_concat, List.mem_append, List.mem_singleton] at hx
         rcases hx with hx | rfl
         · exact havoid x hx
         · exact hnotF
@@ -367,9 +366,10 @@ theorem expander_disjoint_short_paths_packing (G : SimpleGraph V) [DecidableRel 
         rw [Finset.disjoint_right]
         intro x hx0 hxi
         exact hAv' i' x (List.mem_toFinset.mp hxi) (Finset.mem_union_right _ hx0)
-      · intro i' j' hij
-        exact hDisj' i' j' (fun h => hij (congrArg Fin.succ h))
+      · intro j' i' hij
+        exact hDisj' i' j' (fun h => hij (by subst h; rfl))
 
+omit [Fintype V] in
 lemma walk_split_first_hit (G : SimpleGraph V) (P : Finset V) :
     ∀ {s t : V} (W : G.Walk s t), W.IsPath → s ∉ P → t ∈ P →
       ∃ (v : V) (W₁ : G.Walk s v) (W₂ : G.Walk v t),
@@ -425,6 +425,7 @@ lemma walk_split_first_hit (G : SimpleGraph V) (P : Finset V) :
 Given any simple path `Q : G.Walk a b` starting in `A ⊆ P` and ending in `P \ A`, `Q` contains
 an **internally `P`-disjoint** ear (simple path `E` of length `1 ≤ E.length ≤ Q.length`) whose
 endpoints are `u ∈ A` and `v ∈ P \ A` and whose strictly internal vertices all lie outside `P`. -/
+omit [Fintype V] in
 theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V}
     (Q : G.Walk a b) (hQ : Q.IsPath) (ha : a ∈ A) (hAP : A ⊆ P) (hbP : b ∈ P) (hbA : b ∉ A) :
     ∃ (u v : V) (E : G.Walk u v),
@@ -444,10 +445,10 @@ theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V
     intro a b Q hQn hQ ha hbP hbA
     cases Q with
     | nil => exact absurd ha hbA
-    | @cons u w b hadj Q' =>
+    | @cons _ w _ hadj Q' =>
       have hQ'lt : Q'.length < n := by rw [← hQn, Walk.length_cons]; omega
       have hQ'path : Q'.IsPath := hQ.of_cons
-      have hu_not_Q' : u ∉ Q'.support := by
+      have ha_not_Q' : a ∉ Q'.support := by
         have hnd := hQ.support_nodup
         rw [Walk.support_cons, List.nodup_cons] at hnd
         exact hnd.1
@@ -456,12 +457,12 @@ theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V
           ⟨u', v', E, hu', hv', hEp, hE1, hElen, hEsub, hEint⟩
         refine ⟨u', v', E, hu', hv', hEp, hE1, Nat.le_succ_of_le hElen, ?_, hEint⟩
         intro x hx hnotP
-        exact List.mem_cons_of_mem u (hEsub x hx hnotP)
+        exact List.mem_cons_of_mem a (hEsub x hx hnotP)
       · by_cases hwP : w ∈ P
-        · let E : G.Walk u w := Walk.cons hadj Walk.nil
-          have huw : u ≠ w := G.ne_of_adj hadj
-          refine ⟨u, w, E, ha, Finset.mem_sdiff.mpr ⟨hwP, hwA⟩,
-            Walk.IsPath.cons Walk.IsPath.nil (by simp [huw]),
+        · let E : G.Walk a w := Walk.cons hadj Walk.nil
+          have haw : a ≠ w := G.ne_of_adj hadj
+          refine ⟨a, w, E, ha, Finset.mem_sdiff.mpr ⟨hwP, hwA⟩,
+            Walk.IsPath.cons Walk.IsPath.nil (by simp [haw]),
             le_rfl, Nat.le_add_left 1 Q'.length, ?_, ?_⟩
           · intro x hx hnotP
             simp only [E, Walk.support_cons, Walk.support_nil, List.mem_cons,
@@ -469,11 +470,11 @@ theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V
             rcases hx with rfl | rfl
             · exact absurd (hAP ha) hnotP
             · exact absurd hwP hnotP
-          · intro x hx hxu hxw
+          · intro x hx hxa hxw
             simp only [E, Walk.support_cons, Walk.support_nil, List.mem_cons,
               List.not_mem_nil, or_false] at hx
             rcases hx with rfl | rfl
-            · exact absurd rfl hxu
+            · exact absurd rfl hxa
             · exact absurd rfl hxw
         · rcases walk_split_first_hit G P Q' hQ'path hwP hbP with
             ⟨v, W₁, W₂, hvP, hW₁p, hW₂p, hlenEq, hW₁sub, hW₂sub, hW₁int⟩
@@ -484,20 +485,20 @@ theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V
             refine ⟨u', v', E, hu', hv', hEp, hE1, ?_, ?_, hEint⟩
             · rw [Walk.length_cons]; omega
             · intro x hx hnotP
-              exact List.mem_cons_of_mem u (hW₂sub x (hEsub x hx hnotP))
-          · refine ⟨u, v, Walk.cons hadj W₁, ha, Finset.mem_sdiff.mpr ⟨hvP, hvA⟩, ?_,
+              exact List.mem_cons_of_mem a (hW₂sub x (hEsub x hx hnotP))
+          · refine ⟨a, v, Walk.cons hadj W₁, ha, Finset.mem_sdiff.mpr ⟨hvP, hvA⟩, ?_,
               Nat.succ_le_succ (Nat.zero_le _), ?_, ?_, ?_⟩
-            · exact Walk.IsPath.cons hW₁p (fun h => hu_not_Q' (hW₁sub u h))
+            · exact Walk.IsPath.cons hW₁p (fun h => ha_not_Q' (hW₁sub a h))
             · rw [Walk.length_cons, Walk.length_cons]; omega
             · intro x hx _
               rw [Walk.support_cons, List.mem_cons] at hx
               rcases hx with rfl | hx
               · exact List.mem_cons_self
               · exact List.mem_cons_of_mem _ (hW₁sub x hx)
-            · intro x hx hxu hxv
+            · intro x hx hxa hxv
               rw [Walk.support_cons, List.mem_cons] at hx
               rcases hx with rfl | hx
-              · exact absurd rfl hxu
+              · exact absurd rfl hxa
               · exact hW₁int x hx hxv
 
 end ExpanderPacking
@@ -814,7 +815,7 @@ theorem disjoint_ear_adjusters_subset_sum_cycles {G : SimpleGraph V} {t : ℕ}
       (∑ r : Fin t, ((sys.shortP r).length + (sys.conn r).length)) + ∑ r ∈ S, sys.delta r := by
     have h1 := spliceChain_length sys S t le_rfl
     have hFilt : Finset.univ.filter (fun r : Fin t => r.1 < t) = Finset.univ := by
-      ext r; simp [r.2]
+      ext r; simp
     rw [hFilt] at h1
     rw [h1, Finset.sum_add_distrib, Finset.sum_ite_mem, Finset.univ_inter]
   have hLenGe2 : 2 ≤ P.length := by
