@@ -67,9 +67,11 @@ private lemma mem_edges_implies_not_first_last_of_nodup {V : Type*} {G : SimpleG
     constructor
     · intro heq
       rw [Sym2.eq_iff] at heq
-      rcases heq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · exact G.loopless _ h1
-      · have hlen_r : 1 ≤ r.length := by
+      rcases heq with ⟨huw, _⟩ | ⟨hub, _⟩
+      · subst huw
+        exact G.loopless _ h1
+      · subst hub
+        have hlen_r : 1 ≤ r.length := by
           simp only [Walk.length_cons] at hlen
           omega
         cases r with
@@ -114,7 +116,7 @@ theorem isCycle_of_support_tail_nodup_of_three_le {V : Type*} {G : SimpleGraph V
     have hp_trail : (Walk.cons h q).IsTrail := by
       rw [Walk.isTrail_def, Walk.edges_cons, List.nodup_cons]
       exact ⟨hnotmem, hq_trail.edges_nodup⟩
-    exact Walk.IsCycle.mk hp_trail (by simp) hnodup
+    exact ⟨⟨hp_trail, by simp⟩, hnodup⟩
 
 end CycleCriterion
 
@@ -150,7 +152,6 @@ theorem giant_bridge_degree_sum_identity (G : SimpleGraph V) [DecidableRel G.Adj
   have hsplit : ∀ w ∈ K_int,
       G.degree w = (G.neighborFinset w ∩ K_int).card + (G.neighborFinset w ∩ C_verts).card := by
     intro w hw
-    rw [← G.card_neighborFinset_eq_degree w]
     have hunion : G.neighborFinset w = (G.neighborFinset w ∩ K_int) ∪ (G.neighborFinset w ∩ C_verts) := by
       ext z
       simp only [Finset.mem_union, Finset.mem_inter, mem_neighborFinset]
@@ -163,7 +164,11 @@ theorem giant_bridge_degree_sum_identity (G : SimpleGraph V) [DecidableRel G.Adj
     have hd : Disjoint (G.neighborFinset w ∩ K_int) (G.neighborFinset w ∩ C_verts) :=
       Finset.disjoint_of_subset_left Finset.inter_subset_right
         (Finset.disjoint_of_subset_right Finset.inter_subset_right hdisj)
-    rw [hunion, Finset.card_union_of_disjoint hd]
+    calc G.degree w
+        = (G.neighborFinset w).card := (G.card_neighborFinset_eq_degree w).symm
+      _ = ((G.neighborFinset w ∩ K_int) ∪ (G.neighborFinset w ∩ C_verts)).card := by rw [hunion]
+      _ = (G.neighborFinset w ∩ K_int).card + (G.neighborFinset w ∩ C_verts).card :=
+          Finset.card_union_of_disjoint hd
   have hsum_deg : ∑ w ∈ K_int, G.degree w = 3 * K_int.card := by
     calc ∑ w ∈ K_int, G.degree w
         = ∑ _w ∈ K_int, (3 : ℕ) := Finset.sum_congr rfl (fun w hw => hdeg3 w hw)
@@ -291,7 +296,7 @@ theorem single_giant_bridge_non_tree_of_n_gt_2L_sub_4 (G : SimpleGraph V) [Decid
       rw [Finset.card_filter]
       refine Finset.sum_congr rfl (fun x _ => ?_)
       by_cases h : x = u ∨ x = v <;> simp [h]
-    rw [hsum_eq, hfilt, Finset.card_sdiff hsub_uv, hcard_uv] at hsum_le
+    rw [hsum_eq, hfilt, Finset.card_sdiff, Finset.inter_eq_left.mpr hsub_uv, hcard_uv] at hsum_le
     exact hsum_le
   refine ⟨hatt_le, ?_⟩
   exact giant_bridge_tree_impossibility G hN2 K_int C_verts hdisj huC hvC hclosed (by omega)
@@ -361,15 +366,10 @@ private lemma exists_cycle_of_min_degree_two {W : Type*} [Fintype W] [DecidableE
         dsimp [r]
         rw [Walk.takeUntil_cons (h := hza.symm)]
       rw [htake, Walk.length_cons]
-      have hne_nil : q.takeUntil z hq_mem ≠ Walk.nil := by
-        intro hnil
-        have hlen0 : (q.takeUntil z hq_mem).length = 0 := by rw [hnil]; rfl
-        have hwz : w = z := Walk.eq_of_length_eq_zero hlen0
-        exact hzw hwz.symm
       have hpos : 1 ≤ (q.takeUntil z hq_mem).length := by
-        cases hqt : q.takeUntil z hq_mem with
-        | nil => exact absurd hqt hne_nil
-        | cons _ _ => simp
+        by_contra hlt
+        have hlen0 : (q.takeUntil z hq_mem).length = 0 := by omega
+        exact hzw (Walk.eq_of_length_eq_zero hlen0).symm
       omega
     let cyc : H.Walk z z := Walk.cons haz.symm r
     have hcyc_len : 3 ≤ cyc.length := by
@@ -384,18 +384,18 @@ private lemma exists_cycle_of_min_degree_two {W : Type*} [Fintype W] [DecidableE
 **Theorem 5 (`exists_cycle_of_card_edges_ge_card_verts`)**:
 Every nonempty finite simple graph `H` with `|V(H)| ≤ |E(H)|` contains a simple cycle.
 -/
-theorem exists_cycle_of_card_edges_ge_card_verts {W : Type*} [Fintype W] [DecidableEq W]
+theorem exists_cycle_of_card_edges_ge_card_verts.{u} {W : Type u} [Fintype W] [DecidableEq W]
     (H : SimpleGraph W) [DecidableRel H.Adj]
     (hne : Nonempty W) (hedge : Fintype.card W ≤ H.edgeFinset.card) :
     ∃ (v : W) (p : H.Walk v v), p.IsCycle := by
-  suffices ∀ (n : ℕ) (U : Type*) [Fintype U] [DecidableEq U]
+  suffices ∀ (n : ℕ) (U : Type u) [Fintype U] [DecidableEq U]
       (G : SimpleGraph U) [DecidableRel G.Adj],
       Fintype.card U = n → 1 ≤ n → n ≤ G.edgeFinset.card →
       ∃ (v : U) (p : G.Walk v v), p.IsCycle by
     exact this (Fintype.card W) W H rfl Fintype.card_pos hedge
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro U _ _ G _ hcard h1 hedge'
     by_cases hdeg : ∀ x : U, 2 ≤ G.degree x
     · exact exists_cycle_of_min_degree_two G (Fintype.card_pos_iff.mp (by omega)) hdeg
@@ -561,17 +561,18 @@ private lemma mem_support_tail_iff_of_isPath {V : Type*} {G : SimpleGraph V} {u 
       · exact absurd rfl hne
       · exact hz
 
-private lemma disjoint_support_tail_of_disjInt {V : Type*} {G : SimpleGraph V}
+private lemma ne_of_mem_support_tail_of_disjInt {V : Type*} {G : SimpleGraph V}
     {u v x y : V} {p : G.Walk u v} {q : G.Walk x y}
     (hp : p.IsPath) (hq : q.IsPath) (hdisj : DisjInt p q) (hvy : v ≠ y) :
-    List.Disjoint p.support.tail q.support.tail := by
-  intro z hzp hzq
-  rw [mem_support_tail_iff_of_isPath hp] at hzp
-  rw [mem_support_tail_iff_of_isPath hq] at hzq
-  rcases hdisj z hzp.1 hzq.1 with ⟨h1 | h2, h3 | h4⟩
-  · exact hzp.2 h1
-  · exact hzp.2 h1
-  · exact hzq.2 h3
+    ∀ a ∈ p.support.tail, ∀ b ∈ q.support.tail, a ≠ b := by
+  intro a hap b hbq hab
+  subst hab
+  rw [mem_support_tail_iff_of_isPath hp] at hap
+  rw [mem_support_tail_iff_of_isPath hq] at hbq
+  rcases hdisj a hap.1 hbq.1 with ⟨h1 | h2, h3 | h4⟩
+  · exact hap.2 h1
+  · exact hap.2 h1
+  · exact hbq.2 h3
   · exact hvy (h2.symm.trans h4)
 
 private lemma support_tail_append {V : Type*} {G : SimpleGraph V} {u v w : V}
@@ -595,11 +596,11 @@ private lemma isCycle_of_three_paths {V : Type*} {G : SimpleGraph V}
     simp only [c, support_tail_append]
     rw [List.nodup_append, List.nodup_append]
     refine ⟨hp0.support_nodup.tail, ⟨hp1.support_nodup.tail, hp2.support_nodup.tail,
-      disjoint_support_tail_of_disjInt hp1 hp2 d12 h02.symm⟩, ?_⟩
-    intro z hz0 hz12
-    rcases List.mem_append.mp hz12 with hz1 | hz2
-    · exact disjoint_support_tail_of_disjInt hp0 hp1 d01 h12 hz0 hz1
-    · exact disjoint_support_tail_of_disjInt hp0 hp2 d02 h01.symm hz0 hz2
+      ne_of_mem_support_tail_of_disjInt hp1 hp2 d12 h02.symm⟩, ?_⟩
+    intro a ha b hb
+    rcases List.mem_append.mp hb with hb1 | hb2
+    · exact ne_of_mem_support_tail_of_disjInt hp0 hp1 d01 h12 a ha b hb1
+    · exact ne_of_mem_support_tail_of_disjInt hp0 hp2 d02 h01.symm a ha b hb2
   exact ⟨w0, c, isCycle_of_support_tail_nodup_of_three_le c h3 hnodup, hlen⟩
 
 private lemma isCycle_of_four_paths {V : Type*} {G : SimpleGraph V}
@@ -621,17 +622,17 @@ private lemma isCycle_of_four_paths {V : Type*} {G : SimpleGraph V}
     rw [List.nodup_append, List.nodup_append, List.nodup_append]
     refine ⟨hp0.support_nodup.tail, ⟨hp1.support_nodup.tail, ⟨hp2.support_nodup.tail,
       hp3.support_nodup.tail,
-      disjoint_support_tail_of_disjInt hp2 hp3 d23 h03.symm⟩, ?_⟩, ?_⟩
-    · intro z hz1 hz23
-      rcases List.mem_append.mp hz23 with hz2 | hz3
-      · exact disjoint_support_tail_of_disjInt hp1 hp2 d12 h23 hz1 hz2
-      · exact disjoint_support_tail_of_disjInt hp1 hp3 d13 h02.symm hz1 hz3
-    · intro z hz0 hz123
-      rcases List.mem_append.mp hz123 with hz1 | hz23
-      · exact disjoint_support_tail_of_disjInt hp0 hp1 d01 h12 hz0 hz1
-      · rcases List.mem_append.mp hz23 with hz2 | hz3
-        · exact disjoint_support_tail_of_disjInt hp0 hp2 d02 h13 hz0 hz2
-        · exact disjoint_support_tail_of_disjInt hp0 hp3 d03 h01.symm hz0 hz3
+      ne_of_mem_support_tail_of_disjInt hp2 hp3 d23 h03.symm⟩, ?_⟩, ?_⟩
+    · intro a ha b hb
+      rcases List.mem_append.mp hb with hb2 | hb3
+      · exact ne_of_mem_support_tail_of_disjInt hp1 hp2 d12 h23 a ha b hb2
+      · exact ne_of_mem_support_tail_of_disjInt hp1 hp3 d13 h02.symm a ha b hb3
+    · intro a ha b hb
+      rcases List.mem_append.mp hb with hb1 | hb23
+      · exact ne_of_mem_support_tail_of_disjInt hp0 hp1 d01 h12 a ha b hb1
+      · rcases List.mem_append.mp hb23 with hb2 | hb3
+        · exact ne_of_mem_support_tail_of_disjInt hp0 hp2 d02 h13 a ha b hb2
+        · exact ne_of_mem_support_tail_of_disjInt hp0 hp3 d03 h01.symm a ha b hb3
   exact ⟨w0, c, isCycle_of_support_tail_nodup_of_three_le c h3 hnodup, hlen⟩
 
 private lemma isCycle_of_five_paths {V : Type*} {G : SimpleGraph V}
@@ -657,25 +658,25 @@ private lemma isCycle_of_five_paths {V : Type*} {G : SimpleGraph V}
     rw [List.nodup_append, List.nodup_append, List.nodup_append, List.nodup_append]
     refine ⟨hp0.support_nodup.tail, ⟨hp1.support_nodup.tail, ⟨hp2.support_nodup.tail,
       ⟨hp3.support_nodup.tail, hp4.support_nodup.tail,
-       disjoint_support_tail_of_disjInt hp3 hp4 d34 h04.symm⟩, ?_⟩, ?_⟩, ?_⟩
-    · intro z hz2 hz34
-      rcases List.mem_append.mp hz34 with hz3 | hz4
-      · exact disjoint_support_tail_of_disjInt hp2 hp3 d23 h34 hz2 hz3
-      · exact disjoint_support_tail_of_disjInt hp2 hp4 d24 h03.symm hz2 hz4
-    · intro z hz1 hz234
-      rcases List.mem_append.mp hz234 with hz2 | hz34
-      · exact disjoint_support_tail_of_disjInt hp1 hp2 d12 h23 hz1 hz2
-      · rcases List.mem_append.mp hz34 with hz3 | hz4
-        · exact disjoint_support_tail_of_disjInt hp1 hp3 d13 h24 hz1 hz3
-        · exact disjoint_support_tail_of_disjInt hp1 hp4 d14 h02.symm hz1 hz4
-    · intro z hz0 hz1234
-      rcases List.mem_append.mp hz1234 with hz1 | hz234
-      · exact disjoint_support_tail_of_disjInt hp0 hp1 d01 h12 hz0 hz1
-      · rcases List.mem_append.mp hz234 with hz2 | hz34
-        · exact disjoint_support_tail_of_disjInt hp0 hp2 d02 h13 hz0 hz2
-        · rcases List.mem_append.mp hz34 with hz3 | hz4
-          · exact disjoint_support_tail_of_disjInt hp0 hp3 d03 h14 hz0 hz3
-          · exact disjoint_support_tail_of_disjInt hp0 hp4 d04 h01.symm hz0 hz4
+       ne_of_mem_support_tail_of_disjInt hp3 hp4 d34 h04.symm⟩, ?_⟩, ?_⟩, ?_⟩
+    · intro a ha b hb
+      rcases List.mem_append.mp hb with hb3 | hb4
+      · exact ne_of_mem_support_tail_of_disjInt hp2 hp3 d23 h34 a ha b hb3
+      · exact ne_of_mem_support_tail_of_disjInt hp2 hp4 d24 h03.symm a ha b hb4
+    · intro a ha b hb
+      rcases List.mem_append.mp hb with hb2 | hb34
+      · exact ne_of_mem_support_tail_of_disjInt hp1 hp2 d12 h23 a ha b hb2
+      · rcases List.mem_append.mp hb34 with hb3 | hb4
+        · exact ne_of_mem_support_tail_of_disjInt hp1 hp3 d13 h24 a ha b hb3
+        · exact ne_of_mem_support_tail_of_disjInt hp1 hp4 d14 h02.symm a ha b hb4
+    · intro a ha b hb
+      rcases List.mem_append.mp hb with hb1 | hb234
+      · exact ne_of_mem_support_tail_of_disjInt hp0 hp1 d01 h12 a ha b hb1
+      · rcases List.mem_append.mp hb234 with hb2 | hb34
+        · exact ne_of_mem_support_tail_of_disjInt hp0 hp2 d02 h13 a ha b hb2
+        · rcases List.mem_append.mp hb34 with hb3 | hb4
+          · exact ne_of_mem_support_tail_of_disjInt hp0 hp3 d03 h14 a ha b hb3
+          · exact ne_of_mem_support_tail_of_disjInt hp0 hp4 d04 h01.symm a ha b hb4
   exact ⟨w0, c, isCycle_of_support_tail_nodup_of_three_le c h3 hnodup, hlen⟩
 
 private lemma isCycle_of_six_paths {V : Type*} {G : SimpleGraph V}
@@ -705,35 +706,35 @@ private lemma isCycle_of_six_paths {V : Type*} {G : SimpleGraph V}
     rw [List.nodup_append, List.nodup_append, List.nodup_append, List.nodup_append, List.nodup_append]
     refine ⟨hp0.support_nodup.tail, ⟨hp1.support_nodup.tail, ⟨hp2.support_nodup.tail,
       ⟨hp3.support_nodup.tail, ⟨hp4.support_nodup.tail, hp5.support_nodup.tail,
-       disjoint_support_tail_of_disjInt hp4 hp5 d45 h05.symm⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
-    · intro z hz3 hz45
-      rcases List.mem_append.mp hz45 with hz4 | hz5
-      · exact disjoint_support_tail_of_disjInt hp3 hp4 d34 h45 hz3 hz4
-      · exact disjoint_support_tail_of_disjInt hp3 hp5 d35 h04.symm hz3 hz5
-    · intro z hz2 hz345
-      rcases List.mem_append.mp hz345 with hz3 | hz45
-      · exact disjoint_support_tail_of_disjInt hp2 hp3 d23 h34 hz2 hz3
-      · rcases List.mem_append.mp hz45 with hz4 | hz5
-        · exact disjoint_support_tail_of_disjInt hp2 hp4 d24 h35 hz2 hz4
-        · exact disjoint_support_tail_of_disjInt hp2 hp5 d25 h03.symm hz2 hz5
-    · intro z hz1 hz2345
-      rcases List.mem_append.mp hz2345 with hz2 | hz345
-      · exact disjoint_support_tail_of_disjInt hp1 hp2 d12 h23 hz1 hz2
-      · rcases List.mem_append.mp hz345 with hz3 | hz45
-        · exact disjoint_support_tail_of_disjInt hp1 hp3 d13 h24 hz1 hz3
-        · rcases List.mem_append.mp hz45 with hz4 | hz5
-          · exact disjoint_support_tail_of_disjInt hp1 hp4 d14 h25 hz1 hz4
-          · exact disjoint_support_tail_of_disjInt hp1 hp5 d15 h02.symm hz1 hz5
-    · intro z hz0 hz12345
-      rcases List.mem_append.mp hz12345 with hz1 | hz2345
-      · exact disjoint_support_tail_of_disjInt hp0 hp1 d01 h12 hz0 hz1
-      · rcases List.mem_append.mp hz2345 with hz2 | hz345
-        · exact disjoint_support_tail_of_disjInt hp0 hp2 d02 h13 hz0 hz2
-        · rcases List.mem_append.mp hz345 with hz3 | hz45
-          · exact disjoint_support_tail_of_disjInt hp0 hp3 d03 h14 hz0 hz3
-          · rcases List.mem_append.mp hz45 with hz4 | hz5
-            · exact disjoint_support_tail_of_disjInt hp0 hp4 d04 h15 hz0 hz4
-            · exact disjoint_support_tail_of_disjInt hp0 hp5 d05 h01.symm hz0 hz5
+       ne_of_mem_support_tail_of_disjInt hp4 hp5 d45 h05.symm⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
+    · intro a ha b hb
+      rcases List.mem_append.mp hb with hb4 | hb5
+      · exact ne_of_mem_support_tail_of_disjInt hp3 hp4 d34 h45 a ha b hb4
+      · exact ne_of_mem_support_tail_of_disjInt hp3 hp5 d35 h04.symm a ha b hb5
+    · intro a ha b hb
+      rcases List.mem_append.mp hb with hb3 | hb45
+      · exact ne_of_mem_support_tail_of_disjInt hp2 hp3 d23 h34 a ha b hb3
+      · rcases List.mem_append.mp hb45 with hb4 | hb5
+        · exact ne_of_mem_support_tail_of_disjInt hp2 hp4 d24 h35 a ha b hb4
+        · exact ne_of_mem_support_tail_of_disjInt hp2 hp5 d25 h03.symm a ha b hb5
+    · intro a ha b hb
+      rcases List.mem_append.mp hb with hb2 | hb345
+      · exact ne_of_mem_support_tail_of_disjInt hp1 hp2 d12 h23 a ha b hb2
+      · rcases List.mem_append.mp hb345 with hb3 | hb45
+        · exact ne_of_mem_support_tail_of_disjInt hp1 hp3 d13 h24 a ha b hb3
+        · rcases List.mem_append.mp hb45 with hb4 | hb5
+          · exact ne_of_mem_support_tail_of_disjInt hp1 hp4 d14 h25 a ha b hb4
+          · exact ne_of_mem_support_tail_of_disjInt hp1 hp5 d15 h02.symm a ha b hb5
+    · intro a ha b hb
+      rcases List.mem_append.mp hb with hb1 | hb2345
+      · exact ne_of_mem_support_tail_of_disjInt hp0 hp1 d01 h12 a ha b hb1
+      · rcases List.mem_append.mp hb2345 with hb2 | hb345
+        · exact ne_of_mem_support_tail_of_disjInt hp0 hp2 d02 h13 a ha b hb2
+        · rcases List.mem_append.mp hb345 with hb3 | hb45
+          · exact ne_of_mem_support_tail_of_disjInt hp0 hp3 d03 h14 a ha b hb3
+          · rcases List.mem_append.mp hb45 with hb4 | hb5
+            · exact ne_of_mem_support_tail_of_disjInt hp0 hp4 d04 h15 a ha b hb4
+            · exact ne_of_mem_support_tail_of_disjInt hp0 hp5 d05 h01.symm a ha b hb5
   exact ⟨w0, c, isCycle_of_support_tail_nodup_of_three_le c h3 hnodup, hlen⟩
 
 /--
@@ -1225,10 +1226,6 @@ Honest-Failure Wall Certificate:
 If `T : ThreeLeggedPrism G` connects `{T.a1, T.a2, T.a3} ⊆ A` to `{T.b1, T.b2, T.b3} ⊆ B`,
 then **no vertex set `S` of size `|S| ≤ 2` can separate `A` from `B`** (by pigeonhole on
 the 3 mutually vertex-disjoint tripod legs `P1, P2, P3`).
-Contrapositively, whenever a `≤ 2`-cut separates an internal cycle `D ⊆ K_int` from `C_min`
-(as realized in our `Coxeter #2 Coxeter` stress test with `Menger(D_deep → C_min) = 2`),
-no `ThreeLeggedPrism` between `D` and `C_min` can exist, sharply localizing the remaining
-wall to the 2-cut cleavage branch.
 -/
 theorem three_legged_prism_no_two_separator {V : Type*} [DecidableEq V] {G : SimpleGraph V}
     (T : ThreeLeggedPrism G) (S : Finset V) (A B : Set V)
