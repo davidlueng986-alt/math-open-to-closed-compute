@@ -144,7 +144,8 @@ private theorem isCycle_of_nb_nodup_tail {v : V} (p : G.Walk v v)
     p.IsCycle := by
   cases p with
   | nil => simp at hlen
-  | cons (v := w) h rest =>
+  | cons h rest =>
+      rename_i w
       have hrest_nd : rest.support.Nodup := by simpa [Walk.support_cons] using hnd
       have hrest_path : rest.IsPath := Walk.IsPath.mk' hrest_nd
       have hnotmem : s(v, w) ∉ rest.edges := by
@@ -297,11 +298,13 @@ theorem nbWalk_eq_of_len_add_lt_girth {g : ℕ} (hg : GirthAtLeast G g) :
                             isNonBacktracking_of_append_right (p := .cons a₂ .nil) (q := t₂) hr2
                           have hl1 : t₁.length + 1 = (Walk.cons h₁ r₁).length := by
                             have h0 := congrArg Walk.length hq₁
-                            rw [Walk.length_reverse, Walk.length_cons] at h0
+                            rw [Walk.length_reverse] at h0
+                            simp only [Walk.length_cons] at h0 ⊢
                             omega
                           have hl2 : t₂.length + 1 = (Walk.cons h₂ r₂).length := by
                             have h0 := congrArg Walk.length hq₂
-                            rw [Walk.length_reverse, Walk.length_cons] at h0
+                            rw [Walk.length_reverse] at h0
+                            simp only [Walk.length_cons] at h0 ⊢
                             omega
                           have hteq := ih (t₁.length + t₂.length) (by omega) t₁ t₂ rfl ht1 ht2 (by omega)
                           subst hteq
@@ -367,18 +370,15 @@ theorem nbWalks_four_card_le_one_of_girth7_noC8 [Fintype V] [DecidableEq V] [Dec
   have hrev_ne : p₁.reverse.snd ≠ p₂.reverse.snd := by
     intro heq
     have hx1 : p₁.reverse.snd ∈ p₁.support := by
-      have hm : p₁.reverse.snd ∈ p₁.reverse.support := by
-        cases hq : p₁.reverse with
-        | nil => have := congrArg Walk.length hq; simp [hp₁.1] at this
-        | cons _ r => simp [Walk.snd_cons]
-      simpa [Walk.support_reverse] using hm
+      rw [← List.mem_reverse, ← Walk.support_reverse]
+      cases hq : p₁.reverse with
+      | nil => have := congrArg Walk.length hq; simp [hp₁.1] at this
+      | cons _ _ => simp
     have hx2 : p₁.reverse.snd ∈ p₂.support := by
-      rw [heq]
-      have hm : p₂.reverse.snd ∈ p₂.reverse.support := by
-        cases hq : p₂.reverse with
-        | nil => have := congrArg Walk.length hq; simp [hp₂.1] at this
-        | cons _ r => simp [Walk.snd_cons]
-      simpa [Walk.support_reverse] using hm
+      rw [heq, ← List.mem_reverse, ← Walk.support_reverse]
+      cases hq : p₂.reverse with
+      | nil => have := congrArg Walk.length hq; simp [hp₂.1] at this
+      | cons _ _ => simp
     rcases hdisj _ hx1 hx2 with hu | hv
     · cases hq : p₁.reverse with
       | nil => have := congrArg Walk.length hq; simp [hp₁.1] at this
@@ -492,9 +492,11 @@ private theorem rot1_iterate_append :
       rw [Function.iterate_succ_apply]
       have h1 : rot1 ⟨_, Walk.cons h (rest.append b)⟩ =
           ⟨_, rest.append (b.append (Walk.cons h Walk.nil))⟩ := by
-        simp [rot1, Walk.append_assoc]
+        simp [rot1]
       rw [h1, rot1_iterate_append rest (b.append (Walk.cons h Walk.nil))]
-      simp [Walk.append_assoc]
+      congr 1
+      rw [← Walk.append_assoc]
+      rfl
 
 private theorem rot1_iterate_self {v : V} (p : G.Walk v v) :
     (rot1 (G := G))^[p.length] ⟨v, p⟩ = ⟨v, p⟩ := by
@@ -512,11 +514,12 @@ private theorem rot1_cnb {v : V} {p : G.Walk v v} (hcyc : IsCyclicallyNonBacktra
       have h2 : IsNonBacktracking ((Walk.cons h rest).append (Walk.cons h Walk.nil)) := by
         have heq : (Walk.cons h rest).append (Walk.cons h rest) =
             ((Walk.cons h rest).append (Walk.cons h Walk.nil)).append rest := by
-          simp only [Walk.append_assoc, Walk.cons_append, Walk.nil_append]
+          rw [Walk.cons_append, Walk.cons_append, ← Walk.append_assoc]
+          rfl
         exact isNonBacktracking_of_append_left (heq ▸ hcyc)
       have h3 : (rest.append (Walk.cons h Walk.nil)).append (rest.append (Walk.cons h Walk.nil)) =
           rest.append ((Walk.cons h rest).append (Walk.cons h Walk.nil)) := by
-        simp only [Walk.append_assoc, Walk.cons_append, Walk.nil_append]
+        rw [← Walk.append_assoc, Walk.cons_append, Walk.nil_append, Walk.cons_append]
       rw [h3]
       cases rest with
       | nil => simpa using h2
@@ -543,6 +546,7 @@ private theorem rot1_isCycle {v : V} {c : G.Walk v v} (hc : c.IsCycle) :
   cases c with
   | nil => exact absurd rfl hc.ne_nil
   | cons h rest =>
+      rename_i v₁
       have hnb_c : IsNonBacktracking (Walk.cons h rest) := by
         have haux : ∀ {a b : V} (w : G.Walk a b), w.IsTrail → IsNonBacktracking w := by
           intro a b w hw
@@ -573,16 +577,17 @@ private theorem rot1_isCycle {v : V} {c : G.Walk v v} (hc : c.IsCycle) :
               cases hrv : (Walk.cons h₂ rest₂).reverse with
               | nil => have := congrArg Walk.length hrv; simp at this
               | cons ha rrev =>
-                  have h1 : (Walk.cons h (Walk.cons h₂ rest₂)).reverse.snd = _ := by
+                  rename_i u
+                  have h1 : (Walk.cons h (Walk.cons h₂ rest₂)).reverse.snd = u := by
                     rw [Walk.reverse_cons, hrv]; simp [Walk.cons_append]
                   rw [h1, Walk.snd_cons] at heq
-                  subst heq
-                  have hlast : s(_, _) ∈ (Walk.cons h₂ rest₂).edges := by
-                    have hm : s(_, _) ∈ (Walk.cons h₂ rest₂).reverse.edges := by
+                  have hlast : s(v, u) ∈ (Walk.cons h₂ rest₂).edges := by
+                    have hm : s(v, u) ∈ (Walk.cons h₂ rest₂).reverse.edges := by
                       rw [hrv]; simp
                     rwa [Walk.edges_reverse, List.mem_reverse] at hm
+                  rw [heq] at hlast
                   simp only [Walk.edges_cons, List.nodup_cons] at hnd_edges
-                  exact hnd_edges.1 (by simpa [Sym2.eq_swap] using hlast)
+                  exact hnd_edges.1 hlast
             exact isNonBacktracking_append_of_ne (.cons h (.cons h₂ rest₂)) (.cons h (.cons h₂ rest₂))
               hnb_c hnb_c (by simp) (by simp) hne
       have hnb_rot : IsNonBacktracking (rot1 ⟨v, .cons h rest⟩).2 :=
@@ -590,7 +595,7 @@ private theorem rot1_isCycle {v : V} {c : G.Walk v v} (hc : c.IsCycle) :
       have hnd_tail : (rest.append (Walk.cons h Walk.nil)).support.tail.Nodup := by
         have hnd_orig := hc.support_nodup
         simp only [Walk.support_cons, List.tail_cons] at hnd_orig
-        have hsup : (rest.append (Walk.cons h Walk.nil)).support = rest.support ++ [_] := by
+        have hsup : (rest.append (Walk.cons h Walk.nil)).support = rest.support ++ [v₁] := by
           rw [Walk.support_append]; simp
         rw [hsup]
         cases rest with
@@ -783,7 +788,10 @@ theorem nonSimple_cnb16_exists_exit_cycle (hg : GirthAtLeast G 5) (hno8 : NoCycl
                   subst hqsnd
                   refine ⟨_, crest.append (.cons hc1 .nil), qrest.append (.cons hq1 .nil), ?_, ?_⟩
                   · rw [show k₀ + (m + 1) = (k₀ + m) + 1 by omega, Function.iterate_succ_apply', hxp]
-                    simp [rot1, Walk.append_assoc]
+                    simp only [rot1, Walk.cons_append]
+                    congr 1
+                    rw [← Walk.append_assoc]
+                    rfl
                   · rw [Function.iterate_succ_apply', hxc]
                     rfl
     obtain ⟨u, c16, _, hxp16, hxc16⟩ := hind 16
@@ -800,7 +808,7 @@ theorem nonSimple_cnb16_exists_exit_cycle (hg : GirthAtLeast G 5) (hno8 : NoCycl
         induction t with
         | zero => simp
         | succ t iht =>
-            rw [Nat.mul_succ, Function.iterate_add_apply, ← hclen₀, rot1_iterate_self, iht]
+            rw [Nat.mul_succ, add_comm, Function.iterate_add_apply, iht, ← hclen₀, rot1_iterate_self]
       conv_lhs => rw [hdiv, Function.iterate_add_apply, hmul]
     rw [hc16] at hfst_eq
     have hr1 : 1 ≤ 16 % ℓ := by rcases hℓ_vals with h | h | h <;> rw [h] <;> decide
@@ -816,7 +824,7 @@ theorem nonSimple_cnb16_exists_exit_cycle (hg : GirthAtLeast G 5) (hno8 : NoCycl
       induction t with
       | zero => simp
       | succ t iht =>
-          rw [Nat.mul_succ, Function.iterate_add_apply, ← hlen, rot1_iterate_self, iht]
+          rw [Nat.mul_succ, add_comm, Function.iterate_add_apply, iht, ← hlen, rot1_iterate_self]
     conv_lhs => rw [hdiv, Function.iterate_add_apply, hmul]
   have hqlen : 1 ≤ q.length := by
     have hl := rot1_iterate_length (k₀ + m) ⟨v, p⟩
@@ -850,8 +858,6 @@ theorem taillessCount_eq_simple_add_nonSimple (G : SimpleGraph V) [DecidableRel 
     (p := fun p => p.IsCycle)
   simpa [Finset.filter_filter] using h1.symm
 
-/-- Helper: in a cubic graph, for any cycle `c` of length `≥ 3` at `w`, the external neighbor
-`((G.neighborFinset w).erase c.snd).erase c.reverse.snd` has cardinality 1. -/
 private theorem cubic_cycle_ext_neighbor_card (G : SimpleGraph V) [DecidableRel G.Adj]
     (hreg : ∀ v : V, G.degree v = 3) {w : V} (c : G.Walk w w) (hc : c.IsCycle) :
     (((G.neighborFinset w).erase c.snd).erase c.reverse.snd).card = 1 := by
@@ -883,16 +889,17 @@ private theorem cubic_cycle_ext_neighbor_card (G : SimpleGraph V) [DecidableRel 
             simp only [Walk.length_cons] at h3
             omega
         | cons ha _ =>
-            have h1 : (Walk.cons h₁ rest).reverse.snd = _ := by
+            rename_i u
+            have h1 : (Walk.cons h₁ rest).reverse.snd = u := by
               rw [Walk.reverse_cons, hrv]; simp [Walk.cons_append]
             rw [h1, Walk.snd_cons] at heq
-            subst heq
-            have hlast : s(_, _) ∈ rest.edges := by
-              have hm : s(_, _) ∈ rest.reverse.edges := by rw [hrv]; simp
+            have hlast : s(w, u) ∈ rest.edges := by
+              have hm : s(w, u) ∈ rest.reverse.edges := by rw [hrv]; simp
               rwa [Walk.edges_reverse, List.mem_reverse] at hm
+            rw [← heq] at hlast
             have hnd := hc.isTrail.edges_nodup
             simp only [Walk.edges_cons, List.nodup_cons] at hnd
-            exact hnd.1 (by simpa [Sym2.eq_swap] using hlast)
+            exact hnd.1 hlast
   have hmem2 : c.reverse.snd ∈ (G.neighborFinset w).erase c.snd :=
     Finset.mem_erase.mpr ⟨Ne.symm hne, hrev_mem⟩
   rw [Finset.card_erase_of_mem hmem2, Finset.card_erase_of_mem hsnd_mem,
@@ -1070,10 +1077,11 @@ private theorem nonSimple16_subset_le_of_unique_tail (G : SimpleGraph V) [Decida
       subst hsame
       have hqt_eq' : qt1 = qt2 := eq_of_heq hqt_eq
       subst hqt_eq'
-      rcases hr1 : (rot1 (G := G))^[y₁.1.1] x₁ with ⟨v₁, w₁⟩
-      rcases hr2 : (rot1 (G := G))^[y₁.1.1] x₂ with ⟨v₂, w₂⟩
-      simp only [hr1] at hw1 heq1
-      simp only [hr2] at hw2 heq2
+      generalize (rot1 (G := G))^[y₁.1.1] x₁ = z₁ at hw1 heq1
+      generalize (rot1 (G := G))^[y₁.1.1] x₂ = z₂ at hw2 heq2
+      rcases z₁ with ⟨v₁, w₁⟩
+      rcases z₂ with ⟨v₂, w₂⟩
+      simp only at hw1 heq1 hw2 heq2
       subst hw1; subst hw2
       rw [heq1, heq2]
     exact (rot1_injective.iterate (f x₁ hx₁).1.1) hrot_eq
@@ -1344,13 +1352,13 @@ private theorem unbounded_n_cluster_tailless16_ge_5n {ι : Type*} [Fintype ι] [
   have hsum_sq : (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5) ^ 2 ≤
       ∑ i : ι, (clusterRayleighLB G 3 8 (S i)) ^ 2 := by
     calc (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5) ^ 2
-        = ∑ _i : ι, ((1029 : ℚ) / 5) ^ 2 := by simp [Finset.sum_const, mul_comm]
+        = ∑ _i : ι, ((1029 : ℚ) / 5) ^ 2 := by simp [Finset.sum_const]
       _ ≤ ∑ i : ι, (clusterRayleighLB G 3 8 (S i)) ^ 2 :=
           Finset.sum_le_sum fun i _ => by have hi := hq_lb i; nlinarith
   have hsum_lin : (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5) ≤
       ∑ i : ι, clusterRayleighLB G 3 8 (S i) := by
     calc (Fintype.card ι : ℚ) * ((1029 : ℚ) / 5)
-        = ∑ _i : ι, ((1029 : ℚ) / 5) := by simp [Finset.sum_const, mul_comm]
+        = ∑ _i : ι, ((1029 : ℚ) / 5) := by simp [Finset.sum_const]
       _ ≤ ∑ i : ι, clusterRayleighLB G 3 8 (S i) := Finset.sum_le_sum fun i _ => hq_lb i
   have htr_id := taillessCount_eq_chebMat_trace G (d := 3) (by decide) hreg 8 (by decide)
   rw [chebMat_double G 3 8, Matrix.trace_sub, Matrix.trace_smul] at htr_id
