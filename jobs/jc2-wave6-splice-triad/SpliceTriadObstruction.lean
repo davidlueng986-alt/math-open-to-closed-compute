@@ -42,8 +42,8 @@ theorem cyclic_core_det_unimodular (d p2 q_a r2 s2 : Int)
     (hbez : s2 * (d * q_a) - r2 * p2 = 1) :
     p2 * r2 - q_a * (d * s2) = -1 := by
   have h1 : q_a * (d * s2) = s2 * (d * q_a) := by
-    rw [Int.mul_comm q_a (d * s2), Int.mul_assoc d s2 q_a, Int.mul_comm d s2,
-        Int.mul_assoc s2 d q_a]
+    rw [Int.mul_comm q_a (d * s2), Int.mul_assoc d s2 q_a]
+    exact Int.mul_left_comm d s2 q_a
   have h2 : p2 * r2 = r2 * p2 := Int.mul_comm p2 r2
   omega
 
@@ -129,6 +129,7 @@ theorem cyclic_core_p2_two_obstruction (d s2 u Delta S : Int)
   have heven : (d * s2 - u - 2 * S) % 2 = 0 := by
     have hprod : (d * s2) % 2 = 1 := by
       rw [Int.mul_emod, hd, hs2]
+      decide
     omega
   have hex : ∃ m : Int, d * s2 - u - 2 * S = 2 * m := ⟨(d * s2 - u - 2 * S) / 2, by omega⟩
   rcases hex with ⟨m, hm⟩
