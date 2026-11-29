@@ -187,9 +187,9 @@ private theorem q_rev_snd_eq_ext_or_rev (G : SimpleGraph V) [DecidableRel G.Adj]
   rw [hz0, Finset.mem_singleton] at hmem1 hmem2
   exact hnot.1 (hmem1.trans hmem2.symm)
 
+omit [Fintype V] in
 /-- Helper: Branch D impossibility — in a `{C_3..C_6, C_8}`-free graph, a `C_7` and a `C_9`
 cannot share a 4-edge path ending at `w` while diverging at `w`. -/
-omit [Fintype V] in
 private theorem no_C7_C9_share_four_edges (G : SimpleGraph V) (hg : GirthAtLeast G 7)
     (hno8 : NoCycleLen G 8) {w u₄ : V} (c_rem : G.Walk w u₄) (q_rem : G.Walk w u₄)
     (hc_len : c_rem.length = 3) (hq_len : q_rem.length = 5)
@@ -441,7 +441,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                       rw [hqsplit, Walk.reverse_cons, Walk.reverse_append]
                       simp [Walk.cons_append]
                     rw [← hr]; exact hqend
-                  subst hz'_eq
+                  subst z'
                   have hnb_y : IsNonBacktracking ((rot1 (G := G))^[k] x).2 :=
                     isNonBacktracking_of_append_left (rot1_iterate_cnb_local k hxS.2.1)
                   have hnb_q : IsNonBacktracking (Walk.cons hwz qrest) :=
@@ -477,11 +477,8 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                     simp only [ExtNb, Finset.mem_erase, G.mem_neighborFinset]
                     exact ⟨Ne.symm hc'_rev, Ne.symm hc'_snd, hwz.symm⟩
                   have hrot_eq : (rot1 (G := G))^[k] x =
-                      ⟨_, c.append (Walk.cons hwz (c'.append (.cons hwz.symm .nil)))⟩ := by
-                    rcases hy : (rot1 (G := G))^[k] x with ⟨w0, p0⟩
-                    simp only [hy] at hsp hqsplit ⊢
-                    congr 1
-                    rw [hsp, hqsplit]
+                      ⟨_, c.append (Walk.cons hwz (c'.append (.cons hwz.symm .nil)))⟩ :=
+                    Sigma.ext rfl (heq_of_eq (by rw [hsp, hqsplit]))
                   exact ⟨⟨k, hk⟩, _, z, c, c', hwz, hmem_c, hz_ext, hmem_c', hw_ext, hrot_eq⟩
     choose fk fw fz fc fc' fhwz fhc_m fhz_m fhc'_m fhw_m fhrot using hex1
     have h2 : 2 * S1.card ≤ T1.card := by
