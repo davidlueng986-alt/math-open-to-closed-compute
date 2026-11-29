@@ -1,25 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_ROOT="$PWD"
-OUT_DIR="$REPO_ROOT/out"
-mkdir -p "$OUT_DIR"
+JOB_DIR="$(cd "$(dirname "$0")" && pwd)"
+OUT_DIR="${JOB_DIR}/out"
+mkdir -p "${OUT_DIR}"
 
-lean --version | tee "$OUT_DIR/lean_version.txt"
+echo "=== Toolchain Info ==="
+lean --version
+lake --version
 
-LAKE_FILE=$(find /opt /workspace /root /home -maxdepth 3 \( -name 'lakefile.toml' -o -name 'lakefile.lean' \) 2>/dev/null | head -n 1 || true)
-if [ -z "$LAKE_FILE" ]; then
-  echo "ERROR: Could not locate prebuilt Mathlib lakefile in container" >&2
+if [ -d "/opt/mathlib4" ] && [ -f "/opt/mathlib4/lakefile.lean" -o -f "/opt/mathlib4/lakefile.toml" ]; then
+  LAKE_DIR="/opt/mathlib4"
+else
+  echo "ERROR: /opt/mathlib4 not found"
   exit 1
 fi
-LAKE_DIR=$(dirname "$LAKE_FILE")
-echo "Using LAKE_DIR=$LAKE_DIR"
+echo "Using LAKE_DIR=${LAKE_DIR}"
 
-(
-  cd "$LAKE_DIR"
-  lake env lean "$REPO_ROOT/jobs/jc2-wave5-2adic/Height4TwoAdicClosure.lean"
-) | tee "$OUT_DIR/lean_output.txt"
+echo "=== Compiling Height4TwoAdicClosure.lean ==="
+(cd "${LAKE_DIR}" && lake env lean "${JOB_DIR}/Height4TwoAdicClosure.lean") 2>&1 | tee "${OUT_DIR}/lean_output.txt"
 
-python3 "$REPO_ROOT/jobs/jc2-wave5-2adic/audit.py" \
-  "$REPO_ROOT/jobs/jc2-wave5-2adic/Height4TwoAdicClosure.lean" \
-  "$OUT_DIR/lean_output.txt" | tee "$OUT_DIR/audit.json"
+echo "=== Running Zero-Sorry & Axiom Audit ==="
+python3 "${JOB_DIR}/audit.py" "${JOB_DIR}/Height4TwoAdicClosure.lean" "${OUT_DIR}/lean_output.txt" "${OUT_DIR}/audit_report.json"
+cat "${OUT_DIR}/audit_report.json"

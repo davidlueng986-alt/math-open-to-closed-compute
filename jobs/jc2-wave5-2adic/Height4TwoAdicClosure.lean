@@ -23,7 +23,7 @@ namespace JC2.Wave5TwoAdic
 open Finset
 
 /-- A 2-adic valuation on a commutative ring `K` taking values in `WithTop ℝ`,
-normalized by `v(n) = (padicValNat 2 n : ℝ)` for positive integers `n`. -/
+normalized by `v(n) = (n.factorization 2 : ℝ)` for positive integers `n`. -/
 structure TwoAdicVal (K : Type*) [CommRing K] where
   v : K → WithTop ℝ
   v_zero : v 0 = ⊤
@@ -31,7 +31,24 @@ structure TwoAdicVal (K : Type*) [CommRing K] where
   v_mul : ∀ a b, v (a * b) = v a + v b
   v_add_min : ∀ a b, min (v a) (v b) ≤ v (a + b)
   v_neg : ∀ a, v (-a) = v a
-  v_natCast : ∀ n : ℕ, n ≠ 0 → v (n : K) = ((padicValNat 2 n : ℕ) : ℝ)
+  v_natCast : ∀ n : ℕ, n ≠ 0 → v (n : K) = ((n.factorization 2 : ℕ) : ℝ)
+
+lemma fac2_odd (k : ℕ) : (2 * k + 1).factorization 2 = 0 :=
+  Nat.factorization_eq_zero_of_not_dvd (by omega)
+
+lemma fac2_two : (2 : ℕ).factorization 2 = 1 := by
+  simpa using Nat.Prime.factorization_self Nat.prime_two
+
+lemma fac2_two_mul (n : ℕ) (hn : n ≠ 0) : (2 * n).factorization 2 = 1 + n.factorization 2 := by
+  rw [Nat.factorization_mul (by decide) hn, Finsupp.add_apply, fac2_two]
+
+lemma fac2_four_mul (n : ℕ) (hn : n ≠ 0) : (4 * n).factorization 2 = 2 + n.factorization 2 := by
+  have h : 4 * n = 2 * (2 * n) := by omega
+  rw [h, fac2_two_mul (2 * n) (by omega), fac2_two_mul n hn]; omega
+
+lemma fac2_eight_mul (n : ℕ) (hn : n ≠ 0) : (8 * n).factorization 2 = 3 + n.factorization 2 := by
+  have h : 8 * n = 2 * (4 * n) := by omega
+  rw [h, fac2_two_mul (4 * n) (by omega), fac2_four_mul n hn]; omega
 
 namespace TwoAdicVal
 
@@ -44,50 +61,48 @@ lemma v_one : V.v 1 = ((0 : ℝ) : WithTop ℝ) := by
   have h := V.v_natCast 1 (by decide)
   simpa using h
 
+lemma one_ne_zero : (1 : K) ≠ 0 := by
+  intro h
+  have h1 := congrArg V.v h
+  rw [V.v_one, V.v_zero] at h1
+  exact WithTop.coe_ne_top h1
+
 lemma v_two : V.v (2 : K) = ((1 : ℝ) : WithTop ℝ) := by
   have h := V.v_natCast 2 (by decide)
-  have hp : padicValNat 2 2 = 1 := by
-    haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    exact padicValNat.self (by decide)
-  simpa [hp] using h
+  simpa [fac2_two] using h
 
 lemma v_three : V.v (3 : K) = ((0 : ℝ) : WithTop ℝ) := by
   have h := V.v_natCast 3 (by decide)
-  have hp : padicValNat 2 3 = 0 := padicValNat.eq_zero_of_not_dvd (by decide)
-  simpa [hp] using h
+  have hf : (3 : ℕ).factorization 2 = 0 := fac2_odd 1
+  simpa [hf] using h
 
 lemma v_four : V.v (4 : K) = ((2 : ℝ) : WithTop ℝ) := by
   have h := V.v_natCast 4 (by decide)
-  have hp : padicValNat 2 4 = 2 := by
-    haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    have : (4 : ℕ) = 2 ^ 2 := by decide
-    rw [this, padicValNat.prime_pow]
-  simpa [hp] using h
+  have hf : (4 : ℕ).factorization 2 = 2 := by
+    have : (4 : ℕ) = 4 * 1 := by decide
+    rw [this, fac2_four_mul 1 (by decide)]; simp
+  simpa [hf] using h
 
 lemma v_six : V.v (6 : K) = ((1 : ℝ) : WithTop ℝ) := by
   have h := V.v_natCast 6 (by decide)
-  have hp : padicValNat 2 6 = 1 := by
-    haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
+  have hf : (6 : ℕ).factorization 2 = 1 := by
     have : (6 : ℕ) = 2 * 3 := by decide
-    rw [this, padicValNat.mul (by decide) (by decide), padicValNat.self (by decide),
-        padicValNat.eq_zero_of_not_dvd (by decide)]
-  simpa [hp] using h
+    rw [this, fac2_two_mul 3 (by decide), fac2_odd 1]
+  simpa [hf] using h
 
 lemma v_eight : V.v (8 : K) = ((3 : ℝ) : WithTop ℝ) := by
   have h := V.v_natCast 8 (by decide)
-  have hp : padicValNat 2 8 = 3 := by
-    haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    have : (8 : ℕ) = 2 ^ 3 := by decide
-    rw [this, padicValNat.prime_pow]
-  simpa [hp] using h
+  have hf : (8 : ℕ).factorization 2 = 3 := by
+    have : (8 : ℕ) = 8 * 1 := by decide
+    rw [this, fac2_eight_mul 1 (by decide)]; simp
+  simpa [hf] using h
 
 lemma v_sixteen : V.v (16 : K) = ((4 : ℝ) : WithTop ℝ) := by
   have h := V.v_natCast 16 (by decide)
-  have hp : padicValNat 2 16 = 4 := by
-    haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-    have : (16 : ℕ) = 2 ^ 4 := by decide
-    rw [this, padicValNat.prime_pow]
-  simpa [hp] using h
+  have hf : (16 : ℕ).factorization 2 = 4 := by
+    have : (16 : ℕ) = 8 * 2 := by decide
+    rw [this, fac2_eight_mul 2 (by decide), fac2_two]
+  simpa [hf] using h
 
 lemma v_sub_min (a b : K) : min (V.v a) (V.v b) ≤ V.v (a - b) := by
   rw [sub_eq_add_neg, ← V.v_neg b]
@@ -96,7 +111,7 @@ lemma v_sub_min (a b : K) : min (V.v a) (V.v b) ≤ V.v (a - b) := by
 lemma v_add_eq_left {a b : K} (h : V.v a < V.v b) : V.v (a + b) = V.v a := by
   apply le_antisymm
   · by_contra hlt
-    push_neg at hlt
+    push Not at hlt
     have h1 : V.v a = V.v ((a + b) - b) := by congr 1; ring
     have h2 : min (V.v (a + b)) (V.v b) ≤ V.v a := by
       rw [h1]; exact V.v_sub_min (a + b) b
@@ -150,6 +165,10 @@ lemma coe_vr {a : K} (ha : a ≠ 0) : (V.vr a : WithTop ℝ) = V.v a := by
   | top => exact absurd hv hnt
   | coe r => rfl
 
+lemma v_four_mul_add_two (n : ℕ) :
+    V.v ((4 * (n + 2) : ℕ) : K) = (((2 + (n + 2).factorization 2 : ℕ) : ℝ) : WithTop ℝ) := by
+  rw [V.v_natCast (4 * (n + 2)) (by omega), fac2_four_mul (n + 2) (by omega)]
+
 end TwoAdicVal
 
 /-- Convolution coefficient `∑_{i+j=n} f(i) * g(j)` over `i ∈ {0, ..., n}`. -/
@@ -179,32 +198,9 @@ structure Height4Sol (K : Type*) [CommRing K] (V : TwoAdicVal K) (M : ℕ) where
 
 namespace Height4Sol
 
+open Classical
+
 variable {K : Type*} [CommRing K] {V : TwoAdicVal K} {M : ℕ} (S : Height4Sol K V M)
-
-lemma padicValNat_two_mul_odd (k : ℕ) : padicValNat 2 (2 * k + 1) = 0 :=
-  padicValNat.eq_zero_of_not_dvd (by omega)
-
-lemma padicValNat_four_mul (n : ℕ) (hn : n ≠ 0) :
-    padicValNat 2 (4 * n) = 2 + padicValNat 2 n := by
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  rw [padicValNat.mul (by decide) hn]
-  have h4 : padicValNat 2 4 = 2 := by
-    have : (4 : ℕ) = 2 ^ 2 := by decide
-    rw [this, padicValNat.prime_pow]
-  omega
-
-lemma padicValNat_eight_mul (n : ℕ) (hn : n ≠ 0) :
-    padicValNat 2 (8 * n) = 3 + padicValNat 2 n := by
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  rw [padicValNat.mul (by decide) hn]
-  have h8 : padicValNat 2 8 = 3 := by
-    have : (8 : ℕ) = 2 ^ 3 := by decide
-    rw [this, padicValNat.prime_pow]
-  omega
-
-lemma v_four_mul_add_two (n : ℕ) :
-    V.v ((4 * (n + 2) : ℕ) : K) = (((2 + padicValNat 2 (n + 2) : ℕ) : ℝ) : WithTop ℝ) := by
-  rw [V.v_natCast (4 * (n + 2)) (by omega), padicValNat_four_mul (n + 2) (by omega)]
 
 /-- At `n = 1`, `16 - λ = 6 h_1`, hence `v_2(h_1) = 1`. -/
 lemma h1_eq : (16 : K) - S.lam = (6 : K) * S.h 1 := by
@@ -241,7 +237,7 @@ lemma conv_top (f : ℕ → K) (hf : ∀ k > M, f k = 0) :
   unfold conv
   rw [Finset.sum_eq_single M]
   · simp [show 2 * M - M = M by omega]
-  · intro i hi hne
+  · intro i hi _
     have hle : i ≤ 2 * M := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
     by_cases hgt : i > M
     · simp [hf i hgt]
@@ -258,17 +254,17 @@ lemma top_degree_eq :
   have hne0 : 2 * M ≠ 0 := by have := S.hM_pos; omega
   have hne1 : 2 * M ≠ 1 := by have := S.hM_pos; omega
   simp only [hne0, hne1, ↓reduceIte, mul_zero, sub_zero, add_zero] at h2M
-  have hcoeff : ((4 * (2 * M + 2) : K)) = ((8 * (M + 1) : ℕ) : K) := by push_cast; ring
+  have hcoeff : ((4 * (((2 * M : ℕ) : K) + 2) : K)) = ((8 * (M + 1) : ℕ) : K) := by push_cast; ring
   rw [← hcoeff]
   exact h2M
 
 /-- Odd-`M` top-degree jump: `v_2(h_M) - v_2(p_M) = (3 + v_2(M+1)) / 2 ≥ 2`. -/
 lemma top_degree_val_diff :
-    V.vr (S.h M) - V.vr (S.p M) = (3 + (padicValNat 2 (M + 1) : ℝ)) / 2 := by
+    V.vr (S.h M) - V.vr (S.p M) = (3 + ((M + 1).factorization 2 : ℝ)) / 2 := by
   have heq := congrArg V.v S.top_degree_eq
   rw [V.v_mul, V.v_mul, V.v_mul, V.v_mul, V.v_three,
       V.v_natCast (8 * (M + 1)) (by omega),
-      padicValNat_eight_mul (M + 1) (by omega),
+      fac2_eight_mul (M + 1) (by omega),
       ← V.coe_vr S.pM_ne, ← V.coe_vr S.hM_ne] at heq
   rw [← WithTop.coe_add, ← WithTop.coe_add, ← WithTop.coe_add, ← WithTop.coe_add] at heq
   have hreal := WithTop.coe_eq_coe.mp heq
@@ -279,10 +275,10 @@ lemma top_degree_val_diff_odd (hodd : Odd M) :
     2 ≤ V.vr (S.h M) - V.vr (S.p M) := by
   rw [S.top_degree_val_diff]
   obtain ⟨r, hr⟩ := hodd
-  have hdvd : 2 ∣ M + 1 := ⟨r + 1, by omega⟩
-  haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have hge1 : 1 ≤ padicValNat 2 (M + 1) := one_le_padicValNat_of_dvd (by omega) hdvd
-  have hge1R : (1 : ℝ) ≤ (padicValNat 2 (M + 1) : ℝ) := by exact_mod_cast hge1
+  have hM1 : M + 1 = 2 * (r + 1) := by omega
+  have hge1 : 1 ≤ (M + 1).factorization 2 := by
+    rw [hM1, fac2_two_mul (r + 1) (by omega)]; omega
+  have hge1R : (1 : ℝ) ≤ ((M + 1).factorization 2 : ℝ) := by exact_mod_cast hge1
   linarith
 
 /-! ### Part 1: Theorem A (No 2-adically integral solution at `v_2(λ) = 2`) -/
@@ -327,11 +323,15 @@ lemma conv_pair_split (f : ℕ → K) (n : ℕ) (hn : 1 ≤ n) :
         · simp only [Finset.mem_Ico] at hj; omega
       · intro i hi; simp only [Finset.mem_Ico] at hi
         rw [show n - (n - i) = i by omega, mul_comm]
-    rw [hbij, if_pos ⟨r, hr⟩]
+    rw [hbij]
+    have hev' : Even n := ⟨r, hr⟩
+    simp only [hev', ↓reduceIte]
     have hn2 : n / 2 = r := by omega
     rw [hn2, show n - r = r by omega]
     ring
-  · have hbij : ∑ i ∈ Finset.Ico m n, f i * f (n - i)
+  · obtain ⟨r, hr⟩ := Nat.not_even_iff_odd.mp heven
+    have hm : m = r + 1 := by omega
+    have hbij : ∑ i ∈ Finset.Ico m n, f i * f (n - i)
         = ∑ i ∈ Finset.Ico 1 m, f i * f (n - i) := by
       refine Finset.sum_bij (fun i _ => n - i) ?_ ?_ ?_ ?_
       · intro i hi; simp only [Finset.mem_Ico] at hi ⊢; omega
@@ -341,7 +341,8 @@ lemma conv_pair_split (f : ℕ → K) (n : ℕ) (hn : 1 ≤ n) :
         · simp only [Finset.mem_Ico] at hj; omega
       · intro i hi; simp only [Finset.mem_Ico] at hi
         rw [show n - (n - i) = i by omega, mul_comm]
-    rw [hbij, if_neg heven]
+    rw [hbij]
+    simp only [heven, ↓reduceIte]
     ring
 
 lemma coe_add_le_add {a b : ℝ} {x y : WithTop ℝ} (ha : (a : WithTop ℝ) ≤ x)
@@ -359,17 +360,17 @@ lemma v_lhs_ge_three_of_integral (hint : ∀ k, ((0 : ℝ) : WithTop ℝ) ≤ V.
     rw [conv_pair_split S.p n (by omega), mul_add, mul_add]
     have hcoeff_ge2 : ((2 : ℝ) : WithTop ℝ) ≤ V.v ((4 * (n + 2) : K)) := by
       have hc : (4 * (n + 2) : K) = ((4 * (n + 2) : ℕ) : K) := by push_cast; ring
-      rw [hc, S.v_four_mul_add_two]
-      exact WithTop.coe_le_coe.mpr (by exact_mod_cast (show 2 ≤ 2 + padicValNat 2 (n + 2) by omega))
+      rw [hc, V.v_four_mul_add_two]
+      exact WithTop.coe_le_coe.mpr (by exact_mod_cast (show 2 ≤ 2 + (n + 2).factorization 2 by omega))
     have ht1 : ((3 : ℝ) : WithTop ℝ) ≤ V.v ((4 * (n + 2) : K) * ((2 : K) * S.p 0 * S.p n)) := by
-      rw [V.v_mul, V.v_mul, V.v_mul, V.v_two, S.p0, V.v_one]
+      rw [V.v_mul (4 * (n + 2) : K), V.v_mul ((2 : K) * S.p 0), V.v_mul (2 : K), V.v_two, S.p0, V.v_one]
       have h10 : ((1 : ℝ) : WithTop ℝ) ≤ ((1 : ℝ) : WithTop ℝ) + ((0 : ℝ) : WithTop ℝ) + V.v (S.p n) := by
         have := coe_add_le_add (le_refl ((1 : ℝ) : WithTop ℝ)) (hint n)
         simpa [← WithTop.coe_add] using this
       simpa using coe_add_le_add hcoeff_ge2 h10
     have ht2 : ((3 : ℝ) : WithTop ℝ) ≤
         V.v ((4 * (n + 2) : K) * ((2 : K) * ∑ i ∈ Finset.Ico 1 ((n + 1) / 2), S.p i * S.p (n - i))) := by
-      rw [V.v_mul, V.v_mul, V.v_two]
+      rw [V.v_mul (4 * (n + 2) : K), V.v_mul (2 : K), V.v_two]
       have hsum : ((0 : ℝ) : WithTop ℝ) ≤ V.v (∑ i ∈ Finset.Ico 1 ((n + 1) / 2), S.p i * S.p (n - i)) := by
         apply V.v_sum_ge
         intro i _
@@ -381,19 +382,20 @@ lemma v_lhs_ge_three_of_integral (hint : ∀ k, ((0 : ℝ) : WithTop ℝ) ≤ V.
     have ht3 : ((3 : ℝ) : WithTop ℝ) ≤
         V.v ((4 * (n + 2) : K) * (if Even n then S.p (n / 2) * S.p (n / 2) else 0)) := by
       by_cases hev : Even n
-      · rw [if_pos hev, V.v_mul, V.v_mul]
+      · simp only [hev, ↓reduceIte]
+        rw [V.v_mul (4 * (n + 2) : K), V.v_mul (S.p (n / 2))]
         obtain ⟨r, hr⟩ := hev
         have hc : (4 * (n + 2) : K) = ((4 * (n + 2) : ℕ) : K) := by push_cast; ring
-        rw [hc, S.v_four_mul_add_two]
-        haveI : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-        have hdvd : 2 ∣ n + 2 := ⟨r + 1, by omega⟩
-        have hge1 : 1 ≤ padicValNat 2 (n + 2) := one_le_padicValNat_of_dvd (by omega) hdvd
-        have h3 : ((3 : ℝ) : WithTop ℝ) ≤ (((2 + padicValNat 2 (n + 2) : ℕ) : ℝ) : WithTop ℝ) :=
-          WithTop.coe_le_coe.mpr (by exact_mod_cast (show 3 ≤ 2 + padicValNat 2 (n + 2) by omega))
+        rw [hc, V.v_four_mul_add_two]
+        have hn2 : n + 2 = 2 * (r + 1) := by omega
+        have hge1 : 1 ≤ (n + 2).factorization 2 := by
+          rw [hn2, fac2_two_mul (r + 1) (by omega)]; omega
+        have h3 : ((3 : ℝ) : WithTop ℝ) ≤ (((2 + (n + 2).factorization 2 : ℕ) : ℝ) : WithTop ℝ) :=
+          WithTop.coe_le_coe.mpr (by exact_mod_cast (show 3 ≤ 2 + (n + 2).factorization 2 by omega))
         have hpp : ((0 : ℝ) : WithTop ℝ) ≤ V.v (S.p (n / 2)) + V.v (S.p (n / 2)) := by
           simpa using coe_add_le_add (hint (n / 2)) (hint (n / 2))
         simpa using coe_add_le_add h3 hpp
-      · rw [if_neg hev, mul_zero, V.v_zero]
+      · simp only [hev, ↓reduceIte, mul_zero, V.v_zero]
         exact le_top
     exact le_trans (le_min (le_trans (le_min ht1 ht2) (V.v_add_min _ _)) ht3) (V.v_add_min _ _)
   exact le_trans (le_min h2 h1) (V.v_sub_min _ _)
@@ -405,7 +407,7 @@ theorem theorem_A_no_integral_solution (hint : ∀ k, ((0 : ℝ) : WithTop ℝ) 
       ((¬ ∃ r : ℕ, n = 2 ^ r) → ((2 : ℝ) : WithTop ℝ) ≤ V.v (S.h n)) := by
     intro n
     induction n using Nat.strong_induction_on with
-    | h n ih =>
+    | ind n ih =>
       intro hn
       by_cases hn1 : n = 1
       · subst hn1
@@ -455,11 +457,11 @@ theorem theorem_A_no_integral_solution (hint : ∀ k, ((0 : ℝ) : WithTop ℝ) 
           have hv_half : V.v (S.h (n / 2)) = ((1 : ℝ) : WithTop ℝ) :=
             (ih (n / 2) (by omega) (by omega)).1 ⟨r - 1, hn2_eq⟩
           have hv_mid : V.v ((3 : K) * (if Even n then S.h (n / 2) * S.h (n / 2) else 0)) = ((2 : ℝ) : WithTop ℝ) := by
-            rw [if_pos hev, V.v_mul, V.v_three, V.v_mul, hv_half, ← WithTop.coe_add, ← WithTop.coe_add]
+            simp only [hev, ↓reduceIte]
+            rw [V.v_mul, V.v_three, V.v_mul, hv_half, ← WithTop.coe_add, ← WithTop.coe_add]
             norm_num
           have hv_6hn : V.v ((6 : K) * S.h n) = ((2 : ℝ) : WithTop ℝ) := by
-            rw [h6hn]
-            rw [V.v_sub_eq_right]
+            rw [h6hn, V.v_sub_eq_right]
             · exact hv_mid
             · rw [hv_mid]
               exact lt_of_lt_of_le (WithTop.coe_lt_coe.mpr (by norm_num)) hdiff_ge3
@@ -475,7 +477,8 @@ theorem theorem_A_no_integral_solution (hint : ∀ k, ((0 : ℝ) : WithTop ℝ) 
           have hv_mid : ((3 : ℝ) : WithTop ℝ) ≤
               V.v ((3 : K) * (if Even n then S.h (n / 2) * S.h (n / 2) else 0)) := by
             by_cases hev : Even n
-            · rw [if_pos hev, V.v_mul, V.v_three, V.v_mul]
+            · simp only [hev, ↓reduceIte]
+              rw [V.v_mul, V.v_three, V.v_mul]
               have hnot_half : ¬ ∃ r, n / 2 = 2 ^ r := by
                 rintro ⟨r, hr⟩
                 apply hnotpow
@@ -490,7 +493,7 @@ theorem theorem_A_no_integral_solution (hint : ∀ k, ((0 : ℝ) : WithTop ℝ) 
               have h34 : ((3 : ℝ) : WithTop ℝ) ≤ ((0 : ℝ) : WithTop ℝ) + ((4 : ℝ) : WithTop ℝ) := by
                 rw [← WithTop.coe_add]; exact WithTop.coe_le_coe.mpr (by norm_num)
               exact le_trans h34 (add_le_add_left h4 _)
-            · rw [if_neg hev, mul_zero, V.v_zero]; exact le_top
+            · simp only [hev, ↓reduceIte, mul_zero, V.v_zero]; exact le_top
           have hv_6hn : ((3 : ℝ) : WithTop ℝ) ≤ V.v ((6 : K) * S.h n) := by
             rw [h6hn]
             exact le_trans (le_min hdiff_ge3 hv_mid) (V.v_sub_min _ _)
@@ -520,17 +523,14 @@ noncomputable def suppEvenH : Finset ℕ :=
 noncomputable def suppOddH : Finset ℕ :=
   (range (M + 1)).filter (fun k => Odd k ∧ S.h k ≠ 0)
 
-lemma one_ne_zero_K : (1 : K) ≠ 0 := by
-  intro h; have := congrArg V.v h; rw [V.v_one, V.v_zero] at this; exact WithTop.coe_ne_top this
-
 lemma suppEvenP_nonempty : S.suppEvenP.Nonempty :=
-  ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ⟨0, rfl⟩, by rw [S.p0]; exact S.one_ne_zero_K⟩⟩
+  ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ⟨0, rfl⟩, by rw [S.p0]; exact V.one_ne_zero⟩⟩
 
 lemma suppOddP_nonempty : S.suppOddP.Nonempty :=
-  ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by have := S.hM_pos; omega), ⟨0, rfl⟩, by rw [S.p1]; exact S.one_ne_zero_K⟩⟩
+  ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by have := S.hM_pos; omega), ⟨0, rfl⟩, by rw [S.p1]; exact V.one_ne_zero⟩⟩
 
 lemma suppEvenH_nonempty : S.suppEvenH.Nonempty :=
-  ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ⟨0, rfl⟩, by rw [S.h0]; exact S.one_ne_zero_K⟩⟩
+  ⟨0, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ⟨0, rfl⟩, by rw [S.h0]; exact V.one_ne_zero⟩⟩
 
 lemma suppOddH_nonempty : S.suppOddH.Nonempty :=
   ⟨1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by have := S.hM_pos; omega), ⟨0, rfl⟩, S.h1_ne⟩⟩
@@ -552,7 +552,7 @@ lemma E_P_le (α : ℝ) {k : ℕ} (hk : Even k) :
   by_cases hp : S.p k = 0
   · simp [hp, V.v_zero]
   · have hkM : k ≤ M := by
-      by_contra hgt; push_neg at hgt; exact hp (S.p_zero_gt k hgt)
+      by_contra hgt; push Not at hgt; exact hp (S.p_zero_gt k hgt)
     have hmem : k ∈ S.suppEvenP :=
       Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hk, hp⟩
     rw [← V.coe_vr hp, ← WithTop.coe_add]
@@ -563,7 +563,7 @@ lemma O_P_le (α : ℝ) {k : ℕ} (hk : Odd k) :
   by_cases hp : S.p k = 0
   · simp [hp, V.v_zero]
   · have hkM : k ≤ M := by
-      by_contra hgt; push_neg at hgt; exact hp (S.p_zero_gt k hgt)
+      by_contra hgt; push Not at hgt; exact hp (S.p_zero_gt k hgt)
     have hmem : k ∈ S.suppOddP :=
       Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hk, hp⟩
     rw [← V.coe_vr hp, ← WithTop.coe_add]
@@ -574,7 +574,7 @@ lemma E_H_le (α : ℝ) {k : ℕ} (hk : Even k) :
   by_cases hh : S.h k = 0
   · simp [hh, V.v_zero]
   · have hkM : k ≤ M := by
-      by_contra hgt; push_neg at hgt; exact hh (S.h_zero_gt k hgt)
+      by_contra hgt; push Not at hgt; exact hh (S.h_zero_gt k hgt)
     have hmem : k ∈ S.suppEvenH :=
       Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hk, hh⟩
     rw [← V.coe_vr hh, ← WithTop.coe_add]
@@ -585,26 +585,28 @@ lemma O_H_le (α : ℝ) {k : ℕ} (hk : Odd k) :
   by_cases hh : S.h k = 0
   · simp [hh, V.v_zero]
   · have hkM : k ≤ M := by
-      by_contra hgt; push_neg at hgt; exact hh (S.h_zero_gt k hgt)
+      by_contra hgt; push Not at hgt; exact hh (S.h_zero_gt k hgt)
     have hmem : k ∈ S.suppOddH :=
       Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), hk, hh⟩
     rw [← V.coe_vr hh, ← WithTop.coe_add]
     exact WithTop.coe_le_coe.mpr (Finset.inf'_le _ hmem)
 
 lemma vr_p0 : V.vr (S.p 0) = 0 := by
-  have h := V.coe_vr (show S.p 0 ≠ 0 by rw [S.p0]; exact S.one_ne_zero_K)
-  rw [S.p0, V.v_one] at h
+  have h := V.coe_vr (show S.p 0 ≠ 0 by rw [S.p0]; exact V.one_ne_zero)
+  have h1 : V.v (S.p 0) = ((0 : ℝ) : WithTop ℝ) := by rw [S.p0, V.v_one]
+  rw [h1] at h
   exact WithTop.coe_eq_coe.mp h
 
 lemma vr_p1 : V.vr (S.p 1) = 0 := by
-  have h := V.coe_vr (show S.p 1 ≠ 0 by rw [S.p1]; exact S.one_ne_zero_K)
-  rw [S.p1, V.v_one] at h
+  have h := V.coe_vr (show S.p 1 ≠ 0 by rw [S.p1]; exact V.one_ne_zero)
+  have h1 : V.v (S.p 1) = ((0 : ℝ) : WithTop ℝ) := by rw [S.p1, V.v_one]
+  rw [h1] at h
   exact WithTop.coe_eq_coe.mp h
 
 lemma O_P_le_alpha (α : ℝ) : S.O_P α ≤ α := by
   have hmem : 1 ∈ S.suppOddP :=
     Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by have := S.hM_pos; omega), ⟨0, rfl⟩,
-      by rw [S.p1]; exact S.one_ne_zero_K⟩
+      by rw [S.p1]; exact V.one_ne_zero⟩
   calc S.O_P α ≤ V.vr (S.p 1) + (1 : ℕ) * α := Finset.inf'_le _ hmem
     _ = α := by simp [S.vr_p1]
 
@@ -645,19 +647,19 @@ lemma inf'_affine_lipschitz {s : Finset ℕ} (hs : s.Nonempty) (c : ℕ → ℝ)
   · have := h1 α α'; linarith
 
 lemma E_P_lipschitz (α α' : ℝ) : |S.E_P α - S.E_P α'| ≤ (M : ℝ) * |α - α'| :=
-  S.inf'_affine_lipschitz S.suppEvenP_nonempty (fun k => V.vr (S.p k))
+  inf'_affine_lipschitz S.suppEvenP_nonempty (fun k => V.vr (S.p k))
     (fun k hk => Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hk).1)) α α'
 
 lemma O_P_lipschitz (α α' : ℝ) : |S.O_P α - S.O_P α'| ≤ (M : ℝ) * |α - α'| :=
-  S.inf'_affine_lipschitz S.suppOddP_nonempty (fun k => V.vr (S.p k))
+  inf'_affine_lipschitz S.suppOddP_nonempty (fun k => V.vr (S.p k))
     (fun k hk => Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hk).1)) α α'
 
 lemma E_H_lipschitz (α α' : ℝ) : |S.E_H α - S.E_H α'| ≤ (M : ℝ) * |α - α'| :=
-  S.inf'_affine_lipschitz S.suppEvenH_nonempty (fun k => V.vr (S.h k))
+  inf'_affine_lipschitz S.suppEvenH_nonempty (fun k => V.vr (S.h k))
     (fun k hk => Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hk).1)) α α'
 
 lemma O_H_lipschitz (α α' : ℝ) : |S.O_H α - S.O_H α'| ≤ (M : ℝ) * |α - α'| :=
-  S.inf'_affine_lipschitz S.suppOddH_nonempty (fun k => V.vr (S.h k))
+  inf'_affine_lipschitz S.suppOddH_nonempty (fun k => V.vr (S.h k))
     (fun k hk => Nat.lt_succ_iff.mp (Finset.mem_range.mp (Finset.mem_filter.mp hk).1)) α α'
 
 /-! ### Part 3: Parity-Split Ultrametric Lemmas -/
@@ -676,7 +678,6 @@ lemma conv_odd_eq_two_mul (f : ℕ → K) (n : ℕ) (hodd : Odd n) :
     rw [Finset.disjoint_left]
     intro k hk1 hk2
     exact Nat.not_even_iff_odd.mpr (Finset.mem_filter.mp hk2).2 (Finset.mem_filter.mp hk1).2
-  rw [hpart, Finset.sum_union hdisj]
   have hbij : ∑ i ∈ (range (n + 1)).filter Odd, f i * f (n - i)
       = ∑ i ∈ (range (n + 1)).filter Even, f i * f (n - i) := by
     refine Finset.sum_bij (fun i _ => n - i) ?_ ?_ ?_ ?_
@@ -693,7 +694,8 @@ lemma conv_odd_eq_two_mul (f : ℕ → K) (n : ℕ) (hodd : Odd n) :
     · intro i hi
       simp only [Finset.mem_filter, Finset.mem_range] at hi
       rw [show n - (n - i) = i by omega, mul_comm]
-  rw [hbij]; ring
+  conv_lhs => rw [hpart, Finset.sum_union hdisj, hbij]
+  ring
 
 lemma v_conv_odd_ge (f : ℕ → K) (E O α : ℝ)
     (hE : ∀ k, Even k → (E : WithTop ℝ) ≤ V.v (f k) + ((k : ℝ) * α : ℝ))
@@ -712,10 +714,10 @@ lemma v_conv_odd_ge (f : ℕ → K) (E O α : ℝ)
     have h2 := hO (n - i) hni_odd
     rw [V.v_mul]
     cases hv1 : V.v (f i) with
-    | top => simp [hv1]
+    | top => simp
     | coe x =>
       cases hv2 : V.v (f (n - i)) with
-      | top => simp [hv2]
+      | top => simp
       | coe y =>
         rw [hv1, ← WithTop.coe_add] at h1
         rw [hv2, ← WithTop.coe_add] at h2
@@ -723,10 +725,12 @@ lemma v_conv_odd_ge (f : ℕ → K) (E O α : ℝ)
         have hy : O ≤ y + ((n - i : ℕ) : ℝ) * α := WithTop.coe_le_coe.mp h2
         have hcast : ((n - i : ℕ) : ℝ) + (i : ℝ) = (n : ℝ) := by
           exact_mod_cast (show n - i + i = n by omega)
+        have hmul : ((n - i : ℕ) : ℝ) * α + (i : ℝ) * α = (n : ℝ) * α := by
+          rw [← add_mul, hcast]
         rw [← WithTop.coe_add]
-        exact WithTop.coe_le_coe.mpr (by nlinarith)
+        exact WithTop.coe_le_coe.mpr (by linarith)
   cases hvs : V.v (∑ i ∈ (range (n + 1)).filter Even, f i * f (n - i)) with
-  | top => simp [hvs]
+  | top => simp
   | coe z =>
     rw [hvs] at hsum
     have hz : E + O - (n : ℝ) * α ≤ z := WithTop.coe_le_coe.mp hsum
@@ -743,8 +747,8 @@ lemma v_conv_odd_exact (f : ℕ → K) (sE sO : Finset ℕ) (hsE : sE.Nonempty) 
             + sO.inf' hsO (fun k => V.vr (f k) + (k : ℝ) * α) : ℝ) : WithTop ℝ) := by
   set E := sE.inf' hsE (fun k => V.vr (f k) + (k : ℝ) * α)
   set O := sO.inf' hsO (fun k => V.vr (f k) + (k : ℝ) * α)
-  obtain ⟨i₀, hi₀_mem, hi₀_eq, hi₀_min⟩ := S.exists_min_index hsE (fun k => V.vr (f k) + (k : ℝ) * α)
-  obtain ⟨j₀, hj₀_mem, hj₀_eq, hj₀_min⟩ := S.exists_min_index hsO (fun k => V.vr (f k) + (k : ℝ) * α)
+  obtain ⟨i₀, hi₀_mem, hi₀_eq, hi₀_min⟩ := exists_min_index hsE (fun k => V.vr (f k) + (k : ℝ) * α)
+  obtain ⟨j₀, hj₀_mem, hj₀_eq, hj₀_min⟩ := exists_min_index hsO (fun k => V.vr (f k) + (k : ℝ) * α)
   have hi₀ := (hE_def i₀).mp hi₀_mem
   have hj₀ := (hO_def j₀).mp hj₀_mem
   set n := i₀ + j₀
@@ -758,6 +762,7 @@ lemma v_conv_odd_exact (f : ℕ → K) (sE sO : Finset ℕ) (hsE : sE.Nonempty) 
     rw [show n - i₀ = j₀ by omega, V.v_mul, ← V.coe_vr hi₀.2.2, ← V.coe_vr hj₀.2.2, ← WithTop.coe_add]
     congr 1
     have hcast : (i₀ : ℝ) + (j₀ : ℝ) = (n : ℝ) := by exact_mod_cast rfl
+    have hmul : (i₀ : ℝ) * α + (j₀ : ℝ) * α = (n : ℝ) * α := by rw [← add_mul, hcast]
     linarith
   have hrest : ((E + O - (n : ℝ) * α : ℝ) : WithTop ℝ) <
       V.v (∑ i ∈ ((range (n + 1)).filter Even).erase i₀, f i * f (n - i)) := by
@@ -768,8 +773,8 @@ lemma v_conv_odd_exact (f : ℕ → K) (sE sO : Finset ℕ) (hsE : sE.Nonempty) 
     · simp [hfi, V.v_zero]
     by_cases hfj : f (n - i) = 0
     · simp [hfj, V.v_zero]
-    have hiM : i ≤ M := by by_contra h; push_neg at h; exact hfi (hf_gt i h)
-    have hjM : n - i ≤ M := by by_contra h; push_neg at h; exact hfj (hf_gt (n - i) h)
+    have hiM : i ≤ M := by by_contra h; push Not at h; exact hfi (hf_gt i h)
+    have hjM : n - i ≤ M := by by_contra h; push Not at h; exact hfj (hf_gt (n - i) h)
     have hj_odd : Odd (n - i) := by
       obtain ⟨r, hr⟩ := hodd; obtain ⟨s, hs⟩ := hi.2.2; exact ⟨r - s, by omega⟩
     have hi_sE : i ∈ sE := (hE_def i).mpr ⟨hiM, hi.2.2, hfi⟩
@@ -785,6 +790,7 @@ lemma v_conv_odd_exact (f : ℕ → K) (sE sO : Finset ℕ) (hsE : sE.Nonempty) 
     rw [V.v_mul, ← V.coe_vr hfi, ← V.coe_vr hfj, ← WithTop.coe_add]
     have hcast : (i : ℝ) + ((n - i : ℕ) : ℝ) = (n : ℝ) := by
       exact_mod_cast (show i + (n - i) = n by omega)
+    have hmul : (i : ℝ) * α + ((n - i : ℕ) : ℝ) * α = (n : ℝ) * α := by rw [← add_mul, hcast]
     exact WithTop.coe_lt_coe.mpr (by rcases hstrict with h | h <;> linarith)
   rw [V.v_add_eq_left (by rw [hmain]; exact hrest), hmain]
   rw [← WithTop.coe_add, ← WithTop.coe_add]
@@ -798,14 +804,14 @@ lemma odd_conservation {α : ℝ} (hEP : S.E_P α < 0) (hlam : 3 + S.E_P α + S.
     intro n hodd
     have hc : (4 * (n + 2) : K) = ((4 * (n + 2) : ℕ) : K) := by push_cast; ring
     have hvn : V.v ((4 * (n + 2) : K)) = ((2 : ℝ) : WithTop ℝ) := by
-      rw [hc, S.v_four_mul_add_two]
+      rw [hc, V.v_four_mul_add_two]
       obtain ⟨r, hr⟩ := hodd
-      rw [show n + 2 = 2 * (r + 1) + 1 by omega, padicValNat_two_mul_odd]; norm_num
-    rw [V.v_mul, hvn]
-    have hcv := S.v_conv_odd_ge S.p (S.E_P α) (S.O_P α) α
+      rw [show n + 2 = 2 * (r + 1) + 1 by omega, fac2_odd]; norm_num
+    rw [V.v_mul (4 * (n + 2) : K), hvn]
+    have hcv := v_conv_odd_ge S.p (S.E_P α) (S.O_P α) α
       (fun k hk => S.E_P_le α hk) (fun k hk => S.O_P_le α hk) n hodd
     cases hvc : V.v (conv S.p S.p n) with
-    | top => simp [hvc]
+    | top => simp
     | coe z =>
       rw [hvc, ← WithTop.coe_add] at hcv
       have hz : 1 + S.E_P α + S.O_P α ≤ z + (n : ℝ) * α := WithTop.coe_le_coe.mp hcv
@@ -816,7 +822,7 @@ lemma odd_conservation {α : ℝ} (hEP : S.E_P α < 0) (hlam : 3 + S.E_P α + S.
         ≥ ((1 + S.E_H α + S.O_H α : ℝ) : WithTop ℝ) := by
     intro n hodd
     rw [V.v_mul, V.v_three]
-    have hcv := S.v_conv_odd_ge S.h (S.E_H α) (S.O_H α) α
+    have hcv := v_conv_odd_ge S.h (S.E_H α) (S.O_H α) α
       (fun k hk => S.E_H_le α hk) (fun k hk => S.O_H_le α hk) n hodd
     simpa [zero_add] using hcv
   have hsmall : ∀ n : ℕ, Odd n →
@@ -828,7 +834,7 @@ lemma odd_conservation {α : ℝ} (hEP : S.E_P α < 0) (hlam : 3 + S.E_P α + S.
       rw [V.v_mul, V.v_eight]
       have hop := S.O_P_le α hodd
       cases hvp : V.v (S.p n) with
-      | top => simp [hvp]
+      | top => simp
       | coe z =>
         rw [hvp, ← WithTop.coe_add] at hop
         have hz : S.O_P α ≤ z + (n : ℝ) * α := WithTop.coe_le_coe.mp hop
@@ -838,9 +844,9 @@ lemma odd_conservation {α : ℝ} (hEP : S.E_P α < 0) (hlam : 3 + S.E_P α + S.
         V.v (if n = 1 then S.lam else 0) + ((n : ℝ) * α : ℝ) := by
       by_cases hn1 : n = 1
       · subst hn1
-        rw [if_pos rfl, S.v_lam, ← WithTop.coe_add]
+        simp only [↓reduceIte, S.v_lam, ← WithTop.coe_add]
         exact WithTop.coe_lt_coe.mpr (by simp; linarith)
-      · rw [if_neg hn1, V.v_zero]; simp
+      · simp only [hn1, ↓reduceIte, V.v_zero]; simp
     have hmin := V.v_add_min ((8 : K) * S.p n) (if n = 1 then S.lam else 0)
     have hlt_min : ((3 + S.E_P α + S.O_P α - (n : ℝ) * α : ℝ) : WithTop ℝ) <
         V.v ((8 : K) * S.p n + (if n = 1 then S.lam else 0)) := by
@@ -859,30 +865,30 @@ lemma odd_conservation {α : ℝ} (hEP : S.E_P α < 0) (hlam : 3 + S.E_P α + S.
           exact WithTop.coe_lt_coe.mpr (by linarith [WithTop.coe_lt_coe.mp hlt_lam])
       exact lt_of_lt_of_le (lt_min h1 h2) hmin
     cases hv : V.v ((8 : K) * S.p n + (if n = 1 then S.lam else 0)) with
-    | top => simp [hv]
+    | top => simp
     | coe x =>
       rw [hv] at hlt_min
       rw [← WithTop.coe_add]
       exact WithTop.coe_lt_coe.mpr (by linarith [WithTop.coe_lt_coe.mp hlt_min])
   have hle1 : 1 + S.E_H α + S.O_H α ≤ 3 + S.E_P α + S.O_P α := by
-    obtain ⟨n, hodd, hval⟩ := S.v_conv_odd_exact S.p S.suppEvenP S.suppOddP
+    obtain ⟨n, hodd, hval⟩ := v_conv_odd_exact S.p S.suppEvenP S.suppOddP
       S.suppEvenP_nonempty S.suppOddP_nonempty
       (fun k => by simp [suppEvenP, Nat.lt_succ_iff])
       (fun k => by simp [suppOddP, Nat.lt_succ_iff])
       S.p_zero_gt α
     have hne0 : n ≠ 0 := by obtain ⟨r, hr⟩ := hodd; omega
     have heq := S.ode_coeff n
-    rw [if_neg hne0, add_zero] at heq
+    simp only [hne0, ↓reduceIte, add_zero] at heq
     have heq' : (4 * (n + 2) : K) * conv S.p S.p n - ((8 : K) * S.p n + (if n = 1 then S.lam else 0))
         = (3 : K) * conv S.h S.h n := by linear_combination heq
     have hc : (4 * (n + 2) : K) = ((4 * (n + 2) : ℕ) : K) := by push_cast; ring
     have hvn : V.v ((4 * (n + 2) : K)) = ((2 : ℝ) : WithTop ℝ) := by
-      rw [hc, S.v_four_mul_add_two]
+      rw [hc, V.v_four_mul_add_two]
       obtain ⟨r, hr⟩ := hodd
-      rw [show n + 2 = 2 * (r + 1) + 1 by omega, padicValNat_two_mul_odd]; norm_num
+      rw [show n + 2 = 2 * (r + 1) + 1 by omega, fac2_odd]; norm_num
     have hlhs_exact : V.v ((4 * (n + 2) : K) * conv S.p S.p n) + ((n : ℝ) * α : ℝ)
         = ((3 + S.E_P α + S.O_P α : ℝ) : WithTop ℝ) := by
-      rw [V.v_mul, hvn]
+      rw [V.v_mul (4 * (n + 2) : K), hvn]
       cases hvc : V.v (conv S.p S.p n) with
       | top => rw [hvc] at hval; exact absurd hval (by simp)
       | coe z =>
@@ -910,14 +916,14 @@ lemma odd_conservation {α : ℝ} (hEP : S.E_P α < 0) (hlam : 3 + S.E_P α + S.
     rw [hrhs_exact] at hge
     exact WithTop.coe_le_coe.mp hge
   have hle2 : 3 + S.E_P α + S.O_P α ≤ 1 + S.E_H α + S.O_H α := by
-    obtain ⟨n, hodd, hval⟩ := S.v_conv_odd_exact S.h S.suppEvenH S.suppOddH
+    obtain ⟨n, hodd, hval⟩ := v_conv_odd_exact S.h S.suppEvenH S.suppOddH
       S.suppEvenH_nonempty S.suppOddH_nonempty
       (fun k => by simp [suppEvenH, Nat.lt_succ_iff])
       (fun k => by simp [suppOddH, Nat.lt_succ_iff])
       S.h_zero_gt α
     have hne0 : n ≠ 0 := by obtain ⟨r, hr⟩ := hodd; omega
     have heq := S.ode_coeff n
-    rw [if_neg hne0, add_zero] at heq
+    simp only [hne0, ↓reduceIte, add_zero] at heq
     have heq' : (4 * (n + 2) : K) * conv S.p S.p n - ((8 : K) * S.p n + (if n = 1 then S.lam else 0))
         = (3 : K) * conv S.h S.h n := by linear_combination heq
     have hrhs_exact : V.v ((3 : K) * conv S.h S.h n) + ((n : ℝ) * α : ℝ)
@@ -944,7 +950,7 @@ lemma odd_conservation {α : ℝ} (hEP : S.E_P α < 0) (hlam : 3 + S.E_P α + S.
           exact WithTop.coe_le_coe.mpr (by linarith [WithTop.coe_le_coe.mp hge2])
       have hsub := le_trans (le_min h1 h2) (V.v_sub_min _ _)
       cases hv : V.v ((4 * (n + 2) : K) * conv S.p S.p n - ((8 : K) * S.p n + (if n = 1 then S.lam else 0))) with
-      | top => simp [hv]
+      | top => simp
       | coe x =>
         rw [hv] at hsub
         rw [← WithTop.coe_add]
@@ -964,7 +970,6 @@ lemma conv_double_split (f : ℕ → K) (k : ℕ) :
     rw [Finset.disjoint_left]
     intro i hi1 hi2
     simp only [Finset.mem_range, Finset.mem_Ico] at hi1 hi2; omega
-  rw [hpart, Finset.sum_union hdisj]
   have hbij : ∑ i ∈ Finset.Ico (k + 1) (2 * k + 1), f i * f (2 * k - i)
       = ∑ i ∈ range k, f i * f (2 * k - i) := by
     refine Finset.sum_bij (fun i _ => 2 * k - i) ?_ ?_ ?_ ?_
@@ -974,7 +979,8 @@ lemma conv_double_split (f : ℕ → K) (k : ℕ) :
       exact ⟨2 * k - j, Finset.mem_Ico.mpr ⟨by omega, by omega⟩, by omega⟩
     · intro i hi; simp only [Finset.mem_Ico] at hi
       rw [show 2 * k - (2 * k - i) = i by omega, mul_comm]
-  rw [hbij]; ring
+  conv_lhs => rw [hpart, Finset.sum_union hdisj, hbij]
+  ring
 
 lemma v_cross_sum_ge (f : ℕ → K) (E O α : ℝ)
     (hE : ∀ j, Even j → (E : WithTop ℝ) ≤ V.v (f j) + ((j : ℝ) * α : ℝ))
@@ -992,33 +998,37 @@ lemma v_cross_sum_ge (f : ℕ → K) (E O α : ℝ)
     · have h2 : Even (2 * k - i) := by obtain ⟨r, hr⟩ := he; exact ⟨k - r, by omega⟩
       have ha := hE i he; have hb := hE (2 * k - i) h2
       cases hv1 : V.v (f i) with
-      | top => simp [hv1]
+      | top => simp
       | coe x =>
         cases hv2 : V.v (f (2 * k - i)) with
-        | top => simp [hv2]
+        | top => simp
         | coe y =>
           rw [hv1, ← WithTop.coe_add] at ha; rw [hv2, ← WithTop.coe_add] at hb
           have hx := WithTop.coe_le_coe.mp ha; have hy := WithTop.coe_le_coe.mp hb
           have hcast : (i : ℝ) + ((2 * k - i : ℕ) : ℝ) = ((2 * k : ℕ) : ℝ) := by
             exact_mod_cast (show i + (2 * k - i) = 2 * k by omega)
+          have hmul : (i : ℝ) * α + ((2 * k - i : ℕ) : ℝ) * α = ((2 * k : ℕ) : ℝ) * α := by
+            rw [← add_mul, hcast]
           rw [← WithTop.coe_add]
           exact WithTop.coe_le_coe.mpr (by linarith [min_le_left (2 * E) (2 * O)])
     · have h2 : Odd (2 * k - i) := by obtain ⟨r, hr⟩ := ho; exact ⟨k - r - 1, by omega⟩
       have ha := hO i ho; have hb := hO (2 * k - i) h2
       cases hv1 : V.v (f i) with
-      | top => simp [hv1]
+      | top => simp
       | coe x =>
         cases hv2 : V.v (f (2 * k - i)) with
-        | top => simp [hv2]
+        | top => simp
         | coe y =>
           rw [hv1, ← WithTop.coe_add] at ha; rw [hv2, ← WithTop.coe_add] at hb
           have hx := WithTop.coe_le_coe.mp ha; have hy := WithTop.coe_le_coe.mp hb
           have hcast : (i : ℝ) + ((2 * k - i : ℕ) : ℝ) = ((2 * k : ℕ) : ℝ) := by
             exact_mod_cast (show i + (2 * k - i) = 2 * k by omega)
+          have hmul : (i : ℝ) * α + ((2 * k - i : ℕ) : ℝ) * α = ((2 * k : ℕ) : ℝ) * α := by
+            rw [← add_mul, hcast]
           rw [← WithTop.coe_add]
           exact WithTop.coe_le_coe.mpr (by linarith [min_le_right (2 * E) (2 * O)])
   cases hv : V.v (∑ i ∈ range k, f i * f (2 * k - i)) with
-  | top => simp [hv]
+  | top => simp
   | coe z =>
     rw [hv] at hsum
     rw [← WithTop.coe_add]
@@ -1035,18 +1045,18 @@ lemma v_conv_double_even_ge (f : ℕ → K) (E O α : ℝ)
     rw [V.v_mul]
     have ha := hE k hk
     cases hv : V.v (f k) with
-    | top => simp [hv]
+    | top => simp
     | coe x =>
       rw [hv, ← WithTop.coe_add] at ha
       have hx := WithTop.coe_le_coe.mp ha
       rw [← WithTop.coe_add, ← WithTop.coe_add]
       exact WithTop.coe_le_coe.mpr (by push_cast; linarith)
-  have hcross := S.v_cross_sum_ge f E O α hE hO k
+  have hcross := v_cross_sum_ge f E O α hE hO k
   have h2cross : ((min (1 + 2 * E) (1 + 2 * O) : ℝ) : WithTop ℝ) ≤
       V.v ((2 : K) * ∑ i ∈ range k, f i * f (2 * k - i)) + (((2 * k : ℕ) : ℝ) * α : ℝ) := by
     rw [V.v_mul, V.v_two]
     cases hv : V.v (∑ i ∈ range k, f i * f (2 * k - i)) with
-    | top => simp [hv]
+    | top => simp
     | coe z =>
       rw [hv, ← WithTop.coe_add] at hcross
       have hz := WithTop.coe_le_coe.mp hcross
@@ -1074,7 +1084,7 @@ lemma v_conv_double_even_ge (f : ℕ → K) (E O α : ℝ)
         · rw [h] at hx; linarith [min_le_right (2 * E) (1 + 2 * O)])
   have hadd := le_trans (le_min h1 h2) (V.v_add_min _ _)
   cases hv : V.v (f k * f k + (2 : K) * ∑ i ∈ range k, f i * f (2 * k - i)) with
-  | top => simp [hv]
+  | top => simp
   | coe x =>
     rw [hv] at hadd; rw [← WithTop.coe_add]
     exact WithTop.coe_le_coe.mpr (by linarith [WithTop.coe_le_coe.mp hadd])
@@ -1089,7 +1099,7 @@ lemma v_conv_double_even_exact (f : ℕ → K) (E O α : ℝ)
   have hdiag : V.v (f k * f k) = ((2 * E - ((2 * k : ℕ) : ℝ) * α : ℝ) : WithTop ℝ) := by
     rw [V.v_mul, ← V.coe_vr hfk, ← WithTop.coe_add]
     congr 1; push_cast; linarith
-  have hcross := S.v_cross_sum_ge f E O α hE hO k
+  have hcross := v_cross_sum_ge f E O α hE hO k
   have hlt : V.v (f k * f k) < V.v ((2 : K) * ∑ i ∈ range k, f i * f (2 * k - i)) := by
     rw [hdiag, V.v_mul, V.v_two]
     cases hv : V.v (∑ i ∈ range k, f i * f (2 * k - i)) with
@@ -1115,7 +1125,7 @@ lemma v_conv_double_odd_exact (f : ℕ → K) (E O α : ℝ)
   have hdiag : V.v (f j * f j) = ((2 * O - ((2 * j : ℕ) : ℝ) * α : ℝ) : WithTop ℝ) := by
     rw [V.v_mul, ← V.coe_vr hfj, ← WithTop.coe_add]
     congr 1; push_cast; linarith
-  have hcross := S.v_cross_sum_ge f E O α hE hO j
+  have hcross := v_cross_sum_ge f E O α hE hO j
   have hlt : V.v (f j * f j) < V.v ((2 : K) * ∑ i ∈ range j, f i * f (2 * j - i)) := by
     rw [hdiag, V.v_mul, V.v_two]
     cases hv : V.v (∑ i ∈ range j, f i * f (2 * j - i)) with
@@ -1142,18 +1152,18 @@ lemma v_conv_double_odd_ge (f : ℕ → K) (E O α : ℝ)
     rw [V.v_mul]
     have ha := hO j hj
     cases hv : V.v (f j) with
-    | top => simp [hv]
+    | top => simp
     | coe x =>
       rw [hv, ← WithTop.coe_add] at ha
       have hx := WithTop.coe_le_coe.mp ha
       rw [← WithTop.coe_add, ← WithTop.coe_add]
       exact WithTop.coe_le_coe.mpr (by push_cast; linarith)
-  have hcross := S.v_cross_sum_ge f E O α hE hO j
+  have hcross := v_cross_sum_ge f E O α hE hO j
   have h2cross : ((min (1 + 2 * E) (1 + 2 * O) : ℝ) : WithTop ℝ) ≤
       V.v ((2 : K) * ∑ i ∈ range j, f i * f (2 * j - i)) + (((2 * j : ℕ) : ℝ) * α : ℝ) := by
     rw [V.v_mul, V.v_two]
     cases hv : V.v (∑ i ∈ range j, f i * f (2 * j - i)) with
-    | top => simp [hv]
+    | top => simp
     | coe z =>
       rw [hv, ← WithTop.coe_add] at hcross
       have hz := WithTop.coe_le_coe.mp hcross
@@ -1181,7 +1191,7 @@ lemma v_conv_double_odd_ge (f : ℕ → K) (E O α : ℝ)
         · rw [h] at hx; linarith [min_le_left (2 * O) (1 + 2 * E)])
   have hadd := le_trans (le_min h1 h2) (V.v_add_min _ _)
   cases hv : V.v (f j * f j + (2 : K) * ∑ i ∈ range j, f i * f (2 * j - i)) with
-  | top => simp [hv]
+  | top => simp
   | coe x =>
     rw [hv] at hadd; rw [← WithTop.coe_add]
     exact WithTop.coe_le_coe.mpr (by linarith [WithTop.coe_le_coe.mp hadd])
@@ -1194,15 +1204,15 @@ lemma deg0_mod4_lock (α : ℝ)
     2 * S.E_H α = 3 + 2 * S.E_P α := by
   have hlin : min (3 + 2 * S.E_P α) (2 * S.E_H α) < 3 + S.E_P α := by
     linarith [min_le_left (3 + 2 * S.E_P α) (2 * S.E_H α)]
-  have hv_coeff_even : ∀ k : ℕ, Even k → V.v ((4 * (2 * k + 2) : K)) = ((3 : ℝ) : WithTop ℝ) := by
+  have hv_coeff_even : ∀ k : ℕ, Even k → V.v ((4 * (((2 * k : ℕ) : K) + 2) : K)) = ((3 : ℝ) : WithTop ℝ) := by
     intro k hk
     obtain ⟨r, hr⟩ := hk
-    have hc : (4 * (2 * k + 2) : K) = ((8 * (2 * r + 1) : ℕ) : K) := by
+    have hc : (4 * (((2 * k : ℕ) : K) + 2) : K) = ((8 * (2 * r + 1) : ℕ) : K) := by
       push_cast; rw [hr]; ring
     rw [hc, V.v_natCast (8 * (2 * r + 1)) (by omega),
-        padicValNat_eight_mul (2 * r + 1) (by omega), padicValNat_two_mul_odd]; norm_num
+        fac2_eight_mul (2 * r + 1) (by omega), fac2_odd]; norm_num
   have h1 : 2 * S.E_H α ≤ 3 + 2 * S.E_P α := by
-    by_contra hlt; push_neg at hlt
+    by_contra hlt; push Not at hlt
     have hmin_eq : min (3 + 2 * S.E_P α) (2 * S.E_H α) = 3 + 2 * S.E_P α := min_eq_left (le_of_lt hlt)
     rw [hmin_eq] at hconst hOP hOH hlin
     obtain ⟨k, hk_mem, hk_eq⟩ := Finset.exists_mem_eq_inf' S.suppEvenP_nonempty
@@ -1210,10 +1220,10 @@ lemma deg0_mod4_lock (α : ℝ)
     have hk_info := Finset.mem_filter.mp hk_mem
     have hpk_ne : S.p k ≠ 0 := hk_info.2.2
     have hk_even : Even k := hk_info.2.1
-    have hLHS_main : V.v ((4 * (2 * k + 2) : K) * conv S.p S.p (2 * k)) + (((2 * k : ℕ) : ℝ) * α : ℝ)
+    have hLHS_main : V.v ((4 * (((2 * k : ℕ) : K) + 2) : K) * conv S.p S.p (2 * k)) + (((2 * k : ℕ) : ℝ) * α : ℝ)
         = ((3 + 2 * S.E_P α : ℝ) : WithTop ℝ) := by
-      rw [V.v_mul, hv_coeff_even k hk_even]
-      have hex := S.v_conv_double_even_exact S.p (S.E_P α) (S.O_P α) α
+      rw [V.v_mul (4 * (((2 * k : ℕ) : K) + 2) : K), hv_coeff_even k hk_even]
+      have hex := v_conv_double_even_exact S.p (S.E_P α) (S.O_P α) α
         (fun j hj => S.E_P_le α hj) (fun j hj => S.O_P_le α hj)
         k hpk_ne hk_eq.symm (by linarith)
       cases hv : V.v (conv S.p S.p (2 * k)) with
@@ -1224,13 +1234,13 @@ lemma deg0_mod4_lock (α : ℝ)
         exact congrArg WithTop.some (by linarith [WithTop.coe_eq_coe.mp hex])
     have heq := S.ode_coeff (2 * k)
     have hne1 : 2 * k ≠ 1 := by omega
-    rw [if_neg hne1, sub_zero] at heq
+    simp only [hne1, ↓reduceIte, sub_zero] at heq
     have h8p : ((3 + 2 * S.E_P α : ℝ) : WithTop ℝ) <
         V.v ((8 : K) * S.p (2 * k)) + (((2 * k : ℕ) : ℝ) * α : ℝ) := by
       rw [V.v_mul, V.v_eight]
       have hep := S.E_P_le α (⟨k, by omega⟩ : Even (2 * k))
       cases hv : V.v (S.p (2 * k)) with
-      | top => simp [hv]
+      | top => simp
       | coe z =>
         rw [hv, ← WithTop.coe_add] at hep
         rw [← WithTop.coe_add, ← WithTop.coe_add]
@@ -1238,15 +1248,15 @@ lemma deg0_mod4_lock (α : ℝ)
     have hc3 : ((3 + 2 * S.E_P α : ℝ) : WithTop ℝ) <
         V.v (if 2 * k = 0 then (3 : K) else 0) + (((2 * k : ℕ) : ℝ) * α : ℝ) := by
       by_cases hk0 : 2 * k = 0
-      · rw [if_pos hk0, V.v_three, hk0]; simp; exact WithTop.coe_lt_coe.mpr hconst
-      · rw [if_neg hk0, V.v_zero]; simp
+      · simp only [hk0, ↓reduceIte, V.v_three]; simp; exact WithTop.coe_lt_coe.mpr hconst
+      · simp only [hk0, ↓reduceIte, V.v_zero]; simp
     have hrhs : ((3 + 2 * S.E_P α : ℝ) : WithTop ℝ) <
         V.v ((3 : K) * conv S.h S.h (2 * k)) + (((2 * k : ℕ) : ℝ) * α : ℝ) := by
       rw [V.v_mul, V.v_three, zero_add]
-      have hge := S.v_conv_double_even_ge S.h (S.E_H α) (S.O_H α) α
+      have hge := v_conv_double_even_ge S.h (S.E_H α) (S.O_H α) α
         (fun j hj => S.E_H_le α hj) (fun j hj => S.O_H_le α hj) k hk_even
       exact lt_of_lt_of_le (WithTop.coe_lt_coe.mpr (lt_min hlt hOH)) hge
-    have hrearr : (4 * (2 * k + 2) : K) * conv S.p S.p (2 * k) =
+    have hrearr : (4 * (((2 * k : ℕ) : K) + 2) : K) * conv S.p S.p (2 * k) =
         (3 : K) * conv S.h S.h (2 * k) + (8 : K) * S.p (2 * k)
         - (if 2 * k = 0 then (3 : K) else 0) := by linear_combination heq
     have hlt_all : ∀ a : K, ((3 + 2 * S.E_P α : ℝ) : WithTop ℝ) < V.v a + (((2 * k : ℕ) : ℝ) * α : ℝ) →
@@ -1261,18 +1271,18 @@ lemma deg0_mod4_lock (α : ℝ)
     have ha2 := hlt_all _ h8p
     have ha3 := hlt_all _ hc3
     have hcomb : ((3 + 2 * S.E_P α - ((2 * k : ℕ) : ℝ) * α : ℝ) : WithTop ℝ) <
-        V.v ((4 * (2 * k + 2) : K) * conv S.p S.p (2 * k)) := by
+        V.v ((4 * (((2 * k : ℕ) : K) + 2) : K) * conv S.p S.p (2 * k)) := by
       rw [hrearr]
       have h12 := lt_of_lt_of_le (lt_min ha1 ha2) (V.v_add_min _ _)
       exact lt_of_lt_of_le (lt_min h12 ha3) (V.v_sub_min _ _)
-    cases hv : V.v ((4 * (2 * k + 2) : K) * conv S.p S.p (2 * k)) with
+    cases hv : V.v ((4 * (((2 * k : ℕ) : K) + 2) : K) * conv S.p S.p (2 * k)) with
     | top => rw [hv] at hLHS_main; exact absurd hLHS_main (by simp)
     | coe x =>
       rw [hv] at hcomb
       rw [hv, ← WithTop.coe_add] at hLHS_main
       linarith [WithTop.coe_lt_coe.mp hcomb, WithTop.coe_eq_coe.mp hLHS_main]
   have h2 : 3 + 2 * S.E_P α ≤ 2 * S.E_H α := by
-    by_contra hlt; push_neg at hlt
+    by_contra hlt; push Not at hlt
     have hmin_eq : min (3 + 2 * S.E_P α) (2 * S.E_H α) = 2 * S.E_H α := min_eq_right (le_of_lt hlt)
     rw [hmin_eq] at hconst hOP hOH hlin
     obtain ⟨k, hk_mem, hk_eq⟩ := Finset.exists_mem_eq_inf' S.suppEvenH_nonempty
@@ -1283,19 +1293,19 @@ lemma deg0_mod4_lock (α : ℝ)
     have hRHS_main : V.v ((3 : K) * conv S.h S.h (2 * k)) + (((2 * k : ℕ) : ℝ) * α : ℝ)
         = ((2 * S.E_H α : ℝ) : WithTop ℝ) := by
       rw [V.v_mul, V.v_three, zero_add]
-      exact S.v_conv_double_even_exact S.h (S.E_H α) (S.O_H α) α
+      exact v_conv_double_even_exact S.h (S.E_H α) (S.O_H α) α
         (fun j hj => S.E_H_le α hj) (fun j hj => S.O_H_le α hj)
         k hhk_ne hk_eq.symm hOH
     have heq := S.ode_coeff (2 * k)
     have hne1 : 2 * k ≠ 1 := by omega
-    rw [if_neg hne1, sub_zero] at heq
+    simp only [hne1, ↓reduceIte, sub_zero] at heq
     have hLHS_gt : ((2 * S.E_H α : ℝ) : WithTop ℝ) <
-        V.v ((4 * (2 * k + 2) : K) * conv S.p S.p (2 * k)) + (((2 * k : ℕ) : ℝ) * α : ℝ) := by
-      rw [V.v_mul, hv_coeff_even k hk_even]
-      have hge := S.v_conv_double_even_ge S.p (S.E_P α) (S.O_P α) α
+        V.v ((4 * (((2 * k : ℕ) : K) + 2) : K) * conv S.p S.p (2 * k)) + (((2 * k : ℕ) : ℝ) * α : ℝ) := by
+      rw [V.v_mul (4 * (((2 * k : ℕ) : K) + 2) : K), hv_coeff_even k hk_even]
+      have hge := v_conv_double_even_ge S.p (S.E_P α) (S.O_P α) α
         (fun j hj => S.E_P_le α hj) (fun j hj => S.O_P_le α hj) k hk_even
       cases hv : V.v (conv S.p S.p (2 * k)) with
-      | top => simp [hv]
+      | top => simp
       | coe z =>
         rw [hv, ← WithTop.coe_add] at hge
         have hz := WithTop.coe_le_coe.mp hge
@@ -1309,7 +1319,7 @@ lemma deg0_mod4_lock (α : ℝ)
       rw [V.v_mul, V.v_eight]
       have hep := S.E_P_le α (⟨k, by omega⟩ : Even (2 * k))
       cases hv : V.v (S.p (2 * k)) with
-      | top => simp [hv]
+      | top => simp
       | coe z =>
         rw [hv, ← WithTop.coe_add] at hep
         rw [← WithTop.coe_add, ← WithTop.coe_add]
@@ -1317,8 +1327,8 @@ lemma deg0_mod4_lock (α : ℝ)
     have hc3 : ((2 * S.E_H α : ℝ) : WithTop ℝ) <
         V.v (if 2 * k = 0 then (3 : K) else 0) + (((2 * k : ℕ) : ℝ) * α : ℝ) := by
       by_cases hk0 : 2 * k = 0
-      · rw [if_pos hk0, V.v_three, hk0]; simp; exact WithTop.coe_lt_coe.mpr hconst
-      · rw [if_neg hk0, V.v_zero]; simp
+      · simp only [hk0, ↓reduceIte, V.v_three]; simp; exact WithTop.coe_lt_coe.mpr hconst
+      · simp only [hk0, ↓reduceIte, V.v_zero]; simp
     have hlt_all : ∀ a : K, ((2 * S.E_H α : ℝ) : WithTop ℝ) < V.v a + (((2 * k : ℕ) : ℝ) * α : ℝ) →
         ((2 * S.E_H α - ((2 * k : ℕ) : ℝ) * α : ℝ) : WithTop ℝ) < V.v a := by
       intro a ha
@@ -1348,7 +1358,7 @@ lemma deg2_mod4_gap_forcing (α : ℝ)
     (hdE : S.E_H α - S.E_P α = 3 / 2)
     (hdO : S.O_H α - S.O_P α = 1 / 2) :
     S.E_P α + 3 / 2 ≤ S.O_P α := by
-  by_contra hlt; push_neg at hlt
+  by_contra hlt; push Not at hlt
   obtain ⟨j, hj_mem, hj_eq⟩ := Finset.exists_mem_eq_inf' S.suppOddH_nonempty
     (fun j => V.vr (S.h j) + (j : ℝ) * α)
   have hj_info := Finset.mem_filter.mp hj_mem
@@ -1359,29 +1369,29 @@ lemma deg2_mod4_gap_forcing (α : ℝ)
   have hRHS_main : V.v ((3 : K) * conv S.h S.h (2 * j)) + (((2 * j : ℕ) : ℝ) * α : ℝ)
       = ((1 + 2 * S.O_P α : ℝ) : WithTop ℝ) := by
     rw [V.v_mul, V.v_three, zero_add]
-    have hex := S.v_conv_double_odd_exact S.h (S.E_H α) (S.O_H α) α
+    have hex := v_conv_double_odd_exact S.h (S.E_H α) (S.O_H α) α
       (fun i hi => S.E_H_le α hi) (fun i hi => S.O_H_le α hi)
       j hhj_ne hj_eq.symm (by linarith)
     rw [hex]; congr 1; linarith
-  have hv_coeff_odd : ((4 : ℝ) : WithTop ℝ) ≤ V.v ((4 * (2 * j + 2) : K)) := by
+  have hv_coeff_odd : ((4 : ℝ) : WithTop ℝ) ≤ V.v ((4 * (((2 * j : ℕ) : K) + 2) : K)) := by
     obtain ⟨r, hr⟩ := hj_odd
-    have hc : (4 * (2 * j + 2) : K) = ((4 * (2 * j + 2) : ℕ) : K) := by push_cast; ring
-    rw [hc, S.v_four_mul_add_two]
+    have hc : (4 * (((2 * j : ℕ) : K) + 2) : K) = ((4 * (2 * j + 2) : ℕ) : K) := by push_cast; ring
+    rw [hc, V.v_four_mul_add_two]
     have h4mul : 2 * j + 2 = 4 * (r + 1) := by omega
-    rw [h4mul, padicValNat_four_mul (r + 1) (by omega)]
-    exact WithTop.coe_le_coe.mpr (by exact_mod_cast (show 4 ≤ 2 + (2 + padicValNat 2 (r + 1)) by omega))
+    rw [h4mul, fac2_four_mul (r + 1) (by omega)]
+    exact WithTop.coe_le_coe.mpr (by exact_mod_cast (show 4 ≤ 2 + (2 + (r + 1).factorization 2) by omega))
   have hLHS_gt : ((1 + 2 * S.O_P α : ℝ) : WithTop ℝ) <
-      V.v ((4 * (2 * j + 2) : K) * conv S.p S.p (2 * j)) + (((2 * j : ℕ) : ℝ) * α : ℝ) := by
-    rw [V.v_mul]
-    have hge := S.v_conv_double_odd_ge S.p (S.E_P α) (S.O_P α) α
+      V.v ((4 * (((2 * j : ℕ) : K) + 2) : K) * conv S.p S.p (2 * j)) + (((2 * j : ℕ) : ℝ) * α : ℝ) := by
+    rw [V.v_mul (4 * (((2 * j : ℕ) : K) + 2) : K)]
+    have hge := v_conv_double_odd_ge S.p (S.E_P α) (S.O_P α) α
       (fun i hi => S.E_P_le α hi) (fun i hi => S.O_P_le α hi) j hj_odd
-    cases hv1 : V.v ((4 * (2 * j + 2) : K)) with
-    | top => simp [hv1]
+    cases hv1 : V.v ((4 * (((2 * j : ℕ) : K) + 2) : K)) with
+    | top => simp
     | coe c =>
       rw [hv1] at hv_coeff_odd
       have hc4 : (4 : ℝ) ≤ c := WithTop.coe_le_coe.mp hv_coeff_odd
       cases hv2 : V.v (conv S.p S.p (2 * j)) with
-      | top => simp [hv2]
+      | top => simp
       | coe z =>
         rw [hv2, ← WithTop.coe_add] at hge
         have hz := WithTop.coe_le_coe.mp hge
@@ -1395,7 +1405,7 @@ lemma deg2_mod4_gap_forcing (α : ℝ)
     rw [V.v_mul, V.v_eight]
     have hep := S.E_P_le α (⟨j, by omega⟩ : Even (2 * j))
     cases hv : V.v (S.p (2 * j)) with
-    | top => simp [hv]
+    | top => simp
     | coe z =>
       rw [hv, ← WithTop.coe_add] at hep
       rw [← WithTop.coe_add, ← WithTop.coe_add]
@@ -1428,10 +1438,11 @@ theorem theorem_B_part1_no_beta_neg_one
   have hEH : S.E_H (-1) = 0 := by
     apply le_antisymm
     · have h0 : 0 ∈ S.suppEvenH := Finset.mem_filter.mpr
-        ⟨Finset.mem_range.mpr (by omega), ⟨0, rfl⟩, by rw [S.h0]; exact S.one_ne_zero_K⟩
+        ⟨Finset.mem_range.mpr (by omega), ⟨0, rfl⟩, by rw [S.h0]; exact V.one_ne_zero⟩
       have hvr0 : V.vr (S.h 0) = 0 := by
-        have h := V.coe_vr (show S.h 0 ≠ 0 by rw [S.h0]; exact S.one_ne_zero_K)
-        rw [S.h0, V.v_one] at h; exact WithTop.coe_eq_coe.mp h
+        have h := V.coe_vr (show S.h 0 ≠ 0 by rw [S.h0]; exact V.one_ne_zero)
+        have h1 : V.v (S.h 0) = ((0 : ℝ) : WithTop ℝ) := by rw [S.h0, V.v_one]
+        rw [h1] at h; exact WithTop.coe_eq_coe.mp h
       calc S.E_H (-1) ≤ V.vr (S.h 0) + (0 : ℕ) * (-1 : ℝ) := Finset.inf'_le _ h0
         _ = 0 := by simp [hvr0]
     · rw [E_H, Finset.le_inf'_iff]
@@ -1440,7 +1451,9 @@ theorem theorem_B_part1_no_beta_neg_one
       by_cases hk0 : k = 0
       · subst hk0
         have hvr0 : V.vr (S.h 0) = 0 := by
-          have h := V.coe_vr hk_ne; rw [S.h0, V.v_one] at h; exact WithTop.coe_eq_coe.mp h
+          have h := V.coe_vr hk_ne
+          have h1 : V.v (S.h 0) = ((0 : ℝ) : WithTop ℝ) := by rw [S.h0, V.v_one]
+          rw [h1] at h; exact WithTop.coe_eq_coe.mp h
         simp [hvr0]
       · have hb := hbeta k (by omega)
         rw [← V.coe_vr hk_ne] at hb
@@ -1474,7 +1487,7 @@ theorem theorem_B_part1_no_beta_neg_one
     rw [V.v_mul, V.v_six]
     have hb2 := hbeta 2 (by decide)
     cases hv : V.v (S.h 2) with
-    | top => simp [hv]
+    | top => simp
     | coe x =>
       rw [hv] at hb2
       rw [← WithTop.coe_add]
@@ -1486,10 +1499,10 @@ theorem theorem_B_part1_no_beta_neg_one
     exact V.v_sub_eq_left (by rw [h12, V.v_sixteen]; exact WithTop.coe_lt_coe.mpr (by norm_num))
   have hv_24 : V.v (24 : K) = ((3 : ℝ) : WithTop ℝ) := by
     have h := V.v_natCast 24 (by decide)
-    have hp : padicValNat 2 24 = 3 := by
+    have hf : (24 : ℕ).factorization 2 = 3 := by
       have : (24 : ℕ) = 8 * 3 := by decide
-      rw [this, padicValNat_eight_mul 3 (by decide), padicValNat_two_mul_odd 1]
-    simpa [hp] using h
+      rw [this, fac2_eight_mul 3 (by decide), fac2_odd 1]
+    simpa [hf] using h
   have hv_p2 : V.v (S.p 2) = ((-1 : ℝ) : WithTop ℝ) := by
     rw [V.v_mul, hv_24] at hv_24p2
     cases hv : V.v (S.p 2) with
@@ -1504,7 +1517,7 @@ theorem theorem_B_part1_no_beta_neg_one
     have := WithTop.coe_le_coe.mp hle
     norm_num at this; linarith
   have hOP_le : 4 + 2 * S.O_P (-1) ≤ 3 + 2 * S.E_P (-1) := by
-    by_contra hgt; push_neg at hgt
+    by_contra hgt; push Not at hgt
     have hlock := S.deg0_mod4_lock (-1) (by linarith)
       (by rw [hEH, min_eq_left (by linarith)]; linarith)
       (by rw [hEH, min_eq_left (by linarith)]; exact hgt)
@@ -1542,7 +1555,7 @@ theorem theorem_subcase2_unified_odd (hodd : Odd M) (β : ℝ)
     exact S.odd_conservation (by linarith) (by linarith)
   have hlock_all : ∀ α ≤ β, S.E_H α - S.E_P α = 3 / 2 := by
     by_contra hnot
-    push_neg at hnot
+    push Not at hnot
     obtain ⟨α₁, hα₁_le, hα₁_ne⟩ := hnot
     set U : Set ℝ := {t : ℝ | t ≤ β ∧ S.E_H t - S.E_P t ≠ 3 / 2}
     have hU_ne : U.Nonempty := ⟨α₁, hα₁_le, hα₁_ne⟩
@@ -1599,7 +1612,7 @@ theorem theorem_subcase2_unified_odd (hodd : Odd M) (β : ℝ)
       · by_cases ht_eq : t = α₀
         · exact htU.2 (by rw [ht_eq]; exact hdE_α₀)
         · exact not_le_of_gt (lt_of_le_of_ne ht_ge (Ne.symm ht_eq)) (le_csSup hU_bdd htU)
-      · push_neg at ht_ge
+      · push Not at ht_ge
         have ht_lt_β : t < β := lt_of_lt_of_le ht_ge hα₀_le
         have hEP_t : S.E_P t < -3 / 2 := hEP_lt t ht_lt_β
         have hdist : |t - α₀| < δ := by
@@ -1625,7 +1638,7 @@ theorem theorem_subcase2_unified_odd (hodd : Odd M) (β : ℝ)
     have hub : α₀ ≤ α₀ - δ := by
       apply csSup_le hU_ne
       intro t htU
-      by_contra hgt; push_neg at hgt
+      by_contra hgt; push Not at hgt
       exact hno_below t hgt htU.1 htU
     linarith
   have hdO_all : ∀ α < β, S.O_H α - S.O_P α = 1 / 2 := by
@@ -1693,7 +1706,7 @@ theorem theorem_B_part2_no_beta_zero_EP_neg32_odd (hodd : Odd M)
   have hcons := S.odd_conservation (α := 0) (by linarith) (by linarith)
   have hdO : S.O_H 0 - S.O_P 0 = 1 / 2 := by linarith
   have hOP_ge0 : 0 ≤ S.O_P 0 := by
-    by_contra hlt; push_neg at hlt
+    by_contra hlt; push Not at hlt
     have hgap := S.deg2_mod4_gap_forcing 0 (by linarith) (by linarith) hdO
     linarith
   exact S.theorem_subcase2_unified_odd hodd 0 hEH_0 hEP_0 hOP_ge0 (by linarith)
