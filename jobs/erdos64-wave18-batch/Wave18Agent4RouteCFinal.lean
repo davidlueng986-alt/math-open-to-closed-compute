@@ -705,8 +705,9 @@ theorem multiswitch_block_pairing_exact_decomposition
         rw [railAt_congr (fun i hi => hagree i (by omega))]
       rw [hrail_k.1, hrail_k.2, hprev_eq]
       simp
-    rw [hb_split, hr_split, Finset.sum_range_succ, Finset.sum_range_succ]
-    cases hx : x k <;> simp only [hx, Bool.false_eq_true, ↓reduceIte, add_zero] <;> omega
+    rw [hb_split, hr_split]
+    conv_rhs => rw [Finset.sum_range_succ, Finset.sum_range_succ]
+    cases x k <;> simp only [Bool.false_eq_true, ↓reduceIte, add_zero] <;> omega
 
 /-- Minimum length of block `r` (choosing the shorter of direct upper rail `p (2r)` and
     2-bridge detour `b (2r) + q (2r) + b (2r + 1)`). -/
@@ -742,6 +743,7 @@ theorem multiswitch_block_subset_sum (p q b : ℕ → ℕ) (k : ℕ) (y : ℕ �
   refine Finset.sum_congr rfl (fun r _ => ?_)
   unfold blockMin blockDelta
   dsimp only [x]
+  clear x
   by_cases hle : p (2 * r) ≤ b (2 * r) + q (2 * r) + b (2 * r + 1)
   · rw [min_eq_left hle, max_eq_right hle]
     cases y r <;> simp [hle] <;> omega
