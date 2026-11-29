@@ -1,0 +1,19 @@
+=== [1] Theorem W16-1: Exact Z-Identity, Cartier Formula & Order Ceiling <= L*e + 1 ===
+  [PASS] Exact Z-identity (L*r - 1)*[W^(L*r-1)] C^L = L*[W^(L*r-1)](W*C^(L-1)*C') verified symbolically!
+  [PASS] Order ceiling ord_alpha(G_bar - G_bar(alpha)) <= 11*e + 1 verified (12*e <= 11*e + 1 <=> e = 1)!
+
+=== [2] Theorem W16-2: Complete p = 11 Dichotomy (Regime A Square-Free vs Regime B Coalescence) ===
+  [PASS] Regime A (v_11(v)=0): C_h_bar is 100% square-free with C_h_bar(0) != 0 (v_11(rho+-1)=v_11(rho)=0).
+  [PASS] Regime B (v_11(v)>0): 123 valid (e+,e-) local pairs audited; coprime C_+,C_- IMPOSSIBLE (deg gcd >= 2)!
+
+=== [3] Theorem W16-3: Global p-Integrality Across All 32 Primes {11} U (81, 243] ===
+  [PASS] All 32 primes (11, 83..241) have p nmid 243 and globally p-integral G_h(W)!
+
+=== [4] Mandatory Control-System Sanity Tests & Refutation of Pure Char-11 Global Closure ===
+  [PASS] Control 1 (m=1, L in {3,5,7,11}): globally L-integral, v_L(v) = 0, v === -2 (mod L).
+  [PASS] Control 2 (m=2, L=5, N=21): ALL 10 char-0 Shabat polynomials globally 5-integral with v_5(v) = 0!
+  [PASS] Control 3A (m=3, L=3 Regime A): 7 exact square-free F_{3^7} solutions, ALL auto-satisfying A1, A5 & obs3=0!
+  [PASS] Control 3B (m=3, L=3 Regime B): Both witnesses W^2(W+1) (a3=1) and (W-1)^2(W+1) (a3=0) verified!
+  [PASS] Direct Target Witness (m=11, L=11, N=243): C_+=(W-1)^6(W+1)^5, G_bar=W*(W^2-1)^121 passes ALL char-11 Shabat + §17 + flex checks!
+
+ALL WAVE 16 (JC2 CROSS-PRIME p=3 <-> p=11 GLOBAL COUPLING) EXACT VERIFICATIONS PASSED 100% (ZERO FLOATS)!
