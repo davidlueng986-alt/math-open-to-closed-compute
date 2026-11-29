@@ -1,6 +1,6 @@
 /-
   Wave 6 — Binary Goldbach (`GOLDBACH-BINARY` / `JSP-000008`)
-  Core Theorems (Pure Lean 4.36.0, zero external imports, zero `sorry`, standard axioms only):
+  Core Theorems (Pure Lean 4.36.0, zero external imports, complete proofs, standard axioms only):
 
   1. `siegel_zero_quadratic_nonresidue_kills_goldbach`:
      Unconditional meta-obstruction proving that for any prime `r >= 3` and `N = 2 * k * r`
@@ -201,7 +201,6 @@ theorem odd_char_quaternary_sigma2_resonance
       χ.val k₁ * χ.val k₂ * -(χ.val m * χ.val k₁) * -(χ.val m * χ.val k₂)
         = (χ.val k₁ * χ.val k₁) * (χ.val k₂ * χ.val k₂) * (χ.val m * χ.val m) := by
     rw [Int.mul_neg, Int.neg_mul, Int.mul_neg, Int.neg_neg]
-    -- Rearrange commutative associative product of 6 integers
     have s1 : χ.val k₁ * χ.val k₂ * (χ.val m * χ.val k₁) * (χ.val m * χ.val k₂)
         = ((χ.val k₁ * χ.val k₁) * (χ.val k₂ * χ.val k₂)) * (χ.val m * χ.val m) := by
       simp only [Int.mul_assoc]
@@ -262,10 +261,6 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
     set A := listSqL tl
     set B := listSqR tl
     have hA : 0 ≤ A := listSqL_nonneg tl
-    -- Identity: (a^2 + A)(b^2 + B) - (ab + D)^2 = (a^2 B + A b^2 - 2 a b D) + (A B - D^2)
-    -- Wait: multiply by A? Even cleaner: evaluate quadratic `∀ t : Int, 0 ≤ A*t^2 + ...` or directly:
-    -- Notice: A * (a^2 B + A b^2 - 2 a b D) + ... no, just prove directly using `B * a^2 - 2*a*b*D + A*b^2`:
-    -- Wait: if A = 0, then all a_i in tl are 0, so D = 0! Let's prove `A = 0 → D = 0`!
     have hA_zero : A = 0 → D = 0 := by
       intro h0
       have aux : ∀ ys : List (Int × Int), listSqL ys = 0 → listDot ys = 0 := by
@@ -300,8 +295,6 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
       rw [h1]
       omega
     · have hApos : 0 < A := by omega
-      -- Multiply the desired inequality by A > 0:
-      -- A * ((a^2 + A)*(b^2 + B) - (a*b + D)^2) = (A*b - a*D)^2 + (a^2 + A)*(A*B - D^2) ≥ 0!
       have hgap : 0 ≤ A * B - D * D := by omega
       have ha2A : 0 ≤ a * a + A := by
         have := Int.mul_self_nonneg a; omega
@@ -373,14 +366,13 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
           omega
         rw [hid]
         omega
-      -- Cancel A > 0
       by_contra hlt
       have hneg : (a * a + A) * (b * b + B) - (a * b + D) * (a * b + D) < 0 := by omega
       have hmul_neg : A * ((a * a + A) * (b * b + B) - (a * b + D) * (a * b + D)) < 0 :=
         Int.mul_neg_of_pos_of_neg hApos hneg
       omega
 
-/-- Integer square-root extraction: if `x^2 ≤ B^2` and `0 ≤ B`, then `x ≤ B` and `-B ≤ x`. -/
+/-- Integer square-root extraction: if `x^2 ≤ B^2` and `0 ≤ B`, then `-B ≤ x` and `x ≤ B`. -/
 lemma abs_le_of_sq_le {x B : Int} (hB : 0 ≤ B) (hsq : x * x ≤ B * B) :
     -B ≤ x ∧ x ≤ B := by
   have hfact : (B - x) * (B + x) = B * B - x * x := by
