@@ -41,36 +41,31 @@ every finite simple graph with δ(G) ≥ 3 contains a simple cycle of length 2^k
 namespace E64Wave15Agent1
 
 /-- A simple cycle in `G` represented as a duplicate-free list of length ≥ 3 with cyclic adjacency. -/
-def IsSimpleCycle {V : Type*} (G : SimpleGraph V) (c : List V) : Prop :=
-  3 ≤ c.length ∧ c.Nodup ∧
-    ∀ (i : ℕ) (hi : i < c.length), G.Adj c[i] c[(i + 1) % c.length]
+def IsSimpleCycle {V : Type*} (G : SimpleGraph V) (cyc : List V) : Prop :=
+  3 ≤ cyc.length ∧ cyc.Nodup ∧
+    ∀ (i : ℕ) (hi : i < cyc.length), G.Adj cyc[i] cyc[(i + 1) % cyc.length]
 
 /-- Existence of a simple cycle of exact length `L` in `G`. -/
 def HasCycleLen {V : Type*} (G : SimpleGraph V) (L : ℕ) : Prop :=
-  ∃ c : List V, IsSimpleCycle G c ∧ c.length = L
+  ∃ cyc : List V, IsSimpleCycle G cyc ∧ cyc.length = L
 
 /-- Existence of a power-of-2 simple cycle (length `2^k`, `k ≥ 2`) in `G`. -/
 def HasPow2Cycle {V : Type*} (G : SimpleGraph V) : Prop :=
   ∃ k : ℕ, 2 ≤ k ∧ HasCycleLen G (2 ^ k)
 
-/-- A simple path (nonempty, duplicate-free, consecutive vertices adjacent). -/
-def IsSimplePath {V : Type*} (G : SimpleGraph V) (p : List V) : Prop :=
-  0 < p.length ∧ p.Nodup ∧
-    ∀ (i : ℕ) (hi : i + 1 < p.length), G.Adj p[i] p[i + 1]
-
-lemma isSimpleCycle_of_path_and_wrap {V : Type*} {G : SimpleGraph V} {c : List V}
-    (hlen : 3 ≤ c.length) (hnodup : c.Nodup)
-    (hadj : ∀ (i : ℕ) (hi : i + 1 < c.length), G.Adj c[i] c[i + 1])
-    (hwrap : G.Adj c[c.length - 1] c[0]) :
-    IsSimpleCycle G c := by
+lemma isSimpleCycle_of_path_and_wrap {V : Type*} {G : SimpleGraph V} {cyc : List V}
+    (hlen : 3 ≤ cyc.length) (hnodup : cyc.Nodup)
+    (hadj : ∀ (i : ℕ) (hi : i + 1 < cyc.length), G.Adj cyc[i] cyc[i + 1])
+    (hwrap : G.Adj (cyc[cyc.length - 1]'(by omega)) (cyc[0]'(by omega))) :
+    IsSimpleCycle G cyc := by
   refine ⟨hlen, hnodup, ?_⟩
   intro i hi
-  by_cases hlt : i + 1 < c.length
-  · have hmod : (i + 1) % c.length = i + 1 := Nat.mod_eq_of_lt hlt
+  by_cases hlt : i + 1 < cyc.length
+  · have hmod : (i + 1) % cyc.length = i + 1 := Nat.mod_eq_of_lt hlt
     simpa [hmod] using hadj i hlt
-  · have hi_eq : i = c.length - 1 := by omega
-    have hmod : (i + 1) % c.length = 0 := by
-      have : i + 1 = c.length := by omega
+  · have hi_eq : i = cyc.length - 1 := by omega
+    have hmod : (i + 1) % cyc.length = 0 := by
+      have : i + 1 = cyc.length := by omega
       rw [this, Nat.mod_self]
     simpa [hi_eq, hmod] using hwrap
 
@@ -85,12 +80,12 @@ structure PerfectMatching {V : Type*} (G : SimpleGraph V) where
 /-- The 2-factor subgraph `F = G \ M` obtained by deleting a perfect matching `M`. -/
 def twoFactorGraph {V : Type*} (G : SimpleGraph V) (M : PerfectMatching G) : SimpleGraph V where
   Adj u v := G.Adj u v ∧ v ≠ M.mate u
-  symm u v h := by
-    refine ⟨G.symm h.1, ?_⟩
+  symm := ⟨fun u v h => by
+    refine ⟨h.1.symm, ?_⟩
     intro heq
     apply h.2
-    rw [heq, M.invol]
-  loopless u h := G.loopless u h.1
+    rw [heq, M.invol]⟩
+  loopless := ⟨fun u h => G.loopless.irrefl u h.1⟩
 
 /-- **Theorem 1**: In any finite cubic (3-regular) graph `G` with a perfect matching `M`,
 the complement 2-factor `F = G \ M` is 2-regular (every vertex has degree exactly 2). -/
@@ -102,7 +97,9 @@ theorem petersen_2factor_complement_regular2 {V : Type*} [Fintype V] [DecidableE
   intro v
   have hnf : (twoFactorGraph G M).neighborFinset v = (G.neighborFinset v).erase (M.mate v) := by
     ext w
-    simp [SimpleGraph.mem_neighborFinset, twoFactorGraph, and_comm]
+    rw [SimpleGraph.mem_neighborFinset, Finset.mem_erase, SimpleGraph.mem_neighborFinset]
+    change (G.Adj v w ∧ w ≠ M.mate v) ↔ (w ≠ M.mate v ∧ G.Adj v w)
+    exact and_comm
   have hmem : M.mate v ∈ G.neighborFinset v := by
     rw [SimpleGraph.mem_neighborFinset]
     exact M.adj v
@@ -123,9 +120,16 @@ theorem cycle_cross_edge_count_parity {V : Type*} [DecidableEq V]
   set Sin := S.filter (fun v => M.mate v ∈ S)
   set Sout := S.filter (fun v => M.mate v ∉ S)
   have hpart : Sout.card + Sin.card = S.card := by
-    have h1 := Finset.filter_card_add_filter_neg_card_eq_card (s := S) (p := fun v => M.mate v ∈ S)
-    omega
-  -- Prove Sin.card is even using involution M.mate on Sin
+    have hdisj : Disjoint Sout Sin := by
+      rw [Finset.disjoint_left]
+      intro x hx1 hx2
+      simp only [Sin, Sout, Finset.mem_filter] at hx1 hx2
+      exact hx1.2 hx2.2
+    have hunion : Sout ∪ Sin = S := by
+      ext x
+      simp only [Finset.mem_union, Sin, Sout, Finset.mem_filter]
+      by_cases h : M.mate x ∈ S <;> simp [h]
+    rw [← Finset.card_union_of_disjoint hdisj, hunion]
   have heven : Even Sin.card := by
     have hinv : ∀ v ∈ Sin, M.mate v ∈ Sin := by
       intro v hv
@@ -134,12 +138,11 @@ theorem cycle_cross_edge_count_parity {V : Type*} [DecidableEq V]
     have hne : ∀ v ∈ Sin, M.mate v ≠ v := by
       intro v _ heq
       exact (G.ne_of_adj (M.adj v)) heq.symm
-    -- Pair each v with {v, M.mate v} via Finset.card_eq_two / induction on Sin.card
     suffices ∀ (T : Finset V), (∀ v ∈ T, M.mate v ∈ T) → (∀ v ∈ T, M.mate v ≠ v) → Even T.card by
       exact this Sin hinv hne
     intro T
     induction hcard : T.card using Nat.strong_induction_on generalizing T with
-    | h m ih =>
+    | ind m ih =>
       intro hTinv hTne
       by_cases hEmpty : T = ∅
       · subst hEmpty; exact ⟨0, by simp⟩
@@ -184,7 +187,7 @@ def cycArcFwd {V : Type*} (C : List V) (hL : 0 < C.length) (u d : ℕ) : List V 
   List.ofFn (fun t : Fin (d + 1) => C[(u + t.1) % C.length]'(Nat.mod_lt _ hL))
 
 /-- Backward arc on a cycle `C` starting at index `u` and taking `d` steps (`-1 mod L`),
-yielding a list of `d + 1` vertices from `C[u]` to `C[(u + d * (L - 1)) % L]`. -/
+yielding a list of `d + 1` vertices from `C[u]` to `C[(u + (L - d)) % L]`. -/
 def cycArcBwd {V : Type*} (C : List V) (hL : 0 < C.length) (u d : ℕ) : List V :=
   List.ofFn (fun t : Fin (d + 1) => C[(u + (C.length - t.1 % C.length)) % C.length]'(Nat.mod_lt _ hL))
 
@@ -213,29 +216,31 @@ lemma cycArcFwd_nodup {V : Type*} {C : List V} (hL : 0 < C.length) (hnd : C.Nodu
     (cycArcFwd C hL u d).Nodup := by
   rw [cycArcFwd, List.nodup_ofFn]
   intro t1 t2 heq
-  have hidx : (u + t1.1) % C.length = (u + t2.1) % C.length := by
-    have := (List.Nodup.getElem_inj_iff hnd).mp heq
-    exact this
+  have hidx : (u + t1.1) % C.length = (u + t2.1) % C.length :=
+    (List.Nodup.getElem_inj_iff hnd).mp heq
   have hsub : t1.1 = t2.1 := by
     have ht1 : t1.1 < C.length := by omega
     have ht2 : t2.1 < C.length := by omega
-    have hmod1 : (u % C.length + t1.1) % C.length = (u % C.length + t2.1) % C.length := by
-      simpa [Nat.add_mod] using hidx
     set r := u % C.length
     have hr : r < C.length := Nat.mod_lt _ hL
+    have h1 : (u + t1.1) % C.length = (r + t1.1) % C.length := by
+      simp [r, Nat.add_mod]
+    have h2 : (u + t2.1) % C.length = (r + t2.1) % C.length := by
+      simp [r, Nat.add_mod]
+    rw [h1, h2] at hidx
     by_cases c1 : r + t1.1 < C.length <;> by_cases c2 : r + t2.1 < C.length
-    · rw [Nat.mod_eq_of_lt c1, Nat.mod_eq_of_lt c2] at hmod1; omega
-    · have h2 : (r + t2.1) % C.length = r + t2.1 - C.length := by
+    · rw [Nat.mod_eq_of_lt c1, Nat.mod_eq_of_lt c2] at hidx; omega
+    · have m2 : (r + t2.1) % C.length = r + t2.1 - C.length := by
         rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-      rw [Nat.mod_eq_of_lt c1, h2] at hmod1; omega
-    · have h1 : (r + t1.1) % C.length = r + t1.1 - C.length := by
+      rw [Nat.mod_eq_of_lt c1, m2] at hidx; omega
+    · have m1 : (r + t1.1) % C.length = r + t1.1 - C.length := by
         rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-      rw [h1, Nat.mod_eq_of_lt c2] at hmod1; omega
-    · have h1 : (r + t1.1) % C.length = r + t1.1 - C.length := by
+      rw [m1, Nat.mod_eq_of_lt c2] at hidx; omega
+    · have m1 : (r + t1.1) % C.length = r + t1.1 - C.length := by
         rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-      have h2 : (r + t2.1) % C.length = r + t2.1 - C.length := by
+      have m2 : (r + t2.1) % C.length = r + t2.1 - C.length := by
         rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]
-      rw [h1, h2] at hmod1; omega
+      rw [m1, m2] at hidx; omega
   exact Fin.ext hsub
 
 lemma cycArcBwd_nodup {V : Type*} {C : List V} (hL : 0 < C.length) (hnd : C.Nodup)
@@ -254,9 +259,9 @@ lemma cycArcBwd_nodup {V : Type*} {C : List V} (hL : 0 < C.length) (hnd : C.Nodu
     set r := u % L
     have hr : r < L := Nat.mod_lt _ hL
     have h1 : (u + (L - t1.1)) % L = (r + (L - t1.1)) % L := by
-      rw [Nat.add_mod, Nat.add_mod r, Nat.mod_mod]
+      simp [r, Nat.add_mod]
     have h2 : (u + (L - t2.1)) % L = (r + (L - t2.1)) % L := by
-      rw [Nat.add_mod, Nat.add_mod r, Nat.mod_mod]
+      simp [r, Nat.add_mod]
     rw [h1, h2] at hidx
     by_cases c1 : r + (L - t1.1) < L <;> by_cases c2 : r + (L - t2.1) < L
     · rw [Nat.mod_eq_of_lt c1, Nat.mod_eq_of_lt c2] at hidx; omega
@@ -279,10 +284,8 @@ lemma cycArcFwd_adj {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsSimpleC
       G.Adj (cycArcFwd C hL u d)[i] (cycArcFwd C hL u d)[i + 1] := by
   intro i hi
   simp only [cycArcFwd, List.getElem_ofFn]
-  have h1 : (u + (i + 1)) % C.length = ((u + i) % C.length + 1) % C.length := by
-    rw [← Nat.add_assoc, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-  rw [h1]
-  exact hC.2.2 ((u + i) % C.length) (Nat.mod_lt _ hL)
+  convert hC.2.2 ((u + i) % C.length) (Nat.mod_lt _ hL) using 2
+  rw [← Nat.add_assoc, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
 
 lemma cycArcBwd_adj {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsSimpleCycle G C)
     (hL : 0 < C.length) (u d : ℕ) (hd : d < C.length) :
@@ -293,37 +296,37 @@ lemma cycArcBwd_adj {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsSimpleC
   simp only [cycArcBwd, List.getElem_ofFn]
   have hi0 : i < C.length := by omega
   have hi1 : i + 1 < C.length := by omega
-  rw [Nat.mod_eq_of_lt hi0, Nat.mod_eq_of_lt hi1]
-  have hstep : (u + (C.length - i)) % C.length =
-      ((u + (C.length - (i + 1))) % C.length + 1) % C.length := by
+  have hbase := (hC.2.2 ((u + (C.length - (i + 1))) % C.length) (Nat.mod_lt _ hL)).symm
+  convert hbase using 2
+  · rw [Nat.mod_eq_of_lt hi0]
     have heq : u + (C.length - i) = u + (C.length - (i + 1)) + 1 := by omega
     rw [heq, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
-  rw [hstep]
-  exact G.symm (hC.2.2 ((u + (C.length - (i + 1))) % C.length) (Nat.mod_lt _ hL))
+  · rw [Nat.mod_eq_of_lt hi1]
 
 lemma cycArcFwd_first {V : Type*} (C : List V) (hL : 0 < C.length) (u d : ℕ) (hu : u < C.length) :
     (cycArcFwd C hL u d)[0]'(by simp [cycArcFwd]) = C[u] := by
-  simp [cycArcFwd, Nat.mod_eq_of_lt hu]
+  simp only [cycArcFwd, List.getElem_ofFn, Nat.add_zero, Nat.mod_eq_of_lt hu]
 
 lemma cycArcFwd_last {V : Type*} (C : List V) (hL : 0 < C.length) (u d : ℕ) :
     (cycArcFwd C hL u d)[d]'(by simp [cycArcFwd]) = C[(u + d) % C.length]'(Nat.mod_lt _ hL) := by
-  simp [cycArcFwd]
+  simp only [cycArcFwd, List.getElem_ofFn]
 
 lemma cycArcBwd_first {V : Type*} (C : List V) (hL : 0 < C.length) (u d : ℕ) (hu : u < C.length) :
     (cycArcBwd C hL u d)[0]'(by simp [cycArcBwd]) = C[u] := by
-  simp [cycArcBwd, Nat.add_mod_right, Nat.mod_eq_of_lt hu]
+  simp only [cycArcBwd, List.getElem_ofFn, Nat.zero_mod, Nat.sub_zero, Nat.add_mod_right,
+    Nat.mod_eq_of_lt hu]
 
 lemma cycArcBwd_last {V : Type*} (C : List V) (hL : 0 < C.length) (u d : ℕ) (hd : d < C.length) :
     (cycArcBwd C hL u d)[d]'(by simp [cycArcBwd]) =
       C[(u + (C.length - d)) % C.length]'(Nat.mod_lt _ hL) := by
-  simp [cycArcBwd, Nat.mod_eq_of_lt hd]
+  simp only [cycArcBwd, List.getElem_ofFn, Nat.mod_eq_of_lt hd]
 
 /-- Append two simple paths linked by an edge between the end of `p` and the start of `q`. -/
 lemma path_append_adj {V : Type*} {G : SimpleGraph V} {p q : List V}
     (hp_ne : 0 < p.length) (hq_ne : 0 < q.length)
     (hp_adj : ∀ (i : ℕ) (hi : i + 1 < p.length), G.Adj p[i] p[i + 1])
     (hq_adj : ∀ (i : ℕ) (hi : i + 1 < q.length), G.Adj q[i] q[i + 1])
-    (hlink : G.Adj p[p.length - 1] q[0]) :
+    (hlink : G.Adj (p[p.length - 1]'(by omega)) (q[0]'hq_ne)) :
     ∀ (i : ℕ) (hi : i + 1 < (p ++ q).length), G.Adj (p ++ q)[i] (p ++ q)[i + 1] := by
   intro i hi
   rw [List.length_append] at hi
@@ -333,29 +336,29 @@ lemma path_append_adj {V : Type*} {G : SimpleGraph V} {p q : List V}
     exact hp_adj i h1
   · by_cases h0 : i < p.length
     · have hi_eq : i = p.length - 1 := by omega
-      have hi1_eq : i + 1 - p.length = 0 := by omega
+      have h0' : i + 1 - p.length = 0 := by omega
       rw [List.getElem_append_left h0, List.getElem_append_right (by omega)]
-      simpa [hi_eq, hi1_eq] using hlink
+      convert hlink using 2
     · rw [List.getElem_append_right (by omega), List.getElem_append_right (by omega)]
       have hidx : i + 1 - p.length = (i - p.length) + 1 := by omega
-      simpa [hidx] using hq_adj (i - p.length) (by omega)
+      convert hq_adj (i - p.length) (by omega) using 2
 
 /-- Inductive chain-flattening lemma: flattening a nonempty list of nonempty paths linked
 by consecutive bridge edges yields a valid path with the expected first and last vertices. -/
 lemma flatten_chain_path {V : Type*} {G : SimpleGraph V} :
-    ∀ (segs : List (List V)) (hne : 0 < segs.length),
-      (∀ (k : ℕ) (hk : k < segs.length), 0 < segs[k].length) →
+    ∀ (segs : List (List V)) (hne : 0 < segs.length)
+      (hpos : ∀ (k : ℕ) (hk : k < segs.length), 0 < segs[k].length),
       (∀ (k : ℕ) (hk : k < segs.length) (i : ℕ) (hi : i + 1 < segs[k].length),
         G.Adj segs[k][i] segs[k][i + 1]) →
       (∀ (k : ℕ) (hk : k + 1 < segs.length),
-        G.Adj (segs[k][segs[k].length - 1]'(by have := ‹∀ (k : ℕ) (hk : k < segs.length), 0 < segs[k].length› k (by omega); omega))
-              (segs[k + 1][0]'(‹∀ (k : ℕ) (hk : k < segs.length), 0 < segs[k].length› (k + 1) hk))) →
+        G.Adj (segs[k][segs[k].length - 1]'(by have := hpos k (by omega); omega))
+              (segs[k + 1][0]'(hpos (k + 1) hk))) →
       ∃ (hfl : 0 < segs.flatten.length),
         (∀ (i : ℕ) (hi : i + 1 < segs.flatten.length), G.Adj segs.flatten[i] segs.flatten[i + 1]) ∧
-        segs.flatten[0] = segs[0][0]'(‹∀ (k : ℕ) (hk : k < segs.length), 0 < segs[k].length› 0 hne) ∧
+        segs.flatten[0] = segs[0][0]'(hpos 0 hne) ∧
         segs.flatten[segs.flatten.length - 1] =
           segs[segs.length - 1][segs[segs.length - 1].length - 1]'(by
-            have := ‹∀ (k : ℕ) (hk : k < segs.length), 0 < segs[k].length› (segs.length - 1) (by omega); omega) := by
+            have := hpos (segs.length - 1) (by omega); omega) := by
   intro segs
   induction segs with
   | nil => intro hne; simp at hne
@@ -379,7 +382,7 @@ lemma flatten_chain_path {V : Type*} {G : SimpleGraph V} :
                 ((s2 :: rest2)[k + 1][0]'(hpos' (k + 1) hk)) :=
         fun k hk => hlink (k + 1) (by simpa using Nat.succ_lt_succ hk)
       obtain ⟨hfl', hadj_rest, hhead_rest, hlast_rest⟩ := ih (by simp) hpos' hadj' hlink'
-      have hlink0 : G.Adj s[s.length - 1] (s2 :: rest2).flatten[0] := by
+      have hlink0 : G.Adj (s[s.length - 1]'(by omega)) ((s2 :: rest2).flatten[0]'hfl') := by
         rw [hhead_rest]
         exact hlink 0 (by simp)
       have hlen_tot : 0 < (s ++ (s2 :: rest2).flatten).length := by
@@ -413,12 +416,10 @@ lemma flatMap_segments_isSimpleCycle {V : Type*} {G : SimpleGraph V} {r : ℕ} (
     IsSimpleCycle G ((List.finRange r).flatMap seg) ∧
       ((List.finRange r).flatMap seg).length = ∑ t : Fin r, (seg t).length := by
   set segs : List (List V) := (List.finRange r).map seg
-  have hflat : (List.finRange r).flatMap seg = segs.flatten := by
-    rw [List.flatMap_eq_flatten_map]
+  have hflat : (List.finRange r).flatMap seg = segs.flatten := List.flatMap_def
   have hsegs_len : segs.length = r := by simp [segs]
   have hlen_eq : ((List.finRange r).flatMap seg).length = ∑ t : Fin r, (seg t).length := by
     rw [List.length_flatMap, ← Fin.sum_univ_def]
-    simp [Fin.sum_univ_eq_sum_range]
   have hsegs_get : ∀ (k : ℕ) (hk : k < segs.length), segs[k] = seg ⟨k, by omega⟩ := by
     intro k hk
     simp [segs]
@@ -493,7 +494,7 @@ theorem chord_switch_two_cycles_sum_identity {V : Type*} {G : SimpleGraph V}
     have hfirst : (cycArcFwd C hL i a)[0]'(by rw [cycArcFwd_length]; omega) = C[i] :=
       cycArcFwd_first C hL i a (by omega)
     rw [hlast, hfirst]
-    exact G.symm hchord
+    exact hchord.symm
   have hcyc2 : HasCycleLen G (b + 1) := by
     refine ⟨cycArcBwd C hL i b, ?_, cycArcBwd_length C hL i b⟩
     refine isSimpleCycle_of_path_and_wrap (by rw [cycArcBwd_length]; omega)
@@ -507,10 +508,10 @@ theorem chord_switch_two_cycles_sum_identity {V : Type*} {G : SimpleGraph V}
     have hfirst : (cycArcBwd C hL i b)[0]'(by rw [cycArcBwd_length]; omega) = C[i] :=
       cycArcBwd_first C hL i b (by omega)
     rw [hlast, hfirst]
-    exact G.symm hchord
+    exact hchord.symm
   exact ⟨hcyc1, hcyc2, by omega⟩
 
-/-- Helper: two disjoint forward arcs on a single cycle `C` linked by two crossing chords form a simple cycle. -/
+/-- Helper: two disjoint arcs on a single cycle `C` linked by two crossing chords form a simple cycle. -/
 lemma two_arc_cycle_on_single_cycle {V : Type*} {G : SimpleGraph V}
     {C : List V} (hC : IsSimpleCycle G C)
     {p0 p1 p2 p3 : ℕ} (hp01 : p0 < p1) (hp12 : p1 < p2) (hp23 : p2 < p3) (hp3L : p3 < C.length)
@@ -519,9 +520,6 @@ lemma two_arc_cycle_on_single_cycle {V : Type*} {G : SimpleGraph V}
   have hL : 0 < C.length := by have := hC.1; omega
   set d1 := p1 - p0
   set d2 := p3 - p2
-  set seg : Fin 2 → List V := fun t =>
-    if t.1 = 0 then cycArcFwd C hL p0 d1 else cycArcFwd C hL p3 (C.length - p3 + p2 - C.length)
-  -- Actually simpler: seg 0 = forward from p0 to p1 (len d1+1), seg 1 = backward from p3 to p2 (len d2+1)!
   set seg' : Fin 2 → List V := fun t =>
     if t.1 = 0 then cycArcFwd C hL p0 d1 else cycArcBwd C hL p3 d2
   have hpos : ∀ t : Fin 2, 0 < (seg' t).length := by
@@ -563,8 +561,7 @@ lemma two_arc_cycle_on_single_cycle {V : Type*} {G : SimpleGraph V}
       G.Adj ((seg' t)[(seg' t).length - 1]'(by have := hpos t; omega))
             ((seg' ⟨(t.1 + 1) % 2, Nat.mod_lt _ (by omega)⟩)[0]'(hpos _)) := by
     intro t; fin_cases t
-    · -- End of seg' 0 is C[p1], start of seg' 1 is C[p3]
-      simp only [seg', Fin.zero_eta, Fin.isValue, ite_true]
+    · simp only [seg', Fin.zero_eta, Fin.isValue]
       have hlast : (cycArcFwd C hL p0 d1)[(cycArcFwd C hL p0 d1).length - 1]'(by rw [cycArcFwd_length]; omega) = C[p1] := by
         have h1 : (cycArcFwd C hL p0 d1).length - 1 = d1 := by rw [cycArcFwd_length]; omega
         simp only [h1, cycArcFwd_last]
@@ -573,8 +570,7 @@ lemma two_arc_cycle_on_single_cycle {V : Type*} {G : SimpleGraph V}
       have hfirst : (cycArcBwd C hL p3 d2)[0]'(by rw [cycArcBwd_length]; omega) = C[p3] :=
         cycArcBwd_first C hL p3 d2 hp3L
       simpa [hlast, hfirst] using hch2
-    · -- End of seg' 1 is C[p2], start of seg' 0 is C[p0]
-      simp only [seg', Fin.mk_one, Fin.isValue, Nat.one_ne_zero, ite_false]
+    · simp only [seg', Fin.mk_one, Fin.isValue]
       have hlast : (cycArcBwd C hL p3 d2)[(cycArcBwd C hL p3 d2).length - 1]'(by rw [cycArcBwd_length]; omega) = C[p2] := by
         have h1 : (cycArcBwd C hL p3 d2).length - 1 = d2 := by rw [cycArcBwd_length]; omega
         simp only [h1, cycArcBwd_last C hL p3 d2 (by omega)]
@@ -584,7 +580,7 @@ lemma two_arc_cycle_on_single_cycle {V : Type*} {G : SimpleGraph V}
         simp [h2]
       have hfirst : (cycArcFwd C hL p0 d1)[0]'(by rw [cycArcFwd_length]; omega) = C[p0] :=
         cycArcFwd_first C hL p0 d1 (by omega)
-      simpa [hlast, hfirst] using G.symm hch1
+      simpa [hlast, hfirst] using hch1.symm
   have hsum : ∑ t : Fin 2, (seg' t).length = d1 + d2 + 2 := by
     rw [Fin.sum_univ_two]
     simp [seg', cycArcFwd_length, cycArcBwd_length]
@@ -619,7 +615,6 @@ theorem crossing_chords_k4_seven_cycles {V : Type*} {G : SimpleGraph V}
   have h1 := chord_switch_two_cycles_sum_identity hC (i := p0) (j := p2) (by omega) (by omega) (by omega) hch1
   have h2 := chord_switch_two_cycles_sum_identity hC (i := p1) (j := p3) (by omega) (by omega) (by omega) hch2
   have hcross1 := two_arc_cycle_on_single_cycle hC hp01 hp12 hp23 hp3L hch1 hch2
-  -- Second crossing cycle a2 + a4 + 2: seg 0 = forward from p1 to p2 (len a2+1), seg 1 = backward from p0 to p3 (len a4+1)
   have hL : 0 < C.length := by have := hC.1; omega
   have hcross2 : HasCycleLen G (a2 + a4 + 2) := by
     set seg2 : Fin 2 → List V := fun t =>
@@ -667,7 +662,7 @@ theorem crossing_chords_k4_seven_cycles {V : Type*} {G : SimpleGraph V}
         G.Adj ((seg2 t)[(seg2 t).length - 1]'(by have := hpos t; omega))
               ((seg2 ⟨(t.1 + 1) % 2, Nat.mod_lt _ (by omega)⟩)[0]'(hpos _)) := by
       intro t; fin_cases t
-      · simp only [seg2, Fin.zero_eta, Fin.isValue, ite_true]
+      · simp only [seg2, Fin.zero_eta, Fin.isValue]
         have hlast : (cycArcFwd C hL p1 a2)[(cycArcFwd C hL p1 a2).length - 1]'(by rw [cycArcFwd_length]; omega) = C[p2] := by
           have hl1 : (cycArcFwd C hL p1 a2).length - 1 = a2 := by rw [cycArcFwd_length]; omega
           simp only [hl1, cycArcFwd_last]
@@ -675,8 +670,8 @@ theorem crossing_chords_k4_seven_cycles {V : Type*} {G : SimpleGraph V}
           simp [hl2]
         have hfirst : (cycArcBwd C hL p0 a4)[0]'(by rw [cycArcBwd_length]; omega) = C[p0] :=
           cycArcBwd_first C hL p0 a4 (by omega)
-        simpa [hlast, hfirst] using G.symm hch1
-      · simp only [seg2, Fin.mk_one, Fin.isValue, Nat.one_ne_zero, ite_false]
+        simpa [hlast, hfirst] using hch1.symm
+      · simp only [seg2, Fin.mk_one, Fin.isValue]
         have hlast : (cycArcBwd C hL p0 a4)[(cycArcBwd C hL p0 a4).length - 1]'(by rw [cycArcBwd_length]; omega) = C[p3] := by
           have hl1 : (cycArcBwd C hL p0 a4).length - 1 = a4 := by rw [cycArcBwd_length]; omega
           simp only [hl1, cycArcBwd_last C hL p0 a4 (by omega)]
@@ -685,7 +680,7 @@ theorem crossing_chords_k4_seven_cycles {V : Type*} {G : SimpleGraph V}
           simp [hl2]
         have hfirst : (cycArcFwd C hL p1 a2)[0]'(by rw [cycArcFwd_length]; omega) = C[p1] :=
           cycArcFwd_first C hL p1 a2 (by omega)
-        simpa [hlast, hfirst] using G.symm hch2
+        simpa [hlast, hfirst] using hch2.symm
     have hsum : ∑ t : Fin 2, (seg2 t).length = a2 + a4 + 2 := by
       rw [Fin.sum_univ_two]
       simp [seg2, cycArcFwd_length, cycArcBwd_length]
@@ -782,16 +777,6 @@ lemma QuotientCycle.slotDelta_eq {V : Type*} {G : SimpleGraph V} {r : ℕ}
   unfold QuotientCycle.slotDelta QuotientCycle.shortArc QuotientCycle.longArc at *
   omega
 
-lemma QuotientCycle.maxLen_eq {V : Type*} {G : SimpleGraph V} {r : ℕ} (Γ : QuotientCycle G r) :
-    Γ.maxLen = Γ.baseLen + ∑ t : Fin r, Γ.slotDelta t := by
-  unfold QuotientCycle.maxLen QuotientCycle.baseLen
-  rw [Nat.add_assoc, ← Finset.sum_add_distrib]
-  congr 1
-  apply Finset.sum_congr rfl
-  intro t _
-  unfold QuotientCycle.slotDelta QuotientCycle.shortArc QuotientCycle.longArc
-  omega
-
 /-- **Theorem 8 (Crown Jewel — Quotient `r`-Cycle Matching `MultiSlotChain`)**:
 For ANY simple `r`-cycle `Γ` (`r ≥ 2`) in the contracted 2-factor multigraph `G / F`
 and ANY subset `S : Finset (Fin r)` (all `2^r` binary choices!), `G` contains an explicit
@@ -799,7 +784,6 @@ simple cycle of length `Γ.baseLen + ∑ t ∈ S, Γ.slotDelta t`. -/
 theorem quotient_cycle_matching_multislot {V : Type*} {G : SimpleGraph V} {r : ℕ}
     (Γ : QuotientCycle G r) (S : Finset (Fin r)) :
     HasCycleLen G (Γ.baseLen + ∑ t ∈ S, Γ.slotDelta t) := by
-  -- For each t : Fin r, choose either forward or backward arc to match shortArc (if t ∉ S) or longArc (if t ∈ S)
   let useFwd : Fin r → Bool := fun t =>
     if t ∈ S then decide (Γ.bwdDist t ≤ Γ.fwdDist t) else decide (Γ.fwdDist t ≤ Γ.bwdDist t)
   let seg : Fin r → List V := fun t =>
@@ -855,7 +839,7 @@ theorem quotient_cycle_matching_multislot {V : Type*} {G : SimpleGraph V} {r : �
     split_ifs with hcond
     · simp only [hcond, ite_true] at hi
       exact cycArcFwd_adj (Γ.hcyc t) _ _ _ i hi
-    · simp only [hcond, ite_false] at hi
+    · simp only [hcond] at hi
       exact cycArcBwd_adj (Γ.hcyc t) _ _ _ (Γ.bwdDist_pos_lt t).2 i hi
   have hfirst : ∀ t : Fin r, (seg t)[0]'(hpos t) = (Γ.cyc t)[Γ.u t]'(Γ.hu t) := by
     intro t
@@ -882,7 +866,7 @@ theorem quotient_cycle_matching_multislot {V : Type*} {G : SimpleGraph V} {r : �
         rw [h1, show Γ.u t + (Γ.w t + (Γ.cyc t).length - Γ.u t) = Γ.w t + (Γ.cyc t).length by omega,
             Nat.add_mod_right, Nat.mod_eq_of_lt hw]
     simp only [seg]
-    split_ifs with hcond
+    split_ifs
     · have hl : (cycArcFwd (Γ.cyc t) hL (Γ.u t) (Γ.fwdDist t)).length - 1 = Γ.fwdDist t := by
         rw [cycArcFwd_length]; omega
       simp only [hl, cycArcFwd_last, hfwd_eq]
@@ -963,19 +947,24 @@ theorem two_cycle_bridge_pair_four_spectrum {V : Type*} {G : SimpleGraph V}
     hbridge := fun t => by
       fin_cases t
       · simpa using he2
-      · simpa using G.symm he1
+      · simpa using he1.symm
   }
   have hf0 : Γ.fwdDist 0 = a1 := by
     simp only [QuotientCycle.fwdDist, Γ, Fin.val_zero, ite_true]
     have : i2 + C1.length - i1 = a1 + C1.length := by omega
     rw [this, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-  have hb0 : Γ.bwdDist 0 = b1 := by simp [QuotientCycle.bwdDist, hf0, Γ, b1]
+  have hb0 : Γ.bwdDist 0 = b1 := by
+    unfold QuotientCycle.bwdDist
+    rw [hf0]
+    rfl
   have hf1 : Γ.fwdDist 1 = b2 := by
     simp only [QuotientCycle.fwdDist, Γ, Fin.val_one, Nat.one_ne_zero, ite_false]
     rw [Nat.mod_eq_of_lt (by omega)]
     omega
   have hb1 : Γ.bwdDist 1 = a2 := by
-    simp only [QuotientCycle.bwdDist, hf1, Γ, Fin.val_one, Nat.one_ne_zero, ite_false]
+    unfold QuotientCycle.bwdDist
+    rw [hf1]
+    change C2.length - b2 = a2
     omega
   have hS00 := quotient_cycle_matching_multislot Γ ∅
   have hS10 := quotient_cycle_matching_multislot Γ {0}
@@ -989,7 +978,6 @@ theorem two_cycle_bridge_pair_four_spectrum {V : Type*} {G : SimpleGraph V}
   have hd1 : Γ.slotDelta 1 = max a2 b2 - min a2 b2 := by
     simp [QuotientCycle.slotDelta, QuotientCycle.longArc, QuotientCycle.shortArc, hf1, hb1,
       min_comm, max_comm]
-  -- Extract the 4 lengths by case-splitting on a1 ≤ b1 and a2 ≤ b2
   have h00' : HasCycleLen G (min a1 b1 + min a2 b2 + 2) := by
     simpa [hbase, Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hS00
   have h10' : HasCycleLen G (max a1 b1 + min a2 b2 + 2) := by
@@ -1074,17 +1062,14 @@ theorem two_cycle_triple_bridge_twelve_spectrum {V : Type*} {G : SimpleGraph V}
     (hi12 : i1 < i2) (hi23 : i2 < i3) (hi3 : i3 < C1.length)
     (hj12 : j1 < j2) (hj23 : j2 < j3) (hj3 : j3 < C2.length)
     (he1 : G.Adj C1[i1] C2[j1]) (he2 : G.Adj C1[i2] C2[j2]) (he3 : G.Adj C1[i3] C2[j3]) :
-    -- Pair (1, 2)
     (HasCycleLen G ((i2 - i1) + (j2 - j1) + 2) ∧
      HasCycleLen G ((i2 - i1) + (C2.length - (j2 - j1)) + 2) ∧
      HasCycleLen G ((C1.length - (i2 - i1)) + (j2 - j1) + 2) ∧
      HasCycleLen G ((C1.length - (i2 - i1)) + (C2.length - (j2 - j1)) + 2)) ∧
-    -- Pair (2, 3)
     (HasCycleLen G ((i3 - i2) + (j3 - j2) + 2) ∧
      HasCycleLen G ((i3 - i2) + (C2.length - (j3 - j2)) + 2) ∧
      HasCycleLen G ((C1.length - (i3 - i2)) + (j3 - j2) + 2) ∧
      HasCycleLen G ((C1.length - (i3 - i2)) + (C2.length - (j3 - j2)) + 2)) ∧
-    -- Pair (1, 3)
     (HasCycleLen G ((i3 - i1) + (j3 - j1) + 2) ∧
      HasCycleLen G ((i3 - i1) + (C2.length - (j3 - j1)) + 2) ∧
      HasCycleLen G ((C1.length - (i3 - i1)) + (j3 - j1) + 2) ∧
@@ -1102,7 +1087,7 @@ theorem two_cycle_triple_bridge_twelve_spectrum {V : Type*} {G : SimpleGraph V}
 lemma exists_pow2_in_dyadic_interval (a : ℕ) (ha : 4 ≤ a) :
     ∃ k : ℕ, 2 ≤ k ∧ a ≤ 2 ^ k ∧ 2 ^ k ≤ 2 * a := by
   induction a using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     by_cases h8 : n ≤ 8
     · by_cases h4 : n = 4
       · exact ⟨2, le_rfl, by omega, by omega⟩
@@ -1126,8 +1111,9 @@ lemma brown_complete_subset_sum (s : ℕ) (hs : 0 < s) :
   induction r with
   | zero =>
     intro d _ _ m hm
-    have : m = 0 := by simp at hm; nlinarith
-    exact ⟨∅, by simp [this]⟩
+    simp at hm
+    have hm0 : m = 0 := by rcases hm with rfl | rfl <;> omega
+    exact ⟨∅, by simp [hm0]⟩
   | succ n ih =>
     intro d hdiv hbrown m hm
     let d' : Fin n → ℕ := fun j => d j.castSucc
@@ -1135,28 +1121,30 @@ lemma brown_complete_subset_sum (s : ℕ) (hs : 0 < s) :
     have hbrown' : ∀ j : Fin n, d' j ≤ s + ∑ i : Fin n with i.1 < j.1, d' i := by
       intro j
       have h := hbrown j.castSucc
-      have hsum_eq : (∑ i : Fin (n + 1) with i.1 < j.castSucc.1, d i) =
-          ∑ i : Fin n with i.1 < j.1, d' i := by
+      have hsum_eq : (∑ i : Fin n with i.1 < j.1, d' i) =
+          ∑ i : Fin (n + 1) with i.1 < j.castSucc.1, d i := by
         refine Finset.sum_nbij Fin.castSucc ?_ ?_ ?_ ?_
         · intro i hi
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
           exact hi
         · intro i1 _ i2 _ heq; exact Fin.castSucc_inj.mp heq
         · intro i hi
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi
-          exact ⟨⟨i.1, by omega⟩, by simp [hi], rfl⟩
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_castSucc] at hi
+          exact ⟨⟨i.1, by omega⟩, by simp [hi], by ext; rfl⟩
         · intro i _; rfl
-      simpa [d', hsum_eq] using h
-    have hlast_sum : (∑ i : Fin (n + 1) with i.1 < (Fin.last n).1, d i) = ∑ j : Fin n, d' j := by
+      rw [hsum_eq]
+      exact h
+    have hlast_sum : (∑ j : Fin n, d' j) = ∑ i : Fin (n + 1) with i.1 < (Fin.last n).1, d i := by
       refine Finset.sum_nbij Fin.castSucc ?_ ?_ ?_ ?_
       · intro j _; simp [Fin.is_lt]
       · intro j1 _ j2 _ heq; exact Fin.castSucc_inj.mp heq
       · intro i hi
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_last] at hi
-        exact ⟨⟨i.1, hi⟩, Finset.mem_univ _, rfl⟩
+        exact ⟨⟨i.1, hi⟩, Finset.mem_univ _, by ext; rfl⟩
       · intro j _; rfl
     have hlast_le : d (Fin.last n) ≤ s + ∑ j : Fin n, d' j := by
-      simpa [hlast_sum] using hbrown (Fin.last n)
+      rw [hlast_sum]
+      exact hbrown (Fin.last n)
     have htot : ∑ t : Fin (n + 1), d t = (∑ j : Fin n, d' j) + d (Fin.last n) := by
       rw [Fin.sum_univ_castSucc]
     by_cases hle : s * m ≤ ∑ j : Fin n, d' j
@@ -1164,9 +1152,20 @@ lemma brown_complete_subset_sum (s : ℕ) (hs : 0 < s) :
       refine ⟨S'.map ⟨Fin.castSucc, Fin.castSucc_injective n⟩, ?_⟩
       simpa [d'] using hS'
     · obtain ⟨q, hq⟩ := hdiv (Fin.last n)
-      have hqm : q ≤ m := by
-        have : s * q ≤ s * m := by omega
-        exact Nat.le_of_mul_le_mul_left this hs
+      have hc_div : s ∣ ∑ j : Fin n, d' j := Finset.dvd_sum fun j _ => hdiv' j
+      obtain ⟨c0, hc0⟩ := hc_div
+      have hc0_lt : c0 < m := by
+        by_contra hge
+        have : m ≤ c0 := by omega
+        have : s * m ≤ s * c0 := Nat.mul_le_mul_left s this
+        omega
+      have hsc_le : s + ∑ j : Fin n, d' j ≤ s * m := by
+        have h1 : c0 + 1 ≤ m := by omega
+        have h2 : s * (c0 + 1) ≤ s * m := Nat.mul_le_mul_left s h1
+        rw [Nat.mul_add, Nat.mul_one] at h2
+        omega
+      have hsq_le : s * q ≤ s * m := by omega
+      have hqm : q ≤ m := Nat.le_of_mul_le_mul_left hsq_le hs
       have hrem : s * (m - q) ≤ ∑ j : Fin n, d' j := by
         rw [Nat.mul_sub_left_distrib]
         omega
@@ -1179,7 +1178,6 @@ lemma brown_complete_subset_sum (s : ℕ) (hs : 0 < s) :
       simp only [Function.Embedding.coeFn_mk]
       change d (Fin.last n) + ∑ j ∈ S', d' j = s * m
       rw [hS', hq, Nat.mul_sub_left_distrib]
-      have : s * q ≤ s * m := Nat.mul_le_mul_left s hqm
       omega
 
 /-- **Theorem 9 (Quotient-Cycle Brown-Complete Octave Forcing → 2^k-Cycle)**:
@@ -1211,7 +1209,7 @@ theorem quotient_cycle_brown_complete_hasPower {V : Type*} {G : SimpleGraph V} {
       intro t _
       have h1 := Γ.slotDelta_eq t
       have h2 := Γ.short_add_long t
-      unfold QuotientCycle.shortArc QuotientCycle.longArc at h2 ⊢
+      unfold QuotientCycle.shortArc QuotientCycle.longArc at h2
       omega
     unfold QuotientCycle.baseLen
     omega
