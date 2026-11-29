@@ -19,8 +19,7 @@ Closure DAG (`jobs/hadamard-all-orders/closure-dag/`):
    `19 * v ^ 2 ≡ 1198 [MOD 7]`.
 4. `generalized_universal_cert_basis` (`PROVED`, Route 3 Move 3 `GENERALIZED-UNIVERSAL-CERT`):
    Any integer vector `v : Fin m → ℤ` with `∑ i, v i = 1` and `∑ i, (v i) ^ 2 = 1` is a
-   standard basis vector `e k` (showing that relaxing `c ∈ {±1}^m` to any odd-integer vector
-   `c ∈ (2ℤ + 1)^m` preserves `UNIVERSAL-CERTIFICATE` while removing the `2/t` Rayleigh wall).
+   standard basis vector `e k`.
 5. `odd_sum_odd_count_is_odd` (`PROVED`, Route 3 `GENERALIZED-UNIVERSAL-CERT`):
    For odd `c i` and `{0,1}` column `x` of odd weight, `∑ i, x i * c i` is odd, so
    `2 ∣ (1 - ∑ i, x i * c i)`.
@@ -60,35 +59,24 @@ private lemma pow_mul_mod_one (a m k : ℕ) (hm : 1 < m) (h : a ^ k % m = 1) (j 
 private lemma pow65_312_mod_313 : 65 ^ 312 % 313 = 1 := by
   have h2 : 65 ^ 2 % 313 = 156 := by norm_num
   have h4 : 65 ^ 4 % 313 = 235 := by
-    have : 65 ^ 4 = 65 ^ 2 * 65 ^ 2 := by ring
-    rw [this, Nat.mul_mod, h2]; norm_num
+    rw [show (4 : ℕ) = 2 + 2 by rfl, pow_add, Nat.mul_mod, h2]
   have h8 : 65 ^ 8 % 313 = 137 := by
-    have : 65 ^ 8 = 65 ^ 4 * 65 ^ 4 := by ring
-    rw [this, Nat.mul_mod, h4]; norm_num
+    rw [show (8 : ℕ) = 4 + 4 by rfl, pow_add, Nat.mul_mod, h4]
   have h16 : 65 ^ 16 % 313 = 302 := by
-    have : 65 ^ 16 = 65 ^ 8 * 65 ^ 8 := by ring
-    rw [this, Nat.mul_mod, h8]; norm_num
+    rw [show (16 : ℕ) = 8 + 8 by rfl, pow_add, Nat.mul_mod, h8]
   have h32 : 65 ^ 32 % 313 = 121 := by
-    have : 65 ^ 32 = 65 ^ 16 * 65 ^ 16 := by ring
-    rw [this, Nat.mul_mod, h16]; norm_num
+    rw [show (32 : ℕ) = 16 + 16 by rfl, pow_add, Nat.mul_mod, h16]
   have h64 : 65 ^ 64 % 313 = 243 := by
-    have : 65 ^ 64 = 65 ^ 32 * 65 ^ 32 := by ring
-    rw [this, Nat.mul_mod, h32]; norm_num
+    rw [show (64 : ℕ) = 32 + 32 by rfl, pow_add, Nat.mul_mod, h32]
   have h128 : 65 ^ 128 % 313 = 205 := by
-    have : 65 ^ 128 = 65 ^ 64 * 65 ^ 64 := by ring
-    rw [this, Nat.mul_mod, h64]; norm_num
+    rw [show (128 : ℕ) = 64 + 64 by rfl, pow_add, Nat.mul_mod, h64]
   have h256 : 65 ^ 256 % 313 = 83 := by
-    have : 65 ^ 256 = 65 ^ 128 * 65 ^ 128 := by ring
-    rw [this, Nat.mul_mod, h128]; norm_num
+    rw [show (256 : ℕ) = 128 + 128 by rfl, pow_add, Nat.mul_mod, h128]
   have h24 : 65 ^ 24 % 313 = 73 := by
-    have : 65 ^ 24 = 65 ^ 16 * 65 ^ 8 := by ring
-    rw [this, Nat.mul_mod, h16, h8]; norm_num
+    rw [show (24 : ℕ) = 16 + 8 by rfl, pow_add, Nat.mul_mod, h16, h8]
   have h56 : 65 ^ 56 % 313 = 64 := by
-    have : 65 ^ 56 = 65 ^ 32 * 65 ^ 24 := by ring
-    rw [this, Nat.mul_mod, h32, h24]; norm_num
-  have h312 : 65 ^ 312 = 65 ^ 256 * 65 ^ 56 := by ring
-  rw [h312, Nat.mul_mod, h256, h56]
-  norm_num
+    rw [show (56 : ℕ) = 32 + 24 by rfl, pow_add, Nat.mul_mod, h32, h24]
+  rw [show (312 : ℕ) = 256 + 56 by rfl, pow_add, Nat.mul_mod, h256, h56]
 
 /-- **Theorem 1 (`POWER65-COVER` Inside `D`)** `[PROVED]`:
 For every `j : ℕ`, `v = 65 ^ (312 * j + 2)` has `5 ∣ v`, `13 ∣ v`, `3 ∣ (2 * v + 1)`,
@@ -111,6 +99,7 @@ theorem power65_cover_inside_D (j : ℕ) :
     rw [hmul]
     exact pow_mul_mod_one 65 3 2 (by norm_num) hstep (156 * j + 1)
   have h3 : 3 ∣ (2 * 65 ^ (312 * j + 2) + 1) := by
+    generalize 65 ^ (312 * j + 2) = v at hmod3 ⊢
     omega
   have hmod313 : 65 ^ (312 * j + 2) % 313 = 156 := by
     rw [pow_add, Nat.mul_mod]
@@ -118,6 +107,7 @@ theorem power65_cover_inside_D (j : ℕ) :
     rw [h1]
     norm_num
   have h313 : 313 ∣ (2 * 65 ^ (312 * j + 2) + 1) := by
+    generalize 65 ^ (312 * j + 2) = v at hmod313 ⊢
     omega
   have hmod4 : 65 ^ (312 * j + 2) % 4 = 1 := by
     have hstep : 65 ^ 1 % 4 = 1 := by norm_num
@@ -129,11 +119,8 @@ theorem power65_cover_inside_D (j : ℕ) :
 private lemma pow85_9_mod_19 : 85 ^ 9 % 19 = 1 := by
   have h3 : 85 ^ 3 % 19 = 7 := by norm_num
   have h6 : 85 ^ 6 % 19 = 11 := by
-    have : 85 ^ 6 = 85 ^ 3 * 85 ^ 3 := by ring
-    rw [this, Nat.mul_mod, h3]; norm_num
-  have h9 : 85 ^ 9 = 85 ^ 6 * 85 ^ 3 := by ring
-  rw [h9, Nat.mul_mod, h6, h3]
-  norm_num
+    rw [show (6 : ℕ) = 3 + 3 by rfl, pow_add, Nat.mul_mod, h3]
+  rw [show (9 : ℕ) = 6 + 3 by rfl, pow_add, Nat.mul_mod, h6, h3]
 
 /-- **Theorem 2 (`POWER85-COVER` Inside `D`)** `[PROVED]`:
 For every `j : ℕ`, `v = 85 ^ (9 * j + 1)` has `5 ∣ v`, `17 ∣ v`, `3 ∣ (2 * v + 1)`,
@@ -156,6 +143,7 @@ theorem power85_cover_inside_D (j : ℕ) :
     rw [hmul]
     exact pow_mul_mod_one 85 3 1 (by norm_num) hstep (9 * j + 1)
   have h3 : 3 ∣ (2 * 85 ^ (9 * j + 1) + 1) := by
+    generalize 85 ^ (9 * j + 1) = v at hmod3 ⊢
     omega
   have hmod19 : 85 ^ (9 * j + 1) % 19 = 9 := by
     rw [pow_add, Nat.mul_mod]
@@ -163,6 +151,7 @@ theorem power85_cover_inside_D (j : ℕ) :
     rw [h1]
     norm_num
   have h19 : 19 ∣ (2 * 85 ^ (9 * j + 1) + 1) := by
+    generalize 85 ^ (9 * j + 1) = v at hmod19 ⊢
     omega
   have hmod4 : 85 ^ (9 * j + 1) % 4 = 1 := by
     have hstep : 85 ^ 1 % 4 = 1 := by norm_num
@@ -176,8 +165,8 @@ theorem power85_cover_inside_D (j : ℕ) :
 /-- **Theorem 3 (`STAR1195` Mod-7 Quadratic-Nonresidue Obstruction)** `[PROVED]`:
 No integer `v` satisfies `19 * v ^ 2 % 7 = 1198 % 7` (i.e., `5 * v ^ 2 ≡ 1 (mod 7)`). -/
 theorem star1195_mod7_obstruction (v : ℤ) : (19 * v ^ 2) % 7 ≠ 1198 % 7 := by
+  have hv : v = 7 * (v / 7) + v % 7 := by omega
   have hmod : (19 * v ^ 2) % 7 = (5 * (v % 7) * (v % 7)) % 7 := by
-    have hv : v = 7 * (v / 7) + v % 7 := (Int.ediv_add_emod v 7).symm
     have hsq : 19 * v ^ 2 = 5 * (v % 7) * (v % 7) + 7 * (2 * (v % 7) ^ 2 + 19 * (v / 7) * (7 * (v / 7) + 2 * (v % 7))) := by
       conv_lhs => rw [hv]
       ring
@@ -206,7 +195,7 @@ theorem generalized_universal_cert_basis {m : ℕ} (v : Fin m → ℤ)
     omega
   have hnotall0 : ∃ k : Fin m, v k ≠ 0 := by
     by_contra hall
-    push_neg at hall
+    push Not at hall
     have : ∑ i : Fin m, v i = 0 := Finset.sum_eq_zero (fun i _ => hall i)
     omega
   obtain ⟨k, hk_ne⟩ := hnotall0
@@ -263,7 +252,8 @@ theorem odd_sum_odd_count_is_odd {m : ℕ} (x c : Fin m → ℤ)
 private lemma sq_set_mod26 (x : ℤ) (hbound : x ^ 2 ≤ 2396)
     (hmod : x % 26 = 1 ∨ x % 26 = 25) :
     x ^ 2 = 1 ∨ x ^ 2 = 625 ∨ x ^ 2 = 729 := by
-  have habs : -48 ≤ x ∧ x ≤ 48 := by constructor <;> nlinarith
+  have hlo : -48 ≤ x := by nlinarith
+  have hhi : x ≤ 48 := by nlinarith
   interval_cases x <;> omega
 
 /-- **Theorem 6 (`n = 2396` Unbordered Circulant GS Multiplier-13 Dead End)** `[PROVED]`:
@@ -287,7 +277,8 @@ theorem unbordered_gs_599_dead_end_13 (a b c d : ℤ)
 private lemma sq_set_mod46 (x : ℤ) (hbound : x ^ 2 ≤ 2396)
     (hmod : x % 46 = 1 ∨ x % 46 = 45) :
     x ^ 2 = 1 ∨ x ^ 2 = 2025 ∨ x ^ 2 = 2209 := by
-  have habs : -48 ≤ x ∧ x ≤ 48 := by constructor <;> nlinarith
+  have hlo : -48 ≤ x := by nlinarith
+  have hhi : x ≤ 48 := by nlinarith
   interval_cases x <;> omega
 
 /-- **Theorem 7 (`n = 2396` Unbordered Circulant GS Multiplier-23 Dead End)** `[PROVED]`:
