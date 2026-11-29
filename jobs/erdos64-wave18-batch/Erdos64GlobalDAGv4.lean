@@ -1119,7 +1119,6 @@ private lemma consecutive_semigroup_bounded_interval {d Q n : ℕ}
 threshold `B + 2 * d * (d - 1) ≤ d * Q` unconditionally forces `HasPower G`. -/
 theorem consecutive_port_coupled_hasPower {V : Type*} {G : SimpleGraph V}
     (W : ConsecutivePortCoupledWitness G) : HasPower G := by
-  set m : ℕ := W.B + W.d * (W.d - 1)
   obtain ⟨k, hk2, hlo, hhi⟩ := exists_pow2_in_even_dyadic_interval W.hm
   have hpow_even : (2 ^ k) % 2 = 0 := by
     have : k = (k - 1) + 1 := by omega
@@ -1180,7 +1179,7 @@ theorem bounded_multiplicity_frobenius_obstruction {k : ℕ} (hk : 3 ≤ k) :
       omega
 
 private lemma coprime_coin_interval_cover_bounded {a b c_a c_b N : ℕ}
-    (ha : 1 ≤ a) (hb : 1 ≤ b) (hcop : Nat.Coprime a b)
+    (ha : 1 ≤ a) (hcop : Nat.Coprime a b)
     (hcb : a - 1 ≤ c_b) (hlo : (a - 1) * b ≤ N) (hhi : N ≤ c_a * a) :
     ∃ x y : ℕ, x ≤ c_a ∧ y ≤ c_b ∧ x * a + y * b = N := by
   let u : ℤ := Nat.gcdA a b
@@ -1237,8 +1236,7 @@ theorem expander_coprime_pool_hasPower {V : Type*} {G : SimpleGraph V}
     (W : ExpanderCoprimePoolWitness G) : HasPower G := by
   set F : ℕ := (W.a - 1) * W.b
   set L0 : ℕ := W.base + 2 * F
-  have hL0_ge : 4 ≤ L0 := by have := W.hbase; omega
-  obtain ⟨k, hk2, hlo, hhi⟩ := exists_pow2_in_dyadic_interval (L := L0) (by omega)
+  obtain ⟨k, hk2, hlo, hhi⟩ := exists_pow2_in_dyadic_interval (L := L0) (by have := W.hbase; omega)
   have hpow_even : (2 ^ k) % 2 = 0 := by
     have : k = (k - 1) + 1 := by omega
     rw [this, pow_succ]; omega
@@ -1249,7 +1247,7 @@ theorem expander_coprime_pool_hasPower {V : Type*} {G : SimpleGraph V}
   have ht_hi : t ≤ W.c_a * W.a := by
     have := W.hca; have := W.hbase_even; omega
   obtain ⟨x, y, hx, hy, hxy⟩ :=
-    coprime_coin_interval_cover_bounded W.ha W.hb W.hcop W.hcb ht_lo ht_hi
+    coprime_coin_interval_cover_bounded W.ha W.hcop W.hcb ht_lo ht_hi
   obtain ⟨v, p, hcyc, hlen⟩ := W.hrealize x y hx hy
   exact ⟨v, p, k, hcyc, hk2, by omega⟩
 
@@ -1629,9 +1627,9 @@ theorem control_system_oddPrimeTrapFree_v4_separates_pow2_from_pow3_and_modP
 
 /-- **Theorem 47 (NEW — `W17A4` Control-System Sanity: `H^{(3)}` Has Zero Consecutive Ports and
 100% Mod-3 Trapped Slot Deltas)** `[PROVED]`: In the 3-subdivision `H^{(3)}` on any cycle of
-length `3k` (`k ≥ 1`), degree-3 ports occupy only `0 mod 3`, giving ZERO consecutive ports,
+length `3k`, degree-3 ports occupy only `0 mod 3`, giving ZERO consecutive ports,
 `3 ∣ slotDelta (3k) a` for all `3 ∣ a`, and `3q ≠ 2^r` for all `q, r`. -/
-theorem control_system_H3_vs_cubic_consecutive_ports_separation {k : ℕ} (hk : 1 ≤ k) :
+theorem control_system_H3_vs_cubic_consecutive_ports_separation (k : ℕ) :
     (∀ i : Fin (3 * k), ¬ (i.val % 3 = 0 ∧ ((i.val + 1) % (3 * k)) % 3 = 0)) ∧
     (∀ a : ℕ, 3 ∣ a → 3 ∣ slotDelta (3 * k) a) ∧
     (∀ q r : ℕ, 3 * q ≠ 2 ^ r) := by
