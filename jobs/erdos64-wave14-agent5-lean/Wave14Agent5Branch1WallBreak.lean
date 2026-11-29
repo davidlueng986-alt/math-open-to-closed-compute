@@ -317,8 +317,7 @@ mutual
       exact Bool.noConfusion hcheck
     | .branch kills children, i, v_idx, max_m, edges, hi, hv, hmax, hext, hcheck => by
       unfold checkLayeredCert at hcheck
-      rw [if_pos hv] at hcheck
-      dsimp only at hcheck
+      simp only [hv, ↓reduceIte] at hcheck
       have hb := G.remE_bounds i hi v_idx hv
       have hnotbad : decide (G.remEAt i v_idx < (if bfs then 1 else 0) * (w - v_idx) ∨
           3 * (w - v_idx) < G.remEAt i v_idx) = false := by
@@ -362,25 +361,25 @@ mutual
         have hstep := G.rem_step i hi v_idx hv
         rw [← hstep.1, ← hstep.2] at hsub
         by_cases hlast : v_idx + 1 = w
-        · rw [if_pos hlast] at hsub
-          rw [hlast] at hsub
+        · simp only [hlast, ↓reduceIte] at hsub
           have hend := G.layer_end_zero i hi
           have hno_err : ¬ ((G.remEAt i w != 0) = true ∨ ((G.remAt i w).any fun r => r != 0) = true) := by
             simp only [not_or, Bool.not_eq_true, bne_eq_false_iff_eq, List.any_eq_false]
             exact ⟨hend.1, fun r hr => by simp [hend.2 r hr]⟩
-          rw [if_neg hno_err] at hsub
+          simp only [hno_err, ↓reduceIte] at hsub
           by_cases hfin : i + 1 = L - 1
-          · rw [if_pos hfin] at hsub
+          · simp only [hfin, ↓reduceIte] at hsub
             exact Bool.noConfusion hsub
-          · rw [if_neg hfin] at hsub
+          · simp only [hfin, ↓reduceIte] at hsub
             obtain ⟨rem_next, hrem_eq, hrem_at, hrem_e⟩ :=
               G.layer_transition i (by omega) edges' hext'
             rw [hrem_eq] at hsub
+            dsimp only at hsub
             rw [← hrem_at, ← hrem_e] at hsub
             have hw_pos : 0 < w := by omega
             exact checkLayeredCert_sound w L bfs e0 G sub (i + 1) 0 (2 ^ w - 1) edges'
               (by omega) hw_pos (G.mask_le_max (i + 1) (by omega) 0 hw_pos) hext' hsub
-        · rw [if_neg hlast] at hsub
+        · simp only [hlast, ↓reduceIte] at hsub
           exact checkLayeredCert_sound w L bfs e0 G sub i (v_idx + 1) (G.maskAt i v_idx) edges'
             hi (by omega) (G.mask_antitone i hi v_idx (by omega)) hext' hsub
       · exact checkMaskChildren_sound w L bfs e0 G rest i v_idx m edges' hi hv hm_eq hext' hrest
@@ -902,7 +901,12 @@ private theorem body_tt_sep :
       2 ≤ countFF mid
   | 0, a, mid, rest, heq => by
     simp only [sharpDualRailBody, List.nil_append] at heq
-    cases a <;> cases mid <;> cases rest <;> simp at heq
+    cases a with
+    | nil => cases mid <;> cases rest <;> simp at heq
+    | cons _ _ =>
+      have hlen := congrArg List.length heq
+      simp at hlen
+      omega
   | k + 1, a, mid, rest, heq => by
     simp only [sharpDualRailBody, List.cons_append] at heq
     cases a with
