@@ -221,6 +221,14 @@ theorem odd_char_quaternary_sigma2_resonance
 
 /-! ### Exact Finite-List Cauchy-Schwarz & Symmetric DSMV Reduction (`P'_sym => R > 0`) -/
 
+theorem int_sq_nonneg (x : Int) : 0 ≤ x * x := by
+  by_cases h : 0 ≤ x
+  · exact Int.mul_nonneg h h
+  · have hneg : 0 ≤ -x := by omega
+    have hmul : 0 ≤ (-x) * (-x) := Int.mul_nonneg hneg hneg
+    rw [Int.neg_mul, Int.mul_neg, Int.neg_neg] at hmul
+    exact hmul
+
 def listDot : List (Int × Int) → Int
   | [] => 0
   | (a, b) :: xs => a * b + listDot xs
@@ -239,7 +247,7 @@ theorem listSqL_nonneg (xs : List (Int × Int)) : 0 ≤ listSqL xs := by
   | cons hd tl ih =>
     rcases hd with ⟨a, b⟩
     simp only [listSqL]
-    have hsq : 0 ≤ a * a := Int.mul_self_nonneg a
+    have hsq : 0 ≤ a * a := int_sq_nonneg a
     omega
 
 theorem listSqR_nonneg (xs : List (Int × Int)) : 0 ≤ listSqR xs := by
@@ -248,7 +256,7 @@ theorem listSqR_nonneg (xs : List (Int × Int)) : 0 ≤ listSqR xs := by
   | cons hd tl ih =>
     rcases hd with ⟨a, b⟩
     simp only [listSqR]
-    have hsq : 0 ≤ b * b := Int.mul_self_nonneg b
+    have hsq : 0 ≤ b * b := int_sq_nonneg b
     omega
 
 theorem listDot_eq_zero_of_listSqL_eq_zero (ys : List (Int × Int)) :
@@ -259,7 +267,7 @@ theorem listDot_eq_zero_of_listSqL_eq_zero (ys : List (Int × Int)) :
     rcases p with ⟨x, y⟩
     simp only [listSqL, listDot]
     intro hsum
-    have hx2 : 0 ≤ x * x := Int.mul_self_nonneg x
+    have hx2 : 0 ≤ x * x := int_sq_nonneg x
     have hps : 0 ≤ listSqL ps := listSqL_nonneg ps
     have hx0 : x * x = 0 := by omega
     have hps0 : listSqL ps = 0 := by omega
@@ -285,7 +293,7 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
     by_cases hAz : A = 0
     · have hDz : D = 0 := hA_zero hAz
       rw [hAz, hDz, Int.add_zero, Int.add_zero]
-      have ha2 : 0 ≤ a * a := Int.mul_self_nonneg a
+      have ha2 : 0 ≤ a * a := int_sq_nonneg a
       have hmul : 0 ≤ a * a * B := Int.mul_nonneg ha2 hB_nn
       have h1 : a * a * (b * b + B) = a * b * (a * b) + a * a * B := by
         rw [Int.mul_add]
@@ -298,8 +306,8 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
     · have hApos : 0 < A := by omega
       have hgap : 0 ≤ A * B - D * D := by omega
       have ha2A : 0 ≤ a * a + A := by
-        have := Int.mul_self_nonneg a; omega
-      have hterm1 : 0 ≤ (A * b - a * D) * (A * b - a * D) := Int.mul_self_nonneg _
+        have := int_sq_nonneg a; omega
+      have hterm1 : 0 ≤ (A * b - a * D) * (A * b - a * D) := int_sq_nonneg _
       have hterm2 : 0 ≤ (a * a + A) * (A * B - D * D) := Int.mul_nonneg ha2A hgap
       have hprod_nonneg : 0 ≤ A * ((a * a + A) * (b * b + B) - (a * b + D) * (a * b + D)) := by
         have hid :
@@ -324,11 +332,14 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
             have e1 : A * b * (A * b) = A * A * b * b := by
               simp only [Int.mul_assoc]; rw [Int.mul_left_comm b A b]
             have e2 : a * D * (A * b) = A * a * b * D := by
-              simp only [Int.mul_assoc]
-              rw [Int.mul_comm a (D * (A * b)), Int.mul_left_comm D A b,
-                  Int.mul_left_comm A b a, Int.mul_comm D (b * a)]
-              simp only [Int.mul_assoc]
-              rw [Int.mul_comm b a]
+              calc a * D * (A * b)
+                  = (A * b) * (a * D) := Int.mul_comm _ _
+                _ = A * (b * (a * D)) := Int.mul_assoc A b (a * D)
+                _ = A * ((a * D) * b) := by rw [Int.mul_comm b (a * D)]
+                _ = A * (a * (D * b)) := by rw [Int.mul_assoc a D b]
+                _ = A * (a * (b * D)) := by rw [Int.mul_comm D b]
+                _ = (A * a) * (b * D) := (Int.mul_assoc A a (b * D)).symm
+                _ = A * a * b * D := (Int.mul_assoc (A * a) b D).symm
             have e3 : A * b * (a * D) = A * a * b * D := by
               simp only [Int.mul_assoc]; rw [Int.mul_left_comm b a D]
             have e4 : a * D * (a * D) = a * a * D * D := by
