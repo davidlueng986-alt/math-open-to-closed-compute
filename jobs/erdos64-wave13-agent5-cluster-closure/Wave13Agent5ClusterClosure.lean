@@ -71,7 +71,7 @@ private theorem rot1_iterate_append_local {G : SimpleGraph V} :
           ⟨_, rest.append (b.append (Walk.cons h Walk.nil))⟩ := by
         simp only [rot1]; congr 1; rw [Walk.append_assoc]
       rw [h1, rot1_iterate_append_local rest (b.append (Walk.cons h Walk.nil))]
-      congr 1; rw [← Walk.append_assoc]
+      congr 1; rw [← Walk.append_assoc, Walk.cons_append, Walk.nil_append]
 
 private theorem rot1_iterate_self_local {G : SimpleGraph V} {v : V} (p : G.Walk v v) :
     (rot1 (G := G))^[p.length] ⟨v, p⟩ = ⟨v, p⟩ := by
@@ -93,7 +93,7 @@ private theorem rot1_cnb_local {G : SimpleGraph V} {v : V} {p : G.Walk v v}
         exact isNonBacktracking_of_append_left (heq ▸ hcyc)
       have h3 : (rest.append (Walk.cons h Walk.nil)).append (rest.append (Walk.cons h Walk.nil)) =
           rest.append ((Walk.cons h rest).append (Walk.cons h Walk.nil)) := by
-        simp [Walk.append_assoc, Walk.cons_append]
+        simp [← Walk.append_assoc, Walk.cons_append]
       rw [h3]
       cases rest with
       | nil => simpa using h2
@@ -189,6 +189,7 @@ private theorem q_rev_snd_eq_ext_or_rev (G : SimpleGraph V) [DecidableRel G.Adj]
 
 /-- Helper: Branch D impossibility — in a `{C_3..C_6, C_8}`-free graph, a `C_7` and a `C_9`
 cannot share a 4-edge path ending at `w` while diverging at `w`. -/
+omit [Fintype V] in
 private theorem no_C7_C9_share_four_edges (G : SimpleGraph V) (hg : GirthAtLeast G 7)
     (hno8 : NoCycleLen G 8) {w u₄ : V} (c_rem : G.Walk w u₄) (q_rem : G.Walk w u₄)
     (hc_len : c_rem.length = 3) (hq_len : q_rem.length = 5)
@@ -449,12 +450,12 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                     isNonBacktracking_of_append_right (p := .cons hwz .nil) (q := qrest) hnb_q
                   have hnb_c' : IsNonBacktracking c' :=
                     isNonBacktracking_of_append_left (hqsplit ▸ hnb_qrest)
-                  have hc'_snd : c'.snd ≠ _ := by
+                  have hc'_snd : c'.snd ≠ ((rot1 (G := G))^[k] x).1 := by
                     have h1 := rev_snd_ne_snd_of_nb_append_local (.cons hwz .nil) qrest hnb_q (by simp) (by simp at hq_len; omega)
                     have h2 : qrest.snd = c'.snd := by
                       rw [hqsplit]; cases c' with | nil => simp at hc'_len | cons _ _ => simp [Walk.cons_append]
                     rw [← h2]; exact Ne.symm (by simpa using h1)
-                  have hc'_rev : c'.reverse.snd ≠ _ := by
+                  have hc'_rev : c'.reverse.snd ≠ ((rot1 (G := G))^[k] x).1 := by
                     exact rev_snd_ne_snd_of_nb_append_local c' (.cons hlast .nil) (hqsplit ▸ hnb_qrest)
                       (by omega) (by simp)
                   have hc'_nd : c'.support.tail.Nodup := by
@@ -601,12 +602,14 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
             nbWalks, mem_finsetWalkLength_iff] at hxS
           have hrot_mod : (rot1 (G := G))^[k2.1] x = (rot1 (G := G))^[((fk x hx).1 + 8)] x := by
             have hdiv : (fk x hx).1 + 8 = k2.1 + 16 * (((fk x hx).1 + 8) / 16) := (Nat.mod_add_div _ 16).symm
+            have h16 : (rot1 (G := G))^[16] x = x := by
+              rw [← hxS.1.1]; exact rot1_iterate_self_local x.2
             have hmul : ∀ t : ℕ, (rot1 (G := G))^[16 * t] x = x := by
               intro t
               induction t with
               | zero => simp
               | succ t iht =>
-                  rw [Nat.mul_succ, Function.iterate_add_apply, ← hxS.1.1, rot1_iterate_self_local, iht]
+                  rw [Nat.mul_succ, Function.iterate_add_apply, h16, iht]
             conv_rhs => rw [hdiv, Function.iterate_add_apply, hmul]
           have hc_len : (fc x hx).length = 7 := by
             have hm := fhc_m x hx
@@ -619,9 +622,9 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
             have ha_len : ((fc x hx).append (.cons (fhwz x hx) .nil)).length = 8 := by simp [hc_len]
             have hsplit : (fc x hx).append (Walk.cons (fhwz x hx) ((fc' x hx).append (.cons (fhwz x hx).symm .nil))) =
                 ((fc x hx).append (.cons (fhwz x hx) .nil)).append ((fc' x hx).append (.cons (fhwz x hx).symm .nil)) := by
-              simp [Walk.append_assoc, Walk.cons_append]
+              simp [← Walk.append_assoc, Walk.cons_append]
             rw [hsplit, ← ha_len, rot1_iterate_append_local]
-            congr 1; simp [Walk.append_assoc, Walk.cons_append]
+            congr 1; simp [← Walk.append_assoc, Walk.cons_append]
           exact unpack x k2 (fz x hx) (fw x hx) (fc' x hx) (fc x hx) (fhwz x hx).symm
             (fhc'_m x hx) (fhw_m x hx) (fhc_m x hx) (fhz_m x hx) hrot2
       choose f2 hf2_mem hf2_k hf2_rec using hex_pair2
@@ -667,9 +670,10 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
             subst hqt_eq
             rcases hr1 : (rot1 (G := G))^[y₁.1.1] p₁.1 with ⟨v₁, w₁⟩
             rcases hr2 : (rot1 (G := G))^[y₁.1.1] p₂.1 with ⟨v₂, w₂⟩
-            simp only [hr1] at hw1 heq1; simp only [hr2] at hw2 heq2
+            rw [hr1] at hw1 heq1; rw [hr2] at hw2 heq2
+            dsimp only at hw1 hw2 heq1 heq2
             subst hw1; subst hw2
-            rw [heq1, heq2]
+            exact congrArg (Sigma.mk y₁.2.1.1) (heq1.trans heq2.symm)
           exact (rot1_injective_local.iterate (f2 p₁ hp₁).1.1) hrot_eq
         have hb_eq : p₁.2 = p₂.2 := by
           have hk1 := hf2_k p₁ hp₁
@@ -823,7 +827,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                             have hcsnd : c_rem.reverse.snd = c.snd := by
                               have h1 : c = c_rem.reverse.append (Walk.cons hc4.symm (Walk.cons hc3.symm (Walk.cons hc2.symm (.cons hc1.symm .nil)))) := by
                                 have := congrArg Walk.reverse hcrev
-                                simpa [Walk.reverse_cons, Walk.append_assoc, Walk.cons_append] using this
+                                simpa [Walk.reverse_cons, ← Walk.append_assoc, Walk.cons_append] using this
                               rw [h1]
                               cases hrr : c_rem.reverse with
                               | nil => have hl := congrArg Walk.length hrr; rw [Walk.length_reverse, Walk.length_nil] at hl; omega
@@ -831,7 +835,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                             have hqsnd' : q_rem.reverse.snd = q.snd := by
                               have h1 : q = q_rem.reverse.append (Walk.cons hq4.symm (Walk.cons hq3.symm (Walk.cons hq2.symm (.cons hq1.symm .nil)))) := by
                                 have := congrArg Walk.reverse hqr
-                                simpa [Walk.reverse_cons, Walk.append_assoc, Walk.cons_append] using this
+                                simpa [Walk.reverse_cons, ← Walk.append_assoc, Walk.cons_append] using this
                               rw [h1]
                               cases hrr : q_rem.reverse with
                               | nil => have hl := congrArg Walk.length hrr; rw [Walk.length_reverse, Walk.length_nil] at hl; simp [hqr] at hqrl; omega
@@ -842,7 +846,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                           · refine Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hx, k, hk, ?_⟩)
                             have hqr_rev : q = q_rem.reverse.append (Walk.cons hq4.symm (Walk.cons hq3.symm (Walk.cons hq2.symm (.cons hq1.symm .nil)))) := by
                               have := congrArg Walk.reverse hqr
-                              simpa [Walk.reverse_cons, Walk.append_assoc, Walk.cons_append] using this
+                              simpa [Walk.reverse_cons, ← Walk.append_assoc, Walk.cons_append] using this
                             cases hqrr : q_rem.reverse with
                             | nil => have hl := congrArg Walk.length hqrr; rw [Walk.length_reverse, Walk.length_nil] at hl; simp [hqr] at hqrl; omega
                             | cons hwz qt =>
@@ -870,7 +874,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                     · refine Finset.mem_union_left _ (Finset.mem_union_right _ (Finset.mem_filter.mpr ⟨hx, k, hk, ?_⟩))
                       have hqr_rev : q = qr3.reverse.append (Walk.cons hq3.symm (Walk.cons hq2.symm (.cons hq1.symm .nil))) := by
                         have := congrArg Walk.reverse hqr
-                        simpa [Walk.reverse_cons, Walk.append_assoc, Walk.cons_append] using this
+                        simpa [Walk.reverse_cons, ← Walk.append_assoc, Walk.cons_append] using this
                       cases hqrr : qr3.reverse with
                       | nil => have hl := congrArg Walk.length hqrr; rw [Walk.length_reverse, Walk.length_nil] at hl; simp [hqr] at hqrl; omega
                       | cons hwz rmid =>
@@ -908,7 +912,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                     rename_i v_j
                     have hqr_rev : q = qr3.reverse.append (Walk.cons hq3.symm (Walk.cons hq2.symm (.cons hq1.symm .nil))) := by
                       have := congrArg Walk.reverse hqr
-                      simpa [Walk.reverse_cons, Walk.append_assoc, Walk.cons_append] using this
+                      simpa [Walk.reverse_cons, ← Walk.append_assoc, Walk.cons_append] using this
                     cases hqrr : qr3.reverse with
                     | nil => have hl := congrArg Walk.length hqrr; rw [Walk.length_reverse, Walk.length_nil] at hl; simp [hqr] at hqrl; omega
                     | cons hwz rmid =>
@@ -965,14 +969,14 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
         (Finset.univ : Finset (Fin 16)).sigma fun _ =>
           CycSet7.sigma fun cw =>
             (ExtNb cw).sigma fun z =>
-              (((G.neighborFinset cw.2.reverse.snd).erase cw.1).erase cw.2.reverse.getVert 2).sigma fun u₁e =>
+              (((G.neighborFinset cw.2.reverse.snd).erase cw.1).erase (cw.2.reverse.getVert 2)).sigma fun u₁e =>
                 ((G.neighborFinset z).erase cw.1 ×ˢ (G.neighborFinset u₁e).erase cw.2.reverse.snd).filter fun ab =>
                   ∃ qt : G.Walk ab.1 ab.2, qt ∈ nbWalks G 4 ab.1 ab.2 ∧ z ∉ qt.support ∧ u₁e ∉ qt.support
       have hTA_le : TA.card ≤ 16 * bA * simpleCycleWalkCount G 7 := by
         rw [Finset.card_sigma]
         have hk : ∀ _k : Fin 16,
             (CycSet7.sigma fun cw => (ExtNb cw).sigma fun z =>
-              (((G.neighborFinset cw.2.reverse.snd).erase cw.1).erase cw.2.reverse.getVert 2).sigma fun u₁e =>
+              (((G.neighborFinset cw.2.reverse.snd).erase cw.1).erase (cw.2.reverse.getVert 2)).sigma fun u₁e =>
                 ((G.neighborFinset z).erase cw.1 ×ˢ (G.neighborFinset u₁e).erase cw.2.reverse.snd).filter fun ab =>
                   ∃ qt : G.Walk ab.1 ab.2, qt ∈ nbWalks G 4 ab.1 ab.2 ∧ z ∉ qt.support ∧ u₁e ∉ qt.support).card ≤
             bA * CycSet7.card := by
@@ -990,7 +994,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                 have hne12 : cw.1 ≠ u₂ := by
                   have hnb_rev := isNonBacktracking_reverse_local hcw'.1.2
                   rw [hcrev] at hnb_rev; exact hnb_rev.1
-                have hU1e : (((G.neighborFinset cw.2.reverse.snd).erase cw.1).erase cw.2.reverse.getVert 2).card = 1 := by
+                have hU1e : (((G.neighborFinset cw.2.reverse.snd).erase cw.1).erase (cw.2.reverse.getVert 2)).card = 1 := by
                   rw [hu1, hu2]
                   exact hcard_erase2 u₁ cw.1 u₂ hc1.symm hc2 hne12
                 rw [Finset.card_sigma]
@@ -999,7 +1003,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                       have hzw : G.Adj z cw.1 :=
                         ((G.mem_neighborFinset cw.1 z).mp (Finset.mem_erase.mp (Finset.mem_erase.mp hz).2).2).symm
                       rw [Finset.card_sigma]
-                      calc _ ≤ ∑ _u₁e ∈ (((G.neighborFinset cw.2.reverse.snd).erase cw.1).erase cw.2.reverse.getVert 2), bA := by
+                      calc _ ≤ ∑ _u₁e ∈ (((G.neighborFinset cw.2.reverse.snd).erase cw.1).erase (cw.2.reverse.getVert 2)), bA := by
                             refine Finset.sum_le_sum fun u₁e hu₁e => ?_
                             have hu1e_adj : G.Adj u₁e cw.2.reverse.snd :=
                               ((G.mem_neighborFinset _ _).mp (Finset.mem_erase.mp (Finset.mem_erase.mp hu₁e).2).2).symm
@@ -1057,9 +1061,10 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
             subst hqt_eq
             rcases hr1 : (rot1 (G := G))^[y₁.1.1] x₁ with ⟨v₁, w₁⟩
             rcases hr2 : (rot1 (G := G))^[y₁.1.1] x₂ with ⟨v₂, w₂⟩
-            simp only [hr1] at hw1 heq1; simp only [hr2] at hw2 heq2
+            rw [hr1] at hw1 heq1; rw [hr2] at hw2 heq2
+            dsimp only at hw1 hw2 heq1 heq2
             subst hw1; subst hw2
-            rw [heq1, heq2]
+            exact congrArg (Sigma.mk y₁.2.1.1) (heq1.trans heq2.symm)
           exact (rot1_injective_local.iterate (fA x₁ hx₁).1.1) hrot_eq
         · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty]; exact Nat.zero_le _
       exact le_trans hinjA hTA_le
@@ -1068,13 +1073,13 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
         (Finset.univ : Finset (Fin 16)).sigma fun _ =>
           CycSet7.sigma fun cw =>
             (ExtNb cw).sigma fun z =>
-              (((G.neighborFinset cw.2.reverse.getVert 2).erase cw.2.reverse.snd).erase cw.2.reverse.getVert 3).sigma fun _ =>
+              (((G.neighborFinset (cw.2.reverse.getVert 2)).erase cw.2.reverse.snd).erase (cw.2.reverse.getVert 3)).sigma fun _ =>
                 (G.neighborFinset z).erase cw.1
       have hTB_le : TB.card ≤ 32 * simpleCycleWalkCount G 7 := by
         rw [Finset.card_sigma]
         have hk : ∀ _k : Fin 16,
             (CycSet7.sigma fun cw => (ExtNb cw).sigma fun z =>
-              (((G.neighborFinset cw.2.reverse.getVert 2).erase cw.2.reverse.snd).erase cw.2.reverse.getVert 3).sigma fun _ =>
+              (((G.neighborFinset (cw.2.reverse.getVert 2)).erase cw.2.reverse.snd).erase (cw.2.reverse.getVert 3)).sigma fun _ =>
                 (G.neighborFinset z).erase cw.1).card ≤ 2 * CycSet7.card := by
           intro _
           rw [Finset.card_sigma]
@@ -1091,7 +1096,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                 have hne13 : u₁ ≠ u₃ := by
                   have hnb_rev := isNonBacktracking_reverse_local hcw'.1.2
                   rw [hcrev] at hnb_rev; exact hnb_rev.2.1
-                have hU2e : (((G.neighborFinset cw.2.reverse.getVert 2).erase cw.2.reverse.snd).erase cw.2.reverse.getVert 3).card = 1 := by
+                have hU2e : (((G.neighborFinset (cw.2.reverse.getVert 2)).erase cw.2.reverse.snd).erase (cw.2.reverse.getVert 3)).card = 1 := by
                   rw [hu1, hu2, hu3]; exact hcard_erase2 u₂ u₁ u₃ hc2.symm hc3 hne13
                 rw [Finset.card_sigma]
                 calc _ ≤ ∑ _z ∈ ExtNb cw, 2 := by
@@ -1110,8 +1115,8 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
             ∃ (hw : ((rot1 (G := G))^[y.1.1] x).1 = y.2.1.1)
               (hwz : G.Adj y.2.1.1 y.2.2.1)
               (hzi : G.Adj y.2.2.1 y.2.2.2.2)
-              (hu2e : G.Adj y.2.2.2.1 y.2.1.2.reverse.getVert 2)
-              (hu2 : G.Adj y.2.1.2.reverse.getVert 2 y.2.1.2.reverse.snd)
+              (hu2e : G.Adj y.2.2.2.1 (y.2.1.2.reverse.getVert 2))
+              (hu2 : G.Adj (y.2.1.2.reverse.getVert 2) y.2.1.2.reverse.snd)
               (hu1 : G.Adj y.2.1.2.reverse.snd y.2.1.1)
               (qt : G.Walk y.2.2.2.2 y.2.2.2.1),
               qt ∈ nbWalks G 4 y.2.2.2.2 y.2.2.2.1 ∧
@@ -1151,9 +1156,10 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
             subst hqt_eq
             rcases hr1 : (rot1 (G := G))^[y₁.1.1] x₁ with ⟨v₁, w₁⟩
             rcases hr2 : (rot1 (G := G))^[y₁.1.1] x₂ with ⟨v₂, w₂⟩
-            simp only [hr1] at hw1 heq1; simp only [hr2] at hw2 heq2
+            rw [hr1] at hw1 heq1; rw [hr2] at hw2 heq2
+            dsimp only at hw1 hw2 heq1 heq2
             subst hw1; subst hw2
-            rw [heq1, heq2]
+            exact congrArg (Sigma.mk y₁.2.1.1) (heq1.trans heq2.symm)
           exact (rot1_injective_local.iterate (fB x₁ hx₁).1.1) hrot_eq
         · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty]; exact Nat.zero_le _
       exact le_trans hinjB hTB_le
@@ -1162,12 +1168,12 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
         (Finset.univ : Finset (Fin 16)).sigma fun _ =>
           CycSet7.sigma fun cw =>
             (ExtNb cw).sigma fun _ =>
-              ((G.neighborFinset cw.2.reverse.getVert 3).erase cw.2.reverse.getVert 2).erase cw.2.reverse.getVert 4
+              ((G.neighborFinset (cw.2.reverse.getVert 3)).erase (cw.2.reverse.getVert 2)).erase (cw.2.reverse.getVert 4)
       have hTC_le : TC.card ≤ 16 * simpleCycleWalkCount G 7 := by
         rw [Finset.card_sigma]
         have hk : ∀ _k : Fin 16,
             (CycSet7.sigma fun cw => (ExtNb cw).sigma fun _ =>
-              ((G.neighborFinset cw.2.reverse.getVert 3).erase cw.2.reverse.getVert 2).erase cw.2.reverse.getVert 4).card ≤
+              ((G.neighborFinset (cw.2.reverse.getVert 3)).erase (cw.2.reverse.getVert 2)).erase (cw.2.reverse.getVert 4)).card ≤
             CycSet7.card := by
           intro _
           rw [Finset.card_sigma]
@@ -1184,7 +1190,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                 have hne24 : u₂ ≠ u₄ := by
                   have hnb_rev := isNonBacktracking_reverse_local hcw'.1.2
                   rw [hcrev] at hnb_rev; exact hnb_rev.2.2.1
-                have hU3e : (((G.neighborFinset cw.2.reverse.getVert 3).erase cw.2.reverse.getVert 2).erase cw.2.reverse.getVert 4).card = 1 := by
+                have hU3e : (((G.neighborFinset (cw.2.reverse.getVert 3)).erase (cw.2.reverse.getVert 2)).erase (cw.2.reverse.getVert 4)).card = 1 := by
                   rw [hu2, hu3, hu4]; exact hcard_erase2 u₃ u₂ u₄ hc3.symm hc4 hne24
                 rw [Finset.card_sigma, Finset.sum_const, smul_eq_mul, hExt1, hU3e]
             _ = CycSet7.card := by simp
@@ -1194,9 +1200,9 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
         have hexC : ∀ x ∈ SC, ∃ y ∈ TC,
             ∃ (hw : ((rot1 (G := G))^[y.1.1] x).1 = y.2.1.1)
               (hwz : G.Adj y.2.1.1 y.2.2.1)
-              (hu3e : G.Adj y.2.2.2 y.2.1.2.reverse.getVert 3)
-              (hu3 : G.Adj y.2.1.2.reverse.getVert 3 y.2.1.2.reverse.getVert 2)
-              (hu2 : G.Adj y.2.1.2.reverse.getVert 2 y.2.1.2.reverse.snd)
+              (hu3e : G.Adj y.2.2.2 (y.2.1.2.reverse.getVert 3))
+              (hu3 : G.Adj (y.2.1.2.reverse.getVert 3) (y.2.1.2.reverse.getVert 2))
+              (hu2 : G.Adj (y.2.1.2.reverse.getVert 2) y.2.1.2.reverse.snd)
               (hu1 : G.Adj y.2.1.2.reverse.snd y.2.1.1)
               (qt : G.Walk y.2.2.1 y.2.2.2),
               qt ∈ nbWalks G 4 y.2.2.1 y.2.2.2 ∧
@@ -1236,9 +1242,10 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
             subst hqt_eq
             rcases hr1 : (rot1 (G := G))^[y₁.1.1] x₁ with ⟨v₁, w₁⟩
             rcases hr2 : (rot1 (G := G))^[y₁.1.1] x₂ with ⟨v₂, w₂⟩
-            simp only [hr1] at hw1 heq1; simp only [hr2] at hw2 heq2
+            rw [hr1] at hw1 heq1; rw [hr2] at hw2 heq2
+            dsimp only at hw1 hw2 heq1 heq2
             subst hw1; subst hw2
-            rw [heq1, heq2]
+            exact congrArg (Sigma.mk y₁.2.1.1) (heq1.trans heq2.symm)
           exact (rot1_injective_local.iterate (fC x₁ hx₁).1.1) hrot_eq
         · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty]; exact Nat.zero_le _
       exact le_trans hinjC hTC_le
