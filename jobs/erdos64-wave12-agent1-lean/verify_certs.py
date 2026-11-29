@@ -134,10 +134,10 @@ namespace E64Wave12Agent1
 def s000Cert : TubeCert :=
   {cert_to_lean(s000_cert)}
 
+set_option maxHeartbeats 2000000 in
 /-- Kernel-verified Tight 3-Rail Tube Obstruction Theorem (`s = (0, 0, 0)`, 6 interior layers):
 NO `{{C_3, C_4, C_8, C_16}}`-free cross-matching exists on the 6 interior layers of an 8-layer
 tight 3-rail tube (`|Δ layer| ≤ 1`). Verified purely by kernel `rfl` (zero `native_decide`). -/
-set_option maxHeartbeats 2000000 in
 theorem tight_tube_s000_no_power_free_matching : IsEmpty ValidTightTubeMatching := by
   refine ⟨fun M => ?_⟩
   have hcert : checkCert [] s000Cert = true := by rfl
