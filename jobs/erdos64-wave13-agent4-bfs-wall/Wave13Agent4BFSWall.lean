@@ -1087,12 +1087,11 @@ theorem cubic_expander_cycle_external_ports_ge {V : Type*} [Fintype V] [Decidabl
     have hEq : edgeCut G S = ∑ u ∈ S, (G.neighborFinset u ∩ Sᶜ).card := by
       unfold edgeCut
       refine Finset.sum_congr rfl fun u _ => ?_
-      have hcongr :
-          (∑ v ∈ Sᶜ, by classical exact if G.Adj u v then 1 else 0) =
-          (∑ v ∈ Sᶜ, if G.Adj u v then (1 : ℕ) else 0) :=
-        Finset.sum_congr rfl fun v _ => by simp
-      rw [hcongr, Finset.sum_boole, Nat.cast_id]
-      congr 1; ext v; simp [SimpleGraph.mem_neighborFinset, and_comm]
+      trans (∑ v ∈ Sᶜ, if G.Adj u v then (1 : ℕ) else 0)
+      · refine Finset.sum_congr rfl fun v _ => ?_
+        by_cases h : G.Adj u v <;> simp [h]
+      · rw [Finset.sum_boole, Nat.cast_id]
+        congr 1; ext v; simp [SimpleGraph.mem_neighborFinset, and_comm]
     rw [hEq, Finset.card_filter]
     refine Finset.sum_le_sum fun u hu => ?_
     by_cases hEx : ∃ w ∉ S, G.Adj u w
