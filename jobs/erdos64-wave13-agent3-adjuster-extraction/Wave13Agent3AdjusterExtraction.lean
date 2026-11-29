@@ -622,8 +622,7 @@ private lemma exists_walk_in_U_of_mem_ballU (G : SimpleGraph V) (U S : Finset V)
       refine ⟨u, huS, w.concat hadj, ?_, ?_⟩
       · simp [SimpleGraph.Walk.length_concat]; omega
       · intro x hx
-        rw [SimpleGraph.Walk.support_concat, List.concat_eq_append, List.mem_append,
-          List.mem_singleton] at hx
+        rw [SimpleGraph.Walk.support_concat, List.mem_append, List.mem_singleton] at hx
         rcases hx with hx' | rfl
         · exact hU x hx'
         · exact hvU
@@ -715,7 +714,7 @@ private lemma trim_walk_A_to_Z
         ih w1.length (by omega) w1 hw1_path ha hxZ rfl
       refine ⟨a', z', w', ha', hz', hw', by omega, ?_, hnoA', hnoZ'⟩
       intro y hy
-      exact SimpleGraph.Walk.support_takeUntil_subset w hxmem (hsub' y hy)
+      exact SimpleGraph.Walk.support_takeUntil_subset_support w hxmem (hsub' y hy)
     · push Not at hZint
       by_cases hAint : ∃ x ∈ w.support, x ≠ a ∧ x ∈ A
       · obtain ⟨x, hxmem, hxnea, hxA⟩ := hAint
@@ -735,9 +734,9 @@ private lemma trim_walk_A_to_Z
           ih w2.length (by omega) w2 hw2_path hxA hz rfl
         refine ⟨a', z', w', ha', hz', hw', by omega, ?_, hnoA', hnoZ'⟩
         intro y hy
-        exact SimpleGraph.Walk.support_dropUntil_subset w hxmem (hsub' y hy)
+        exact SimpleGraph.Walk.support_dropUntil_subset_support w hxmem (hsub' y hy)
       · push Not at hAint
-        exact ⟨a, z, w, ha, hz, hw, le_refl _, fun _ h => h, hAint, hZint⟩
+        exact ⟨a, z, w, ha, hz, hw, by omega, fun _ h => h, hAint, hZint⟩
 
 omit [Fintype V] [DecidableEq V] in
 private lemma walk_support_getElem_zero {G : SimpleGraph V} {u v : V} (w : G.Walk u v) :
@@ -945,8 +944,7 @@ theorem expander_cycle_in_window
       have hrev_nodup : w.reverse.support.Nodup := by
         rw [SimpleGraph.Walk.support_reverse]; exact List.nodup_reverse.mpr hw_path.support_nodup
       have hsplit : w.reverse.support = seg2 ++ [a] := by
-        simpa [seg2, hlast] using
-          (List.dropLast_append_getLast (SimpleGraph.Walk.support_ne_nil w.reverse)).symm
+        simp [seg2, hlast]
       rw [hsplit] at hrev_nodup
       intro hxa
       rw [hxa] at hx2
@@ -973,7 +971,7 @@ theorem expander_cycle_in_window
         List.getElem_append_left h1, seg1, List.getElem_take, List.getElem_drop]
       have hPeq : P[ia + (i + 1)]'(by rw [hseg1_len] at h1; omega) =
           P[(ia + i) + 1]'(by rw [hseg1_len] at h1; omega) := by
-        congr 1; omega
+        simp only [Nat.add_assoc]
       rw [hPeq]
       exact hP.2.2 (ia + i) (by rw [hseg1_len] at h1; omega)
     · by_cases h2 : i + 1 = seg1.length
@@ -1038,9 +1036,7 @@ theorem expander_cycle_in_window
             rw [List.getLast_eq_getElem] at hlast
             have hlen_s : w.reverse.support.length - 1 = w.length := by
               rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega
-            rw [← hlast]
-            congr 1
-            exact hlen_s.symm
+            exact hlast.symm.trans (by congr 1)
           rw [hL, hR]
           have hReq : w.reverse.support[w.length]'(by
               rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega) =
@@ -1361,8 +1357,7 @@ private lemma listToWalk_support (G : SimpleGraph V) :
   | [], hL, _ => absurd rfl hL
   | [x], _, _ => rfl
   | x :: y :: rest, _, hadj => by
-    simp only [listToWalk]
-    rw [SimpleGraph.Walk.support_cons]
+    change x :: (listToWalk G (y :: rest) (List.cons_ne_nil y rest) _).support = x :: y :: rest
     congr 1
     exact listToWalk_support G (y :: rest) (List.cons_ne_nil y rest) _
 
