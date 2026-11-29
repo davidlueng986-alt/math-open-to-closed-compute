@@ -1,0 +1,45 @@
+name: E64 Wave 16 Agent 6 — Exact C++20/OpenMP Frontier g>=5 n=30 (16 Shards)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/erdos64-wave16-agent6-frontier-g5-n30.yml'
+  workflow_dispatch:
+
+jobs:
+  frontier-a-g5-n30-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Frontier A g>=5 v2 & Run n=30 --relax Positive Control
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_a_g5_v2.cpp -o frontier_a_v2
+          ./frontier_a_v2 --n 30 --relax | tee frontier_a_n30_relax.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave16-agent6-g5-n30-control
+          path: jobs/erdos64-wave12-agent5-siege/frontier_a_n30_relax.log
+
+  frontier-a-g5-n30:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Frontier A g>=5 v2
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_a_g5_v2.cpp -o frontier_a_v2
+      - name: Run Exact g>=5 EG2-CORE n=30 Shard ${{ matrix.shard }}/16
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          ./frontier_a_v2 --n 30 --split 9 --shard-idx ${{ matrix.shard }} --shard-total 16 | tee frontier_a_n30_s${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave16-agent6-g5-n30-s${{ matrix.shard }}
+          path: jobs/erdos64-wave12-agent5-siege/frontier_a_n30_s${{ matrix.shard }}.log

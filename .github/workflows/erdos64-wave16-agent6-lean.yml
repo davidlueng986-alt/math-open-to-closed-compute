@@ -1,0 +1,26 @@
+name: E64 Wave 16 Agent 6 — Cross-Rail Bridge Breaker (Lean 4.36.0)
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave16-agent6-crossrail-siege/Wave16Agent6CrossRail.lean'
+      - 'jobs/erdos64-wave16-agent6-crossrail-siege/verify.sh'
+      - '.github/workflows/erdos64-wave16-agent6-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify Wave16Agent6CrossRail in Lean 4.36.0
+        run: bash jobs/erdos64-wave16-agent6-crossrail-siege/verify.sh
+      - name: Upload verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave16-agent6-lean
+          path: out/
+          retention-days: 90

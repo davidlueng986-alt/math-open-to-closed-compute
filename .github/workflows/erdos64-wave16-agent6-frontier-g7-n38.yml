@@ -1,0 +1,53 @@
+name: E64 Wave 16 Agent 6 — Exact C++20/OpenMP Frontier g>=7 n=38 & R3 Ihara-Bass Audit
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave16-agent6-crossrail-siege/r3_ihara_bass_audit.cpp'
+      - '.github/workflows/erdos64-wave16-agent6-frontier-g7-n38.yml'
+  workflow_dispatch:
+
+jobs:
+  r3-ihara-bass-and-g7-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile & Run Exact R3 Ihara-Bass Audit (C++20)
+        run: |
+          cd jobs/erdos64-wave16-agent6-crossrail-siege
+          g++ -O3 -std=c++20 -Wall -Wextra -Werror r3_ihara_bass_audit.cpp -o r3_ihara_bass_audit
+          ./r3_ihara_bass_audit | tee r3_ihara_bass_audit.log
+      - name: Compile Frontier B g>=7 v2 & Run n=38 --relax Positive Control
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_b_g7_v2.cpp -o frontier_b_v2
+          ./frontier_b_v2 --n 38 --relax | tee frontier_b_n38_relax.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave16-agent6-r3-and-g7-n38-control
+          path: |
+            jobs/erdos64-wave16-agent6-crossrail-siege/r3_ihara_bass_audit.log
+            jobs/erdos64-wave12-agent5-siege/frontier_b_n38_relax.log
+
+  frontier-b-g7-n38:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Frontier B g>=7 v2
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_b_g7_v2.cpp -o frontier_b_v2
+      - name: Run Exact g>=7 EG2-CORE n=38 Shard ${{ matrix.shard }}/8
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          ./frontier_b_v2 --n 38 --split 12 --shard-idx ${{ matrix.shard }} --shard-total 8 | tee frontier_b_n38_s${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave16-agent6-g7-n38-s${{ matrix.shard }}
+          path: jobs/erdos64-wave12-agent5-siege/frontier_b_n38_s${{ matrix.shard }}.log
