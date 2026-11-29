@@ -6,6 +6,38 @@ import Mathlib
 Executing Wave 13 Agent 4's orthogonal pivot (`374d2097`, Run `46213397251`) from BFS-tree
 collision to **Krivelevich DFS-Path + δ(G) = 3 Third-Edge / Chord-Adjuster & Chordless-Cycle
 External-Port Forcing** for arbitrary unbounded `n → ∞`.
+
+## Formalized Unbounded-n Theorems (All Zero-Sorry, Standard Axioms Only)
+1. `cubic_path_internal_third_edge_partition`:
+   In any 3-regular graph, every internal vertex of a simple path `P` has a unique third
+   incident edge (chord or external port), partitioning internal vertices into
+   `|I_chord| + |I_ext| = P.length - 2`. (Fails on `H^(3)` control system.)
+2. `cubic_path_cut_le_card_add_two`:
+   In any 3-regular graph, any simple path `P` satisfies `edgeCut G P.toFinset ≤ P.length + 2`
+   (tightening Krivelevich DFS path length by 3x from `(c/3)⌊n/2⌋` to `c⌊n/2⌋ - 2`).
+3. `path_disjoint_chords_subset_sum_cycles`:
+   Given a simple path `P`, an enclosing external bridge `Q` (length `q ≥ 1`) between `P[b]`
+   and `P[a]` (`a < b`), and `t` pairwise-disjoint inner chords `(i_r, j_r)` inside `[a, b]`,
+   every subset `S ⊆ {0, ..., t-1}` yields a simple cycle of length
+   `(b - a + q) - ∑_{r ∈ S} (j_r - i_r - 1)`.
+4. `even_dyadic_interval_hasPower` & `path_disjoint_chords_step2_hasPower`:
+   Any graph containing all even cycle lengths in `[2m, 4m]` (`m ≥ 1`) satisfies `HasPower G`;
+   in particular, `t` disjoint step-2 chord adjusters inside an even-base bridge with
+   `2 ≤ B - 2t` and `B ≤ 4t` force `HasPower G`. (Distinguishes `{2^k}` from `{3^k}` on
+   bipartite cubic expanders.)
+5. `path_nested_rainbow_distinct_cycles` & `path_mobius_ladder_distinct_cycles`:
+   `k` nested rainbow chords on `P` force `k` strictly distinct cycle lengths;
+   `k` Möbius-ladder crossing chords on `P` force `k - 1` strictly distinct cycle lengths.
+6. `chord_matching_trichotomy`:
+   Any matching of `m > t * (k * k + 1)` chords on `P` contains EITHER `t + 1` pairwise-disjoint
+   chords (feeding Theorem 3), OR `k + 1` nested rainbow chords (Theorem 5a), OR `k + 1`
+   Möbius-ladder crossing chords (Theorem 5b).
+7. `cubic_expander_chordless_cycle_arc_growth` & `cubic_expander_chordless_cycle_ear_bound`:
+   In a cubic `(c_num / c_den)`-edge-expander, for any chordless cycle `C = C₁ ⊔ C₂`
+   (`edgeCutBetween G C₁ C₂ ≤ 2`), the `r`-step neighborhood `B_r` of `C₁` in `G - C₂`
+   satisfies `c_num * |B_r| ≤ c_den * (2 + 3 * |B_{r+1} \ B_r|)` until hitting `C₂`,
+   forcing exponential growth `(9 * c_den + c_num)^r * |C₁| ≤ (9 * c_den)^r * |B_r|`
+   and an external ear of length `O_c(log n)`.
 -/
 
 namespace E64Wave14Agent3
@@ -62,9 +94,8 @@ private lemma walkOfCons_support (G : SimpleGraph V) :
     (walkOfCons G a t hadj).support = a :: t
   | _, [], _ => rfl
   | a, b :: t, hadj => by
-    simp only [walkOfCons, SimpleGraph.Walk.support_cons]
-    congr 1
-    exact walkOfCons_support G b t _
+    change a :: (walkOfCons G b t (fun i hi => hadj (i + 1) (by simpa using hi))).support = a :: b :: t
+    rw [walkOfCons_support]
 
 private lemma walkOfCons_length (G : SimpleGraph V) (a : V) (t : List V)
     (hadj : ∀ i (h : i + 1 < (a :: t).length), G.Adj (a :: t)[i] (a :: t)[i + 1]) :
@@ -88,12 +119,15 @@ private lemma mem_edges_walkOfCons_iff (G : SimpleGraph V) (e : Sym2 V) :
     ∃ i, ∃ (h : i + 1 < (a :: t).length), e = s((a :: t)[i], (a :: t)[i + 1])
   | _, [], _, he => by simp [walkOfCons] at he
   | a, b :: t, hadj, he => by
-    simp only [walkOfCons, SimpleGraph.Walk.edges_cons, List.mem_cons] at he
+    change e ∈ s(a, b) :: (walkOfCons G b t (fun i hi => hadj (i + 1) (by simpa using hi))).edges at he
+    rw [List.mem_cons] at he
     rcases he with rfl | he'
     · exact ⟨0, by simp, rfl⟩
     · obtain ⟨i, hi, rfl⟩ := mem_edges_walkOfCons_iff G e b t _ he'
       exact ⟨i + 1, by simpa using hi, rfl⟩
 
+/-- Any nodup list `L` of length `≥ 3` with consecutive adjacency and closing edge
+    `G.Adj L.getLast L.head` produces a genuine `SimpleGraph.Walk.IsCycle` of length `L.length`. -/
 lemma hasCycleOfLength_of_list (G : SimpleGraph V) (L : List V)
     (hlen : 3 ≤ L.length) (hnodup : L.Nodup)
     (hadj : ∀ i (h : i + 1 < L.length), G.Adj L[i] L[i + 1])
@@ -175,8 +209,7 @@ theorem cubic_path_internal_third_edge_partition
       have := (List.Nodup.getElem_inj_iff hP.1).mp heq
       omega
     let S := (G.neighborFinset u).erase prev |>.erase next
-    have hprev_mem : prev ∈ G.neighborFinset u :=
-      (SimpleGraph.mem_neighborFinset G u prev).mpr hprev_adj
+    have hprev_mem : prev ∈ G.neighborFinset u := (SimpleGraph.mem_neighborFinset G u prev).mpr hprev_adj
     have hnext_mem : next ∈ (G.neighborFinset u).erase prev :=
       Finset.mem_erase.mpr ⟨hne_pn.symm, (SimpleGraph.mem_neighborFinset G u next).mpr hnext_adj⟩
     have hcardS : S.card = 1 := by
@@ -344,10 +377,8 @@ theorem cubic_path_cut_le_card_add_two
     _ = P.length + 1 + 1 := by
         have h1 : (∑ _i : Fin P.length, (1 : ℕ)) = P.length := by simp
         have h2 : (∑ i : Fin P.length, if i.val = 0 then (1 : ℕ) else 0) = 1 := by
-          have heq : ∀ i : Fin P.length, (i.val = 0) ↔ (i = ⟨0, by omega⟩) :=
-            fun i => by simp [Fin.ext_iff]
-          simp_rw [heq]
-          simp
+          rw [Finset.sum_ite_eq' Finset.univ (⟨0, by omega⟩ : Fin P.length)]
+          · simp
         have h3 : (∑ i : Fin P.length, if i.val = P.length - 1 then (1 : ℕ) else 0) = 1 := by
           have heq : ∀ i : Fin P.length, (i.val = P.length - 1) ↔ (i = ⟨P.length - 1, by omega⟩) :=
             fun i => by simp [Fin.ext_iff]
@@ -358,6 +389,7 @@ theorem cubic_path_cut_le_card_add_two
 
 /-! ## Section 3: Theorem 3 & Theorem 4 — Disjoint Chord-Adjuster Subset-Sum Engine -/
 
+/-- Strictly ordered list of pairwise-disjoint inner chords on `[lo, hi]`. -/
 def DisjointChords (G : SimpleGraph V) (P : List V) : ℕ → ℕ → List (ℕ × ℕ) → Prop
   | lo, hi, [] => lo ≤ hi
   | lo, hi, (i, j) :: rest =>
@@ -365,15 +397,17 @@ def DisjointChords (G : SimpleGraph V) (P : List V) : ℕ → ℕ → List (ℕ 
     (∃ (hiL : i < P.length) (hjL : j < P.length), G.Adj P[i] P[j]) ∧
     DisjointChords G P (j + 1) hi rest
 
+/-- Spliced index sequence along `[lo, hi]` according to a boolean activation mask. -/
 def spliceIndices : ℕ → ℕ → List (ℕ × ℕ) → List Bool → List ℕ
   | lo, hi, [], _ => List.range' lo (hi - lo + 1)
-  | lo, hi, (_, _) :: _, [] => List.range' lo (hi - lo + 1)
+  | lo, hi, (i, j) :: rest, [] => List.range' lo (hi - lo + 1)
   | lo, hi, (i, j) :: rest, b :: bs =>
     if b then
       List.range' lo (i - lo + 1) ++ spliceIndices j hi rest bs
     else
       List.range' lo (j - lo) ++ spliceIndices j hi rest bs
 
+/-- Total length savings of activated chords. -/
 def chordSavings : List (ℕ × ℕ) → List Bool → ℕ
   | [], _ => 0
   | _, [] => 0
@@ -456,6 +490,8 @@ private lemma spliceIndices_head_last_strict (G : SimpleGraph V) (P : List V) :
       left
       simp only [List.getElem_range']
       omega
+  | [], _ :: _, _, _, _, hlen => by simp at hlen
+  | _ :: _, [], _, _, _, hlen => by simp at hlen
   | (i, j) :: rest, b :: bs, lo, hi, hdc, hlen_eq => by
     rcases hdc with ⟨hlo_i, hij, hj_hi, ⟨hiL, hjL, hadj_ij⟩, hrest⟩
     have hrest_j : DisjointChords G P j hi rest := by
@@ -548,8 +584,7 @@ private lemma spliceIndices_head_last_strict (G : SimpleGraph V) (P : List V) :
         rcases hx with hx | hx
         · rw [List.mem_range'] at hx; omega
         · have := hmemR x hx; omega
-      · have hpos : ∃ m, j - lo = m + 1 := ⟨j - lo - 1, by omega⟩
-        rcases hpos with ⟨m, hm⟩
+      · have hm : j - lo = (j - lo - 1) + 1 := by omega
         rw [List.head?_append_of_ne_nil _ hAne]
         simp only [A, hm, List.range'_succ]; rfl
       · rw [List.getLast?_append_of_ne_nil _ hneR, hlastR]
@@ -574,8 +609,8 @@ theorem path_disjoint_chords_subset_sum_cycles
     (a b : ℕ) (hab : a + 2 ≤ b) (hbL : b < P.length)
     (chords : List (ℕ × ℕ)) (hdc : DisjointChords G P a b chords)
     (Q_int : List V) (hQ_nodup : Q_int.Nodup)
-    (hQ_disj : ∀ v ∈ Q_int, ∀ idx, a ≤ idx → idx ≤ b → (h : idx < P.length) → v ≠ P[idx])
     (hQ_adj : ∀ k (hk : k + 1 < Q_int.length), G.Adj Q_int[k] Q_int[k + 1])
+    (hQ_disj : ∀ w ∈ Q_int, ∀ i, a ≤ i → i ≤ b → (hi : i < P.length) → w ≠ P[i])
     (hQ_connect :
       match Q_int with
       | [] => G.Adj P[b] P[a]
@@ -624,13 +659,14 @@ theorem path_disjoint_chords_subset_sum_cycles
       exact (Option.some.inj this).symm
     simp only [h0]
   have hPsub_last : P_sub.getLast hPsub_ne = P[b] := by
-    rw [List.getLast_eq_getElem, hPsub_get (P_sub.length - 1) (by omega)]
-    have hL : idxs[P_sub.length - 1]'(by omega) = b := by
+    rw [List.getLast_eq_getElem]
+    have hpos : 0 < idxs.length := List.length_pos_iff.mpr hneI
+    have hlast_idx : idxs[idxs.length - 1]'(by omega) = b := by
       have := List.getLast?_eq_getElem? (l := idxs)
       rw [hlastI, List.getElem?_eq_getElem (by omega)] at this
-      have hpe : P_sub.length - 1 = idxs.length - 1 := by omega
-      simpa [hpe] using (Option.some.inj this).symm
-    simp only [hL]
+      exact (Option.some.inj this).symm
+    have hget := hPsub_get (idxs.length - 1) (by omega)
+    simpa [hPsub_len, hlast_idx] using hget
   have hPsub_adj : ∀ k (hk : k + 1 < P_sub.length), G.Adj P_sub[k] P_sub[k + 1] := by
     intro k hk
     rw [hPsub_get k (by omega), hPsub_get (k + 1) (by omega)]
@@ -712,8 +748,8 @@ theorem even_dyadic_interval_hasPower (G : SimpleGraph V) (m : ℕ) (hm : 1 ≤ 
   · have hm2 : 2 ≤ m := by omega
     let k := Nat.log 2 (2 * m - 1) + 1
     have hk_ge : 2 ≤ k := by
-      have h1 : 1 ≤ Nat.log 2 (2 * m - 1) :=
-        Nat.le_log_of_pow_le (by norm_num) (by omega)
+      have h1 : 1 ≤ Nat.log 2 (2 * m - 1) := by
+        exact Nat.le_log_of_pow_le (by norm_num) (by omega)
       omega
     have hlow : 2 * m ≤ 2 ^ k := by
       have := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) (2 * m - 1)
@@ -731,7 +767,10 @@ theorem even_dyadic_interval_hasPower (G : SimpleGraph V) (m : ℕ) (hm : 1 ≤ 
     rw [h2dvd]
     exact heven (2 ^ (k - 1)) (by omega) (by omega)
 
-/-- **Theorem 4b (Step-2 Disjoint Chord-Adjuster Closure)** -/
+/-- **Theorem 4b (Step-2 Disjoint Chord-Adjuster Closure)**:
+    If a simple path `P` has an even-base enclosing bridge (`2 ∣ B`, `B = b - a + Q_int.length + 1`)
+    and `t` pairwise-disjoint inner chords each with saving `j - i - 1 = 2`, and `4 ≤ 2 * (B - 2 * t)`
+    and `B ≤ 4 * t` (so `[B - 2t, B]` has dyadic ratio ≥ 2), then `HasPower G` holds! -/
 theorem path_disjoint_chords_step2_hasPower
     (G : SimpleGraph V) (P : List V) (hP : IsSimplePath G P)
     (a b : ℕ) (hab : a + 2 ≤ b) (hbL : b < P.length)
@@ -776,12 +815,14 @@ theorem path_disjoint_chords_step2_hasPower
   have hlen_eq : (b - a + Q_int.length + 1) - chordSavings chords mask = 2 * r := by
     rw [hBeven, hsav]; omega
   have hcyc := path_disjoint_chords_subset_sum_cycles G P hP a b hab hbL chords hdc
-    Q_int hQ_nodup hQ_disj hQ_adj hQ_connect mask hml (by omega)
+    Q_int hQ_nodup hQ_adj hQ_disj hQ_connect mask hml (by omega)
   rwa [hlen_eq] at hcyc
 
 /-! ## Section 4: Theorem 5 & Theorem 6 — Rainbow, Möbius Ladder & Chord-Matching Trichotomy -/
 
-/-- **Theorem 5a (Nested Rainbow Chords Force `k` Distinct Cycle Lengths)** -/
+/-- **Theorem 5a (Nested Rainbow Chords Force `k` Distinct Cycle Lengths)**:
+    `k` nested chords `(i_r, j_r)` on a simple path `P` (`i_0 < ... < i_{k-1} < j_{k-1} < ... < j_0`)
+    unconditionally force `k` strictly distinct simple cycle lengths in `G`. -/
 theorem path_nested_rainbow_distinct_cycles
     (G : SimpleGraph V) (P : List V) (hP : IsSimplePath G P)
     (k : ℕ) (i j : Fin k → ℕ)
@@ -812,7 +853,10 @@ theorem path_nested_rainbow_distinct_cycles
       (by simp [chordSavings]; have := hcross r; omega)
     simpa [chordSavings] using hcyc
 
-/-- **Theorem 5b (Möbius-Ladder Crossing Chords Force `k - 1` Distinct Cycle Lengths)** -/
+/-- **Theorem 5b (Möbius-Ladder Crossing Chords Force `k - 1` Distinct Cycle Lengths)**:
+    `k` pairwise-crossing chords `(i_r, j_r)` on `P` (`i_0 < ... < i_{k-1} < j_0 < ... < j_{k-1}`)
+    unconditionally force `k - 1` strictly distinct simple cycle lengths
+    `(i_r - i_0) + (j_r - j_0) + 2` for `r = 1, ..., k - 1`. -/
 theorem path_mobius_ladder_distinct_cycles
     (G : SimpleGraph V) (P : List V) (hP : IsSimplePath G P)
     (k : ℕ) (hk : 1 ≤ k) (i j : Fin k → ℕ)
@@ -939,6 +983,9 @@ theorem path_mobius_ladder_distinct_cycles
     rw [hcyc_len, hIlen] at hres
     exact hres
 
+/-- Standard Erdős–Szekeres theorem on a strictly-ordered finite sequence of distinct naturals:
+    a sequence of length `> k * k` contains either a strictly increasing or strictly decreasing
+    subsequence of length `k + 1`. -/
 lemma erdos_szekeres_nat {n k : ℕ} (hn : k * k < n)
     (a : Fin n → ℕ) (hinj : Function.Injective a) :
     (∃ s : Fin (k + 1) → Fin n, StrictMono s ∧ StrictMono (a ∘ s)) ∨
@@ -1081,6 +1128,9 @@ lemma erdos_szekeres_nat {n k : ℕ} (hn : k * k < n)
       simp only [Fintype.card_fin, Fintype.card_prod] at hcard
       omega
 
+/-- Greedy interval-scheduling dichotomy on finite intervals `(i, j)` with `i < j`:
+    if `t * M < C.card`, then EITHER there exist `t + 1` pairwise-disjoint intervals in `C`,
+    OR some point `x` is contained in `> M` intervals of `C`. -/
 lemma interval_greedy_dichotomy (t M : ℕ) :
     ∀ (C : Finset (ℕ × ℕ)),
       (∀ c ∈ C, c.1 < c.2) →
@@ -1141,7 +1191,12 @@ lemma interval_greedy_dichotomy (t M : ℕ) :
         simp only [Finset.mem_filter, rem] at hc ⊢
         exact ⟨hc.1.1, hc.2⟩
 
-/-- **Theorem 6 (Chord-Matching Trichotomy on a Path)** -/
+/-- **Theorem 6 (Chord-Matching Trichotomy on a Path)**:
+    Given ANY matching `C` of `m > t * (k * k + 1)` chords on a path (pairwise distinct
+    endpoints, `i < j`), EITHER:
+    1. `C` contains `t + 1` pairwise-disjoint chords, OR
+    2. `C` contains `k + 1` nested rainbow chords (`i_0 < ... < i_k < j_k < ... < j_0`), OR
+    3. `C` contains `k + 1` Möbius-ladder crossing chords (`i_0 < ... < i_k < j_0 < ... < j_k`). -/
 theorem chord_matching_trichotomy
     (t k : ℕ) (C : Finset (ℕ × ℕ))
     (hlt : ∀ c ∈ C, c.1 < c.2)
@@ -1197,7 +1252,7 @@ theorem chord_matching_trichotomy
     let emb := lefts.orderEmbOfFin hlefts_card
     have hex_chord : ∀ r : Fin strict.card, ∃ c ∈ strict, c.1 = emb r := by
       intro r
-      have hmem : emb r ∈ lefts := Finset.orderEmbOfFin_mem lefts hlefts_card r
+      have hmem : emb r ∈ lefts := emb.mem_of_orderEmbOfFin r
       rw [Finset.mem_image] at hmem
       exact hmem
     let ch : Fin strict.card → ℕ × ℕ := fun r => (hex_chord r).choose
@@ -1233,16 +1288,23 @@ theorem chord_matching_trichotomy
 
 /-! ## Section 5: Theorem 7 — Chordless-Cycle Arc-Preserving Exponential Growth & Short-Ear Bound -/
 
+/-- One-step neighborhood expansion of `B` avoiding `C₂`. -/
 def stepBall [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (C₂ B : Finset V) : Finset V :=
   B ∪ (Finset.univ.filter fun v => v ∉ C₂ ∧ ∃ u ∈ B, G.Adj u v)
 
+/-- Iterated `r`-step ball starting from `C₁` avoiding `C₂`. -/
 def iterBall [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (C₁ C₂ : Finset V) : ℕ → Finset V
   | 0 => C₁
   | r + 1 => stepBall G C₂ (iterBall G C₁ C₂ r)
 
-/-- **Theorem 7a (Chordless-Cycle Arc-Preserving One-Step Expansion)** -/
+/-- **Theorem 7a (Chordless-Cycle Arc-Preserving One-Step Expansion)**:
+    In a cubic `(c_num / c_den)`-edge-expander `G`, let `C₁, C₂` be disjoint sets with
+    `edgeCutBetween G C₁ C₂ ≤ 2` (the two arcs of a chordless cycle `C`).
+    For any `B ⊇ C₁` disjoint from `C₂` with `2 * |B| ≤ |V|`, if `B \ C₁` has NO edges to `C₂`
+    (i.e. the BFS wave has not yet formed an external ear to `C₂`), then:
+    `c_num * |B| ≤ c_den * (2 + 3 * |(stepBall G C₂ B) \ B|)`. -/
 theorem cubic_expander_chordless_cycle_arc_growth
     [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (hreg : ∀ v : V, G.degree v = 3)
@@ -1281,10 +1343,11 @@ theorem cubic_expander_chordless_cycle_arc_growth
         = ∑ v ∈ (Bᶜ \ C₂).filter (fun v => ∃ u ∈ B, G.Adj u v),
             ∑ u ∈ B, (if G.Adj u v then 1 else 0) := by
           symm
-          refine Finset.sum_subset (Finset.filter_subset _ _) fun v hv hnv => ?_
+          refine Finset.sum_subset (Finset.filter_subset _ _) fun v _ hnv => ?_
           simp only [Finset.mem_filter, not_and, not_exists] at hnv
           refine Finset.sum_eq_zero fun u hu => ?_
-          have hna : ¬ G.Adj u v := fun hadj => hnv hv u hu hadj
+          have hna : ¬ G.Adj u v := fun hadj => by
+            exact hnv ‹v ∈ Bᶜ \ C₂› u hu hadj
           simp [hna]
       _ ≤ ∑ v ∈ (Bᶜ \ C₂).filter (fun v => ∃ u ∈ B, G.Adj u v), 3 := by
           refine Finset.sum_le_sum fun v _ => ?_
@@ -1304,7 +1367,11 @@ theorem cubic_expander_chordless_cycle_arc_growth
     _ ≤ c_den * (2 + 3 * ((stepBall G C₂ B) \ B).card) :=
         Nat.mul_le_mul_left c_den (Nat.add_le_add hBC₂_le hrest_le)
 
-/-- **Theorem 7b (Exponential Ball Growth & `O_c(log n)` External-Ear Forcing)** -/
+/-- **Theorem 7b (Exponential Ball Growth & `O_c(log n)` External-Ear Forcing)**:
+    Whenever `3 * c_den ≤ c_num * |C₁|`, if the iterated ball `iterBall G C₁ C₂` has not hit `C₂`
+    and stays `≤ |V|/2` for `r` steps, then `(9 * c_den + c_num)^r * |C₁| ≤ (9 * c_den)^r * |B_r|`.
+    Hence `B_r` MUST collide with `C₂` (producing an external ear of length `≤ r + 1 = O_c(log n)`)
+    before `2 * (9 * c_den + c_num)^r * |C₁| > (9 * c_den)^r * |V|`. -/
 theorem cubic_expander_chordless_cycle_ear_bound
     [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
     (hreg : ∀ v : V, G.degree v = 3)
