@@ -199,12 +199,11 @@ theorem cubic_deleteEdge_near2 [Fintype V] [DecidableEq V]
     (hCub : IsCubic H) {u v : V} (huv : H.Adj u v)
     [DecidableRel (H.deleteEdges {s(u, v)}).Adj] :
     IsNear2 (H.deleteEdges {s(u, v)}) u v := by
-  set H' := H.deleteEdges {s(u, v)}
   have hne : u ≠ v := H.ne_of_adj huv
-  have hdeg_u : H'.degree u = 2 := by
-    have hset : H'.neighborFinset u = (H.neighborFinset u).erase v := by
+  refine ⟨hne, ?_, ?_, ?_⟩
+  · have hset : (H.deleteEdges {s(u, v)}).neighborFinset u = (H.neighborFinset u).erase v := by
       ext w
-      simp only [SimpleGraph.mem_neighborFinset, Finset.mem_erase, H',
+      simp only [SimpleGraph.mem_neighborFinset, Finset.mem_erase,
         SimpleGraph.deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff]
       constructor
       · rintro ⟨hadj, hnot⟩
@@ -223,10 +222,9 @@ theorem cubic_deleteEdge_near2 [Fintype V] [DecidableEq V]
     have := hCub u
     rw [SimpleGraph.degree] at this
     omega
-  have hdeg_v : H'.degree v = 2 := by
-    have hset : H'.neighborFinset v = (H.neighborFinset v).erase u := by
+  · have hset : (H.deleteEdges {s(u, v)}).neighborFinset v = (H.neighborFinset v).erase u := by
       ext w
-      simp only [SimpleGraph.mem_neighborFinset, Finset.mem_erase, H',
+      simp only [SimpleGraph.mem_neighborFinset, Finset.mem_erase,
         SimpleGraph.deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff]
       constructor
       · rintro ⟨hadj, hnot⟩
@@ -245,11 +243,10 @@ theorem cubic_deleteEdge_near2 [Fintype V] [DecidableEq V]
     have := hCub v
     rw [SimpleGraph.degree] at this
     omega
-  have hdeg_other : ∀ w : V, w ≠ u → w ≠ v → H'.degree w = 3 := by
-    intro w hwu hwv
-    have hset : H'.neighborFinset w = H.neighborFinset w := by
+  · intro w hwu hwv
+    have hset : (H.deleteEdges {s(u, v)}).neighborFinset w = H.neighborFinset w := by
       ext x
-      simp only [SimpleGraph.mem_neighborFinset, H', SimpleGraph.deleteEdges_adj,
+      simp only [SimpleGraph.mem_neighborFinset, SimpleGraph.deleteEdges_adj,
         Set.mem_singleton_iff, Sym2.eq_iff]
       constructor
       · exact fun h => h.1
@@ -260,7 +257,6 @@ theorem cubic_deleteEdge_near2 [Fintype V] [DecidableEq V]
         · exact hwv h1
     rw [SimpleGraph.degree, hset]
     exact hCub w
-  exact ⟨hne, hdeg_u, hdeg_v, hdeg_other⟩
 
 /-- **Theorem 4 (Single-Edge Deletion Drops Cut Size by at Most 1)**:
 For any finite graph `H`, any pair `u, v : V`, and any `S : Finset V`,
