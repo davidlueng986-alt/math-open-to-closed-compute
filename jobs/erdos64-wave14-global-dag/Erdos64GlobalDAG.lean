@@ -114,8 +114,8 @@ structure BrownCompleteMultiSlot (G : SimpleGraph V) where
     ∃ (v : V) (p : G.Walk v v), p.IsCycle ∧ p.length = base + ∑ i ∈ S, d i
 
 /-- A 2-cut dual-parity octave witness in `G`: two port-to-port path-length intervals
-(with stride 2, covering `[a, a + 2*wL]` on left and `[b, b + 2*wR]` on right, plus a
-parity-flipping alternative when `a + b` is odd) realizing simple cycles in `G`. -/
+(with stride 2, covering `[a, a + 2*wL]` on left and `[b, b + 2*wR]` on right) realizing
+simple cycles in `G`. -/
 structure DualParityOctaveWitness (G : SimpleGraph V) where
   a : ℕ
   b : ℕ
@@ -135,6 +135,18 @@ section UnconditionalWiring
 
 variable {V : Type*}
 
+private lemma mapLe_support {H' H : SimpleGraph V} (hle : H' ≤ H)
+    {u v : V} (p : H'.Walk u v) : (p.mapLe hle).support = p.support := by
+  induction p with
+  | nil => rfl
+  | cons _ _ ih => simp [SimpleGraph.Walk.mapLe, ih]
+
+private lemma mapLe_edges {H' H : SimpleGraph V} (hle : H' ≤ H)
+    {u v : V} (p : H'.Walk u v) : (p.mapLe hle).edges = p.edges := by
+  induction p with
+  | nil => rfl
+  | cons _ _ ih => simp [SimpleGraph.Walk.mapLe, ih]
+
 /-- **Theorem 1 (Subgraph Monotonicity of `HasPower`)**:
 If `H' ≤ H` and `HasPower H'`, then `HasPower H`. In particular, `HasPower (H - e) → HasPower H`. -/
 theorem hasPower_of_subgraph {H' H : SimpleGraph V}
@@ -145,13 +157,12 @@ theorem hasPower_of_subgraph {H' H : SimpleGraph V}
     rcases hcyc with ⟨htrail, hne, hnodup⟩
     refine ⟨?_, ?_, ?_⟩
     · rw [SimpleGraph.Walk.isTrail_def] at htrail ⊢
-      simpa [SimpleGraph.Walk.edges_mapLe] using htrail
+      rwa [mapLe_edges]
     · intro hnil
-      apply hne
-      have h0 : (p.mapLe hle).length = 0 := by rw [hnil]; rfl
-      rw [SimpleGraph.Walk.length_mapLe] at h0
-      exact SimpleGraph.Walk.eq_nil_of_length_eq_zero h0
-    · simpa [SimpleGraph.Walk.support_mapLe] using hnodup
+      cases p with
+      | nil => exact hne rfl
+      | cons _ _ => simp [SimpleGraph.Walk.mapLe] at hnil
+    · rwa [mapLe_support]
   · simpa [SimpleGraph.Walk.length_mapLe] using hlen
 
 /-- **Theorem 2 (Connectivity from Positive Edge-Cuts)**:
@@ -185,12 +196,10 @@ theorem connected_of_edgeCut_pos [Fintype V] [DecidableEq V] [Nonempty V]
 Deleting any edge `s(u, v)` from a cubic graph `H` yields `IsNear2 (H.deleteEdges {s(u, v)}) u v`. -/
 theorem cubic_deleteEdge_near2 [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) [DecidableRel H.Adj]
-    (hCub : IsCubic H) {u v : V} (huv : H.Adj u v) :
-    let H' := H.deleteEdges {s(u, v)}
-    haveI : DecidableRel H'.Adj := Classical.decRel _
-    IsNear2 H' u v := by
-  intro H'
-  letI : DecidableRel H'.Adj := Classical.decRel _
+    (hCub : IsCubic H) {u v : V} (huv : H.Adj u v)
+    [DecidableRel (H.deleteEdges {s(u, v)}).Adj] :
+    IsNear2 (H.deleteEdges {s(u, v)}) u v := by
+  set H' := H.deleteEdges {s(u, v)}
   have hne : u ≠ v := H.ne_of_adj huv
   have hdeg_u : H'.degree u = 2 := by
     have hset : H'.neighborFinset u = (H.neighborFinset u).erase v := by
@@ -202,13 +211,15 @@ theorem cubic_deleteEdge_near2 [Fintype V] [DecidableEq V]
         refine ⟨?_, hadj⟩
         intro hwv
         apply hnot
-        left; exact ⟨rfl, hwv⟩
+        left; exact ⟨trivial, hwv⟩
       · rintro ⟨hwv, hadj⟩
         refine ⟨hadj, ?_⟩
         rintro (⟨_, rfl⟩ | ⟨h1, _⟩)
         · exact hwv rfl
         · exact hne h1
-    rw [SimpleGraph.degree, hset, Finset.card_erase_of_mem (SimpleGraph.mem_neighborFinset.mpr huv)]
+    have hv_mem : v ∈ H.neighborFinset u := by
+      rw [SimpleGraph.mem_neighborFinset]; exact huv
+    rw [SimpleGraph.degree, hset, Finset.card_erase_of_mem hv_mem]
     have := hCub u
     rw [SimpleGraph.degree] at this
     omega
@@ -222,14 +233,15 @@ theorem cubic_deleteEdge_near2 [Fintype V] [DecidableEq V]
         refine ⟨?_, hadj⟩
         intro hwu
         apply hnot
-        right; exact ⟨rfl, hwu⟩
+        right; exact ⟨trivial, hwu⟩
       · rintro ⟨hwu, hadj⟩
         refine ⟨hadj, ?_⟩
         rintro (⟨h1, _⟩ | ⟨_, rfl⟩)
         · exact hne h1.symm
         · exact hwu rfl
-    rw [SimpleGraph.degree, hset,
-      Finset.card_erase_of_mem (SimpleGraph.mem_neighborFinset.mpr huv.symm)]
+    have hu_mem : u ∈ H.neighborFinset v := by
+      rw [SimpleGraph.mem_neighborFinset]; exact huv.symm
+    rw [SimpleGraph.degree, hset, Finset.card_erase_of_mem hu_mem]
     have := hCub v
     rw [SimpleGraph.degree] at this
     omega
@@ -254,33 +266,33 @@ theorem cubic_deleteEdge_near2 [Fintype V] [DecidableEq V]
 For any finite graph `H`, any pair `u, v : V`, and any `S : Finset V`,
 `edgeCutCard H S ≤ edgeCutCard (H.deleteEdges {s(u, v)}) S + 1`. -/
 theorem deleteEdge_edgeCut_ge [Fintype V] [DecidableEq V]
-    (H : SimpleGraph V) [DecidableRel H.Adj] (u v : V) (S : Finset V) :
-    let H' := H.deleteEdges {s(u, v)}
-    haveI : DecidableRel H'.Adj := Classical.decRel _
-    edgeCutCard H S ≤ edgeCutCard H' S + 1 := by
-  intro H'
-  letI : DecidableRel H'.Adj := Classical.decRel _
+    (H : SimpleGraph V) [DecidableRel H.Adj] (u v : V) (S : Finset V)
+    [DecidableRel (H.deleteEdges {s(u, v)}).Adj] :
+    edgeCutCard H S ≤ edgeCutCard (H.deleteEdges {s(u, v)}) S + 1 := by
   unfold edgeCutCard
   set A := (S ×ˢ (Finset.univ \ S)).filter (fun e => H.Adj e.1 e.2)
-  set B := (S ×ˢ (Finset.univ \ S)).filter (fun e => H'.Adj e.1 e.2)
-  set D := A \ B
+  set B := (S ×ˢ (Finset.univ \ S)).filter (fun e => (H.deleteEdges {s(u, v)}).Adj e.1 e.2)
   have hBA : B ⊆ A := by
     intro e he
     rw [Finset.mem_filter] at he ⊢
     exact ⟨he.1, he.2.1⟩
-  have hcard : A.card = B.card + D.card := by
-    have := Finset.card_sdiff_add_card_eq_card hBA
-    omega
-  have hDle : D.card ≤ 1 := by
+  have hcard : (A \ B).card + B.card = A.card := Finset.card_sdiff_add_card_eq_card hBA
+  have hDle : (A \ B).card ≤ 1 := by
     rw [Finset.card_le_one]
     intro e1 he1 e2 he2
     rw [Finset.mem_sdiff, Finset.mem_filter, Finset.mem_filter] at he1 he2
     have h1eq : s(e1.1, e1.2) = s(u, v) := by
       by_contra hne1
-      exact he1.2 ⟨he1.1.1, he1.1.2, hne1⟩
+      apply he1.2
+      refine ⟨he1.1.1, ?_⟩
+      rw [SimpleGraph.deleteEdges_adj]
+      exact ⟨he1.1.2, by simp [hne1]⟩
     have h2eq : s(e2.1, e2.2) = s(u, v) := by
       by_contra hne2
-      exact he2.2 ⟨he2.1.1, he2.1.2, hne2⟩
+      apply he2.2
+      refine ⟨he2.1.1, ?_⟩
+      rw [SimpleGraph.deleteEdges_adj]
+      exact ⟨he2.1.2, by simp [hne2]⟩
     have h12 : s(e1.1, e1.2) = s(e2.1, e2.2) := h1eq.trans h2eq.symm
     rw [Sym2.eq_iff] at h12
     rcases h12 with ⟨h1, h2⟩ | ⟨h1, h2⟩
@@ -295,19 +307,18 @@ Deleting any edge `s(u, v)` from a 3-edge-connected finite graph `H` yields a 2-
 graph `H - e`. -/
 theorem cubic_3ec_deleteEdge_twoEdgeConn [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) [DecidableRel H.Adj]
-    (h3ec : IsKEdgeConn H 3) (u v : V) :
-    let H' := H.deleteEdges {s(u, v)}
-    haveI : DecidableRel H'.Adj := Classical.decRel _
-    IsKEdgeConn H' 2 := by
-  intro H'
-  letI : DecidableRel H'.Adj := Classical.decRel _
-  haveI : Nonempty V := ⟨u⟩
-  have hcut2 : ∀ (S : Finset V), S.Nonempty → S ≠ Finset.univ → 2 ≤ edgeCutCard H' S := by
+    (h3ec : IsKEdgeConn H 3) (u v : V)
+    [DecidableRel (H.deleteEdges {s(u, v)}).Adj] :
+    IsKEdgeConn (H.deleteEdges {s(u, v)}) 2 := by
+  have : Nonempty V := ⟨u⟩
+  have hcut2 : ∀ (S : Finset V), S.Nonempty → S ≠ Finset.univ →
+      2 ≤ edgeCutCard (H.deleteEdges {s(u, v)}) S := by
     intro S hSne hSuniv
     have h3 := h3ec.2 S hSne hSuniv
     have hdrop := deleteEdge_edgeCut_ge H u v S
     omega
-  refine ⟨connected_of_edgeCut_pos H' (fun S h1 h2 => by have := hcut2 S h1 h2; omega), hcut2⟩
+  refine ⟨connected_of_edgeCut_pos (H.deleteEdges {s(u, v)})
+    (fun S h1 h2 => by have := hcut2 S h1 h2; omega), hcut2⟩
 
 end UnconditionalWiring
 
@@ -319,23 +330,17 @@ section ArithmeticCore
 Every closed interval `[L, 2 * L]` with `2 ≤ L` contains `2^k` for some `k ≥ 2`. -/
 theorem exists_pow2_in_dyadic_interval {L : ℕ} (hL : 2 ≤ L) :
     ∃ k : ℕ, 2 ≤ k ∧ L ≤ 2 ^ k ∧ 2 ^ k ≤ 2 * L := by
-  have hex : ∃ k : ℕ, L ≤ 2 ^ k := ⟨L, Nat.le_of_lt (Nat.lt_two_pow_self)⟩
-  classical
-  let k := Nat.find hex
-  have hk_ge : L ≤ 2 ^ k := Nat.find_spec hex
-  have hk_ne0 : k ≠ 0 := by
-    intro h0; rw [h0] at hk_ge; simp at hk_ge; omega
-  have hk_ne1 : k ≠ 1 := by
-    intro h1; rw [h1] at hk_ge; norm_num at hk_ge
-    -- Wait: if L = 2, then 2^1 = 2 ≥ L! In that case k = 2 gives 2^2 = 4 ≤ 2 * 2!
-    omega
   by_cases hL2 : L = 2
   · exact ⟨2, le_refl 2, by omega, by omega⟩
-  · have hk2 : 2 ≤ k := by
+  · have hex : ∃ k : ℕ, L ≤ 2 ^ k := ⟨L, Nat.le_of_lt (Nat.lt_two_pow_self)⟩
+    classical
+    let k := Nat.find hex
+    have hk_ge : L ≤ 2 ^ k := Nat.find_spec hex
+    have hk2 : 2 ≤ k := by
       by_contra hlt
       have hk1 : k ≤ 1 := by omega
       rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hk1 with h0 | h1
-      · exact hk_ne0 h0
+      · rw [h0] at hk_ge; simp at hk_ge; omega
       · rw [h1] at hk_ge; norm_num at hk_ge; omega
     have hprev : 2 ^ (k - 1) < L := by
       have := Nat.find_min hex (m := k - 1) (by omega)
@@ -376,6 +381,7 @@ theorem brown_complete_subset_sums (d : ℕ → ℕ) (hd0 : d 0 = 1) :
       have hsum_eq : ∑ i ∈ Finset.range (m + 2), d i =
           (∑ i ∈ Finset.range (m + 1), d i) + d (m + 1) :=
         Finset.sum_range_succ d (m + 1)
+      rw [hsum_eq] at ht
       have hih := ih (by omega) (fun i hi => hbrown i (by omega))
       by_cases ht1 : t ≤ ∑ i ∈ Finset.range (m + 1), d i
       · obtain ⟨S, hSsub, rfl⟩ := hih t ht1
@@ -451,7 +457,7 @@ theorem cubic_unbounded_n_expander_or_clustered
       p * S.card ≤ q * edgeCutCard G S
   · left; exact ⟨hp, hq, h⟩
   · right
-    push_neg at h
+    push Not at h
     exact h
 
 /-! ### Explicit Open Residual Bridges (Zero Custom Postulates — Pure `Prop` Definitions) -/
@@ -510,8 +516,8 @@ theorem routeA_egrob_master_closure
     (hCub : IsCubic H) (h3ec : IsKEdgeConn H 3)
     {u v : V} (huv : H.Adj u v) :
     HasPower (H.deleteEdges {s(u, v)}) ∧ HasPower H := by
+  classical
   let H' := H.deleteEdges {s(u, v)}
-  letI : DecidableRel H'.Adj := Classical.decRel _
   have hNear2 : IsNear2 H' u v := cubic_deleteEdge_near2 H hCub huv
   have h2ec : IsKEdgeConn H' 2 := cubic_3ec_deleteEdge_twoEdgeConn H h3ec u v
   obtain ⟨M⟩ := hA H' u v hNear2 h2ec
@@ -545,8 +551,9 @@ theorem routeC_2cut_leaves_closure
     rcases hC with hC1 | hC2
     · exact hC1 G hCub h2ec hnot3ec hG5
     · exact hC2 G hCub h2ec hnot3ec hG5
-  rcases hcase with ⟨W⟩ | hp
-  · exact dual_parity_octave_sync W
+  rcases hcase with hW | hp
+  · obtain ⟨W⟩ := hW
+    exact dual_parity_octave_sync W
   · exact hp
 
 /-- **Theorem 15 (GRAND GLOBAL CLOSURE DAG DISJUNCTIVE CONVERGENCE THEOREM)** `[CONDITIONAL]`:
@@ -571,8 +578,9 @@ theorem global_dag_master_disjunctive_convergence
       have hdeg : 0 < (G.neighborFinset u).card := by
         have := hCub u; rw [SimpleGraph.degree] at this; omega
       obtain ⟨v, hv⟩ := Finset.card_pos.mp hdeg
-      exact (routeA_egrob_master_closure hA G hCub h3ec
-        (SimpleGraph.mem_neighborFinset.mp hv)).2
+      have huv : G.Adj u v := by
+        rwa [SimpleGraph.mem_neighborFinset] at hv
+      exact (routeA_egrob_master_closure hA G hCub h3ec huv).2
     · exact hC G hCub h2ec h3ec hG5
   · exact routeB_unbounded_n_dichotomy_closure hp hq hB1 hB2 G hCub hG5
 
@@ -592,16 +600,16 @@ private lemma bipartite_walk_parity
   intro u v p
   induction p with
   | nil => left; simp
-  | cons hadj _ ih =>
-    rename_i a b c
-    have hab : col a ≠ col b := hBip a b hadj
+  | cons hadj rest ih =>
+    have hab : col _ ≠ col _ := hBip _ _ hadj
     rcases ih with ⟨hlen, hbc⟩ | ⟨hlen, hbc⟩
     · right
       refine ⟨by simp; omega, ?_⟩
       rwa [← hbc]
     · left
       refine ⟨by simp; omega, ?_⟩
-      cases hca : col a <;> cases hcb : col b <;> cases hcc : col c <;> simp_all
+      revert hab hbc
+      cases col _ <;> cases col _ <;> cases col _ <;> decide
 
 /-- **Theorem 16 (Control-System Sanity Theorem — `{3^k}` Fails on All Bipartite Graphs)**:
 Every bipartite graph (including unbounded-`n` bipartite cubic Ramanujan expanders) has ZERO
@@ -612,10 +620,12 @@ theorem control_system_3pow_fails_on_bipartite
     (v : V) (p : G.Walk v v) (k : ℕ) :
     p.length ≠ 3 ^ k := by
   intro heq
-  have hodd : (3 ^ k) % 2 = 1 := by
-    induction k with
+  have hodd : ∀ m : ℕ, (3 ^ m) % 2 = 1 := by
+    intro m
+    induction m with
     | zero => rfl
-    | succ k ih => rw [pow_succ, Nat.mul_mod, ih]
+    | succ m ih => rw [pow_succ, Nat.mul_mod, ih]
+  have h3k := hodd k
   rcases bipartite_walk_parity G col hBip p with ⟨heven, _⟩ | ⟨_, hne⟩
   · omega
   · exact hne rfl
