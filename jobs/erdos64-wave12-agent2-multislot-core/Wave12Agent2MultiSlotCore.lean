@@ -39,6 +39,11 @@ def IsNear2 {V : Type*} [Fintype V] [DecidableEq V]
   u ≠ v ∧ ¬ G.Adj u v ∧ G.degree u = 2 ∧ G.degree v = 2 ∧
     ∀ w : V, w ≠ u → w ≠ v → G.degree w = 3
 
+lemma nat_dvd_sub_local {s a b : ℕ} (ha : s ∣ a) (hb : s ∣ b) : s ∣ a - b := by
+  rcases ha with ⟨ka, rfl⟩
+  rcases hb with ⟨kb, rfl⟩
+  exact ⟨ka - kb, by rw [Nat.mul_sub_left_distrib]⟩
+
 lemma cubic_deleteEdge_isNear2_local {V : Type*} [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) [DecidableRel H.Adj]
     (hH : IsCubic H) {u v : V} (huv : H.Adj u v) :
@@ -53,13 +58,14 @@ lemma cubic_deleteEdge_isNear2_local {V : Type*} [Fintype V] [DecidableEq V]
         Finset.mem_erase, Sym2.eq_iff]
       constructor
       · rintro ⟨hadj, hneq⟩
-        exact ⟨fun hw => hneq (Or.inl ⟨rfl, hw⟩), hadj⟩
+        exact ⟨fun hw => hneq (Or.inl ⟨trivial, hw⟩), hadj⟩
       · rintro ⟨hw, hadj⟩
         refine ⟨hadj, ?_⟩
         rintro (⟨_, rfl⟩ | ⟨h1, _⟩)
         · exact hw rfl
         · exact hne h1
-    rw [SimpleGraph.degree, hnf, Finset.card_erase_of_mem (H.mem_neighborFinset.mpr huv)]
+    rw [SimpleGraph.degree, hnf,
+      Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset H u v).mpr huv)]
     have := hH u
     rw [SimpleGraph.degree] at this
     omega
@@ -69,13 +75,14 @@ lemma cubic_deleteEdge_isNear2_local {V : Type*} [Fintype V] [DecidableEq V]
         Finset.mem_erase, Sym2.eq_iff]
       constructor
       · rintro ⟨hadj, hneq⟩
-        exact ⟨fun hw => hneq (Or.inr ⟨rfl, hw⟩), hadj⟩
+        exact ⟨fun hw => hneq (Or.inr ⟨trivial, hw⟩), hadj⟩
       · rintro ⟨hw, hadj⟩
         refine ⟨hadj, ?_⟩
         rintro (⟨h1, _⟩ | ⟨_, rfl⟩)
         · exact hne h1.symm
         · exact hw rfl
-    rw [SimpleGraph.degree, hnf, Finset.card_erase_of_mem (H.mem_neighborFinset.mpr huv.symm)]
+    rw [SimpleGraph.degree, hnf,
+      Finset.card_erase_of_mem ((SimpleGraph.mem_neighborFinset H v u).mpr huv.symm)]
     have := hH v
     rw [SimpleGraph.degree] at this
     omega
@@ -157,7 +164,7 @@ theorem exists_pow2_in_stride_dyadic_interval {r a b : ℕ}
     rcases hdvd_m with ⟨c, hc⟩
     have hc_lt : c < q := by
       by_contra hge
-      push_neg at hge
+      push Not at hge
       have : a ≤ 2 ^ m := by
         rw [hq, hc]
         exact Nat.mul_le_mul_left (2 ^ r) hge
@@ -177,7 +184,7 @@ theorem exists_pow2_in_stride_dyadic_interval {r a b : ℕ}
 
 /-- Unified Stride-2^r Dyadic-Octave Forcing for all `r ≥ 0` (subsumes Wave 11 `r = 0, 1`). -/
 theorem exists_pow2_in_dyadic_interval_all_r {r a b : ℕ}
-    (ha3 : 3 ≤ a) (hb4 : 4 ≤ b) (hab : a ≤ b)
+    (hb4 : 4 ≤ b) (hab : a ≤ b)
     (hmin_r : 1 ≤ r → 4 ≤ a)
     (hdvd : 2 ^ r ∣ a) (hspan : 2 * a ≤ b + 2 ^ (r + 1)) :
     ∃ L : ℕ, a ≤ L ∧ L ≤ b ∧ 2 ^ r ∣ L ∧ IsPow2Ge4 L := by
@@ -247,7 +254,7 @@ lemma consecGaps_cover_aux {s M : ℕ} {x : ℕ} {xs : List ℕ}
       rcases hy_dvd with ⟨qy, hqy⟩
       have hqlt : qt + 1 ≤ qy := by
         by_contra hge
-        push_neg at hge
+        push Not at hge
         have : y ≤ t := by
           rw [hqy, hqt]
           exact Nat.mul_le_mul_left s (by omega)
@@ -299,19 +306,29 @@ theorem multi_step_complete_minkowski (s : ℕ) (Ls : List (List ℕ))
   | cons A rest ih =>
     rcases hM with ⟨hrest, _, hmaxmem, hdvdA, hgapA⟩
     intro t ht_dvd ht_le
-    simp only [totalSpan, List.map_cons, List.sum_cons] at ht_le
+    have hspan_cons : totalSpan (A :: rest) = listMax A + totalSpan rest := by
+      simp [totalSpan]
+    rw [hspan_cons] at ht_le
     by_cases hleW : t ≤ listMax A
     · rcases hgapA t ht_dvd hleW with ⟨a, ha_mem, ha_le, ht_le_a⟩
-      have hsub_dvd : s ∣ t - a := Nat.dvd_sub' ht_dvd (hdvdA a ha_mem)
+      have hsub_dvd : s ∣ t - a := nat_dvd_sub_local ht_dvd (hdvdA a ha_mem)
       exact ⟨a, ha_mem, ha_le, ih hrest (t - a) hsub_dvd (by omega)⟩
     · have hW_le : listMax A ≤ t := by omega
-      have hsub_dvd : s ∣ t - listMax A := Nat.dvd_sub' ht_dvd (hdvdA (listMax A) hmaxmem)
+      have hsub_dvd : s ∣ t - listMax A := nat_dvd_sub_local ht_dvd (hdvdA (listMax A) hmaxmem)
       exact ⟨listMax A, hmaxmem, hW_le, ih hrest (t - listMax A) hsub_dvd (by omega)⟩
 
 /-- Wave 11's `StepComplete s` on binary shift lists embeds strictly into `MultiStepComplete s`. -/
 def StepCompleteBin (s : ℕ) : List ℕ → Prop
   | [] => True
   | d :: rest => StepCompleteBin s rest ∧ d ≤ s + rest.sum
+
+lemma totalSpan_map_pair (rest : List ℕ) :
+    totalSpan (rest.map fun x => [0, x]) = rest.sum := by
+  induction rest with
+  | nil => rfl
+  | cons x xs ihx =>
+    simp only [totalSpan, List.map_cons, List.sum_cons, listMax] at ihx ⊢
+    omega
 
 theorem binary_stepComplete_implies_multiStepComplete (s : ℕ) (ds : List ℕ)
     (hdvd : ∀ d ∈ ds, s ∣ d) (hB : StepCompleteBin s ds) :
@@ -321,15 +338,8 @@ theorem binary_stepComplete_implies_multiStepComplete (s : ℕ) (ds : List ℕ)
   | cons d rest ih =>
     rcases hB with ⟨hrestB, hd_le⟩
     have hrest_dvd : ∀ x ∈ rest, s ∣ x := fun x hx => hdvd x (List.mem_cons_of_mem d hx)
-    have hspan_eq : totalSpan (rest.map fun x => [0, x]) = rest.sum := by
-      clear hd_le hrestB ih hrest_dvd hdvd d
-      induction rest with
-      | nil => rfl
-      | cons x xs ihx =>
-        simp only [totalSpan, List.map_cons, List.sum_cons, listMax] at ihx ⊢
-        omega
     refine ⟨ih hrest_dvd hrestB, ?_⟩
-    rw [hspan_eq]
+    rw [totalSpan_map_pair]
     have hmax_eq : listMax [0, d] = d := by simp [listMax]
     refine ⟨List.mem_cons_self .., by rw [hmax_eq]; simp, ?_, ?_⟩
     · intro a ha
@@ -346,7 +356,7 @@ theorem binary_stepComplete_implies_multiStepComplete (s : ℕ) (ds : List ℕ)
         rcases hdvd d (List.mem_cons_self ..) with ⟨qd, hqd⟩
         have hqlt : qt + 1 ≤ qd := by
           by_contra hge
-          push_neg at hge
+          push Not at hge
           have : d ≤ t := by
             rw [hqd, hqt]
             exact Nat.mul_le_mul_left s (by omega)
@@ -416,13 +426,25 @@ theorem multi_stride_dyadic_octave_forcing {r : ℕ} {Ls Bs : List (List ℕ)} {
   have hdyad := exists_pow2_in_stride_dyadic_interval hr ha4
     (Nat.le_add_right cs.sum (totalSpan Bs)) hdvd (by omega)
   rcases hdyad with ⟨L, hlo, hhi, hLdvd, hpow⟩
-  have htdvd : 2 ^ r ∣ L - cs.sum := Nat.dvd_sub' hLdvd hdvd
+  have htdvd : 2 ^ r ∣ L - cs.sum := nat_dvd_sub_local hLdvd hdvd
   have hmem := minkowski_shifted_residue_adjuster hal hM (L - cs.sum) htdvd (by omega)
   have heq : cs.sum + (L - cs.sum) = L := by omega
   rw [heq] at hmem
   exact ⟨L, hmem, hpow⟩
 
 /-! ### Section 4: Graph-Level `MultiSlotChain` Engine & Master Closure Gates -/
+
+lemma getElem_edges_local {V : Type*} {G : SimpleGraph V} {u v : V}
+    (p : G.Walk u v) {i : ℕ} (hi : i < p.edges.length) :
+    p.edges[i]'hi = s(p.getVert i, p.getVert (i + 1)) := by
+  induction p generalizing i with
+  | nil => simp at hi
+  | cons hadj rest ih =>
+    cases i with
+    | zero => simp
+    | succ k =>
+      simp only [SimpleGraph.Walk.edges_cons, List.getElem_cons_succ, SimpleGraph.Walk.getVert_cons_succ]
+      exact ih (by simpa using hi)
 
 /-- A closed walk of length `≥ 3` with `p.support.tail.Nodup` is a genuine simple cycle. -/
 theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
@@ -436,59 +458,65 @@ theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
     rw [SimpleGraph.Walk.isTrail_def, List.nodup_iff_injective_get]
     intro i j hij
     by_contra hneq
-    wlog hlt : i.val < j.val generalizing i j
-    · exact this j i hij.symm (Ne.symm hneq) (by omega)
-    have hi_len : i.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using i.isLt
-    have hj_len : j.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using j.isLt
-    have he_i : p.edges.get i = s(p.getVert i.val, p.getVert (i.val + 1)) := by
-      have := SimpleGraph.Walk.getElem_edges p hi_len
-      simpa using this
-    have he_j : p.edges.get j = s(p.getVert j.val, p.getVert (j.val + 1)) := by
-      have := SimpleGraph.Walk.getElem_edges p hj_len
-      simpa using this
-    rw [he_i, he_j, Sym2.eq_iff] at hij
-    have htail_inj : ∀ a b : ℕ, a < p.length → b < p.length →
-        p.getVert (a + 1) = p.getVert (b + 1) → a = b := by
-      intro a b ha hb heq
-      have hlen_tail : p.support.tail.length = p.length := by
-        simp [SimpleGraph.Walk.length_support]
-      have ha' : a < p.support.tail.length := by omega
-      have hb' : b < p.support.tail.length := by omega
-      have hga : p.support.tail[a]'ha' = p.getVert (a + 1) := by
-        rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
-      have hgb : p.support.tail[b]'hb' = p.getVert (b + 1) := by
-        rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
-      have hget : p.support.tail[a]'ha' = p.support.tail[b]'hb' := by
-        rw [hga, hgb, heq]
-      exact (List.nodup_iff_injective_getElem.mp hnodup) hget
-    rcases hij with ⟨_, h2⟩ | ⟨h1, h2⟩
-    · have := htail_inj i.val j.val hi_len hj_len h2
+    have hcases : i.val < j.val ∨ j.val < i.val := by
+      have : i.val ≠ j.val := fun h => hneq (Fin.ext h)
       omega
-    · by_cases hi0 : i.val = 0
-      · have hv0 : p.getVert 0 = p.getVert p.length := by
-          simp [SimpleGraph.Walk.getVert_zero, SimpleGraph.Walk.getVert_length]
-        rw [hi0] at h1 h2
-        rw [hv0] at h1
-        have hjp : j.val + 1 = p.length := by
-          have := htail_inj (p.length - 1) j.val (by omega) hj_len (by
-            have : p.length - 1 + 1 = p.length := by omega
+    have hcore : ∀ (i j : Fin p.edges.length), i.val < j.val → p.edges.get i = p.edges.get j → False := by
+      intro i j hlt hij
+      have hi_len : i.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using i.isLt
+      have hj_len : j.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using j.isLt
+      have he_i : p.edges.get i = s(p.getVert i.val, p.getVert (i.val + 1)) := by
+        simpa using getElem_edges_local p i.isLt
+      have he_j : p.edges.get j = s(p.getVert j.val, p.getVert (j.val + 1)) := by
+        simpa using getElem_edges_local p j.isLt
+      rw [he_i, he_j, Sym2.eq_iff] at hij
+      have htail_inj : ∀ a b : ℕ, a < p.length → b < p.length →
+          p.getVert (a + 1) = p.getVert (b + 1) → a = b := by
+        intro a b ha hb heq
+        have hlen_tail : p.support.tail.length = p.length := by
+          simp [SimpleGraph.Walk.length_support]
+        have ha' : a < p.support.tail.length := by omega
+        have hb' : b < p.support.tail.length := by omega
+        have hga : p.support.tail[a]'ha' = p.getVert (a + 1) := by
+          rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
+        have hgb : p.support.tail[b]'hb' = p.getVert (b + 1) := by
+          rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
+        have hget : p.support.tail[a]'ha' = p.support.tail[b]'hb' := by
+          rw [hga, hgb, heq]
+        have hfin : (⟨a, ha'⟩ : Fin p.support.tail.length) = ⟨b, hb'⟩ :=
+          (List.nodup_iff_injective_getElem.mp hnodup) hget
+        exact congrArg Fin.val hfin
+      rcases hij with ⟨_, h2⟩ | ⟨h1, h2⟩
+      · have := htail_inj i.val j.val hi_len hj_len h2
+        omega
+      · by_cases hi0 : i.val = 0
+        · have hv0 : p.getVert 0 = p.getVert p.length := by
+            simp [SimpleGraph.Walk.getVert_zero, SimpleGraph.Walk.getVert_length]
+          rw [hi0] at h1 h2
+          rw [hv0] at h1
+          have hjp : j.val + 1 = p.length := by
+            have := htail_inj (p.length - 1) j.val (by omega) hj_len (by
+              have : p.length - 1 + 1 = p.length := by omega
+              rw [this]; exact h1)
+            omega
+          have hj1 : j.val = 1 := by
+            have := htail_inj 0 (j.val - 1) (by omega) (by omega) (by
+              have : j.val - 1 + 1 = j.val := by omega
+              rw [this]; exact h2)
+            omega
+          omega
+        · have hjm : j.val = i.val + 1 := by
+            have := htail_inj i.val (j.val - 1) hi_len (by omega) (by
+              have : j.val - 1 + 1 = j.val := by omega
+              rw [this]; exact h2)
+            omega
+          have := htail_inj (i.val - 1) j.val (by omega) hj_len (by
+            have : i.val - 1 + 1 = i.val := by omega
             rw [this]; exact h1)
           omega
-        have hj1 : j.val = 1 := by
-          have := htail_inj 0 (j.val - 1) (by omega) (by omega) (by
-            have : j.val - 1 + 1 = j.val := by omega
-            rw [this]; exact h2)
-          omega
-        omega
-      · have hjm : j.val = i.val + 1 := by
-          have := htail_inj i.val (j.val - 1) hi_len (by omega) (by
-            have : j.val - 1 + 1 = j.val := by omega
-            rw [this]; exact h2)
-          omega
-        have := htail_inj (i.val - 1) j.val (by omega) hj_len (by
-          have : i.val - 1 + 1 = i.val := by omega
-          rw [this]; exact h1)
-        omega
+    rcases hcases with hlt | hlt
+    · exact hcore i j hlt hij
+    · exact hcore j i hlt hij.symm
   exact SimpleGraph.Walk.IsCycle.mk (SimpleGraph.Walk.IsCircuit.mk htrail hne) hnodup
 
 /-- Inductive Multi-Branch Choice-Slot Chain from `u` to `v` in `G`.
@@ -568,14 +596,20 @@ theorem exists_cycle_of_minkowskiSum {V : Type*} {G : SimpleGraph V} {v0 : V}
     meeting the sharp dyadic-octave bound `2 * a ≤ b + 2 ^ (r + 1)`, then `HasPow2Cycle G`. -/
 theorem hasPow2Cycle_of_modDyadicCover {V : Type*} {G : SimpleGraph V} {v0 : V}
     (ring : MultiSlotChain G v0 v0) (hD : ring.IsDisjoint)
-    {r a b : ℕ} (ha3 : 3 ≤ a) (hb4 : 4 ≤ b) (hab : a ≤ b)
+    {r a b : ℕ} (hb4 : 4 ≤ b) (hab : a ≤ b)
     (hmin_r : 1 ≤ r → 4 ≤ a)
     (hdvd : 2 ^ r ∣ a) (hspan : 2 * a ≤ b + 2 ^ (r + 1))
     (hcov : ∀ L : ℕ, a ≤ L → L ≤ b → 2 ^ r ∣ L → MinkowskiSumOf ring.lenLists L) :
     HasPow2Cycle G := by
-  rcases exists_pow2_in_dyadic_interval_all_r ha3 hb4 hab hmin_r hdvd hspan with
+  rcases exists_pow2_in_dyadic_interval_all_r hb4 hab hmin_r hdvd hspan with
     ⟨L, hlo, hhi, hLdvd, hpow⟩
-  rcases exists_cycle_of_minkowskiSum ring hD (hcov L hlo hhi hLdvd) (by omega) with
+  have hL3 : 3 ≤ L := by
+    rcases hpow with ⟨k, hk, rfl⟩
+    have : 4 ≤ 2 ^ k := by
+      calc 4 = 2 ^ 2 := by norm_num
+        _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
+    omega
+  rcases exists_cycle_of_minkowskiSum ring hD (hcov L hlo hhi hLdvd) hL3 with
     ⟨p, hcyc, hplen⟩
   exact ⟨v0, p, hcyc, hplen.symm ▸ hpow⟩
 
@@ -607,7 +641,7 @@ theorem no_hitting_edge_of_multiSlotChain {V : Type*}
     (ring : MultiSlotChain (H.deleteEdges {s(u, v)}) v0 v0)
     (hD : ring.IsDisjoint)
     (hcrit :
-      (∃ r a b : ℕ, 3 ≤ a ∧ 4 ≤ b ∧ a ≤ b ∧ (1 ≤ r → 4 ≤ a) ∧
+      (∃ r a b : ℕ, 4 ≤ b ∧ a ≤ b ∧ (1 ≤ r → 4 ≤ a) ∧
         2 ^ r ∣ a ∧ 2 * a ≤ b + 2 ^ (r + 1) ∧
         ∀ L : ℕ, a ≤ L → L ≤ b → 2 ^ r ∣ L → MinkowskiSumOf ring.lenLists L) ∨
       (∃ (r : ℕ) (cs : List ℕ) (Bs : List (List ℕ)), 1 ≤ r ∧
@@ -616,9 +650,9 @@ theorem no_hitting_edge_of_multiSlotChain {V : Type*}
         cs.sum ≤ totalSpan Bs + 2 ^ (r + 1))) :
     HasPow2Cycle (H.deleteEdges {s(u, v)}) := by
   rcases hcrit with
-    ⟨r, a, b, ha3, hb4, hab, hmin_r, hdvd, hspan, hcov⟩ |
+    ⟨r, a, b, hb4, hab, hmin_r, hdvd, hspan, hcov⟩ |
     ⟨r, cs, Bs, hr, hal, hM, ha4, hdvd, hspan⟩
-  · exact hasPow2Cycle_of_modDyadicCover ring hD ha3 hb4 hab hmin_r hdvd hspan hcov
+  · exact hasPow2Cycle_of_modDyadicCover ring hD hb4 hab hmin_r hdvd hspan hcov
   · exact hasPow2Cycle_of_residueAdjuster_multiStepComplete ring hD hr hal hM ha4 hdvd hspan
 
 end MultiSlotChain
@@ -644,7 +678,9 @@ theorem cycle_two_distinct_neighbors_on_cycle {V : Type*} {G : SimpleGraph V} {v
       rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
     have hget : p.support.tail[a]'ha' = p.support.tail[b]'hb' := by
       rw [hga, hgb, heq]
-    exact (List.nodup_iff_injective_getElem.mp hnodup) hget
+    have hfin : (⟨a, ha'⟩ : Fin p.support.tail.length) = ⟨b, hb'⟩ :=
+      (List.nodup_iff_injective_getElem.mp hnodup) hget
+    exact congrArg Fin.val hfin
   rcases List.mem_iff_getElem.mp hw with ⟨idx, hidx_lt, hidx_eq⟩
   have hidx_le : idx ≤ p.length := by
     have := p.length_support
@@ -658,7 +694,7 @@ theorem cycle_two_distinct_neighbors_on_cycle {V : Type*} {G : SimpleGraph V} {v
     · have heq : idx = p.length := by omega
       subst heq
       refine ⟨0, by omega, ?_⟩
-      rw [SimpleGraph.Walk.getVert_zero, ← SimpleGraph.Walk.getVert_length (p := p)]
+      rw [SimpleGraph.Walk.getVert_zero, ← SimpleGraph.Walk.getVert_length (w := p)]
       exact hw_get
   rcases hex_i with ⟨i, hi_lt, rfl⟩
   by_cases hi0 : i = 0
@@ -674,7 +710,7 @@ theorem cycle_two_distinct_neighbors_on_cycle {V : Type*} {G : SimpleGraph V} {v
     · have hadj : G.Adj (p.getVert (p.length - 1)) (p.getVert (p.length - 1 + 1)) :=
         p.adj_getVert_succ (by omega)
       have heq : p.length - 1 + 1 = p.length := by omega
-      rw [heq, SimpleGraph.Walk.getVert_length, ← SimpleGraph.Walk.getVert_zero (p := p)] at hadj
+      rw [heq, SimpleGraph.Walk.getVert_length, ← SimpleGraph.Walk.getVert_zero (w := p)] at hadj
       exact hadj.symm
   · refine ⟨p.getVert (i - 1), p.getVert (i + 1), ?_,
       p.getVert_mem_support (i - 1), p.getVert_mem_support (i + 1), ?_, ?_⟩
@@ -742,14 +778,29 @@ theorem subcubic_cycle_at_most_one_external_neighbor {V : Type*} [Fintype V] [De
     intro a ha
     simp only [Finset.mem_insert, Finset.mem_singleton] at ha
     simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
-    rcases ha with rfl | rfl
-    · exact ⟨hwx, hx⟩
-    · exact ⟨hwy, hy⟩
+    rcases ha with h | h
+    · rw [h]; exact ⟨hwx, hx⟩
+    · rw [h]; exact ⟨hwy, hy⟩
   have hpair_card : 2 ≤ ((G.neighborFinset w).filter fun z => z ∈ p.support).card := by
     have hc2 : ({x, y} : Finset V).card = 2 := Finset.card_pair hxy
     exact hc2 ▸ Finset.card_le_card hpair_sub
-  have hpart := Finset.filter_card_add_filter_neg_card_eq_card
-    (s := G.neighborFinset w) (p := fun z => z ∈ p.support)
+  have hdisj : Disjoint ((G.neighborFinset w).filter fun z => z ∈ p.support)
+      ((G.neighborFinset w).filter fun z => z ∉ p.support) := by
+    rw [Finset.disjoint_left]
+    intro z h1 h2
+    simp only [Finset.mem_filter] at h1 h2
+    exact h2.2 h1.2
+  have hunion : ((G.neighborFinset w).filter fun z => z ∈ p.support) ∪
+      ((G.neighborFinset w).filter fun z => z ∉ p.support) ⊆ G.neighborFinset w := by
+    intro z hz
+    simp only [Finset.mem_union, Finset.mem_filter] at hz
+    rcases hz with h1 | h2
+    · exact h1.1
+    · exact h2.1
+  have hsum : ((G.neighborFinset w).filter fun z => z ∈ p.support).card +
+      ((G.neighborFinset w).filter fun z => z ∉ p.support).card ≤ (G.neighborFinset w).card := by
+    rw [← Finset.card_union_of_disjoint hdisj]
+    exact Finset.card_le_card hunion
   have hdeg : (G.neighborFinset w).card ≤ 3 := hsub w
   omega
 
@@ -777,9 +828,9 @@ theorem subcubic_cycle_bridges_disjoint_attachments {V : Type*} [Fintype V] [Dec
     intro a ha
     simp only [Finset.mem_insert, Finset.mem_singleton] at ha
     simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
-    rcases ha with rfl | rfl
-    · exact ⟨hx1w.symm, hK1_out x1 hx1K⟩
-    · exact ⟨hx2w.symm, hK2_out x2 hx2K⟩
+    rcases ha with h | h
+    · rw [h]; exact ⟨hx1w.symm, hK1_out x1 hx1K⟩
+    · rw [h]; exact ⟨hx2w.symm, hK2_out x2 hx2K⟩
   have h2 : 2 ≤ ((G.neighborFinset w).filter fun z => z ∉ p.support).card := by
     have hc2 : ({x1, x2} : Finset V).card = 2 := Finset.card_pair hne
     exact hc2 ▸ Finset.card_le_card hsub2
@@ -803,11 +854,9 @@ theorem near2_uv_cycle_bridge_attachments_ge_three {V : Type*} [Fintype V] [Deci
       u ∉ CycleAttach (H.deleteEdges {s(u, v)}) p K ∧
       v ∉ CycleAttach (H.deleteEdges {s(u, v)}) p K := by
   classical
-  set G := H.deleteEdges {s(u, v)} with hGdef
-  have hnear : IsNear2 G u v := by
-    rw [hGdef]
-    exact cubic_deleteEdge_isNear2_local H hH huv
-  have hsub : ∀ w : V, G.degree w ≤ 3 := by
+  have hnear : IsNear2 (H.deleteEdges {s(u, v)}) u v :=
+    cubic_deleteEdge_isNear2_local H hH huv
+  have hsub : ∀ w : V, (H.deleteEdges {s(u, v)}).degree w ≤ 3 := by
     intro w
     by_cases hwu : w = u
     · subst hwu; have := hnear.2.2.1; omega
@@ -818,50 +867,59 @@ theorem near2_uv_cycle_bridge_attachments_ge_three {V : Type*} [Fintype V] [Deci
   have hv_notK : v ∉ K := fun h => hK_out v h hv_mem
   have hKc_ne : Kᶜ.Nonempty := ⟨u, Finset.mem_compl.mpr hu_notK⟩
   have hcutH : 3 ≤ (CutEdges H K).card := h3 K hK_ne hKc_ne
-  have hcutEq : (CutEdges G K).card = (CutEdges H K).card := by
-    rw [hGdef]
-    exact cutEdges_deleteEdge_card_eq_same_side_local H u v K
+  have hcutEq : (CutEdges (H.deleteEdges {s(u, v)}) K).card = (CutEdges H K).card :=
+    cutEdges_deleteEdge_card_eq_same_side_local H u v K
       ⟨fun h => absurd h hu_notK, fun h => absurd h hv_notK⟩
-  have hcard_le : (CutEdges G K).card ≤ (CycleAttach G p K).card := by
+  have hcard_le : (CutEdges (H.deleteEdges {s(u, v)}) K).card ≤
+      (CycleAttach (H.deleteEdges {s(u, v)}) p K).card := by
     refine Finset.card_le_card_of_injOn Prod.snd ?_ ?_
     · intro ⟨x, w⟩ hxw
-      simp only [CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hxw
+      simp only [CutEdges, Finset.mem_coe, Finset.mem_filter, Finset.mem_product,
+        Finset.mem_compl] at hxw
       rcases hK_closed x hxw.1.1 w hxw.2 with hwK | hw_sup
       · exact absurd hwK hxw.1.2
-      · simp only [CycleAttach, Finset.mem_filter, List.mem_toFinset]
+      · simp only [CycleAttach, Finset.mem_coe, Finset.mem_filter, List.mem_toFinset]
         exact ⟨hw_sup, x, hxw.1.1, hxw.2⟩
     · intro ⟨x1, w1⟩ h1 ⟨x2, w2⟩ h2 hsnd
       simp only at hsnd
       subst hsnd
-      simp only [CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at h1 h2
+      simp only [CutEdges, Finset.mem_coe, Finset.mem_filter, Finset.mem_product,
+        Finset.mem_compl] at h1 h2
       have hw_sup : w1 ∈ p.support := by
         rcases hK_closed x1 h1.1.1 w1 h1.2 with hwK | hsup
         · exact absurd hwK h1.1.2
         · exact hsup
       have hx_eq : x1 = x2 := by
         by_contra hne
-        have hsub2 : ({x1, x2} : Finset V) ⊆ (G.neighborFinset w1).filter (fun z => z ∉ p.support) := by
+        have hsub2 : ({x1, x2} : Finset V) ⊆
+            ((H.deleteEdges {s(u, v)}).neighborFinset w1).filter (fun z => z ∉ p.support) := by
           intro a ha
           simp only [Finset.mem_insert, Finset.mem_singleton] at ha
           simp only [Finset.mem_filter, SimpleGraph.mem_neighborFinset]
-          rcases ha with rfl | rfl
-          · exact ⟨h1.2.symm, hK_out x1 h1.1.1⟩
-          · exact ⟨h2.2.symm, hK_out x2 h2.1.1⟩
-        have h2c : 2 ≤ ((G.neighborFinset w1).filter fun z => z ∉ p.support).card := by
+          rcases ha with h | h
+          · rw [h]; exact ⟨h1.2.symm, hK_out x1 h1.1.1⟩
+          · rw [h]; exact ⟨h2.2.symm, hK_out x2 h2.1.1⟩
+        have h2c : 2 ≤ (((H.deleteEdges {s(u, v)}).neighborFinset w1).filter
+            fun z => z ∉ p.support).card := by
           have hc2 : ({x1, x2} : Finset V).card = 2 := Finset.card_pair hne
           exact hc2 ▸ Finset.card_le_card hsub2
-        have h1c := subcubic_cycle_at_most_one_external_neighbor G hsub p hcyc hw_sup
+        have h1c := subcubic_cycle_at_most_one_external_neighbor
+          (H.deleteEdges {s(u, v)}) hsub p hcyc hw_sup
         omega
       exact Prod.ext hx_eq rfl
   refine ⟨by omega, ?_, ?_⟩
   · intro hu_att
     simp only [CycleAttach, Finset.mem_filter, List.mem_toFinset] at hu_att
     rcases hu_att with ⟨_, x, hxK, hxu⟩
-    exact hK_out x hxK (near2_cycle_port_no_external_neighbor G hnear p hcyc hu_mem (Or.inl rfl) hxu.symm)
+    exact hK_out x hxK
+      (near2_cycle_port_no_external_neighbor (H.deleteEdges {s(u, v)}) hnear p hcyc hu_mem
+        (Or.inl rfl) hxu.symm)
   · intro hv_att
     simp only [CycleAttach, Finset.mem_filter, List.mem_toFinset] at hv_att
     rcases hv_att with ⟨_, x, hxK, hxv⟩
-    exact hK_out x hxK (near2_cycle_port_no_external_neighbor G hnear p hcyc hv_mem (Or.inr rfl) hxv.symm)
+    exact hK_out x hxK
+      (near2_cycle_port_no_external_neighbor (H.deleteEdges {s(u, v)}) hnear p hcyc hv_mem
+        (Or.inr rfl) hxv.symm)
 
 /-- Helper: every internal vertex of a simple path has two distinct incident edges in `p.edges`. -/
 lemma path_internal_two_distinct_edges {V : Type*} {G : SimpleGraph V} {u v : V}
@@ -896,17 +954,19 @@ lemma path_internal_two_distinct_edges {V : Type*} {G : SimpleGraph V} {u v : V}
       rw [← SimpleGraph.Walk.getVert_eq_support_getElem p (by omega),
           ← SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
       exact heq
-    have := (List.nodup_iff_injective_getElem.mp hnodup) hget
+    have hfin : (⟨i - 1, h1⟩ : Fin p.support.length) = ⟨i + 1, h2⟩ :=
+      (List.nodup_iff_injective_getElem.mp hnodup) hget
+    have := congrArg Fin.val hfin
     omega
   · have hmem : p.edges[i - 1]'(by rw [SimpleGraph.Walk.length_edges]; omega) ∈ p.edges :=
       List.getElem_mem ..
-    rw [SimpleGraph.Walk.getElem_edges p (by omega)] at hmem
+    rw [getElem_edges_local p (by rw [SimpleGraph.Walk.length_edges]; omega)] at hmem
     have heq : i - 1 + 1 = i := by omega
     rw [heq, hw_get, Sym2.eq_swap] at hmem
     exact hmem
   · have hmem : p.edges[i]'(by rw [SimpleGraph.Walk.length_edges]; omega) ∈ p.edges :=
       List.getElem_mem ..
-    rw [SimpleGraph.Walk.getElem_edges p hi_lt_len, hw_get] at hmem
+    rw [getElem_edges_local p (by rw [SimpleGraph.Walk.length_edges]; omega), hw_get] at hmem
     exact hmem
   · have hadj := p.adj_getVert_succ (i := i - 1) (by omega)
     have heq : i - 1 + 1 = i := by omega
@@ -926,7 +986,7 @@ theorem subcubic_edgeDisjoint_uv_paths_internally_disjoint {V : Type*} [Fintype 
     ∀ w : V, w ∈ p1.support → w ∈ p2.support → w = u ∨ w = v := by
   intro w hw1 hw2
   by_contra hnot
-  push_neg at hnot
+  push Not at hnot
   rcases hnot with ⟨hwu, hwv⟩
   rcases path_internal_two_distinct_edges p1 hp1 hw1 hwu hwv with
     ⟨x1, y1, hxy1, hx1e, hy1e, hx1a, hy1a⟩
@@ -974,24 +1034,27 @@ theorem subcubic_uv_cycle_of_edgeDisjoint_paths {V : Type*} [Fintype V] [Decidab
   have hnodup1 : p1.support.tail.Nodup := hp1.support_nodup.sublist (List.tail_sublist _)
   have hnodup2 : p2.reverse.support.tail.Nodup :=
     hp2.reverse.support_nodup.sublist (List.tail_sublist _)
-  have hdisj_tail : List.Disjoint p1.support.tail p2.reverse.support.tail := by
-    intro w hw1 hw2
+  have hdisj_tail : ∀ a ∈ p1.support.tail, ∀ b ∈ p2.reverse.support.tail, a ≠ b := by
+    intro w hw1 b hb hwb
+    subst hwb
     have hw1_sup : w ∈ p1.support := List.mem_of_mem_tail hw1
     have hw2_sup : w ∈ p2.support := by
-      have := List.mem_of_mem_tail hw2
+      have := List.mem_of_mem_tail hb
       simpa [SimpleGraph.Walk.support_reverse] using this
-    rcases hint w hw1_sup hw2_sup with rfl | rfl
-    · have hcons : p1.support = u :: p1.support.tail := by
+    rcases hint w hw1_sup hw2_sup with hwu | hwv
+    · subst hwu
+      have hcons : p1.support = w :: p1.support.tail := by
         cases p1 <;> rfl
       have hnd1 := hp1.support_nodup
       rw [hcons, List.nodup_cons] at hnd1
       exact hnd1.1 hw1
-    · have hcons : p2.reverse.support = v :: p2.reverse.support.tail := by
+    · subst hwv
+      have hcons : p2.reverse.support = w :: p2.reverse.support.tail := by
         generalize p2.reverse = q
         cases q <;> rfl
       have hnd := hp2.reverse.support_nodup
       rw [hcons, List.nodup_cons] at hnd
-      exact hnd.1 hw2
+      exact hnd.1 hb
   have hnodup_app : (p1.append p2.reverse).support.tail.Nodup := by
     rw [SimpleGraph.Walk.support_append,
       List.tail_append_of_ne_nil (SimpleGraph.Walk.support_ne_nil _)]
@@ -1078,7 +1141,7 @@ theorem exists_cycle_of_min_deg_ge_two {V : Type*} [Fintype V] [DecidableEq V] [
     by_contra hw
     let p' : G.Walk u w := p.concat hvw
     have hp' : p'.IsPath := by
-      rw [SimpleGraph.Walk.isPath_def, SimpleGraph.Walk.support_concat, List.concat_eq_append]
+      rw [SimpleGraph.Walk.isPath_def, SimpleGraph.Walk.support_concat]
       exact List.nodup_append.mpr ⟨hp.support_nodup, List.nodup_singleton w,
         fun a ha b hb hab => by
           simp only [List.mem_singleton] at hb
@@ -1124,18 +1187,23 @@ theorem exists_cycle_of_min_deg_ge_two {V : Type*} [Fintype V] [DecidableEq V] [
   have hq_len : 2 ≤ q.length := by
     have hq_ne0 : q.length ≠ 0 := by
       intro h0
-      cases q with
-      | nil => exact hw_ne_v rfl
-      | cons _ _ => simp at h0
+      have hnil : q.Nil := SimpleGraph.Walk.nil_iff_length_eq.mpr h0
+      have : w = v := by
+        cases hnil
+        rfl
+      exact hw_ne_v this
     have hq_ne1 : q.length ≠ 1 := by
       intro h1
-      have htake_drop := SimpleGraph.Walk.take_spec p hw_sup
+      have htake_drop : (p.takeUntil w hw_sup).append q = p := SimpleGraph.Walk.take_spec p hw_sup
       have hlen_sum : (p.takeUntil w hw_sup).length + q.length = p.length := by
-        have := congrArg SimpleGraph.Walk.length htake_drop
-        simpa [SimpleGraph.Walk.length_append] using this
+        have hlen_eq := congrArg SimpleGraph.Walk.length htake_drop
+        rw [SimpleGraph.Walk.length_append] at hlen_eq
+        exact hlen_eq
       have hget_w : p.getVert (p.takeUntil w hw_sup).length = w := by
         have hspec := congrArg (fun r => r.getVert (p.takeUntil w hw_sup).length) htake_drop
-        simpa [SimpleGraph.Walk.getVert_append, SimpleGraph.Walk.getVert_zero] using hspec.symm
+        rw [SimpleGraph.Walk.getVert_append] at hspec
+        simp only [lt_irrefl, ↓reduceIte, Nat.sub_self, SimpleGraph.Walk.getVert_zero] at hspec
+        exact hspec.symm
       have hidx : (p.takeUntil w hw_sup).length = p.length - 1 := by omega
       rw [hidx] at hget_w
       exact hw_ne_prev hget_w.symm
@@ -1149,7 +1217,7 @@ theorem exists_cycle_of_min_deg_ge_two {V : Type*} [Fintype V] [DecidableEq V] [
     have hq_nd := hq_path.support_nodup
     rw [hq_cons, List.nodup_cons] at hq_nd
     rw [SimpleGraph.Walk.support_concat, hq_cons]
-    simp only [List.concat_eq_append, List.cons_append, List.tail_cons]
+    simp only [List.cons_append, List.tail_cons]
     exact List.nodup_append.mpr ⟨hq_nd.2, List.nodup_singleton w,
       fun a ha b hb hab => by
         simp only [List.mem_singleton] at hb
@@ -1163,7 +1231,7 @@ theorem near2_exists_cycle {V : Type*} [Fintype V] [DecidableEq V]
     (hH : IsCubic H) {u v : V} (huv : H.Adj u v) :
     ∃ (v0 : V) (p : (H.deleteEdges {s(u, v)}).Walk v0 v0), p.IsCycle := by
   classical
-  haveI : Nonempty V := ⟨u⟩
+  have : Nonempty V := ⟨u⟩
   have hnear := cubic_deleteEdge_isNear2_local H hH huv
   refine exists_cycle_of_min_deg_ge_two (H.deleteEdges {s(u, v)}) ?_
   intro w
