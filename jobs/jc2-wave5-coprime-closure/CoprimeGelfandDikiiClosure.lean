@@ -58,9 +58,12 @@ private lemma coeff_linear_pow_top {K : Type*} [CommRing K] (a c : K) :
   | succ n ih =>
     rw [pow_succ, mul_add, Polynomial.coeff_add, ← mul_assoc, Polynomial.coeff_mul_X,
       Polynomial.coeff_mul_C, Polynomial.coeff_mul_C, ih]
+    have hlin : (C a * X + C c).natDegree ≤ 1 :=
+      (Polynomial.natDegree_add_le _ _).trans
+        (max_le ((Polynomial.natDegree_C_mul_le a X).trans (by simp)) (by simp))
     have hdeg : ((C a * X + C c) ^ n).natDegree ≤ n := by
       calc ((C a * X + C c) ^ n).natDegree ≤ n * (C a * X + C c).natDegree := Polynomial.natDegree_pow_le
-        _ ≤ n * 1 := Nat.mul_le_mul_left n (Polynomial.natDegree_C_mul_X_add_C_le a c)
+        _ ≤ n * 1 := Nat.mul_le_mul_left n hlin
         _ = n := mul_one n
     have hzero : ((C a * X + C c) ^ n).coeff (n + 1) = 0 :=
       Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
@@ -120,7 +123,7 @@ theorem dispersionless_nonvanishing_coprime
     have hint : IsIntegral K[X] r := by
       refine ⟨Polynomial.X ^ p - Polynomial.C P, ?_, ?_⟩
       · exact Polynomial.monic_X_pow_sub_C P (by omega)
-      · simp [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, hr_pow]
+      · simp [ι, Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, hr_pow]
     rcases IsIntegrallyClosed.isIntegral_iff.mp hint with ⟨R, hR⟩
     refine ⟨R, hι_inj ?_⟩
     rw [map_pow, hR, hr_pow]
