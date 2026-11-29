@@ -1,0 +1,106 @@
+{
+  "agent": "wave14_agent6",
+  "role": "DAG Convergence Exact Verifier (Erdos Problem #64)",
+  "date": "2026-11-29",
+  "compute_repo": "davidlueng986-alt/math-open-to-closed-compute",
+  "code_commit_sha": "15a7620306b24955f33bb35857abf26d77621f24",
+  "github_actions_run_id": 46223152824,
+  "github_actions_run_url": "https://github.com/davidlueng986-alt/math-open-to-closed-compute/actions/runs/46223152824",
+  "all_jobs_succeeded": true,
+  "total_jobs": 10,
+  "arithmetic_policy": "zero_float_exact_integer_and_reduced_rational",
+  "missions": {
+    "mission1_branch2a_L32_trB32_vs_D32": {
+      "epistemic_tag": "REFUTED",
+      "claim_tested": "Naive L=32 Chebyshev cluster floor (~6e5 * n) crushes D_32 / n on sharp g>=7, C_8=0 clusters (36 <= |S| <= 84)",
+      "verdict": "REFUTED on 7/7 sharp g>=7, C_8=0 clusters: even the strict revisit lower bound D32_revisit_lb / n exceeds 600000 by 10.92x to 50.82x; exact D32 / n on S=36,40 exceeds 5.9e7 (>99.8% of Tr(B^32) is degenerate).",
+      "job_id": 141222164084,
+      "wall_sec": "4.22175",
+      "independent_audit": "PASS (10/10 graphs verified)",
+      "controls": [
+        {"name": "Petersen_n10_g5", "n": 10, "m": 15, "girth": 5, "N8": 15, "TrB16": 69840, "TrB32": 4295844240, "TrB32_over_n": "429584424/1", "N32": 0, "N32_exact": true, "D32_revisit_lb": 4227493440, "D32_lb_over_n": "422749344/1"},
+        {"name": "McGee_n24_g7", "n": 24, "m": 36, "girth": 7, "N7": 32, "N8": 34, "N16": 492, "TrB16": 66336, "TrB32": 4296496672, "TrB32_over_n": "537062084/3", "N32": 0, "N32_exact": true, "D32_revisit_lb": 2964361408, "D32_lb_over_n": "370545176/3"},
+        {"name": "TutteCoxeter_n30_g8", "n": 30, "m": 45, "girth": 8, "N8": 90, "N16": 1620, "TrB16": 145440, "TrB32": 8593604640, "TrB32_over_n": "286453488/1", "N32": 0, "N32_exact": true, "D32_revisit_lb": 4948427520, "D32_lb_over_n": "164947584/1"}
+      ],
+      "clusters": [
+        {"name": "Cluster_S36_p2", "n": 36, "m": 53, "ports": 2, "girth": 7, "N7": 24, "N8": 0, "N16": 805, "TrB16": 44832, "TrB32": 2195288160, "TrB32_over_n": "182940680/3", "N32": 4993, "N32_exact": true, "D32_revisit_lb": 1097736874, "D32_lb_over_n": "548868437/18", "D32_exact_over_n": "548742152/9", "D32_lb_over_6e5n": "548868437/10800000", "floor6e5_crushes_D32_lb": false},
+        {"name": "Cluster_S40_p2", "n": 40, "m": 59, "ports": 2, "girth": 7, "N7": 26, "N8": 0, "N16": 982, "TrB16": 46144, "TrB32": 2367650688, "TrB32_over_n": "295956336/5", "N32": 51308, "N32_exact": true, "D32_revisit_lb": 1074777456, "D32_lb_over_n": "134347182/5", "D32_exact_over_n": "295545872/5", "D32_lb_over_6e5n": "22391197/500000", "floor6e5_crushes_D32_lb": false},
+        {"name": "Cluster_S48_p2", "n": 48, "m": 71, "ports": 2, "girth": 7, "N7": 22, "N8": 0, "N16": 1201, "TrB16": 50944, "TrB32": 2656670272, "TrB32_over_n": "166041892/3", "N32_lb": 100000, "N32_exact": false, "D32_revisit_lb": 1006953092, "D32_lb_over_n": "251738273/12", "D32_ub_over_n": "55213964/1", "D32_lb_over_6e5n": "251738273/7200000", "floor6e5_crushes_D32_lb": false},
+        {"name": "Cluster_S60_p2", "n": 60, "m": 89, "ports": 2, "girth": 7, "N7": 20, "N8": 0, "N16": 1340, "TrB16": 53248, "TrB32": 2931890176, "TrB32_over_n": "732972544/15", "N32_lb": 100000, "N32_exact": false, "D32_revisit_lb": 886025468, "D32_lb_over_n": "221506367/15", "D32_ub_over_n": "243790848/5", "D32_lb_over_6e5n": "221506367/9000000", "floor6e5_crushes_D32_lb": false},
+        {"name": "Cluster_S72_p2", "n": 72, "m": 107, "ports": 2, "girth": 7, "N7": 14, "N8": 0, "N16": 1554, "TrB16": 56192, "TrB32": 3126299584, "TrB32_over_n": "390787448/9", "N32_lb": 100000, "N32_exact": false, "D32_revisit_lb": 760653074, "D32_lb_over_n": "380326537/36", "D32_ub_over_n": "129995816/3", "D32_lb_over_6e5n": "380326537/21600000", "floor6e5_crushes_D32_lb": false},
+        {"name": "Cluster_S80_p4", "n": 80, "m": 118, "ports": 4, "girth": 7, "N7": 12, "N8": 0, "N16": 1393, "TrB16": 49792, "TrB32": 2397350784, "TrB32_over_n": "149834424/5", "N32_lb": 100000, "N32_exact": false, "D32_revisit_lb": 528963184, "D32_lb_over_n": "33060199/5", "D32_ub_over_n": "149434424/5", "D32_lb_over_6e5n": "33060199/3000000", "floor6e5_crushes_D32_lb": false},
+        {"name": "Cluster_S84_p4", "n": 84, "m": 124, "ports": 4, "girth": 7, "N7": 10, "N8": 0, "N16": 1539, "TrB16": 53472, "TrB32": 2652621920, "TrB32_over_n": "663155480/21", "N32_lb": 100000, "N32_exact": false, "D32_revisit_lb": 550349540, "D32_lb_over_n": "137587385/21", "D32_ub_over_n": "661555480/21", "D32_lb_over_6e5n": "27517477/2520000", "floor6e5_crushes_D32_lb": false}
+      ]
+    },
+    "mission2_branch2b_krivelevich_dfs": {
+      "epistemic_tag": "PROVED_ON_TESTED_INSTANCES_GENERAL_OPEN",
+      "job_id": 141222164084,
+      "wall_sec": "1.10462",
+      "independent_audit": "PASS (10/10 graphs verified)",
+      "note": "RandCubic_g11_n200 omitted because n=200 is near the 11-cage Moore bound (n=112) for random 2-switch generation; g=9 tested at n=200,400,600,800 and g=11 tested at n=400,600,800.",
+      "results": [
+        {"name": "McGee_n24_g7", "n": 24, "girth": 7, "bipartite": false, "path_len": 24, "chord_frac": "1/1", "port_frac": "0/1", "chords": 13, "distinct_1c": 4, "distinct_2c": 8, "distinct_posa": 13, "pow2_stage": 1, "pow2_first": 8, "pow2_count": 1, "pow3_stage": 0, "pow3_count": 0},
+        {"name": "TutteCoxeter_n30_g8", "n": 30, "girth": 8, "bipartite": true, "path_len": 30, "chord_frac": "1/1", "port_frac": "0/1", "chords": 16, "distinct_1c": 7, "distinct_2c": 9, "distinct_posa": 10, "pow2_stage": 1, "pow2_first": 8, "pow2_count": 1, "pow3_stage": 0, "pow3_count": 0},
+        {"name": "Tutte12Cage_n126_g12", "n": 126, "girth": 12, "bipartite": true, "path_len": 126, "chord_frac": "1/1", "port_frac": "0/1", "chords": 64, "distinct_1c": 18, "distinct_2c": 49, "distinct_posa": 55, "pow2_stage": 2, "pow2_first": 16, "pow2_count": 3, "pow3_stage": 0, "pow3_count": 0},
+        {"name": "RandCubic_g9_n200", "n": 200, "girth": 9, "bipartite": false, "path_len": 157, "chord_frac": "61/155", "port_frac": "94/155", "chords": 32, "distinct_1c": 27, "distinct_2c": 112, "distinct_posa": 113, "pow2_stage": 1, "pow2_first": 16, "pow2_count": 3, "pow3_stage": 1, "pow3_first": 81, "pow3_count": 3},
+        {"name": "RandCubic_g9_n400", "n": 400, "girth": 9, "bipartite": false, "path_len": 324, "chord_frac": "167/322", "port_frac": "155/322", "chords": 85, "distinct_1c": 71, "distinct_2c": 282, "distinct_posa": 282, "pow2_stage": 1, "pow2_first": 64, "pow2_count": 5, "pow3_stage": 1, "pow3_first": 81, "pow3_count": 4},
+        {"name": "RandCubic_g9_n600", "n": 600, "girth": 9, "bipartite": false, "path_len": 463, "chord_frac": "212/461", "port_frac": "249/461", "chords": 108, "distinct_1c": 90, "distinct_2c": 399, "distinct_posa": 408, "pow2_stage": 1, "pow2_first": 32, "pow2_count": 5, "pow3_stage": 1, "pow3_first": 81, "pow3_count": 4},
+        {"name": "RandCubic_g9_n800", "n": 800, "girth": 9, "bipartite": false, "path_len": 626, "chord_frac": "103/208", "port_frac": "105/208", "chords": 156, "distinct_1c": 133, "distinct_2c": 568, "distinct_posa": 569, "pow2_stage": 2, "pow2_first": 16, "pow2_count": 6, "pow3_stage": 1, "pow3_first": 9, "pow3_count": 4},
+        {"name": "RandCubic_g11_n400", "n": 400, "girth": 11, "bipartite": false, "path_len": 328, "chord_frac": "193/326", "port_frac": "133/326", "chords": 98, "distinct_1c": 77, "distinct_2c": 282, "distinct_posa": 283, "pow2_stage": 1, "pow2_first": 16, "pow2_count": 5, "pow3_stage": 1, "pow3_first": 27, "pow3_count": 3},
+        {"name": "RandCubic_g11_n600", "n": 600, "girth": 11, "bipartite": false, "path_len": 468, "chord_frac": "113/233", "port_frac": "120/233", "chords": 115, "distinct_1c": 99, "distinct_2c": 408, "distinct_posa": 424, "pow2_stage": 1, "pow2_first": 64, "pow2_count": 5, "pow3_stage": 2, "pow3_first": 27, "pow3_count": 3},
+        {"name": "RandCubic_g11_n800", "n": 800, "girth": 11, "bipartite": false, "path_len": 619, "chord_frac": "303/617", "port_frac": "314/617", "chords": 153, "distinct_1c": 135, "distinct_2c": 553, "distinct_posa": 553, "pow2_stage": 1, "pow2_first": 16, "pow2_count": 6, "pow3_stage": 2, "pow3_first": 27, "pow3_count": 3}
+      ]
+    },
+    "mission3_branch1_gapB1_bipartite_tubes": {
+      "epistemic_tag": "PROVED",
+      "job_id": 141222164084,
+      "wall_sec": "0.116944",
+      "independent_audit": "PASS (37/37 cases verified)",
+      "positive_controls_C4_free_only": [
+        {"profile": "[3,3]", "L": 8, "status": "SAT", "nodes": 12, "n": 24, "m": 33},
+        {"profile": "[4,4]", "L": 8, "status": "SAT", "nodes": 8, "n": 32, "m": 45}
+      ],
+      "periodic_profiles_C4_C8_free_L6_to_L12": [
+        {"profile": "[3,3]", "status": "UNSAT", "nodes_L6_to_L12": 38},
+        {"profile": "[3,4]", "status": "UNSAT", "nodes_L6_to_L12": 45},
+        {"profile": "[3,3,4,4]", "status": "UNSAT", "nodes_L6_to_L12": 74},
+        {"profile": "[3,4,4,4]", "status": "UNSAT", "nodes_L6_to_L12": 63},
+        {"profile": "[4,4]", "status": "UNSAT", "nodes_L6_to_L12": 592}
+      ],
+      "exhaustive_all_256_profiles_w_in_3_4_L8_C4_C8_free": {
+        "total_profiles": 256,
+        "sat_profiles": 0,
+        "unsat_profiles": 256,
+        "total_nodes": 44440
+      }
+    },
+    "mission4_frontier_a_g5_near2_n28": {
+      "epistemic_tag": "PROVED",
+      "verdict": "UNSAT across all 8/8 shards (0 power-of-2-free g>=5 EG2-CORE Near2 graphs on n=28 vertices)",
+      "positive_control_relax": {
+        "job_id": 141222163870,
+        "status": "SAT",
+        "wall_sec": "0.0076035",
+        "nodes": 1366,
+        "complete_graphs": 1,
+        "independent_audit": "PASS (n=28, |E|=41, w=3, exact_girth=5, Near2_deg_ok=True, has_C8=True, has_C16=True)"
+      },
+      "total_worklist_subtrees": 1186,
+      "total_nodes": 12688657982,
+      "total_complete_graphs": 1400844,
+      "total_pow2_free_near2": 0,
+      "sum_wall_sec": "1509.059",
+      "max_shard_wall_sec": "353.746",
+      "shards": [
+        {"shard": 0, "job_id": 141222164193, "status": "UNSAT", "wall_sec": "172.869", "nodes": 1501249479, "complete_graphs": 166408, "pow2_free_near2": 0},
+        {"shard": 1, "job_id": 141222164136, "status": "UNSAT", "wall_sec": "195.962", "nodes": 1416432771, "complete_graphs": 162048, "pow2_free_near2": 0},
+        {"shard": 2, "job_id": 141222164076, "status": "UNSAT", "wall_sec": "170.331", "nodes": 1479581489, "complete_graphs": 160618, "pow2_free_near2": 0},
+        {"shard": 3, "job_id": 141222164192, "status": "UNSAT", "wall_sec": "185.775", "nodes": 1469859738, "complete_graphs": 163290, "pow2_free_near2": 0},
+        {"shard": 4, "job_id": 141222164138, "status": "UNSAT", "wall_sec": "180.342", "nodes": 1457929370, "complete_graphs": 151356, "pow2_free_near2": 0},
+        {"shard": 5, "job_id": 141222164131, "status": "UNSAT", "wall_sec": "149.248", "nodes": 1766486632, "complete_graphs": 198315, "pow2_free_near2": 0},
+        {"shard": 6, "job_id": 141222164109, "status": "UNSAT", "wall_sec": "353.746", "nodes": 2596499383, "complete_graphs": 297961, "pow2_free_near2": 0},
+        {"shard": 7, "job_id": 141222164205, "status": "UNSAT", "wall_sec": "100.786", "nodes": 1000619120, "complete_graphs": 100848, "pow2_free_near2": 0}
+      ]
+    }
+  }
+}
