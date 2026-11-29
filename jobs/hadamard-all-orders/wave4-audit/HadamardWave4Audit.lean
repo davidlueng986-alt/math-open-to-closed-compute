@@ -19,11 +19,18 @@ theorem border_width_spectral_obstruction (K m b n rM : ℕ)
     4 * n ≤ b ^ 2 := by
   rcases hK8 with ⟨k, rfl⟩
   have hb_mod : b % 8 = 4 := by
-    have h1 : (8 * k * m + b) % 8 = 4 := by rw [← hn]; exact hn4
+    have h1 : (8 * (k * m) + b) % 8 = 4 := by
+      have : 8 * (k * m) + b = n := by rw [hn]; ring
+      rw [this]; exact hn4
+    generalize k * m = km at h1
     omega
-  have hgap : 8 * k * rM + 4 ≤ b := by omega
+  have hgap : 8 * k * rM + 4 ≤ b := by
+    have hle : 8 * (k * rM) ≤ b := by linarith
+    have h4 : 8 * (k * rM) + 4 ≤ b := by
+      generalize k * rM = kr at hle ⊢
+      omega
+    linarith
   have h1 : m * b ≤ rM * (8 * k * m + b) := by
-    have hk_pos : 0 < 8 * k := hK_pos
     rw [← hn]
     nlinarith
   have h4m : 4 * m ≤ rM * b := by nlinarith
@@ -35,6 +42,11 @@ theorem border_width_spectral_obstruction (K m b n rM : ℕ)
 rank-1 / bilinear / Cooper-Wallis liftings of q = 4, b = 12 DDFs on N_1 x N_2. -/
 theorem ddf_q4_rank2_det_pos (k1 k2 : ℤ) (h1 : 1 ≤ k1) (h2 : 1 ≤ k2) :
     0 < (16 * k1 * k2 + 12) ^ 2 - 12 * (16 * k1 * k2 + 12) := by
+  have h12 : 1 ≤ k1 * k2 := by nlinarith
+  have heq : (16 * k1 * k2 + 12) ^ 2 - 12 * (16 * k1 * k2 + 12) =
+      16 * (k1 * k2) * (16 * (k1 * k2) + 12) := by ring
+  rw [heq]
+  generalize k1 * k2 = u at h12 ⊢
   nlinarith
 
 /-- 3. Wave 4 Agent 1: Algebraic-integer Parseval obstruction ruling out all
@@ -42,7 +54,7 @@ m-term orthogonal liftings of q = 4, b = 12 DDFs in Orientation 1 (all k2 >= 1)
 and Orientation 2 (all k2 >= 4). -/
 theorem ddf_q4_parseval_nonintegral_obstruction (k1 k2 : ℕ) (h2 : 1 ≤ k2) :
     ¬ (64 * k2 ^ 2 ∣ 4 * k2 * (16 * k1 * k2 + 12)) ∧
-    (4 ≤ k2 → ¬ (4 * k2 ^ 2 ∣ 4 * k2 * (16 * k1 * k2 + 12))) := by
+    (4 ≤ k2 → ¬ (4 * k2 ∣ 16 * k1 * k2 + 12)) := by
   refine ⟨?_, ?_⟩
   · intro ⟨q, hq⟩
     have h3 : 4 * k2 * q = 4 * k1 * k2 + 3 := by nlinarith
@@ -51,7 +63,7 @@ theorem ddf_q4_parseval_nonintegral_obstruction (k1 k2 : ℕ) (h2 : 1 ≤ k2) :
     have hle : 4 ≤ 3 := Nat.le_of_dvd (by decide) h4_3
     omega
   · intro h4 ⟨q, hq⟩
-    have h3 : k2 * q = 4 * k1 * k2 + 3 := by nlinarith
+    have h3 : k2 * q = 4 * k1 * k2 + 3 := by linarith
     have hk : k2 ∣ 4 * k1 * k2 + 3 := ⟨q, by linarith⟩
     have hk3 : k2 ∣ 3 := (Nat.dvd_add_right ⟨4 * k1, by ring⟩).mp hk
     have hle : k2 ≤ 3 := Nat.le_of_dvd (by decide) hk3
@@ -72,9 +84,9 @@ theorem route3_coprime_uniqueness_and_q4_immunity (t G d : ℕ)
       rw [Nat.coprime_iff_gcd_eq_one]
       have hg_t : Nat.gcd t (t - 2) ∣ t := Nat.gcd_dvd_left t (t - 2)
       have hg_t2 : Nat.gcd t (t - 2) ∣ t - 2 := Nat.gcd_dvd_right t (t - 2)
-      have ht_eq : t = (t - 2) + 2 := by omega
-      rw [ht_eq] at hg_t
-      have hg_2 : Nat.gcd t (t - 2) ∣ 2 := (Nat.dvd_add_right hg_t2).mp hg_t
+      have ht_eq : (t - 2) + 2 = t := by omega
+      have hg_t' : Nat.gcd t (t - 2) ∣ (t - 2) + 2 := by rwa [ht_eq]
+      have hg_2 : Nat.gcd t (t - 2) ∣ 2 := (Nat.dvd_add_right hg_t2).mp hg_t'
       have hg_le : Nat.gcd t (t - 2) ≤ 2 := Nat.le_of_dvd (by decide) hg_2
       have hg_pos : 0 < Nat.gcd t (t - 2) := Nat.gcd_pos_of_pos_left (t - 2) (by omega)
       have hg_ne2 : Nat.gcd t (t - 2) ≠ 2 := by
@@ -159,7 +171,9 @@ theorem route4_brc_hadamard_vs_43_7_1 (t x y z : ℤ) (h43 : x ^ 2 + z ^ 2 = 6 *
     have h1 : (x % 3) ^ 2 + (z % 3) ^ 2 +
         3 * (3 * (x / 3) ^ 2 + 2 * (x / 3) * (x % 3) +
              3 * (z / 3) ^ 2 + 2 * (z / 3) * (z % 3) - 2 * y ^ 2) = 0 := by
-      nlinarith
+      have hsub := h43
+      rw [hx, hz] at hsub
+      linarith
     generalize 3 * (x / 3) ^ 2 + 2 * (x / 3) * (x % 3) +
                3 * (z / 3) ^ 2 + 2 * (z / 3) * (z % 3) - 2 * y ^ 2 = u at h1
     generalize (x % 3) ^ 2 + (z % 3) ^ 2 = v at h1 ⊢
@@ -182,7 +196,9 @@ theorem route4_brc_hadamard_vs_43_7_1 (t x y z : ℤ) (h43 : x ^ 2 + z ^ 2 = 6 *
       have hy : y = 3 * (y / 3) + y % 3 := by omega
       have h2 : 2 * (y % 3) ^ 2 +
           3 * (6 * (y / 3) ^ 2 + 4 * (y / 3) * (y % 3) - (kx ^ 2 + kz ^ 2)) = 0 := by
-        nlinarith
+        have hsub := h3y
+        rw [hy] at hsub
+        linarith
       generalize 6 * (y / 3) ^ 2 + 4 * (y / 3) * (y % 3) - (kx ^ 2 + kz ^ 2) = u at h2
       generalize (y % 3) ^ 2 = v at h2 ⊢
       omega
@@ -205,7 +221,8 @@ theorem route1_2adic_parity_dead_end (t s c1 cw eps : ℤ)
   have hts : (t * s) % 2 = 1 := by
     have ht1 : t = 2 * (t / 2) + 1 := by omega
     have hs1 : s = 2 * (s / 2) + 1 := by omega
-    have h1 : t * s = 2 * (2 * (t / 2) * (s / 2) + t / 2 + s / 2) + 1 := by nlinarith
+    have h1 : t * s = 2 * (2 * (t / 2) * (s / 2) + t / 2 + s / 2) + 1 := by
+      rw [ht1, hs1]; ring
     generalize 2 * (t / 2) * (s / 2) + t / 2 + s / 2 = u at h1
     omega
   have hc1 : c1 = t * s - 2 * (eps * t) := by linarith
