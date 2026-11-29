@@ -340,6 +340,9 @@ theorem coprime_even_adjusters_cover_all_mod_p_residues {p L0 d1 d2 r : ℕ}
     rw [hx_eq, Int.mul_emod, Int.emod_emod, ← Int.mul_emod]
   have hy_mod : ((y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ) = (v * (2 * (d2 : ℤ))) % (p : ℤ) := by
     rw [hy_eq, Int.mul_emod, Int.emod_emod, ← Int.mul_emod]
+  have h1_mod : ((L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ))) % (p : ℤ) =
+      ((L0 : ℤ) + u * (2 * (d1 : ℤ))) % (p : ℤ) := by
+    rw [Int.add_emod, hx_mod, ← Int.add_emod]
   have huv : u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ)) = ((p : ℤ) + 1) * t := by
     calc
       u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ))
@@ -353,12 +356,10 @@ theorem coprime_even_adjusters_cover_all_mod_p_residues {p L0 d1 d2 r : ℕ}
       ((L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ)) + (y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ)
           = (((L0 : ℤ) + (x : ℤ) * (2 * (d1 : ℤ))) % (p : ℤ) +
               ((y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ)) % (p : ℤ) := by rw [Int.add_emod]
-      _ = (((L0 : ℤ) % (p : ℤ) + ((x : ℤ) * (2 * (d1 : ℤ))) % (p : ℤ)) % (p : ℤ) +
-              ((y : ℤ) * (2 * (d2 : ℤ))) % (p : ℤ)) % (p : ℤ) := by rw [Int.add_emod]
-      _ = (((L0 : ℤ) % (p : ℤ) + (u * (2 * (d1 : ℤ))) % (p : ℤ)) % (p : ℤ) +
-              (v * (2 * (d2 : ℤ))) % (p : ℤ)) % (p : ℤ) := by rw [hx_mod, hy_mod]
+      _ = (((L0 : ℤ) + u * (2 * (d1 : ℤ))) % (p : ℤ) +
+              (v * (2 * (d2 : ℤ))) % (p : ℤ)) % (p : ℤ) := by rw [h1_mod, hy_mod]
       _ = ((L0 : ℤ) + u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ))) % (p : ℤ) := by
-            rw [← Int.add_emod, ← Int.add_emod]
+            rw [← Int.add_emod]
       _ = ((L0 : ℤ) + ((p : ℤ) + 1) * t) % (p : ℤ) := by
             have : (L0 : ℤ) + u * (2 * (d1 : ℤ)) + v * (2 * (d2 : ℤ)) =
                 (L0 : ℤ) + ((p : ℤ) + 1) * t := by linarith
