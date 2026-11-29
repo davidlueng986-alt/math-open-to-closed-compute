@@ -1,0 +1,63 @@
+name: Wave 16 Unified 5-File JC2 Lean 4.36.0 Batch Verification & Axiom Audit
+
+on:
+  push:
+    branches:
+      - ci/wave16-unified-lean-audit-20261129
+  workflow_dispatch:
+
+jobs:
+  unified-lean-audit-w16:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Audit all 5 Wave 16 JC2 Lean 4.36.0 files (non-aborting)
+        shell: bash
+        run: |
+          set +e
+          git config --global --add safe.directory '*'
+          mkdir -p /tmp/w16_lean
+
+          declare -A BRANCHES=(
+            ["JC2QStarW16.lean"]="ci/jc2-w16-qstar-20261129:research/JACOBIAN-C2/wave16-qstar/JC2QStarW16.lean"
+            ["JC2Elliptic8CW16.lean"]="ci/jc2-w16-astar-8c-20261129:research/JACOBIAN-C2/wave16-astar-8c/JC2Elliptic8CW16.lean"
+            ["JC2LStarD4W16.lean"]="ci/jc2-w16-lstar-d4-20261129:research/JACOBIAN-C2/wave16-lstar-d4/JC2LStarD4W16.lean"
+            ["JC2LastEdgeP11W16.lean"]="ci/jc2-w16-closedag-p11-20261129:research/JACOBIAN-C2/wave16-closedag-p11/JC2LastEdgeP11W16.lean"
+            ["JC2PStarDeg5W16.lean"]="ci/jc2-w16-pstar-deg5-20261129:research/JACOBIAN-C2/wave16-pstar-deg5/JC2PStarDeg5W16.lean"
+          )
+
+          OVERALL_RC=0
+          echo "=== WAVE 16 UNIFIED 5-FILE JC2 LEAN 4.36.0 AUDIT ==="
+          for fname in JC2QStarW16.lean JC2Elliptic8CW16.lean JC2LStarD4W16.lean JC2LastEdgeP11W16.lean JC2PStarDeg5W16.lean; do
+            spec="${BRANCHES[$fname]}"
+            branch="${spec%%:*}"
+            fpath="${spec#*:}"
+            echo ""
+            echo "------------------------------------------------------------"
+            echo "Auditing $fname from $branch ($fpath)"
+            git fetch origin "$branch" --depth=1
+            git show "origin/$branch:$fpath" > "/tmp/w16_lean/$fname"
+            if [ ! -s "/tmp/w16_lean/$fname" ]; then
+              echo "RESULT $fname: FETCH_FAILED"
+              OVERALL_RC=1
+              continue
+            fi
+            (cd /opt/mathlib4 && lake env lean -DwarningAsError=true "/tmp/w16_lean/$fname") > "/tmp/w16_lean/$fname.log" 2>&1
+            rc=$?
+            cat "/tmp/w16_lean/$fname.log"
+            bad_axioms=$(grep -E "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler" "/tmp/w16_lean/$fname.log" | wc -l)
+            echo "SUMMARY $fname: exit_code=$rc axiom_bad=$bad_axioms"
+            if [ "$rc" -ne 0 ] || [ "$bad_axioms" -ne 0 ]; then
+              OVERALL_RC=1
+            fi
+          done
+
+          echo ""
+          echo "=== FINAL EXIT CODE: $OVERALL_RC ==="
+          exit $OVERALL_RC
