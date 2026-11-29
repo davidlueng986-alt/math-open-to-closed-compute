@@ -1,0 +1,33 @@
+name: E64 Wave 13 Agent 5 C7 Rigidity & Clustered Girth-7 Closure (Lean 4.36.0)
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/erdos64-wave13-agent5-cluster-closure/**'
+      - '.github/workflows/erdos64-wave13-agent5-lean.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Wave13Agent5 in Lean 4.36.0
+        run: bash jobs/erdos64-wave13-agent5-cluster-closure/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erdos64-wave13-agent5-cluster-closure
+          path: out/
+          retention-days: 90
