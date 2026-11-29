@@ -1060,7 +1060,7 @@ theorem minimum_arc_ear_descent_mod_p_breaker {p L a e : ℕ}
 `Nat.gcd (slotDelta L a) (slotDelta L (a + 1)) ∣ 2`, so NO integer `p ≥ 3` divides both
 consecutive-port slot deltas. -/
 theorem consecutive_port_delta_shift_smashes_odd_primes {L a : ℕ}
-    (ha1 : 1 ≤ a) (ha2 : a + 1 < L) :
+    (_ha1 : 1 ≤ a) (_ha2 : a + 1 < L) :
     Nat.gcd (slotDelta L a) (slotDelta L (a + 1)) ∣ 2 ∧
     ∀ p : ℕ, 3 ≤ p → ¬ (p ∣ slotDelta L a ∧ p ∣ slotDelta L (a + 1)) := by
   have hshift :
