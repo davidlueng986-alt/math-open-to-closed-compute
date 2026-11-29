@@ -478,7 +478,7 @@ theorem exists_cycle_of_card_edges_ge_card_verts.{u} {W : Type u} [Fintype W] [D
       have hedge_S : n - 1 ≤ G'.edgeFinset.card := by omega
       obtain ⟨v', p', hp'⟩ := ih (n - 1) (by omega) (S : Set U) G' hcard_S h1_S hedge_S
       let f : G' →g G := (Embedding.induce (S : Set U)).toHom
-      let p : G.Walk v'.1 v'.1 := p'.map f
+      let p : G.Walk (f v') (f v') := p'.map f
       have hp_len : 3 ≤ p.length := by
         dsimp [p]
         rw [Walk.length_map]
@@ -492,7 +492,7 @@ theorem exists_cycle_of_card_edges_ge_card_verts.{u} {W : Type u} [Fintype W] [D
           | cons _ _ => rfl
         rw [hsup]
         exact hp'.support_nodup.map Subtype.val_injective
-      exact ⟨v'.1, p, isCycle_of_support_tail_nodup_of_three_le p hp_len hp_nodup⟩
+      exact ⟨f v', p, isCycle_of_support_tail_nodup_of_three_le p hp_len hp_nodup⟩
 
 /--
 **Theorem 6 (`giant_bridge_contains_internal_cycle`)**:
