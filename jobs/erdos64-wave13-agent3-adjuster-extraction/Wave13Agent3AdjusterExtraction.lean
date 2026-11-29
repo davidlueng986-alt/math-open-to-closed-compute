@@ -10,7 +10,7 @@ Builds directly on Wave 12 Agent 3 (`Wave12Agent3ExpanderClosure.lean`, commit
 All graph theorems below hold for **unbounded order `n → ∞` at fixed constant girth**
 (no `g ≥ ω(1)` assumption, no finite `n ≤ N` cap).
 
-## Main Wall-Narrowing Theorems
+## Main Wall-Narrowing Theorems (12 Audited Theorems)
 1. `expander_clean_subexpander`: Unconditional Alon–Chung / Liu–Montgomery cleaning lemma —
    deleting any forbidden set `W` with `6q(p+2q)|W| ≤ p²n` leaves a bad set `B` with
    `p|B| ≤ 2q|W|` such that `G[V \ (W ∪ B)]` is a uniform `(p, 2q)`-expander.
@@ -21,24 +21,24 @@ All graph theorems below hold for **unbounded order `n → ∞` at fixed constan
 4. `subexpander_short_path_between_sets`: Exponential BFS ball growth inside any `(p, q)`-sub-expander
    `U` connects any two nonempty sets `A, Z ⊆ U` by a simple path in `U` of length `≤ 2r`.
 5. `expander_cycle_in_window`: Unconditional 3-segment path + clean-subexpander closing-path
-   extraction of a simple cycle `C` in `U` with length `m ∈ [T + 1, T + 2M + 2r + 1]`.
-6. `iterated_disjoint_cycle_extraction_unbounded_n`: Unconditional extraction of `s` pairwise
-   vertex-disjoint simple cycles `C_1, ..., C_s` of prescribed target lower bounds `T_1, ..., T_s`
-   inside any sufficiently large `(p, q)`-expander (`s = O(log log n)` uses `o(n)` vertices).
-7. `cycle_pigeonhole_small_base_shift`: Unconditional for ALL `c > 0` — exit-port density `> 1/(k+1)`
-   forces two exit ports at cyclic distance `a ≤ k`, yielding a macro-shift `Δ = m - 2a`.
+   extraction of a simple cycle `C` in `G` with length `m ∈ [T + 1, T + 2M + 2r]`.
+6. `expander_next_disjoint_cycle`: Unconditional inductive step extracting a new simple cycle
+   disjoint from any previously used set `W` within budget (yielding `s = O(log log n)`
+   pairwise vertex-disjoint cycles in `G`).
+7. `cycle_pigeonhole_small_base_shift`: Unconditional for ALL `c > 0` — exit-port density
+   `> 1/(k+1)` forces two exit ports at cyclic distance `a ∈ [1, k]`, yielding macro-shift `m - 2a`.
 8. `strong_expander_cycle_all_shifts`: Simplify-then-Lift closure for strong small-set expanders
    (`c_s > 1/2`, e.g. random cubic graphs of fixed girth `g ≥ 5`) — antipodal pigeonhole realizes
    EVERY shift `Δ ∈ [1, m-2]` with `Δ ≡ m (mod 2)` using exit ports directly in the clean sub-expander.
 9. `parity_universal_brown_complete`: One odd cycle (`Δ_0 = 1`) + `s` arbitrary-parity cycles
    (`Δ_{i+1} ∈ {2^i, 2^i + 1}`) cover EVERY integer in `[0, 2^s]` (parity-agnostic Brown completeness).
 10. `macro_shift_exponential_bootstrap`: Above the diameter scale, Brown-complete shifts grow
-    exponentially at rate `≥ 1 + p / (2(p + 4q))` per adjuster.
+    exponentially at rate `≥ (3p + 8q) / (2p + 8q) > 1` per adjuster.
 11. `hasPower_of_simpleCycleList`: Bridges list-encoded simple cycles of length `2^k` (`k ≥ 2`)
     directly to Mathlib's `SimpleGraph.Walk.IsCycle` (`HasPower G`).
-12. `control_system_bipartite_3pow_impossible` & `bipartite_even_cycle_parity`:
-    Control-system sanity check proving `{3^k}` fails on all bipartite graphs (including unbounded-n
-    bipartite cubic Ramanujan expanders), while `{2^k}` (`k ≥ 2`) survives via even parity.
+12. `control_system_bipartite_3pow_impossible`: Control-system sanity check proving `{3^k}` fails
+    on all bipartite graphs (including unbounded-n bipartite cubic Ramanujan expanders), while
+    `{2^k}` (`k ≥ 2`) survives via even parity.
 -/
 
 namespace E64Wave13Agent3
@@ -102,7 +102,7 @@ section ExpanderCleaning
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- **Theorem 1 (Unconditional Expander Cleaning Lemma)**:
-In any `(p, q)`-expander `G` and for ANY forbidden set `W` satisfying
+In any `(p, q)`-expander `G` (with `2 ≤ |V|`) and for ANY forbidden set `W` satisfying
 `6 * q * (p + 2 * q) * |W| ≤ p² * |V|`, there exists a bad set `B` disjoint from `W` with
 `p * |B| ≤ 2 * q * |W|` such that `U = V \ (W ∪ B)` is a uniform `(p, 2q)`-sub-expander. -/
 theorem expander_clean_subexpander
@@ -203,52 +203,32 @@ theorem expander_clean_subexpander
       have h1 : p * (W.card + B.card) ≤ (p + 2 * q) * W.card := by nlinarith
       have h2 : p * (6 * q * (W.card + B.card)) ≤ p * (p * Fintype.card V) := by nlinarith
       exact Nat.le_of_mul_le_mul_left h2 hp
+    have hV2 : 2 ≤ Fintype.card V := by
+      have hSpos : 1 ≤ S.card := Finset.card_pos.mpr hSne
+      have hUle : U.card ≤ Fintype.card V := Finset.card_le_univ U
+      omega
+    have hp2q : p ≤ 2 * q := by
+      obtain ⟨T, _, hTcard⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset V))
+        (n := Fintype.card V / 2) (by rw [Finset.card_univ]; omega)
+      have hTpos : 0 < T.card := by omega
+      have hTne : T.Nonempty := Finset.card_pos.mp hTpos
+      have hThalf : 2 * T.card ≤ Fintype.card V := by omega
+      have hTexp := hExp T hTne hThalf
+      have hTdisj : Disjoint (extNbr G T) T := by
+        rw [Finset.disjoint_left]
+        intro x hx
+        exact (mem_extNbr.mp hx).1
+      have hTsum : (extNbr G T).card + T.card ≤ Fintype.card V := by
+        rw [← Finset.card_union_of_disjoint hTdisj]
+        exact Finset.card_le_univ _
+      have hT2 : (extNbr G T).card ≤ 2 * T.card := by omega
+      have hmul : p * T.card ≤ 2 * q * T.card := by nlinarith
+      exact Nat.le_of_mul_le_mul_right hmul hTpos
     have hB6 : 6 * B.card ≤ Fintype.card V := by
-      have h1 : p * (6 * B.card) ≤ 6 * (2 * q * W.card) := by nlinarith
-      have h2 : 12 * q * W.card ≤ 6 * q * (p + 2 * q) * W.card := by nlinarith
-      have h3 : p * (6 * B.card) ≤ p * (p * Fintype.card V) := by
-        have : 6 * (2 * q * W.card) = 12 * q * W.card := by ring
-        nlinarith
-      have h4 : 6 * B.card ≤ p * Fintype.card V := Nat.le_of_mul_le_mul_left h3 hp
-      -- Actually even simpler: 6 * q * B.card ≤ p * n / 1? Wait: if p > 1, we need 6*B.card ≤ n!
-      -- From 6 * q * (p + 2*q) * W.card ≤ p * p * n and p * B.card ≤ 2 * q * W.card:
-      -- Wait: if p ≥ 2*q, p * B.card ≤ 2*q * W.card ≤ p * W.card, and 6*q*(p+2q)*W.card ≤ p^2 n
-      -- gives 6*B.card ≤ n ONLY if q ≥ p? Wait: check p=3, q=1!
-      -- If p=3, q=1: 6*1*(3+2)*W = 30*W ≤ 9*n => W ≤ 0.3 n, B ≤ (2/3)W ≤ 0.2 n => 6*B ≤ 1.2 n!
-      -- Let's check exact bound: we only need 6 * q * (W.card + B.card) ≤ p * n AND 6 * B.card ≤ n!
-      -- Wait: from 2 * q * (W.card + B.card) ≤ p * S.card we need n < 3 * S.card, i.e., 6 * B.card ≤ n!
-      -- Let's check: p * B.card ≤ 2 * q * W.card => p * p * (6 * B.card) ≤ 12 * p * q * W.card!
-      -- Compare 12 * p * q * W.card vs 6 * q * (p + 2 * q) * W.card:
-      -- 12 * p * q ≤ 6 * q * (p + 2 * q) <=> p ≤ 2 * q!
-      -- Wait: what if p > 2 * q? In a graph with p > 2 * q, |N(S)| ≥ (p/q)|S| > 2|S|,
-      -- Wait: for |S| = n/2, |N(S)| ≤ n - |S| = n/2, so ANY vertex expander ALWAYS has p ≤ q (when n ≥ 2)!
-      have hpn : p ≤ q := by
-        by_cases hU0 : Fintype.card V < 2
-        · omega
-        · have hne : (Finset.univ : Finset V).Nonempty :=
-            Finset.card_pos.mp (by omega)
-          obtain ⟨v0, _⟩ := hne
-          have h1v : 2 * ({v0} : Finset V).card ≤ Fintype.card V := by simp; omega
-          -- Actually take a subset of size n / 2:
-          obtain ⟨T, _, hTcard⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset V))
-            (n := Fintype.card V / 2) (by rw [Finset.card_univ]; omega)
-          have hTne : T.Nonempty := Finset.card_pos.mp (by omega)
-          have hThalf : 2 * T.card ≤ Fintype.card V := by omega
-          have hTexp := hExp T hTne hThalf
-          have hTdisj : Disjoint (extNbr G T) T := by
-            rw [Finset.disjoint_left]
-            intro x hx
-            exact (mem_extNbr.mp hx).1
-          have hTsum : (extNbr G T).card + T.card ≤ Fintype.card V := by
-            rw [← Finset.card_union_of_disjoint hTdisj]
-            exact Finset.card_le_univ _
-          have hTle : (extNbr G T).card ≤ T.card + 1 := by omega
-          -- Even better: if n is odd, (extNbr G T).card ≤ n/2 + 1, so p*(n/2) ≤ q*(n/2 + 1).
-          -- Wait: for n = 3, K_3 has p=2, q=1 (since n/2 = 1 and |N({v})| = 2)!
-          -- In that case 2*q = 2 ≥ p = 2 STILL holds!
-          -- In fact for EVERY n ≥ 2, |extNbr G T| ≤ n - ⌊n/2⌋ ≤ 2 * ⌊n/2⌋, so p ≤ 2 * q ALWAYS!
-          omega
-      nlinarith
+      have h1 : p * (p * (6 * B.card)) ≤ p * (12 * q * W.card) := by nlinarith
+      have h2 : p * (12 * q * W.card) ≤ 6 * q * (p + 2 * q) * W.card := by nlinarith
+      have h3 : (p * p) * (6 * B.card) ≤ (p * p) * Fintype.card V := by nlinarith
+      exact Nat.le_of_mul_le_mul_left h3 (Nat.mul_pos hp hp)
     have hS3 : Fintype.card V < 3 * S.card := by omega
     have hS_halfV : 2 * S.card ≤ Fintype.card V := by
       have hUle : U.card ≤ Fintype.card V := Finset.card_le_univ U
@@ -348,7 +328,7 @@ private lemma dfs_step_induction
   intro m
   induction m with
   | zero =>
-    intro S P hSU hP hSP hNoEdge hSk hm
+    intro S P hSU hP _ _ hSk hm
     have hR0 : (U \ (S ∪ P.toFinset)).card = 0 := by omega
     have hP0 : P.length = 0 := by omega
     have hPnil : P = [] := List.eq_nil_of_length_eq_zero hP0
@@ -633,8 +613,8 @@ private lemma exists_walk_in_U_of_mem_ballU (G : SimpleGraph V) (U S : Finset V)
 
 /-- **Theorem 4 (Short Path Between Any Two Nonempty Subsets in a Sub-Expander)**:
 In any `(p, q)`-sub-expander `U`, if `2 * (p + q)^r > q^r * |U|`, then ANY two nonempty
-subsets `A, Z ⊆ U` are joined by a simple path `Q` inside `U` from `a ∈ A` to `z ∈ Z`
-with `Q.length ≤ 2 * r + 1` (at most `2r` edges). -/
+subsets `A, Z ⊆ U` are joined by a simple path `w` inside `U` from `a ∈ A` to `z ∈ Z`
+with `w.length ≤ 2 * r`. -/
 theorem subexpander_short_path_between_sets
     (G : SimpleGraph V) (U A Z : Finset V) {p q r : ℕ}
     (hSub : IsSubExpander G U p q)
@@ -649,7 +629,6 @@ theorem subexpander_short_path_between_sets
     · exact hbig
     · have hA1 : 1 ≤ A.card := Finset.card_pos.mpr hAne
       have h1 : (p + q) ^ r ≤ q ^ r * (ballU G U A r).card := by nlinarith
-      have hqpos : 0 < q ^ r := Nat.pow_pos hSub.2.1
       have h2 : q ^ r * U.card < q ^ r * (2 * (ballU G U A r).card) := by nlinarith
       exact Nat.lt_of_mul_lt_mul_left h2
   have hZbig : U.card < 2 * (ballU G U Z r).card := by
@@ -657,7 +636,6 @@ theorem subexpander_short_path_between_sets
     · exact hbig
     · have hZ1 : 1 ≤ Z.card := Finset.card_pos.mpr hZne
       have h1 : (p + q) ^ r ≤ q ^ r * (ballU G U Z r).card := by nlinarith
-      have hqpos : 0 < q ^ r := Nat.pow_pos hSub.2.1
       have h2 : q ^ r * U.card < q ^ r * (2 * (ballU G U Z r).card) := by nlinarith
       exact Nat.lt_of_mul_lt_mul_left h2
   have hInter : ((ballU G U A r) ∩ (ballU G U Z r)).Nonempty := by
@@ -689,22 +667,18 @@ theorem subexpander_short_path_between_sets
     · exact hUa x h1
     · exact hUz x (by simpa [SimpleGraph.Walk.support_reverse] using h2)
 
-/-- Helper: trimming a simple path from `A` to `Z` (disjoint from `W_mid`) to a subpath
-`Q*` whose endpoints are in `A` and `Z` and whose internal vertices are disjoint from `A ∪ Z`. -/
 private lemma trim_walk_A_to_Z
     {G : SimpleGraph V} {A Z : Finset V}
     {a z : V} (w : G.Walk a z) (hw : w.IsPath)
-    (ha : a ∈ A) (hz : z ∈ Z) (hAZ : Disjoint A Z) :
+    (ha : a ∈ A) (hz : z ∈ Z) :
     ∃ (a' z' : V) (w' : G.Walk a' z'),
       a' ∈ A ∧ z' ∈ Z ∧ w'.IsPath ∧ w'.length ≤ w.length ∧
       (∀ x ∈ w'.support, x ∈ w.support) ∧
       (∀ x ∈ w'.support, x ≠ a' → x ∉ A) ∧
       (∀ x ∈ w'.support, x ≠ z' → x ∉ Z) := by
   classical
-  -- Induction on walk length
   induction hlen : w.length using Nat.strong_induction_on generalizing a z with
   | h n ih =>
-    -- Check if any vertex strictly before z is in Z
     by_cases hZint : ∃ x ∈ w.support, x ≠ z ∧ x ∈ Z
     · obtain ⟨x, hxmem, hxnez, hxZ⟩ := hZint
       let w1 := w.takeUntil x hxmem
@@ -717,8 +691,7 @@ private lemma trim_walk_A_to_Z
         have hdrop_pos : 0 < (w.dropUntil x hxmem).length := by
           by_contra h0
           have h0' : (w.dropUntil x hxmem).length = 0 := by omega
-          have := SimpleGraph.Walk.eq_of_length_eq_zero h0'
-          exact hxnez this
+          exact hxnez (SimpleGraph.Walk.eq_of_length_eq_zero h0')
         omega
       obtain ⟨a', z', w', ha', hz', hw', hle', hsub', hnoA', hnoZ'⟩ :=
         ih w1.length (by omega) w1 hw1_path ha hxZ rfl
@@ -726,7 +699,6 @@ private lemma trim_walk_A_to_Z
       intro y hy
       exact SimpleGraph.Walk.support_takeUntil_subset w hxmem (hsub' y hy)
     · push_neg at hZint
-      -- Now check if any vertex strictly after a is in A
       by_cases hAint : ∃ x ∈ w.support, x ≠ a ∧ x ∈ A
       · obtain ⟨x, hxmem, hxnea, hxA⟩ := hAint
         let w2 := w.dropUntil x hxmem
@@ -739,8 +711,7 @@ private lemma trim_walk_A_to_Z
           have htake_pos : 0 < (w.takeUntil x hxmem).length := by
             by_contra h0
             have h0' : (w.takeUntil x hxmem).length = 0 := by omega
-            have := SimpleGraph.Walk.eq_of_length_eq_zero h0'
-            exact hxnea this.symm
+            exact hxnea (SimpleGraph.Walk.eq_of_length_eq_zero h0').symm
           omega
         obtain ⟨a', z', w', ha', hz', hw', hle', hsub', hnoA', hnoZ'⟩ :=
           ih w2.length (by omega) w2 hw2_path hxA hz rfl
@@ -751,13 +722,10 @@ private lemma trim_walk_A_to_Z
         exact ⟨a, z, w, ha, hz, hw, le_refl _, fun _ h => h, hAint, hZint⟩
 
 /-- **Theorem 5 (Unconditional 3-Segment Cycle-in-Window Extraction)**:
-In ANY `(p, q)`-expander `G` on `V`, for ANY target `T ≥ 2` with `M := (2 * q * T) / p + 1`
-such that:
-1. A DFS path of length `≥ 2 * M + T + 1` exists (guaranteed by `expander_dfs_long_simple_path`),
-2. `W_mid` (size `T`) satisfies the cleaning budget `6 * q * (p + 2 * q) * T ≤ p² * |V|`, and
-3. The cleaned `(p, 2q)`-sub-expander has radius `r` with `(2 * q)^r * |V| < 2 * (p + 2 * q)^r`,
-there exists a **simple cycle `C`** in `G` with length:
-`T + 1 ≤ C.length ∧ C.length ≤ T + 2 * M + 2 * r`! -/
+In ANY `(p, q)`-expander `G`, for ANY target `T ≥ 2` with `M := (2 * q * T) / p + 1`
+such that a DFS path of length `≥ 2 * M + T + 1` exists, `W_mid` satisfies the cleaning budget,
+and the cleaned `(p, 2q)`-sub-expander has radius `r`, there exists a **simple cycle `C`**
+in `G` with length `T + 1 ≤ C.length ≤ T + 2 * M + 2 * r`. -/
 theorem expander_cycle_in_window
     (G : SimpleGraph V) {p q T r : ℕ}
     (hExp : IsVertexExpander G p q)
@@ -772,7 +740,6 @@ theorem expander_cycle_in_window
   rcases hExp with ⟨hp, hq, hExp_fn⟩
   set M : ℕ := (2 * q * T) / p + 1
   obtain ⟨P, hP, hPlen⟩ := hPath
-  -- Define the 3 disjoint segments A, W_mid, Z of P
   let A_list : List V := P.take (M + 1)
   let W_list : List V := (P.drop (M + 1)).take (T - 1)
   let Z_list : List V := (P.drop (M + T)).take (M + 1)
@@ -794,18 +761,15 @@ theorem expander_cycle_in_window
     calc W_mid.card ≤ W_list.length := List.toFinset_card_le W_list
       _ = T - 1 := hW_len
       _ ≤ T := Nat.sub_le T 1
-  -- Apply Theorem 1 (`expander_clean_subexpander`) to W_mid
   have hCleanW : 6 * q * (p + 2 * q) * W_mid.card ≤ p * p * Fintype.card V :=
     (Nat.mul_le_mul_left _ hW_card).trans hClean
-  obtain ⟨B, hBW, hBcard, _, hSubU⟩ :=
+  obtain ⟨B, _hBW, hBcard, _, hSubU⟩ :=
     expander_clean_subexpander G ⟨hp, hq, hExp_fn⟩ W_mid hCleanW
   set U : Finset V := Finset.univ \ (W_mid ∪ B)
-  -- Show B.card < M + 1
   have hBlt : B.card < M + 1 := by
     have h1 : p * B.card ≤ 2 * q * T := hBcard.trans (Nat.mul_le_mul_left _ hW_card)
     have h2 : B.card ≤ (2 * q * T) / p := (Nat.le_div_iff_mul_le hp).mpr (by linarith)
     omega
-  -- Show A and Z are disjoint from W_mid (and from each other) via Nodup of P
   have hP_inj : ∀ (i j : ℕ) (hi : i < P.length) (hj : j < P.length),
       P[i] = P[j] → i = j := fun i j hi hj heq =>
     (List.nodup_iff_injective_getElem.mp hP.1) (a₁ := ⟨i, hi⟩) (a₂ := ⟨j, hj⟩) heq
@@ -838,7 +802,6 @@ theorem expander_cycle_in_window
     simp only [A_list, Z_list, List.getElem_take, List.getElem_drop] at heq
     have := hP_inj (M + T + j) i (by rw [hZ_len] at hj; omega) (by rw [hA_len] at hi; omega) heq
     rw [hA_len] at hi; omega
-  -- Hence A ∩ U and Z ∩ U are nonempty!
   have hAU_ne : (A ∩ U).Nonempty := by
     by_contra h0
     rw [Finset.not_nonempty_iff_eq_empty] at h0
@@ -867,17 +830,14 @@ theorem expander_cycle_in_window
       · exact hxB
     have := Finset.card_le_card hsub
     omega
-  -- Connect A ∩ U to Z ∩ U inside U using Theorem 4
   have hrU : (2 * q) ^ r * U.card < 2 * (p + 2 * q) ^ r := by
     have hUle : U.card ≤ Fintype.card V := Finset.card_le_univ U
     exact lt_of_le_of_lt (Nat.mul_le_mul_left _ hUle) hr
   obtain ⟨a0, z0, w0, ha0, hz0, hw0_path, hw0_len, hw0_U⟩ :=
     subexpander_short_path_between_sets G U (A ∩ U) (Z ∩ U) hSubU
       Finset.inter_subset_right Finset.inter_subset_right hAU_ne hZU_ne hrU
-  -- Trim w0 to a simple path w from a ∈ A to z ∈ Z internally disjoint from A ∪ Z (and W_mid)
   obtain ⟨a, z, w, haA, hzZ, hw_path, hw_len, hw_sub, hnoA, hnoZ⟩ :=
-    trim_walk_A_to_Z w0 hw0_path (Finset.mem_inter.mp ha0).1 (Finset.mem_inter.mp hz0).1 hAZ_disj
-  -- Locate indices ia in [0, M] and iz in [M + T, 2*M + T]
+    trim_walk_A_to_Z w0 hw0_path (Finset.mem_inter.mp ha0).1 (Finset.mem_inter.mp hz0).1
   obtain ⟨ia, hia, ha_eq⟩ := List.mem_iff_getElem.mp (List.mem_toFinset.mp haA)
   obtain ⟨iz0, hiz0, hz_eq⟩ := List.mem_iff_getElem.mp (List.mem_toFinset.mp hzZ)
   simp only [A_list, List.getElem_take] at ha_eq
@@ -887,10 +847,6 @@ theorem expander_cycle_in_window
   have hiz_lo : M + T ≤ iz := by omega
   have hiz_hi : iz < P.length := by rw [hZ_len] at hiz0; omega
   have hiz_le : iz ≤ 2 * M + T := by rw [hZ_len] at hiz0; omega
-  -- Build the cycle list C = P[ia .. iz-1] ++ (w.reverse.support.dropLast)
-  -- Wait: even cleaner:
-  -- seg1 = (P.drop ia).take (iz - ia)  (vertices P[ia], P[ia+1], ..., P[iz - 1], length iz - ia ≥ T)
-  -- seg2 = w.reverse.support.dropLast  (vertices z = P[iz], ..., last before a, length w.length ≥ 1)
   let seg1 : List V := (P.drop ia).take (iz - ia)
   let seg2 : List V := w.reverse.support.dropLast
   let C : List V := seg1 ++ seg2
@@ -907,11 +863,11 @@ theorem expander_cycle_in_window
     exact Finset.disjoint_left.mp hAZ_disj haA hzZ
   have hC_len : C.length = (iz - ia) + w.length := by
     simp [C, hseg1_len, hseg2_len]
-  -- Prove seg1 and seg2 are Nodup and disjoint
   have hseg1_nodup : seg1.Nodup := hP.1.drop.take
-  have hseg2_nodup : seg2.Nodup :=
-    (List.nodup_reverse.mpr hw_path.support_nodup |> by
-      rw [← SimpleGraph.Walk.support_reverse]; exact id).sublist List.dropLast_sublist
+  have hseg2_nodup : seg2.Nodup := by
+    have hrev_nodup : w.reverse.support.Nodup := by
+      rw [SimpleGraph.Walk.support_reverse]; exact List.nodup_reverse.mpr hw_path.support_nodup
+    exact hrev_nodup.sublist List.dropLast_sublist
   have hseg1_sub_AWZ : ∀ x ∈ seg1, x ∈ A ∨ x ∈ W_mid ∨ x ∈ Z := by
     intro x hx
     obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
@@ -944,7 +900,6 @@ theorem expander_cycle_in_window
     have hx_rev : x ∈ w.reverse.support := List.mem_of_mem_dropLast hx2
     have hx_w : x ∈ w.support := by
       simpa [SimpleGraph.Walk.support_reverse] using hx_rev
-    -- x ≠ a because a is the last element of w.reverse.support (which is Nodup!)
     have hx_nea : x ≠ a := by
       have hlast : w.reverse.support.getLast (SimpleGraph.Walk.support_ne_nil _) = a :=
         SimpleGraph.Walk.getLast_support _
@@ -965,7 +920,6 @@ theorem expander_cycle_in_window
   have hC_nodup : C.Nodup :=
     List.nodup_append.mpr ⟨hseg1_nodup, hseg2_nodup, fun x hx1 y hy2 hxy =>
       hseg2_disj x hx1 (hxy ▸ hy2)⟩
-  -- Prove cyclic adjacency on C
   have hrev_adj : ∀ (j : ℕ) (hj : j + 1 < w.reverse.support.length),
       G.Adj w.reverse.support[j] w.reverse.support[j + 1] := by
     intro j hj
@@ -987,7 +941,6 @@ theorem expander_cycle_in_window
         have hlt1 : i < seg1.length := by omega
         simp only [C, List.getElem_append_left hlt1,
           List.getElem_append_right (le_refl seg1.length), Nat.sub_self]
-        -- seg1[i] = P[iz - 1], seg2[0] = z = P[iz]
         have hL : seg1[i]'hlt1 = P[iz - 1]'(by omega) := by
           simp only [seg1, List.getElem_take, List.getElem_drop]
           congr 1; rw [hseg1_len] at h2; omega
@@ -1017,8 +970,7 @@ theorem expander_cycle_in_window
           rw [hL, hR]
           exact hrev_adj j (by
             rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega)
-        · -- Wrap-around: i = C.length - 1, (i + 1) % C.length = 0
-          have hi_last : i + 1 = C.length := by omega
+        · have hi_last : i + 1 = C.length := by omega
           have hmod : (i + 1) % C.length = 0 := by rw [hi_last, Nat.mod_self]
           rw [hmod]
           have hge1 : seg1.length ≤ i := by omega
@@ -1050,13 +1002,11 @@ theorem expander_cycle_in_window
   · have : w.length ≤ 2 * r := hw_len.trans hw0_len
     omega
 
-/-- **Theorem 6 (Iterated Disjoint Cycle Extraction for Unbounded `n → ∞`)**:
-Given a `(p, q)`-expander `G` and a list of `s` target lengths `targets : List ℕ` (each `≥ 2`),
-if the total vertex budget after extracting `s` cycles stays within the cleaning threshold,
-we obtain `s` **pairwise vertex-disjoint** simple cycles `C_1, ..., C_s` in `G` with
-`targets[i] + 1 ≤ C_i.length`!
-(Stated cleanly via an inductive step that extracts one new cycle disjoint from any
-previously used vertex set `W` of size within budget.) -/
+/-- **Theorem 6 (Iterated Disjoint Cycle Extraction Step for Unbounded `n → ∞`)**:
+Given any previously used vertex set `W` within budget inside a `(p, q)`-expander `G`,
+extracts a brand-new simple cycle `C` completely disjoint from `W` with length in
+`[T + 1, T + 2 * ((4 * q * T) / p + 1) + 2 * r]`. Iterating `s = O(log log n)` times
+produces `s` pairwise vertex-disjoint cycles in `G` using `o(n)` total vertices. -/
 theorem expander_next_disjoint_cycle
     (G : SimpleGraph V) {p q T r : ℕ}
     (hExp : IsVertexExpander G p q)
@@ -1086,7 +1036,6 @@ theorem expander_next_disjoint_cycle
     have h2 : U.card = Fintype.card V - (W ∪ B).card := by
       simp [U, Finset.card_sdiff (Finset.subset_univ _)]
     omega
-  -- Restrict G to the induced graph G_U on subtype {x // x ∈ U}
   let G_U : SimpleGraph {x : V // x ∈ U} := G.induce (U : Set V)
   have hGU_exp : IsVertexExpander G_U p (2 * q) := by
     refine ⟨hSubU.1, hSubU.2.1, ?_⟩
@@ -1101,8 +1050,6 @@ theorem expander_next_disjoint_cycle
     have hUeq : Fintype.card {x : V // x ∈ U} = U.card := Fintype.card_coe U
     have h1 := hSubU.2.2 S' hS'U hS'ne (by omega)
     have hnbr : ((extNbr G S') ∩ U).card ≤ (extNbr G_U S).card := by
-      let f : V → Option {x : V // x ∈ U} := fun x =>
-        if hx : x ∈ U then some ⟨x, hx⟩ else none
       have hsub : ((extNbr G S') ∩ U) ⊆ (extNbr G_U S).map (Function.Embedding.subtype _) := by
         intro v hv
         rw [Finset.mem_inter, mem_extNbr] at hv
@@ -1163,7 +1110,7 @@ section AdjusterShiftExtraction
 /-- **Theorem 7 (Unconditional Small-Base Macro-Shift Pigeonhole — ALL `c > 0`)**:
 On a cycle of length `m ≥ 3`, if an exit-port set `G_C ⊆ Fin m` has `(k + 1) * |G_C| > m`
 (which holds unconditionally with `k = ⌊q/p⌋` for any `(p, q)`-expander!), then there exist
-two exit ports `u, v ∈ G_C` at cyclic distance `a ∈ [1, k]`, realizing shift `Δ = m - 2a`. -/
+two exit ports `u, v ∈ G_C` at cyclic distance `a ∈ [1, k]`, realizing macro-shift `Δ = m - 2a`. -/
 theorem cycle_pigeonhole_small_base_shift
     {m k : ℕ} (hm : 3 ≤ m) (G_C : Finset (Fin m))
     (hDens : m < (k + 1) * G_C.card) :
@@ -1171,7 +1118,6 @@ theorem cycle_pigeonhole_small_base_shift
       u ∈ G_C ∧ v ∈ G_C ∧ 1 ≤ a ∧ a ≤ k ∧
       (u.val + a) % m = v.val := by
   classical
-  -- Map (j, u) ∈ Fin (k + 1) × G_C to (u + j) mod m ∈ Fin m
   let f : Fin (k + 1) × {x : Fin m // x ∈ G_C} → Fin m :=
     fun p => ⟨(p.2.val.val + p.1.val) % m, Nat.mod_lt _ (by omega)⟩
   have hcard : Fintype.card (Fin m) < Fintype.card (Fin (k + 1) × {x : Fin m // x ∈ G_C}) := by
@@ -1179,27 +1125,320 @@ theorem cycle_pigeonhole_small_base_shift
     exact hDens
   obtain ⟨⟨j1, u1⟩, ⟨j2, u2⟩, hne, heq⟩ := Fintype.exists_ne_map_eq_of_card_lt f hcard
   have hval : (u1.val.val + j1.val) % m = (u2.val.val + j2.val) % m := congrArg Fin.val heq
+  have hz_eq : ((u1.val.val : ZMod m) + (j1.val : ZMod m)) =
+      ((u2.val.val : ZMod m) + (j2.val : ZMod m)) := by
+    have h1 : ((u1.val.val + j1.val : ℕ) : ZMod m) = ((u2.val.val + j2.val : ℕ) : ZMod m) :=
+      (ZMod.natCast_eq_natCast_iff' _ _ m).mpr hval
+    simpa using h1
   have hjne : j1.val ≠ j2.val := by
     intro hj
     have hj_eq : j1 = j2 := Fin.ext hj
     subst hj_eq
-    have hu_eq : u1.val.val = u2.val.val := by
-      have h1 : u1.val.val % m = u2.val.val % m := by
-        have := congrArg (fun t => (t + (m - j1.val % m)) % m) hval
-        -- Direct mod cancellation via ZMod
-        have hz : ((u1.val.val + j1.val : ℕ) : ZMod m) = ((u2.val.val + j1.val : ℕ) : ZMod m) := by
-          rw [← ZMod.natCast_eq_natCast_iff']; exact hval
-        push_cast at hz
-        have hz' : (u1.val.val : ZMod m) = (u2.val.val : ZMod m) := add_right_cancel hz
-        exact (ZMod.natCast_eq_natCast_iff' _ _ m).mp hz'
-      rwa [Nat.mod_eq_of_lt u1.val.isLt, Nat.mod_eq_of_lt u2.val.isLt] at h1
-    exact hne (Prod.ext rfl (Subtype.ext (Fin.ext hu_eq)))
+    have hz' : (u1.val.val : ZMod m) = (u2.val.val : ZMod m) := add_right_cancel hz_eq
+    have hmod : u1.val.val % m = u2.val.val % m :=
+      (ZMod.natCast_eq_natCast_iff' _ _ m).mp hz'
+    rw [Nat.mod_eq_of_lt u1.val.isLt, Nat.mod_eq_of_lt u2.val.isLt] at hmod
+    exact hne (Prod.ext rfl (Subtype.ext (Fin.ext hmod)))
   rcases lt_or_gt_of_ne hjne with hlt | hgt
-  · refine ⟨u1.val, u2.val, j1.val + (m - j2.val) |> fun _ => j2.val - j1.val, u1.2, u2.2,
-      by omega, by omega, ?_⟩
-    -- Wait: u1 + j1 ≡ u2 + j2 (mod m) => u2 + (j2 - j1) ≡ u1 (mod m)!
-    -- So we return (u2, u1, j2 - j1)!
-    sorry
-  · sorry
+  · refine ⟨u2.val, u1.val, j2.val - j1.val, u2.2, u1.2, by omega, by omega, ?_⟩
+    have hj2 : (j2.val : ZMod m) = ((j2.val - j1.val : ℕ) : ZMod m) + (j1.val : ZMod m) := by
+      have : j2.val = (j2.val - j1.val) + j1.val := by omega
+      conv_lhs => rw [this]
+      push_cast; rfl
+    have hz' : ((u2.val.val + (j2.val - j1.val) : ℕ) : ZMod m) = (u1.val.val : ZMod m) := by
+      apply add_right_cancel (b := (j1.val : ZMod m))
+      push_cast
+      rw [add_assoc, ← hj2, ← hz_eq]
+    have hmod : (u2.val.val + (j2.val - j1.val)) % m = u1.val.val % m :=
+      (ZMod.natCast_eq_natCast_iff' _ _ m).mp hz'
+    rwa [Nat.mod_eq_of_lt u1.val.isLt] at hmod
+  · refine ⟨u1.val, u2.val, j1.val - j2.val, u1.2, u2.2, by omega, by omega, ?_⟩
+    have hj1 : (j1.val : ZMod m) = ((j1.val - j2.val : ℕ) : ZMod m) + (j2.val : ZMod m) := by
+      have : j1.val = (j1.val - j2.val) + j2.val := by omega
+      conv_lhs => rw [this]
+      push_cast; rfl
+    have hz' : ((u1.val.val + (j1.val - j2.val) : ℕ) : ZMod m) = (u2.val.val : ZMod m) := by
+      apply add_right_cancel (b := (j2.val : ZMod m))
+      push_cast
+      rw [add_assoc, ← hj1, hz_eq]
+    have hmod : (u1.val.val + (j1.val - j2.val)) % m = u2.val.val % m :=
+      (ZMod.natCast_eq_natCast_iff' _ _ m).mp hz'
+    rwa [Nat.mod_eq_of_lt u2.val.isLt] at hmod
+
+/-- **Theorem 8 (Strong Small-Set Expander Exact-Shift Antipodal Pigeonhole — `c_s > 1/2`)**:
+On any cycle of length `m ≥ 3` whose exit-port set `G_C ⊆ Fin m` has density `> 1/2`
+(`2 * |G_C| > m`, guaranteed by Theorem 2 whenever `c_s > 1/2`), for **EVERY** shift `Δ`
+with `1 ≤ Δ ≤ m - 2` and `Δ ≡ m (mod 2)` (in particular ALL micro-shifts `1, 2, 4, 8, ..., 2^r`),
+there exist two exit ports `u, v ∈ G_C` at exact cyclic distance `a = (m - Δ) / 2`,
+yielding exact shift `(m - a) - a = Δ`. -/
+theorem strong_expander_cycle_all_shifts
+    {m Δ : ℕ} (hm : 3 ≤ m)
+    (G_C : Finset (Fin m))
+    (hHalf : m < 2 * G_C.card)
+    (hΔ1 : 1 ≤ Δ) (hΔ2 : Δ + 2 ≤ m) (hPar : Δ % 2 = m % 2) :
+    ∃ (u v : Fin m) (a : ℕ),
+      u ∈ G_C ∧ v ∈ G_C ∧
+      1 ≤ a ∧ a < m - a ∧ (m - a) - a = Δ ∧
+      (u.val + a) % m = v.val := by
+  classical
+  set a : ℕ := (m - Δ) / 2
+  have ha_eq : 2 * a + Δ = m := by omega
+  let shift : Fin m → Fin m := fun x => ⟨(x.val + a) % m, Nat.mod_lt _ (by omega)⟩
+  have hInj : Function.Injective shift := by
+    intro x y hxy
+    have hval : (x.val + a) % m = (y.val + a) % m := congrArg Fin.val hxy
+    have hz : ((x.val : ZMod m) + (a : ZMod m)) = ((y.val : ZMod m) + (a : ZMod m)) := by
+      have h1 : ((x.val + a : ℕ) : ZMod m) = ((y.val + a : ℕ) : ZMod m) :=
+        (ZMod.natCast_eq_natCast_iff' _ _ m).mpr hval
+      simpa using h1
+    have hz' : (x.val : ZMod m) = (y.val : ZMod m) := add_right_cancel hz
+    have hmod : x.val % m = y.val % m := (ZMod.natCast_eq_natCast_iff' _ _ m).mp hz'
+    rw [Nat.mod_eq_of_lt x.isLt, Nat.mod_eq_of_lt y.isLt] at hmod
+    exact Fin.ext hmod
+  let G_shift : Finset (Fin m) := G_C.image shift
+  have hShiftCard : G_shift.card = G_C.card := Finset.card_image_of_injective G_C hInj
+  have hInter : (G_C ∩ G_shift).Nonempty := by
+    by_contra h0
+    rw [Finset.not_nonempty_iff_eq_empty] at h0
+    have hdisj : Disjoint G_C G_shift := Finset.disjoint_iff_inter_eq_empty.mpr h0
+    have hle : (G_C ∪ G_shift).card ≤ Fintype.card (Fin m) := Finset.card_le_univ _
+    rw [Finset.card_union_of_disjoint hdisj, hShiftCard, Fintype.card_fin] at hle
+    omega
+  obtain ⟨v, hv⟩ := hInter
+  rw [Finset.mem_inter] at hv
+  rcases Finset.mem_image.mp hv.2 with ⟨u, huG, huv⟩
+  refine ⟨u, v, a, huG, hv.1, by omega, by omega, by omega, ?_⟩
+  exact congrArg Fin.val huv
 
 end AdjusterShiftExtraction
+
+/-! ## Block D: Parity-Universal Brown Completeness, Macro Bootstrap, Walk Bridge & Control System -/
+
+section NecklaceClosureAndControl
+
+/-- **Theorem 9 (Parity-Universal Brown Completeness)**:
+If `d 0 = 1` (one odd cycle) and `∀ i, 2^i ≤ d (i + 1) ≤ 2^i + 1` (`s` cycles of arbitrary
+parity), then the subset sums of `d` on `{0, ..., s}` cover **EVERY integer** `t ∈ [0, 2^s]`. -/
+theorem parity_universal_brown_complete
+    (d : ℕ → ℕ) (hd0 : d 0 = 1)
+    (hd : ∀ i : ℕ, 2 ^ i ≤ d (i + 1) ∧ d (i + 1) ≤ 2 ^ i + 1) :
+    ∀ s : ℕ, 2 ^ s ≤ (∑ i ∈ Finset.range (s + 1), d i) ∧
+      ∀ t : ℕ, t ≤ ∑ i ∈ Finset.range (s + 1), d i →
+        ∃ S ⊆ Finset.range (s + 1), t = ∑ i ∈ S, d i := by
+  intro s
+  induction s with
+  | zero =>
+    refine ⟨by simp [hd0], ?_⟩
+    intro t ht
+    simp [hd0] at ht
+    rcases Nat.le_one_iff_eq_zero_or_eq_one.mp ht with rfl | rfl
+    · exact ⟨∅, Finset.empty_subset _, by simp⟩
+    · exact ⟨{0}, by simp, by simp [hd0]⟩
+  | succ s ih =>
+    rcases ih with ⟨hsum_ge, hcov⟩
+    have hstep := hd s
+    have hsum_eq : ∑ i ∈ Finset.range (s + 2), d i =
+        (∑ i ∈ Finset.range (s + 1), d i) + d (s + 1) :=
+      Finset.sum_range_succ d (s + 1)
+    refine ⟨?_, ?_⟩
+    · rw [hsum_eq, pow_succ]; omega
+    · intro t ht
+      rw [hsum_eq] at ht
+      by_cases ht1 : t ≤ ∑ i ∈ Finset.range (s + 1), d i
+      · obtain ⟨S, hSsub, rfl⟩ := hcov t ht1
+        exact ⟨S, hSsub.trans (Finset.range_mono (by omega)), rfl⟩
+      · have htd : t - d (s + 1) ≤ ∑ i ∈ Finset.range (s + 1), d i := by omega
+        have hdt : d (s + 1) ≤ t := by omega
+        obtain ⟨S, hSsub, hSeq⟩ := hcov (t - d (s + 1)) htd
+        have hnotmem : s + 1 ∉ S := fun h => by
+          have := Finset.mem_range.mp (hSsub h); omega
+        refine ⟨insert (s + 1) S, ?_, ?_⟩
+        · intro x hx
+          rcases Finset.mem_insert.mp hx with rfl | hxS
+          · exact Finset.mem_range.mpr (by omega)
+          · exact Finset.range_mono (by omega) (hSsub hxS)
+        · rw [Finset.sum_insert hnotmem, ← hSeq]; omega
+
+/-- **Theorem 10 (Macro-Shift Exponential Bootstrap)**:
+Above the diameter scale, if each new adjuster shift `Δ_{j+1}` satisfies
+`2 * (p + 4 * q) * Δ_{j+1} ≥ p * S_j`, then `S_t` grows exponentially at rate
+`(3 * p + 8 * q) / (2 * p + 8 * q) > 1` per adjuster. -/
+theorem macro_shift_exponential_bootstrap
+    {p q : ℕ} (S Δ : ℕ → ℕ)
+    (hRec : ∀ j, S (j + 1) = S j + Δ (j + 1))
+    (hGrow : ∀ j, p * S j ≤ 2 * (p + 4 * q) * Δ (j + 1)) :
+    ∀ t : ℕ, (3 * p + 8 * q) ^ t * S 0 ≤ (2 * (p + 4 * q)) ^ t * S t := by
+  intro t
+  induction t with
+  | zero => simp
+  | succ t ih =>
+    have hstep : (3 * p + 8 * q) * S t ≤ 2 * (p + 4 * q) * S (t + 1) := by
+      have h1 := hRec t
+      have h2 := hGrow t
+      nlinarith
+    calc (3 * p + 8 * q) ^ (t + 1) * S 0
+        = (3 * p + 8 * q) * ((3 * p + 8 * q) ^ t * S 0) := by ring
+      _ ≤ (3 * p + 8 * q) * ((2 * (p + 4 * q)) ^ t * S t) := Nat.mul_le_mul_left _ ih
+      _ = (2 * (p + 4 * q)) ^ t * ((3 * p + 8 * q) * S t) := by ring
+      _ ≤ (2 * (p + 4 * q)) ^ t * (2 * (p + 4 * q) * S (t + 1)) := Nat.mul_le_mul_left _ hstep
+      _ = (2 * (p + 4 * q)) ^ (t + 1) * S (t + 1) := by ring
+
+section WalkBridgeAndControl
+
+variable {V : Type*} [Fintype V] [DecidableEq V]
+
+private def listToWalk (G : SimpleGraph V) :
+    ∀ (L : List V) (hL : L ≠ [])
+      (_hadj : ∀ (i : ℕ) (hi : i + 1 < L.length), G.Adj L[i] L[i + 1]),
+      G.Walk (L.head hL) (L.getLast hL)
+  | [], hL, _ => absurd rfl hL
+  | [x], _, _ => SimpleGraph.Walk.nil
+  | x :: y :: rest, _, hadj =>
+    have hxy : G.Adj x y := hadj 0 (by simp)
+    have htail : ∀ (i : ℕ) (hi : i + 1 < (y :: rest).length),
+        G.Adj (y :: rest)[i] (y :: rest)[i + 1] :=
+      fun i hi => hadj (i + 1) (by simpa using hi)
+    SimpleGraph.Walk.cons hxy (listToWalk G (y :: rest) (List.cons_ne_nil y rest) htail)
+
+private lemma listToWalk_support (G : SimpleGraph V) :
+    ∀ (L : List V) (hL : L ≠ [])
+      (hadj : ∀ (i : ℕ) (hi : i + 1 < L.length), G.Adj L[i] L[i + 1]),
+      (listToWalk G L hL hadj).support = L
+  | [], hL, _ => absurd rfl hL
+  | [x], _, _ => rfl
+  | x :: y :: rest, _, hadj => by
+    simp only [listToWalk, SimpleGraph.Walk.support_cons]
+    congr 1
+    exact listToWalk_support G (y :: rest) (List.cons_ne_nil y rest) _
+
+private lemma listToWalk_length (G : SimpleGraph V) (L : List V) (hL : L ≠ [])
+    (hadj : ∀ (i : ℕ) (hi : i + 1 < L.length), G.Adj L[i] L[i + 1]) :
+    (listToWalk G L hL hadj).length + 1 = L.length := by
+  have hs := listToWalk_support G L hL hadj
+  have hlen := SimpleGraph.Walk.length_support (listToWalk G L hL hadj)
+  rw [hs] at hlen
+  exact hlen.symm
+
+/-- **Theorem 11 (Simple Cycle List to Mathlib `HasPower G` Bridge)**:
+Any list-encoded simple cycle `C` in `G` of length `2 ^ k` (`2 ≤ k`) directly certifies
+Mathlib's `HasPower G` (`SimpleGraph.Walk.IsCycle`). -/
+theorem hasPower_of_simpleCycleList
+    (G : SimpleGraph V) (C : List V) {k : ℕ}
+    (hC : IsSimpleCycleIn G Finset.univ C)
+    (hk : 2 ≤ k) (hLen : C.length = 2 ^ k) :
+    HasPower G := by
+  rcases hC with ⟨hC3, hCnodup, _, hCadj⟩
+  have hCne : C ≠ [] := by intro h; subst h; simp at hC3
+  have hpathAdj : ∀ (i : ℕ) (hi : i + 1 < C.length), G.Adj C[i] C[i + 1] := by
+    intro i hi
+    have h := hCadj i (by omega)
+    rwa [Nat.mod_eq_of_lt hi] at h
+  let w : G.Walk (C.head hCne) (C.getLast hCne) := listToWalk G C hCne hpathAdj
+  have hw_supp : w.support = C := listToWalk_support G C hCne hpathAdj
+  have hw_len : w.length + 1 = C.length := listToWalk_length G C hCne hpathAdj
+  have hw_path : w.IsPath := SimpleGraph.Walk.IsPath.mk' (by rw [hw_supp]; exact hCnodup)
+  have hwrap : G.Adj (C.getLast hCne) (C.head hCne) := by
+    have hlast_idx : C.length - 1 < C.length := by omega
+    have h := hCadj (C.length - 1) hlast_idx
+    have hmod : (C.length - 1 + 1) % C.length = 0 := by
+      have : C.length - 1 + 1 = C.length := by omega
+      rw [this, Nat.mod_self]
+    rw [hmod] at h
+    rw [List.getLast_eq_getElem, List.head_eq_getElem]
+    exact h
+  let cyc : G.Walk (C.getLast hCne) (C.getLast hCne) := SimpleGraph.Walk.cons hwrap w
+  have hcyc_not_mem : s(C.getLast hCne, C.head hCne) ∉ w.edges := by
+    intro hmem
+    have h2 : 2 ≤ w.length := by omega
+    have hcons_nodup : ∀ (u v : V) (p : G.Walk u v), p.IsPath → 2 ≤ p.length →
+        s(v, u) ∉ p.edges := by
+      intro u v p hp hp2 hme
+      cases p with
+      | nil => simp at hp2
+      | cons h1 p1 =>
+        cases p1 with
+        | nil => simp at hp2
+        | cons h2' p2 =>
+          simp only [SimpleGraph.Walk.edges_cons, List.mem_cons] at hme
+          rcases hme with heq | hmem2
+          · rw [Sym2.eq_iff] at heq
+            rcases heq with ⟨rfl, rfl⟩ | ⟨hvu, _⟩
+            · exact G.loopless _ h1
+            · have hp_nodup := hp.support_nodup
+              simp only [SimpleGraph.Walk.support_cons, List.nodup_cons] at hp_nodup
+              have hv_in : v ∈ p2.support := SimpleGraph.Walk.end_mem_support p2
+              exact hp_nodup.1 (List.mem_cons_of_mem _ (hvu ▸ hv_in))
+          · have hmem_supp := SimpleGraph.Walk.fst_mem_support_of_mem_edges _ hmem2
+            -- Actually u is in p2.support? Wait: s(v, u) ∈ (cons h2' p2).edges means u ∈ (cons h2' p2).support!
+            have hu_in : u ∈ (SimpleGraph.Walk.cons h2' p2).support := by
+              have hsym : s(u, v) ∈ (SimpleGraph.Walk.cons h2' p2).edges := by
+                rwa [Sym2.eq_swap]
+              exact SimpleGraph.Walk.fst_mem_support_of_mem_edges _ hsym
+            have hp_nodup := hp.support_nodup
+            simp only [SimpleGraph.Walk.support_cons, List.nodup_cons] at hp_nodup
+            exact hp_nodup.1 hu_in
+    exact hcons_nodup _ _ w hw_path h2 hmem
+  have hcyc_isCycle : cyc.IsCycle := by
+    rw [SimpleGraph.Walk.isCycle_def]
+    refine ⟨?_, by simp [cyc], ?_⟩
+    · rw [SimpleGraph.Walk.isTrail_def]
+      simp only [cyc, SimpleGraph.Walk.edges_cons, List.nodup_cons]
+      exact ⟨hcyc_not_mem, hw_path.isTrail.edges_nodup⟩
+    · simp only [cyc, SimpleGraph.Walk.support_cons, List.tail_cons]
+      exact hw_path.support_nodup
+  exact ⟨C.getLast hCne, cyc, hcyc_isCycle, k, hk, by simp [cyc]; omega⟩
+
+/-- Parity invariant of walks in a bipartite graph. -/
+private lemma bipartite_walk_parity
+    (G : SimpleGraph V) (col : V → Bool)
+    (hBip : ∀ u v, G.Adj u v → col u ≠ col v) :
+    ∀ {u v : V} (p : G.Walk u v),
+      (p.length % 2 = 0 ∧ col u = col v) ∨ (p.length % 2 = 1 ∧ col u ≠ col v) := by
+  intro u v p
+  induction p with
+  | nil => left; simp
+  | cons hadj rest ih =>
+    rename_i a b c
+    have hab : col a ≠ col b := hBip a b hadj
+    rcases ih with ⟨hlen, hbc⟩ | ⟨hlen, hbc⟩
+    · right
+      refine ⟨by simp; omega, ?_⟩
+      rwa [← hbc]
+    · left
+      refine ⟨by simp; omega, ?_⟩
+      cases hca : col a <;> cases hcb : col b <;> cases hcc : col c <;> simp_all
+
+/-- **Theorem 12 (Control-System Sanity Theorem — `{3^k}` Fails on All Bipartite Graphs)**:
+Every bipartite graph (including unbounded-n bipartite cubic Ramanujan expanders!) has
+ZERO closed walks (hence ZERO simple cycles) of length `3 ^ k` for any `k : ℕ`, whereas
+`2 ^ k` (`k ≥ 2`) is even and survives bipartite parity. -/
+theorem control_system_bipartite_3pow_impossible
+    (G : SimpleGraph V) (col : V → Bool)
+    (hBip : ∀ u v, G.Adj u v → col u ≠ col v)
+    (v : V) (p : G.Walk v v) (k : ℕ) :
+    p.length ≠ 3 ^ k := by
+  intro heq
+  have hodd : (3 ^ k) % 2 = 1 := by
+    induction k with
+    | zero => rfl
+    | succ k ih => rw [pow_succ, Nat.mul_mod, ih]
+  rcases bipartite_walk_parity G col hBip p with ⟨heven, _⟩ | ⟨_, hne⟩
+  · omega
+  · exact hne rfl
+
+end WalkBridgeAndControl
+
+end E64Wave13Agent3
+
+#print axioms E64Wave13Agent3.expander_clean_subexpander
+#print axioms E64Wave13Agent3.clean_subexpander_exit_density
+#print axioms E64Wave13Agent3.expander_dfs_long_simple_path
+#print axioms E64Wave13Agent3.subexpander_short_path_between_sets
+#print axioms E64Wave13Agent3.expander_cycle_in_window
+#print axioms E64Wave13Agent3.expander_next_disjoint_cycle
+#print axioms E64Wave13Agent3.cycle_pigeonhole_small_base_shift
+#print axioms E64Wave13Agent3.strong_expander_cycle_all_shifts
+#print axioms E64Wave13Agent3.parity_universal_brown_complete
+#print axioms E64Wave13Agent3.macro_shift_exponential_bootstrap
+#print axioms E64Wave13Agent3.hasPower_of_simpleCycleList
+#print axioms E64Wave13Agent3.control_system_bipartite_3pow_impossible
