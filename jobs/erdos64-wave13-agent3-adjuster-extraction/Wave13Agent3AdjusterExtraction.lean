@@ -1370,6 +1370,7 @@ private lemma listToWalk_length (G : SimpleGraph V) (L : List V) (hL : L ≠ [])
   rw [hs] at hlen
   exact hlen.symm
 
+omit [DecidableEq V] in
 /-- **Theorem 11 (Simple Cycle List to Mathlib `HasPower G` Bridge)**:
 Any list-encoded simple cycle `C` in `G` of length `2 ^ k` (`2 ≤ k`) directly certifies
 Mathlib's `HasPower G` (`SimpleGraph.Walk.IsCycle`). -/
