@@ -202,7 +202,7 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
       refine ⟨?_, ?_, ?_, ?_⟩
       · intro j hj
         have hj1 : j ≠ 1 := by omega
-        simp [coeff_neg, coeff_X, hj1, Ne.symm hj1]
+        simp [coeff_X, Ne.symm hj1]
       · exact ⟨⟨-1, by simp⟩, by simp⟩
       · intro j hj hpar; omega
       · intro h; omega
@@ -231,7 +231,7 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
       · intro j hj
         have hj3 : j ≠ 3 := by omega
         have hj1 : j ≠ 1 := by omega
-        simp [coeff_X_pow, coeff_X, hj3, hj1, Ne.symm hj1]
+        simp [coeff_X_pow, coeff_X, hj3, Ne.symm hj1]
       · exact ⟨⟨-8, by simp [coeff_X_pow, coeff_X]⟩, by simp [coeff_X]⟩
       · intro j hj hpar
         have hj1 : j = 1 := by omega
@@ -319,21 +319,37 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
           fun hj0 => ih3.1 (j - 1) (by omega)
         have hp4 : P4.coeff j = 0 ∧ Q4.coeff j = 0 := ih4.1 j (by omega)
         have t1P : (if j = 0 then (0 : ℤ) else 4 * ((N : ℤ) - 1) * P1.coeff (j - 1)) = 0 := by
-          split_ifs with h0; · rfl; · rw [(hp1 h0).1, mul_zero]
+          split_ifs with h0
+          · rfl
+          · rw [(hp1 h0).1, mul_zero]
         have t1Q : (if j = 0 then (0 : ℤ) else 4 * ((N : ℤ) - 1) * Q1.coeff (j - 1)) = 0 := by
-          split_ifs with h0; · rfl; · rw [(hp1 h0).2, mul_zero]
+          split_ifs with h0
+          · rfl
+          · rw [(hp1 h0).2, mul_zero]
         have t2P : (if j < 2 then (0 : ℤ) else f2 * (2 * (N : ℤ) - 3) * P2.coeff (j - 2)) = 0 := by
-          split_ifs with h2; · rfl; · rw [(hp2a h2).1, mul_zero]
+          split_ifs with h2
+          · rfl
+          · rw [(hp2a h2).1, mul_zero]
         have t2Q : (if j < 2 then (0 : ℤ) else f2 * (2 * (N : ℤ) - 3) * Q2.coeff (j - 2)) = 0 := by
-          split_ifs with h2; · rfl; · rw [(hp2a h2).2, mul_zero]
+          split_ifs with h2
+          · rfl
+          · rw [(hp2a h2).2, mul_zero]
         have t3P : (if j = 0 then (0 : ℤ) else f3 * (4 * (N : ℤ) - 2) * P3.coeff (j - 1)) = 0 := by
-          split_ifs with h0; · rfl; · rw [(hp3 h0).1, mul_zero]
+          split_ifs with h0
+          · rfl
+          · rw [(hp3 h0).1, mul_zero]
         have t3Q : (if j = 0 then (0 : ℤ) else f3 * (4 * (N : ℤ) - 2) * Q3.coeff (j - 1)) = 0 := by
-          split_ifs with h0; · rfl; · rw [(hp3 h0).2, mul_zero]
+          split_ifs with h0
+          · rfl
+          · rw [(hp3 h0).2, mul_zero]
         have t3bP : (if j = 0 then (0 : ℤ) else f3 * (4 * ((M : ℤ) + 1)) * Q3.coeff (j - 1)) = 0 := by
-          split_ifs with h0; · rfl; · rw [(hp3 h0).2, mul_zero]
+          split_ifs with h0
+          · rfl
+          · rw [(hp3 h0).2, mul_zero]
         have t3bQ : (if j = 0 then (0 : ℤ) else f3 * 6 * P3.coeff (j - 1)) = 0 := by
-          split_ifs with h0; · rfl; · rw [(hp3 h0).1, mul_zero]
+          split_ifs with h0
+          · rfl
+          · rw [(hp3 h0).1, mul_zero]
         constructor
         · rw [t1P, t2P, hp2b.1, hp2b.2, t3P, t3bP, hp4.1]; ring
         · rw [t1Q, t2Q, hp2b.1, hp2b.2, t3Q, t3bQ, hp4.2]; ring
@@ -376,7 +392,7 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
             · exact dvd_zero _
             · have hd := (ih2.2.2.1 (j - 2) (by omega) (by omega)).1
               have heq : eP N j = eP (m + 2) (j - 2) := by
-                dsimp [eP, N]; congr 1 <;> omega
+                dsimp [eP, N]; split_ifs <;> omega
               rw [heq]
               exact dvd_mul_of_dvd_right hd _
           have ht2b : (2 : ℤ) ^ eP N j ∣ f2 * (4 * (N : ℤ)) * P2.coeff j := by
@@ -421,7 +437,7 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
                   have hev : (2 : ℤ) ∣ ((N : ℤ) - (M : ℤ) - 2) := by
                     refine ⟨((N - 1) / 2 : ℕ) - (k : ℤ) - 1, ?_⟩; omega
                   obtain ⟨t, ht⟩ := hev
-                  exact ⟨f4 * t, by linarith⟩
+                  exact ⟨f4 * t, by rw [ht]; ring⟩
                 have hd := hP_any m (by omega) j (by omega) (by omega)
                 have hm : (2 : ℤ) ^ (2 + (m - j) / 4) ∣ f4 * (2 * ((N : ℤ) - (M : ℤ) - 2)) * P4.coeff j := by
                   rw [pow_add]; exact mul_dvd_mul h4 hd
@@ -1405,8 +1421,7 @@ private lemma hatPQ_eval_succ4
   constructor <;> (
     simp only [eval₂_sub, eval₂_add, eval₂_neg, eval₂_mul, eval₂_C, eval₂_pow, eval₂_X]
     simp only [eq_intCast, Int.cast_mul, Int.cast_sub, Int.cast_add, Int.cast_natCast,
-      Int.cast_ofNat, Int.cast_one]
-    ring)
+      Int.cast_ofNat, Int.cast_one])
 
 private lemma ode_coeff_formula
     {K : Type*} [Field K] [CharZero K]
@@ -1485,27 +1500,27 @@ private lemma ode_coeff_formula
       simp only [pow_one] at this
       rw [this]; split_ifs with hlt; · rfl
       · congr 2; · exact_mod_cast (by omega : n - 1 + 1 = n)
-        · congr 1; omega
+        · omega
     have hx2 : (C (16 * a1) * X ^ 2 * derivative B).coeff n =
         if n < 2 then 0 else 16 * a1 * ((n - 1 : ℕ) : K) * B.coeff (n - 1) := by
       rw [hcdB _ 2 n (by omega)]; split_ifs with hlt; · rfl
       · congr 2; · exact_mod_cast (by omega : n - 2 + 1 = n - 1)
-        · congr 1; omega
+        · omega
     have hx3 : (C (8 * a1 ^ 2 + 16) * X ^ 3 * derivative B).coeff n =
         if n < 3 then 0 else (8 * a1 ^ 2 + 16) * ((n - 2 : ℕ) : K) * B.coeff (n - 2) := by
       rw [hcdB _ 3 n (by omega)]; split_ifs with hlt; · rfl
       · congr 2; · exact_mod_cast (by omega : n - 3 + 1 = n - 2)
-        · congr 1; omega
+        · omega
     have hx4 : (C (16 * a1) * X ^ 4 * derivative B).coeff n =
         if n < 4 then 0 else 16 * a1 * ((n - 3 : ℕ) : K) * B.coeff (n - 3) := by
       rw [hcdB _ 4 n (by omega)]; split_ifs with hlt; · rfl
       · congr 2; · exact_mod_cast (by omega : n - 4 + 1 = n - 3)
-        · congr 1; omega
+        · omega
     have hx5 : (C (8 : K) * X ^ 5 * derivative B).coeff n =
         if n < 5 then 0 else 8 * ((n - 4 : ℕ) : K) * B.coeff (n - 4) := by
       rw [hcdB _ 5 n (by omega)]; split_ifs with hlt; · rfl
       · congr 2; · exact_mod_cast (by omega : n - 5 + 1 = n - 4)
-        · congr 1; omega
+        · omega
     have hb0 : (C (-4 : K) * B).coeff n = -4 * B.coeff n := by rw [coeff_C_mul]
     have hb2 := hcB (4 * a1 ^ 2 + 32 - 24 * w) 2 n
     have hb3 := hcB (40 * a1 - 24 * a1 * w) 3 n
