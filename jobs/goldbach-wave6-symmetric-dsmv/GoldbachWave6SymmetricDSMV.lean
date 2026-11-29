@@ -194,28 +194,27 @@ theorem odd_char_quaternary_sigma2_resonance
     χ.val k₁ * χ.val k₂ * χ.val (N - m * k₁) * χ.val (N - m * k₂) = 1 := by
   rw [χ.val_sub_neg (m * k₁) hlt₁ hndvd_mk₁, χ.val_sub_neg (m * k₂) hlt₂ hndvd_mk₂]
   rw [χ.val_mul, χ.val_mul]
-  have hm : χ.val m * χ.val m = 1 := χ.val_sq_one m hndvd_m
-  have hk₁ : χ.val k₁ * χ.val k₁ = 1 := χ.val_sq_one k₁ hndvd_k₁
-  have hk₂ : χ.val k₂ * χ.val k₂ = 1 := χ.val_sq_one k₂ hndvd_k₂
-  have hneg :
-      χ.val k₁ * χ.val k₂ * -(χ.val m * χ.val k₁) * -(χ.val m * χ.val k₂)
-        = (χ.val k₁ * χ.val k₁) * (χ.val k₂ * χ.val k₂) * (χ.val m * χ.val m) := by
-    rw [Int.mul_neg, Int.mul_neg, Int.neg_mul, Int.neg_neg]
-    have s1 : χ.val k₁ * χ.val k₂ * (χ.val m * χ.val k₁) * (χ.val m * χ.val k₂)
-        = ((χ.val k₁ * χ.val k₁) * (χ.val k₂ * χ.val k₂)) * (χ.val m * χ.val m) := by
-      simp only [Int.mul_assoc]
-      have c1 : χ.val k₂ * (χ.val m * (χ.val k₁ * (χ.val m * χ.val k₂)))
-          = χ.val k₁ * (χ.val k₂ * (χ.val k₂ * (χ.val m * χ.val m))) := by
-        rw [Int.mul_comm (χ.val m) (χ.val k₂)]
-        rw [Int.mul_left_comm (χ.val k₁) (χ.val k₂) (χ.val m)]
-        rw [Int.mul_left_comm (χ.val m) (χ.val k₁)]
-        rw [Int.mul_left_comm (χ.val k₂) (χ.val k₁)]
-        rw [Int.mul_left_comm (χ.val m) (χ.val k₂)]
-        rw [Int.mul_comm (χ.val m) (χ.val k₂)]
-      rw [c1]
-    exact s1
-  rw [hneg, hk₁, hk₂, hm]
-  decide
+  have hz : χ.val m * χ.val m = 1 := χ.val_sq_one m hndvd_m
+  have hx : χ.val k₁ * χ.val k₁ = 1 := χ.val_sq_one k₁ hndvd_k₁
+  have hy : χ.val k₂ * χ.val k₂ = 1 := χ.val_sq_one k₂ hndvd_k₂
+  generalize χ.val k₁ = x at hx ⊢
+  generalize χ.val k₂ = y at hy ⊢
+  generalize χ.val m = z at hz ⊢
+  rw [Int.mul_neg, Int.mul_neg, Int.neg_mul, Int.neg_neg]
+  calc (x * y * (z * x)) * (z * y)
+      = (x * (y * (z * x))) * (z * y) := by rw [Int.mul_assoc]
+    _ = (x * ((z * x) * y)) * (z * y) := by rw [Int.mul_comm y (z * x)]
+    _ = (x * (z * (x * y))) * (z * y) := by rw [Int.mul_assoc z x y]
+    _ = (x * ((x * y) * z)) * (z * y) := by rw [Int.mul_comm z (x * y)]
+    _ = ((x * (x * y)) * z) * (z * y) := by rw [← Int.mul_assoc x (x * y) z]
+    _ = (((x * x) * y) * z) * (z * y) := by rw [← Int.mul_assoc x x y]
+    _ = ((1 * y) * z) * (z * y) := by rw [hx]
+    _ = (y * z) * (z * y) := by rw [Int.one_mul]
+    _ = y * (z * (z * y)) := by rw [Int.mul_assoc]
+    _ = y * ((z * z) * y) := by rw [← Int.mul_assoc z z y]
+    _ = y * (1 * y) := by rw [hz]
+    _ = y * y := by rw [Int.one_mul]
+    _ = 1 := hy
 
 /-! ### Exact Finite-List Cauchy-Schwarz & Symmetric DSMV Reduction (`P'_sym => R > 0`) -/
 
@@ -360,16 +359,17 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
             have f3 : A * (A * B) = A * A * B := by simp only [Int.mul_assoc]
             have f4 : A * (2 * (a * b * D)) = 2 * (A * a * b * D) := by
               rw [Int.mul_left_comm A 2]; simp only [Int.mul_assoc]
-            rw [f1, f2, f3, f4]
+            have f5 : A * (D * D) = A * D * D := (Int.mul_assoc A D D).symm
+            rw [f1, f2, f3, f4, f5]
           rw [distA]
           omega
         rw [hid]
         omega
-      by_contra hlt
-      have hneg : (a * a + A) * (b * b + B) - (a * b + D) * (a * b + D) < 0 := by omega
-      have hmul_neg : A * ((a * a + A) * (b * b + B) - (a * b + D) * (a * b + D)) < 0 :=
-        Int.mul_neg_of_pos_of_neg hApos hneg
-      omega
+      exact Decidable.byContradiction fun hlt => by
+        have hneg : (a * a + A) * (b * b + B) - (a * b + D) * (a * b + D) < 0 := by omega
+        have hmul_neg : A * ((a * a + A) * (b * b + B) - (a * b + D) * (a * b + D)) < 0 :=
+          Int.mul_neg_of_pos_of_neg hApos hneg
+        omega
 
 /-- Integer square-root extraction: if `x^2 ≤ B^2` and `0 ≤ B`, then `-B ≤ x` and `x ≤ B`. -/
 theorem abs_le_of_sq_le {x B : Int} (hB : 0 ≤ B) (hsq : x * x ≤ B * B) :
@@ -379,16 +379,16 @@ theorem abs_le_of_sq_le {x B : Int} (hB : 0 ≤ B) (hsq : x * x ≤ B * B) :
     omega
   have hnonneg : 0 ≤ (B - x) * (B + x) := by omega
   constructor
-  · by_contra h
-    have h1 : B + x < 0 := by omega
-    have h2 : 0 < B - x := by omega
-    have h3 : (B - x) * (B + x) < 0 := Int.mul_neg_of_pos_of_neg h2 h1
-    omega
-  · by_contra h
-    have h1 : B - x < 0 := by omega
-    have h2 : 0 < B + x := by omega
-    have h3 : (B - x) * (B + x) < 0 := Int.mul_neg_of_neg_of_pos h1 h2
-    omega
+  · exact Decidable.byContradiction fun h => by
+      have h1 : B + x < 0 := by omega
+      have h2 : 0 < B - x := by omega
+      have h3 : (B - x) * (B + x) < 0 := Int.mul_neg_of_pos_of_neg h2 h1
+      omega
+  · exact Decidable.byContradiction fun h => by
+      have h1 : B - x < 0 := by omega
+      have h2 : 0 < B + x := by omega
+      have h3 : (B - x) * (B + x) < 0 := Int.mul_neg_of_neg_of_pos h1 h2
+      omega
 
 /--
 **Theorem 4 (Core Wave 6 Symmetric DSMV Reduction `P'_sym => R > 0` — Unconditional):**
