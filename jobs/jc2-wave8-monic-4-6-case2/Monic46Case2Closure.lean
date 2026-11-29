@@ -23,6 +23,8 @@ noncomputable section
 
 namespace Monic46Case2
 
+set_option linter.unusedSectionVars false
+
 variable {k : Type*} [Field k] [CharZero k]
 
 /-! ## Section 1: Derivative Shorthands, Numeral Constants & Basic Lemmas -/
@@ -59,10 +61,10 @@ lemma d1_C (c : k) : d1 (C c) = 0 := derivative_C
 lemma d1_X : d1 (X : k[X]) = 1 := derivative_X
 lemma d1_add (p q : k[X]) : d1 (p + q) = d1 p + d1 q := derivative_add
 lemma d1_sub (p q : k[X]) : d1 (p - q) = d1 p - d1 q := derivative_sub
-lemma d1_neg (p : k[X]) : d1 (-p) = -d1 p := derivative_neg
+lemma d1_neg (p : k[X]) : d1 (-p) = -d1 p := derivative_neg p
 lemma d1_mul (p q : k[X]) : d1 (p * q) = d1 p * q + p * d1 q := derivative_mul
 lemma d1_pow (p : k[X]) (n : ℕ) : d1 (p ^ n) = (n : k[X]) * p ^ (n - 1) * d1 p := by
-  simp [d1, derivative_pow]; ring
+  simp [d1, derivative_pow]
 lemma d1_sq (p : k[X]) : d1 (p ^ 2) = 2 * p * d1 p := by rw [d1_pow]; norm_num
 lemma d1_cube (p : k[X]) : d1 (p ^ 3) = 3 * p ^ 2 * d1 p := by rw [d1_pow]; norm_num
 
@@ -110,10 +112,9 @@ lemma exists_antideriv (p : k[X]) : ∃ P : k[X], d1 P = p := by
     intro i _
     have hne : ((i + 1 : ℕ) : k) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero i)
     rw [derivative_C_mul, derivative_X_pow]
-    rw [← map_natCast C (i + 1), ← mul_assoc, ← C_mul]
-    rw [div_mul_cancel₀ _ hne]
+    rw [← mul_assoc, ← C_mul, div_mul_cancel₀ _ hne, Nat.add_sub_cancel]
   rw [Finset.sum_congr rfl hterm]
-  exact (as_sum_range p).symm
+  exact (as_sum_range_C_mul_X_pow p).symm
 
 lemma natDegree_d1_le (p : k[X]) : (d1 p).natDegree ≤ p.natDegree - 1 :=
   natDegree_derivative_le p
@@ -281,7 +282,7 @@ lemma coeff_mul_top {p q : k[X]} (hp : p ≠ 0) (hq : q ≠ 0) :
     (p * q).coeff (p.natDegree + q.natDegree) = p.leadingCoeff * q.leadingCoeff := by
   rw [← natDegree_mul hp hq, ← leadingCoeff, leadingCoeff_mul]
 
-lemma coeff_pow_top (p : k[X]) (m : ℕ) (hp : p ≠ 0) :
+lemma coeff_pow_top (p : k[X]) (m : ℕ) (_hp : p ≠ 0) :
     (p ^ m).coeff (m * p.natDegree) = p.leadingCoeff ^ m := by
   rw [← natDegree_pow p m, ← leadingCoeff, leadingCoeff_pow]
 
@@ -401,7 +402,8 @@ lemma Q8_WR_eq (u W R : k[X]) (c2 : k) (i : ℕ) :
       simp only [Q8_WR, Q8_46, d2, d1_add, d1_mul, d1_C, zero_mul, zero_add]
       change _ = 8 * C c2 * u + 12 * (R + C 2⁻¹ * d2 W) * u + 8 * u ^ 3 + 24 * u * d2 u +
         3 * d1 W ^ 2 + 6 * d1 W * d1 u + 10 * (d2 R + C 2⁻¹ * d4 W) + 16 * d1 u ^ 2 + 8 * d4 u
-      linear_combination -(6 * u * d2 W + 5 * d4 W) * h2
+      simp only [d2]
+      linear_combination -(6 * u * d1 (d1 W) + 5 * d4 W) * h2
   | 1 =>
       simp only [Q8_WR, Q8_46, d1_add, d1_mul, d1_C, zero_mul, zero_add]
       change _ = 12 * u * d1 W + 48 * u * d1 u + 12 * (d1 R + C 2⁻¹ * d3 W) + 32 * d3 u + 10 * d3 W
@@ -796,6 +798,7 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hW1 : d1 W ≠ 0 := d1_ne_zero_of_natDegree_pos hm
   have hU : u.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hu0
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
+  -- Extract coeff (a + m - 3) from I2_4 = C K1 to pin D4.natDegree = a - 2 and D4.leadingCoeff.
   have hI2eq : 3 * D4 * d1 W =
       C K1 + d1 (W ^ 3 - 8 * C c2 * W + 2 * d4 W) + 4 * d1 (2 * u * d2 W + d1 u * d1 W) := by
     have h := S.hI2
@@ -860,13 +863,15 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       ring
     rw [hL] at hc_I2
     have hmW : (m : k) * W.leadingCoeff ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) hWlc
-    have hcast1 : ((a + m - 2 : ℕ) : k) = ((d + m : ℕ) : k) := by congr 1; omega
+    have hcast1 : ((a + m - 2 : ℕ) : k) = ((d + m : ℕ) : k) := by
+      congr 1; omega
     have hcast2 : (2 * ((m - 1 : ℕ) : k) + (a : k)) = ((d + 2 * m : ℕ) : k) := by
       have h1 : (2 * ((m - 1 : ℕ) : k) + (a : k)) = ((2 * (m - 1) + a : ℕ) : k) := by push_cast; ring
       rw [h1]; congr 1; omega
     rw [hcast1, hcast2] at hc_I2
     apply mul_right_cancel₀ hmW
     linear_combination hc_I2
+  -- Now extract coeff (2*d - 1) from MDI_32 = 4 * C K1 * W.
   have hMDIeq : d1 (3 * D4 ^ 2) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) =
       4 * C K1 * W + 6 * W ^ 2 * d1 D4 - d1 (16 * C c2 * D4 - 4 * d4 D4) := by
     have h := S.hMDI
@@ -925,6 +930,7 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       mul_ne_zero (mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr (by omega))) hD4lc
     apply mul_left_cancel₀ hne
     linear_combination hc_MDI
+  -- Compare hrel1 and hrel2: 24 d^2 U = 4 (d + m)(d + 2m) U => (d - m)(5d + 2m) = 0!
   have hcontra : (4 : k) * ((d - m : ℕ) : k) * ((5 * d + 2 * m : ℕ) : k) * u.leadingCoeff = 0 := by
     have hsub : ((d - m : ℕ) : k) = (d : k) - (m : k) := Nat.cast_sub (by omega)
     rw [hsub]
@@ -968,6 +974,7 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hU : u.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hu0
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
   have hD4lc : D4.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hD4ne
+  -- From I2_4 = C K1 at coeff (3*m - 1): D4_0 = W_0^2 + 16*m^2*U.
   have hI2eq : 3 * D4 * d1 W - d1 (W ^ 3) - 4 * d1 (2 * u * d2 W + d1 u * d1 W) =
       C K1 - d1 (8 * C c2 * W - 2 * d4 W) := by
     have h := S.hI2
@@ -1015,6 +1022,7 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       mul_ne_zero (mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr (by omega))) hWlc
     apply mul_left_cancel₀ hne
     linear_combination hc_I2
+  -- From MDI_32 = 4 * C K1 * W at coeff (4*m - 1): D4_0 = W_0^2 + 32*m^2*U.
   have hMDIeq : d1 (3 * D4 ^ 2) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) - 6 * W ^ 2 * d1 D4 =
       4 * C K1 * W - d1 (16 * C c2 * D4 - 4 * d4 D4) := by
     have h := S.hMDI
@@ -1073,7 +1081,7 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       mul_ne_zero (mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr (by omega))) hD4lc
     apply mul_left_cancel₀ hne
     linear_combination hc_MDI
-  have hcontra : 16 * (m : k) ^ 2 * u.leadingCoeff = 0 := by linear_combination hrel1 - hrel2
+  have hcontra : 16 * (m : k) ^ 2 * u.leadingCoeff = 0 := by linear_combination hrel2 - hrel1
   have hne : 16 * (m : k) ^ 2 * u.leadingCoeff ≠ 0 :=
     mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 (Nat.cast_ne_zero.mpr (by omega)))) hU
   exact hne hcontra
@@ -1091,10 +1099,11 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hd_lt : d < 2 * m := lt_of_le_of_ne (D4_deg_le_2m S) (not_D4_deg_eq_2m S)
   have hu0 : u ≠ 0 := u_ne_zero S
   have hW0 : W ≠ 0 := ne_zero_of_natDegree_pos hm
-  have hD4ne : D4 ≠ 0 := ne_zero_of_natDegree_pos hd
+  have hD4ne : D4 ≠ 0 := ne_zero_of_natDegree_pos (by omega)
   have hU : u.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hu0
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
   have hD4lc : D4.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hD4ne
+  -- Step 1: Extract coeff (3*m - 1) from I2_4 = C K1 => W_0^2 = -16*m^2*U.
   have hI2eq : d1 (W ^ 3) + 4 * d1 (2 * u * d2 W + d1 u * d1 W) =
       3 * D4 * d1 W - C K1 + d1 (8 * C c2 * W - 2 * d4 W) := by
     have h := S.hI2
@@ -1142,6 +1151,7 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       mul_ne_zero (mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr (by omega))) hWlc
     apply mul_left_cancel₀ hne
     linear_combination hc_I2
+  -- Step 2: Extract coeff (2*m + d - 1) from MDI_32 = 4 * C K1 * W => indicial quadratic!
   have hMDIeq : 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) + 6 * W ^ 2 * d1 D4 =
       d1 (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4) - 4 * C K1 * W := by
     have h := S.hMDI
@@ -1194,6 +1204,7 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
         leadingCoeff_pow, leadingCoeff_d1_eq hd]
     ring
   rw [coeff_add, hm1, hm2, hWsq] at hc_MDI
+  -- Indicial quadratic: 16 * d * U * D4_0 * (d - m) * (d + 4*m) = 0!
   have hind : 16 * (d : k) * u.leadingCoeff * D4.leadingCoeff *
       ((d : k) - (m : k)) * ((d : k) + 4 * (m : k)) = 0 := by
     linear_combination hc_MDI
@@ -1220,6 +1231,7 @@ theorem no_case2_system {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hdm : D4.natDegree = m := deg_D4_eq_deg_W S
   have hW0 : W ≠ 0 := ne_zero_of_natDegree_pos hm
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
+  -- Choose α = -D4_0 / (2 * W_0) to annihilate the degree-m term of D4' = (W + C α)^2 + 4 R.
   set α : k := -(D4.leadingCoeff) / (2 * W.leadingCoeff)
   have S' := S.shift α
   have hW'deg : (W + C α).natDegree = m :=
@@ -1270,6 +1282,7 @@ theorem no_monic_4_6_case2_cleared (u w V : k[X]) (c2 : k)
     split_ifs
     · rw [C_2]; norm_num
     · rw [mul_zero]
+  -- First integral I2_4 = C K1 from [Q8, P2]_2 = 0
   have hdI2 : d1 (I2_4 u W D4 c2) = 0 := by
     have h2 := comm_Q8_P2_2 u W R c2
     rw [hcomm2 2] at h2
@@ -1277,12 +1290,14 @@ theorem no_monic_4_6_case2_cleared (u w V : k[X]) (c2 : k)
     have h4 : (4 : k[X]) ≠ 0 := by norm_num
     exact (mul_eq_zero.mp h2.symm).resolve_left h4
   obtain ⟨K1, hI2⟩ := eq_C_of_d1_eq_zero hdI2
+  -- Master Differential Identity MDI_32 = 4 * C K1 * W from [Q8, P2]_1 = 0
   have hMDI : MDI_32 u W D4 c2 = 4 * C K1 * W := by
     have h1 := comm_Q8_P2_1 u W R c2
     rw [hcomm2 1, hcomm2 2] at h1
     simp only [one_ne_zero, OfNat.ofNat_ne_zero, ↓reduceIte, mul_zero, d1_zero, sub_zero] at h1
     rw [show W ^ 2 + 4 * R = D4 from rfl, hI2, d2, d1_C, d1_zero, mul_zero, add_zero] at h1
     linear_combination -h1
+  -- Second integral I1_8 = C K2 from 4 * d1 I1_8 = MDI_32 - 4 * W * I2_4 = 0
   have hdI1 : d1 (I1_8 u W R c2) = 0 := by
     have h := d1_I1_8_eq u W R c2
     rw [show W ^ 2 + 4 * R = D4 from rfl, hMDI, hI2] at h
@@ -1290,6 +1305,7 @@ theorem no_monic_4_6_case2_cleared (u w V : k[X]) (c2 : k)
     have h4 : (4 : k[X]) ≠ 0 := by norm_num
     exact (mul_eq_zero.mp h0).resolve_left h4
   obtain ⟨K2, hI1⟩ := eq_C_of_d1_eq_zero hdI1
+  -- Third integral I0_8 = 8 * X + C K1 * u + C K3 from [Q8, P2]_0 = 16
   have hdI0 : d1 (I0_8 W D4 - (8 * X + C K1 * u)) = 0 := by
     have h0 := comm_Q8_P2_0 u W R c2
     rw [hcomm2 0, hcomm2 1, hcomm2 2] at h0
