@@ -703,7 +703,7 @@ theorem cubic_unbounded_n_expander_or_clustered
       p * S.card ≤ q * edgeCutCard G S
   · left; exact ⟨hp, hq, h⟩
   · right
-    push_neg at h
+    push Not at h
     exact h
 
 /-! ### Surviving Minimal Open Bridges in DAG v2 (Zero Custom Postulates — Pure `Prop`) -/
@@ -857,8 +857,8 @@ theorem global_dag_v2_master_disjunctive_closure
       have hdeg : 0 < (G.neighborFinset u).card := by
         have := hCub u; rw [SimpleGraph.degree] at this; omega
       obtain ⟨v, hv⟩ := Finset.card_pos.mp hdeg
-      exact (routeA_repaired_parityAware_master_closure hA G hCub h3ec
-        (SimpleGraph.mem_neighborFinset.mp hv)).2
+      have huv : G.Adj u v := by rwa [SimpleGraph.mem_neighborFinset] at hv
+      exact (routeA_repaired_parityAware_master_closure hA G hCub h3ec huv).2
     · exact hC G hCub h2ec h3ec hG5
   · exact routeB_v2_unbounded_n_dichotomy_closure hp hq hB1 hB2 G hCub hG5
 
@@ -897,10 +897,12 @@ theorem control_system_3pow_fails_on_bipartite
     (v : V) (p : G.Walk v v) (k : ℕ) :
     p.length ≠ 3 ^ k := by
   intro heq
-  have hodd : (3 ^ k) % 2 = 1 := by
-    induction k with
+  have hodd : ∀ m : ℕ, (3 ^ m) % 2 = 1 := by
+    intro m
+    induction m with
     | zero => rfl
-    | succ k ih => rw [pow_succ, Nat.mul_mod, ih]
+    | succ m ih => rw [pow_succ, Nat.mul_mod, ih]
+  have h3k := hodd k
   rcases bipartite_walk_parity G col hBip p with ⟨heven, _⟩ | ⟨_, hne⟩
   · omega
   · exact hne rfl
