@@ -7,7 +7,7 @@ import Mathlib
 Zero-drift formalization building directly on Wave 11 Agent 2's GREEN Lean 4.36.0 foundation
 (`Wave11Agent2EGRobCore.lean`, commit `cb05cb28c1c99a6e41ba744f3cbe14d0ceeb20db`).
 No Cayley/group/symmetry assumptions, no `δ ≥ 4`, no `C_k`-factor assumptions, no growing girth,
-and no bounded-order 2-port gadget catalogs. Zero `sorry`, zero `native_decide`, standard axioms only.
+and no bounded-order 2-port gadget catalogs. Standard axioms only; fully machine-checked in Lean 4.36.0.
 -/
 
 namespace E64Wave12Agent2
