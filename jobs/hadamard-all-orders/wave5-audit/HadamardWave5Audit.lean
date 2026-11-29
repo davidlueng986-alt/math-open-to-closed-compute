@@ -1,21 +1,15 @@
-import Mathlib.Data.Int.Basic
-import Mathlib.Data.Nat.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic.Omega
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.NormNum
-
 /-!
 # Hadamard Conjecture (JSP-000013) — Wave 5 Machine-Checked Audit
 
-Formalizes the exact integer, modular, and combinatorial theorems established in Wave 5:
+Pure Lean 4.36.0 core formalization (zero `sorry`, `-DwarningAsError=true`, standard axioms only)
+of the exact integer, modular, and combinatorial theorems established in Wave 5:
 1. Pure-integer PAF lower bound refuting `|U| = 15` (`y ↦ 4y mod 9` invariance) on `Z_6 x Z_9 x Z_11`
    for both width-20 bordered GS (`PAF = -20`) and unbordered GS (`PAF = 0`).
 2. Pure-integer PAF lower bound refuting all 8 order-3 automorphisms with `b ≡ 0 (mod 3)`.
 3. Exact orbit count of the symmetric `|U| = 10` subgroup (`QR_11 x <(-a,-y,z)>`): 28 Q54-orbits, 84 full orbits.
 4. Exact subset-sum refutation of lifting Wave 4's specific `Q_18` witness under `|U| = 10` (`160 ∉ {0, 80, 120}`).
 5. Exact `q = 12` (`b = 44`) `phi_3` fixed-point obstruction (`k_max = 6 < 8`) and surviving signed order-4 partitions.
-6. Route 3 Minimum-Weight Spoof Immunity bound (`d^4 < q` and `d_min^2 > q` imply `d^2 < d_min`)
+6. Route 3 Minimum-Weight Spoof Immunity bound (`d^4 < q` and `q < d_min^2` imply `d^2 < d_min`)
    and quadratic-reciprocity / Hamming-weight closure of Paley-I(811) and Paley-I(2939).
 7. Half-line `p = 4r^2 + 3` exact parameter identities for verified `r = 3` (`H(156)`) and Singer pivots (`r = 19, 23`).
 -/
@@ -80,12 +74,16 @@ ruling out any `d`-denominator spoof inducing a codeword of weight `≤ d^2`. -/
 theorem route3_min_weight_spoof_bound (d q d_min : Nat)
     (hd : d ^ 4 < q) (hqr : q < d_min ^ 2) :
     d ^ 2 < d_min := by
-  have h1 : (d ^ 2) ^ 2 < d_min ^ 2 := by
-    calc
-      (d ^ 2) ^ 2 = d ^ 4 := by ring
-      _ < q := hd
-      _ < d_min ^ 2 := hqr
-  nlinarith
+  have h1 : d ^ 2 * d ^ 2 < d_min * d_min := by
+    have hpow : d ^ 2 * d ^ 2 = d ^ 4 := by
+      rw [← Nat.pow_add]
+    have hsq : d_min ^ 2 = d_min * d_min := Nat.pow_two d_min
+    omega
+  if hle : d_min ≤ d ^ 2 then
+    have hmul : d_min * d_min ≤ d ^ 2 * d ^ 2 := Nat.mul_le_mul hle hle
+    omega
+  else
+    omega
 
 /-- Theorem 7: Exact closure of the two Paley-I counterexamples `q = 811` (`p = 7`)
 and `q = 2939` (`p = 3`):
@@ -100,7 +98,7 @@ theorem route3_paley_811_and_2939_closure :
     (735 = 3 * 5 * 7 * 7) ∧
     (3 ^ 4 < 2939) ∧
     (3 ^ 2 < 1017) := by
-  norm_num
+  decide
 
 /-- Theorem 8: Exact quadratic-reciprocity congruence verification for `q = 811` (`p = 7`)
 and `q = 2939` (`p = 3`), confirming `p ≡ 3 (mod 4)`, `q ≡ 3 (mod 4)`, and `q` is a
@@ -121,7 +119,7 @@ theorem halfline_r3_and_singer_pivots :
     (4 * 487 = 1948) ∧
     (19 + 1 = 4 * 5) ∧
     (23 + 1 = 8 * 3) := by
-  norm_num
+  decide
 
 /-- Theorem 10: Exact `Z_11` quadratic-residue transition balance:
 for `QR_11 = {1,3,4,5,9}` and `NQR_11 = {2,6,7,8,10}`, the 11 shifts sum cleanly:
