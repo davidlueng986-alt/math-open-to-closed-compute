@@ -1,0 +1,39 @@
+name: "E64 Wave 16 Agent 3 — Bounded-Order Subcubic Cluster Internal (C++20 + Lean 4.36.0)"
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "jobs/erdos64-wave16-agent3-cluster-internal/**"
+      - ".github/workflows/erdos64-wave16-agent3-cluster-internal.yml"
+  workflow_dispatch:
+
+jobs:
+  siege-cpp20:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile and run exact zero-float C++20/OpenMP Near4 siege
+        run: |
+          mkdir -p out
+          g++ -O3 -std=c++20 -fopenmp -Wall -Wextra -Werror \
+            jobs/erdos64-wave16-agent3-cluster-internal/siege_near4.cpp \
+            -o out/siege_near4
+          ./out/siege_near4 | tee out/siege_near4_results.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave16-agent3-siege-cpp20
+          path: out/siege_near4_results.txt
+
+  verify-lean:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Wave16Agent3ClusterInternal in Lean 4.36.0
+        run: bash jobs/erdos64-wave16-agent3-cluster-internal/verify.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: erdos64-wave16-agent3-cluster-internal
+          path: out/
