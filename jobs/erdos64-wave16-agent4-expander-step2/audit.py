@@ -63,19 +63,16 @@ def main() -> None:
 
     log = Path(args.log_file).read_text(encoding="utf-8")
     axioms_map = {}
-    for line in log.splitlines():
-        m = re.match(r"^'([^']+)' depends on axioms: \[([^\]]*)\]", line.strip())
-        if m:
-            thm = m.group(1)
-            axs = [a.strip() for a in m.group(2).split(",") if a.strip()]
-            axioms_map[thm] = sorted(axs)
-            bad = set(axs) - ALLOWED_AXIOMS
-            if bad:
-                print(f"FAIL: {thm} uses disallowed axioms: {bad}", file=sys.stderr)
-                sys.exit(1)
-        m2 = re.match(r"^'([^']+)' does not depend on any axioms", line.strip())
-        if m2:
-            axioms_map[m2.group(1)] = []
+    for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", log, flags=re.S):
+        thm = m.group(1)
+        axs = [a.strip() for a in m.group(2).split(",") if a.strip()]
+        axioms_map[thm] = sorted(axs)
+        bad = set(axs) - ALLOWED_AXIOMS
+        if bad:
+            print(f"FAIL: {thm} uses disallowed axioms: {bad}", file=sys.stderr)
+            sys.exit(1)
+    for m2 in re.finditer(r"'([^']+)' does not depend on any axioms", log):
+        axioms_map[m2.group(1)] = []
 
     missing = [t for t in EXPECTED_THEOREMS if t not in axioms_map]
     if missing:

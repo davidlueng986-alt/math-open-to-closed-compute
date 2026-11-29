@@ -45,7 +45,7 @@ open Finset SimpleGraph
 
 section CoreDefs
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- A graph `G` has a simple cycle of length `L`. -/
 def HasCycleLen (G : SimpleGraph V) (L : ℕ) : Prop :=
@@ -56,11 +56,13 @@ def HasPower (G : SimpleGraph V) : Prop :=
   ∃ k : ℕ, 2 ≤ k ∧ HasCycleLen G (2 ^ k)
 
 /-- External vertex boundary of `S` in `G`: `N_G(S) \ S`. -/
-def vertexBoundary (G : SimpleGraph V) [DecidableRel G.Adj] (S : Finset V) : Finset V :=
+def vertexBoundary [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (S : Finset V) : Finset V :=
   (S.biUnion fun v => G.neighborFinset v) \ S
 
 /-- Exact-integer `(p, q)`-vertex expansion (expansion constant `c = p / q > 0`). -/
-def IsVertexExpander (G : SimpleGraph V) [DecidableRel G.Adj] (p q : ℕ) : Prop :=
+def IsVertexExpander [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+    (p q : ℕ) : Prop :=
   0 < p ∧ 0 < q ∧
     ∀ S : Finset V, 2 * S.card ≤ Fintype.card V →
       p * S.card ≤ q * (vertexBoundary G S).card
@@ -93,15 +95,6 @@ lemma iterBall_mono (G : SimpleGraph V) [DecidableRel G.Adj] (F A : Finset V) :
   | refl => exact Finset.Subset.refl _
   | step _ ih => exact Finset.Subset.trans ih (subset_stepBall G F _)
 
-lemma iterBall_disjoint_F (G : SimpleGraph V) [DecidableRel G.Adj] (F A : Finset V)
-    (hAF : Disjoint A F) : ∀ r : ℕ, Disjoint (iterBall G F A r) F := by
-  intro r
-  induction r with
-  | zero => exact hAF
-  | succ r ih =>
-    rw [iterBall, stepBall, Finset.disjoint_union_left]
-    exact ⟨ih, Finset.sdiff_disjoint⟩
-
 lemma stepBall_card_growth (G : SimpleGraph V) [DecidableRel G.Adj] {p q : ℕ}
     (hExp : IsVertexExpander G p q) (F S : Finset V)
     (hSmall : 2 * S.card ≤ Fintype.card V)
@@ -112,7 +105,6 @@ lemma stepBall_card_growth (G : SimpleGraph V) [DecidableRel G.Adj] {p q : ℕ}
   have hUnion : stepBall G F S = S ∪ E := by
     ext x
     simp [stepBall, E]
-    tauto
   have hCard : (stepBall G F S).card = S.card + E.card := by
     rw [hUnion, Finset.card_union_of_disjoint hDisj]
   have hSub : vertexBoundary G S ⊆ E ∪ F := by
@@ -128,6 +120,8 @@ lemma stepBall_card_growth (G : SimpleGraph V) [DecidableRel G.Adj] {p q : ℕ}
     calc q * (vertexBoundary G S).card
         ≤ q * (E.card + F.card) := Nat.mul_le_mul_left q hBnd
       _ = q * E.card + q * F.card := Nat.mul_add q E.card F.card
+  have hF2 : 2 * q * F.card = 2 * (q * F.card) := by ring
+  have hE2' : 2 * q * E.card = 2 * (q * E.card) := by ring
   have hE3 : p * S.card ≤ 2 * q * E.card := by omega
   rw [hCard]
   have hDist : 2 * q * (S.card + E.card) = 2 * q * S.card + 2 * q * E.card := by ring
@@ -168,8 +162,8 @@ lemma iterBall_exceeds_half (G : SimpleGraph V) [DecidableRel G.Adj] {p q : ℕ}
     (hF : 2 * q * F.card ≤ p * A.card)
     (hThresh : (2 * q) ^ R * (Fintype.card V / 2) < (2 * q + p) ^ R * A.card) :
     Fintype.card V < 2 * (iterBall G F A R).card := by
-  by_contra hLe
-  push_neg at hLe
+  by_contra hNot
+  have hLe : 2 * (iterBall G F A R).card ≤ Fintype.card V := Nat.le_of_not_lt hNot
   have hAll : ∀ k < R, 2 * (iterBall G F A k).card ≤ Fintype.card V := by
     intro k hk
     have hMono := Finset.card_le_card (iterBall_mono G F A (Nat.le_of_lt hk))
@@ -205,7 +199,8 @@ lemma iterBall_mem_walk (G : SimpleGraph V) [DecidableRel G.Adj] (F A : Finset V
       refine ⟨a, wlk.concat hadj, ha, ?_, ?_⟩
       · rw [Walk.length_concat]; omega
       · intro x hx
-        rw [Walk.support_concat, List.mem_concat] at hx
+        simp only [Walk.support_concat, List.concat_eq_append, List.mem_append,
+          List.mem_singleton] at hx
         rcases hx with hx | rfl
         · exact havoid x hx
         · exact hnotF
@@ -241,18 +236,29 @@ theorem expander_robust_short_path_avoiding (G : SimpleGraph V) [DecidableRel G.
   rcases iterBall_mem_walk G F A hAF R hzA with ⟨a, w1, ha, hl1, hf1⟩
   rcases iterBall_mem_walk G F B hBF R hzB with ⟨b, w2, hb, hl2, hf2⟩
   let w := w1.append w2.reverse
+  have hLenToPath : w.toPath.1.length ≤ w.length := by
+    have h1 : w.toPath.1.support.length = w.toPath.1.support.toFinset.card :=
+      (List.toFinset_card_of_nodup w.toPath.2.support_nodup).symm
+    have h2 : w.toPath.1.support.toFinset ⊆ w.support.toFinset := by
+      intro x hx
+      exact List.mem_toFinset.mpr
+        (Walk.support_toPath_subset_support w (List.mem_toFinset.mp hx))
+    have h3 : w.toPath.1.support.toFinset.card ≤ w.support.length :=
+      le_trans (Finset.card_le_card h2) (List.toFinset_card_le _)
+    have h4 := Walk.length_support w.toPath.1
+    have h5 := Walk.length_support w
+    omega
   refine ⟨a, b, w.toPath.1, ha, hb, w.toPath.2, ?_, ?_⟩
   · calc w.toPath.1.length
-        ≤ w.length := Walk.length_toPath_le w
+        ≤ w.length := hLenToPath
       _ = w1.length + w2.reverse.length := Walk.length_append w1 w2.reverse
       _ = w1.length + w2.length := by rw [Walk.length_reverse]
       _ ≤ R + R := Nat.add_le_add hl1 hl2
       _ = 2 * R := by ring
   · intro x hx
-    have hMemW : x ∈ w.support := Walk.support_toPath_subset w hx
+    have hMemW : x ∈ w.support := Walk.support_toPath_subset_support w hx
     have hSub : x ∈ w1.support ∨ x ∈ w2.reverse.support := by
-      have hApp := Walk.mem_support_append_iff (p := w1) (q := w2.reverse) (u := x)
-      exact hApp.mp hMemW
+      simpa [w, Walk.mem_support_append_iff] using hMemW
     rcases hSub with h1 | h2
     · exact hf1 x h1
     · rw [Walk.support_reverse, List.mem_reverse] at h2
@@ -344,23 +350,24 @@ theorem expander_disjoint_short_paths_packing (G : SimpleGraph V) [DecidableRel 
       · intro j
         rcases hProp' j with ⟨haj, hbj, hPj, hLj⟩
         exact ⟨Finset.sdiff_subset haj, Finset.sdiff_subset hbj, hPj, hLj⟩
-    · intro i x hx
+    · intro i
       refine Fin.cases ?_ ?_ i
-      · exact hAv0 x hx
-      · intro j
-        exact fun hxF0 => hAv' j x hx (Finset.mem_union_left _ hxF0)
-    · intro i j hij
+      · intro x hx
+        exact hAv0 x hx
+      · intro j x hx hxF0
+        exact hAv' j x hx (Finset.mem_union_left _ hxF0)
+    · intro i j
       refine Fin.cases ?_ ?_ i <;> refine Fin.cases ?_ ?_ j
-      · exact absurd rfl hij
-      · intro j'
+      · intro hij; exact absurd rfl hij
+      · intro j' _
         rw [Finset.disjoint_left]
         intro x hx0 hxj
         exact hAv' j' x (List.mem_toFinset.mp hxj) (Finset.mem_union_right _ hx0)
-      · intro i'
+      · intro i' _
         rw [Finset.disjoint_right]
         intro x hx0 hxi
         exact hAv' i' x (List.mem_toFinset.mp hxi) (Finset.mem_union_right _ hx0)
-      · intro i' j'
+      · intro i' j' hij
         exact hDisj' i' j' (fun h => hij (congrArg Fin.succ h))
 
 lemma walk_split_first_hit (G : SimpleGraph V) (P : Finset V) :
@@ -385,15 +392,15 @@ lemma walk_split_first_hit (G : SimpleGraph V) (P : Finset V) :
         hW'p, by simp [Walk.length_cons]; omega, ?_, ?_, ?_⟩
       · intro x hx
         simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
-          List.mem_singleton, List.not_mem_nil, or_false] at hx
+          List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl
-        · exact List.mem_cons_self _ _
+        · exact List.mem_cons_self
         · exact List.mem_cons_of_mem _ (Walk.start_mem_support W')
       · intro x hx
         exact List.mem_cons_of_mem s₁ hx
       · intro x hx hxs₂
         simp only [Walk.support_cons, Walk.support_nil, List.mem_cons,
-          List.mem_singleton, List.not_mem_nil, or_false] at hx
+          List.not_mem_nil, or_false] at hx
         rcases hx with rfl | rfl
         · exact hsP
         · exact absurd rfl hxs₂
@@ -404,7 +411,7 @@ lemma walk_split_first_hit (G : SimpleGraph V) (P : Finset V) :
       · intro x hx
         rw [Walk.support_cons, List.mem_cons] at hx
         rcases hx with rfl | hx
-        · exact List.mem_cons_self _ _
+        · exact List.mem_cons_self
         · exact List.mem_cons_of_mem _ (hW₁sub x hx)
       · intro x hx
         exact List.mem_cons_of_mem s₁ (hW₂sub x hx)
@@ -433,7 +440,7 @@ theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V
     h Q.length Q rfl hQ ha hbP hbA
   intro n
   induction n using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
     intro a b Q hQn hQ ha hbP hbA
     cases Q with
     | nil => exact absurd ha hbA
@@ -458,13 +465,13 @@ theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V
             le_rfl, Nat.le_add_left 1 Q'.length, ?_, ?_⟩
           · intro x hx hnotP
             simp only [E, Walk.support_cons, Walk.support_nil, List.mem_cons,
-              List.mem_singleton, List.not_mem_nil, or_false] at hx
+              List.not_mem_nil, or_false] at hx
             rcases hx with rfl | rfl
             · exact absurd (hAP ha) hnotP
             · exact absurd hwP hnotP
           · intro x hx hxu hxw
             simp only [E, Walk.support_cons, Walk.support_nil, List.mem_cons,
-              List.mem_singleton, List.not_mem_nil, or_false] at hx
+              List.not_mem_nil, or_false] at hx
             rcases hx with rfl | rfl
             · exact absurd rfl hxu
             · exact absurd rfl hxw
@@ -485,7 +492,7 @@ theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V
             · intro x hx _
               rw [Walk.support_cons, List.mem_cons] at hx
               rcases hx with rfl | hx
-              · exact List.mem_cons_self _ _
+              · exact List.mem_cons_self
               · exact List.mem_cons_of_mem _ (hW₁sub x hx)
             · intro x hx hxu hxv
               rw [Walk.support_cons, List.mem_cons] at hx
@@ -513,7 +520,7 @@ lemma dyadic_interval_contains_pow2 (m : ℕ) (hm : 2 ≤ m) :
 
 /-- **Theorem 4 (`even_dyadic_interval_hasPower`)**:
 If a graph `G` realizes every even cycle length in `[2m, 4m]` for some `m ≥ 2`, then `HasPower G`. -/
-theorem even_dyadic_interval_hasPower {V : Type*} [Fintype V] [DecidableEq V]
+theorem even_dyadic_interval_hasPower {V : Type*}
     (G : SimpleGraph V) (m : ℕ) (hm : 2 ≤ m)
     (hCover : ∀ d : ℕ, m ≤ d → d ≤ 2 * m → HasCycleLen G (2 * d)) :
     HasPower G := by
@@ -542,7 +549,7 @@ theorem coprime_coin_interval_cover {a b c_a c_b M : ℕ}
     intro y₁ hy₁ y₂ hy₂ hEq
     simp only [Finset.mem_coe, Finset.mem_range] at hy₁ hy₂
     have hMod : y₁ * b ≡ y₂ * b [MOD a] := hEq
-    have hMod' : y₁ ≡ y₂ [MOD a] := Nat.ModEq.cancel_right_of_coprime hCop.symm hMod
+    have hMod' : y₁ ≡ y₂ [MOD a] := Nat.ModEq.cancel_right_of_coprime hCop hMod
     rw [Nat.ModEq, Nat.mod_eq_of_lt hy₁, Nat.mod_eq_of_lt hy₂] at hMod'
     exact hMod'
   have hCard : (Finset.image f (Finset.range a)).card = (Finset.range a).card :=
@@ -561,6 +568,7 @@ theorem coprime_coin_interval_cover {a b c_a c_b M : ℕ}
     have h1 : y * b ≡ N [MOD a] := hyEq
     exact (Nat.modEq_iff_dvd' hybLeN).mp h1
   rcases hDiv with ⟨x, hx⟩
+  have hComm : a * x = x * a := Nat.mul_comm a x
   refine ⟨x, y, ?_, le_trans hyLe hcb, ?_⟩
   · have hxa : x * a ≤ c_a * a := by
       have : x * a ≤ N := by omega
@@ -573,7 +581,7 @@ Move 3 Hypothesis-Weakening of `W14A3`'s rigid `Δ = 2` requirement:
 If a graph `G` has an even base `2 * B` (`B ≥ 2`) and realizes all cycle lengths
 `2 * B + 2 * a * x + 2 * b * y` (`x ≤ c_a`, `y ≤ c_b`) where `Nat.Coprime a b`, `a ≥ 1`,
 `c_b ≥ a - 1`, and `c_a * a ≥ B + 2 * (a - 1) * b`, then `HasPower G` holds unconditionally! -/
-theorem coprime_even_steps_hasPower {V : Type*} [Fintype V] [DecidableEq V]
+theorem coprime_even_steps_hasPower {V : Type*}
     (G : SimpleGraph V) {B a b c_a c_b : ℕ}
     (hB : 2 ≤ B) (ha : 1 ≤ a) (hCop : Nat.Coprime a b)
     (hcb : a - 1 ≤ c_b) (hca : B + 2 * (a - 1) * b ≤ c_a * a)
@@ -583,6 +591,7 @@ theorem coprime_even_steps_hasPower {V : Type*} [Fintype V] [DecidableEq V]
   have hm : 2 ≤ m := by omega
   apply even_dyadic_interval_hasPower G m hm
   intro d hdlo hdhi
+  have h2ab : 2 * (a - 1) * b = 2 * ((a - 1) * b) := by ring
   have hca' : (a - 1) * b + m ≤ c_a * a := by
     have : (a - 1) * b + m = B + 2 * (a - 1) * b := by omega
     omega
@@ -590,6 +599,8 @@ theorem coprime_even_steps_hasPower {V : Type*} [Fintype V] [DecidableEq V]
   have hNhi : d - B ≤ (a - 1) * b + m := by omega
   rcases coprime_coin_interval_cover ha hCop hcb hca' (d - B) hNlo hNhi with
     ⟨x, y, hx, hy, hxy⟩
+  have h2ax : 2 * a * x = 2 * (x * a) := by ring
+  have h2by : 2 * b * y = 2 * (y * b) := by ring
   have hLen : 2 * B + 2 * a * x + 2 * b * y = 2 * d := by omega
   rw [← hLen]
   exact hReal x y hx hy
@@ -619,14 +630,14 @@ theorem brown_complete_subset_sums :
       have hSumEq :
           (∑ j ∈ Finset.univ.filter (fun j : Fin (t + 1) => j < i.castSucc), d j) =
           ∑ j ∈ Finset.univ.filter (fun j : Fin t => j < i), d' j := by
-        refine Finset.sum_bij (fun j hj => ⟨j.1, ?_⟩) ?_ ?_ ?_ ?_
+        refine Finset.sum_bij (fun j hj => (⟨j.1, ?_⟩ : Fin t)) ?_ ?_ ?_ ?_
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
           exact lt_trans hj i.2
         · intro j hj
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
           exact hj
         · intro j₁ _ j₂ _ hEq
-          exact Fin.ext (congrArg Fin.val hEq)
+          exact Fin.ext (congrArg (Fin.val : Fin t → ℕ) hEq)
         · intro j hj
           simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
           exact ⟨j.castSucc, by simp [hj], by ext; rfl⟩
@@ -638,11 +649,12 @@ theorem brown_complete_subset_sums :
       have hSumEq :
           (∑ j ∈ Finset.univ.filter (fun j : Fin (t + 1) => j < Fin.last t), d j) =
           ∑ j : Fin t, d' j := by
-        refine Finset.sum_bij (fun j hj => ⟨j.1, ?_⟩) ?_ ?_ ?_ ?_
+        refine Finset.sum_bij (fun j hj => (⟨j.1, ?_⟩ : Fin t)) ?_ ?_ ?_ ?_
         · simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj
           exact hj
         · intro _ _; exact Finset.mem_univ _
-        · intro j₁ _ j₂ _ hEq; exact Fin.ext (congrArg Fin.val hEq)
+        · intro j₁ _ j₂ _ hEq
+          exact Fin.ext (congrArg (Fin.val : Fin t → ℕ) hEq)
         · intro j _
           exact ⟨j.castSucc, by simp [Fin.lt_def, Fin.last], by ext; rfl⟩
         · intro j _; rfl
@@ -673,7 +685,7 @@ theorem brown_complete_subset_sums :
 Brown-complete even-step closure: if `G` has an even base `2 * B` (`B ≥ 2`) and realizes all
 subset-sum cycle lengths `2 * B + 2 * ∑_{i ∈ S} d i` for Brown-complete steps `d : Fin t → ℕ`
 with `∑ i, d i ≥ B`, then `HasPower G` holds unconditionally! -/
-theorem brown_even_steps_hasPower {V : Type*} [Fintype V] [DecidableEq V]
+theorem brown_even_steps_hasPower {V : Type*}
     (G : SimpleGraph V) {B t : ℕ} (d : Fin t → ℕ) (hB : 2 ≤ B)
     (hBrown : ∀ i : Fin t, d i ≤ 1 + ∑ j ∈ Finset.univ.filter (fun j : Fin t => j < i), d j)
     (hSpan : B ≤ ∑ i : Fin t, d i)
@@ -692,7 +704,21 @@ end ArithmeticClosure
 
 section WalkSplicing
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
+
+/-- Recursive splicing of `k` consecutive ear-adjuster slots along a backbone. -/
+def spliceChain {G : SimpleGraph V} {t : ℕ}
+    (entry : Fin (t + 1) → V) (exit : Fin t → V)
+    (shortP : ∀ r : Fin t, G.Walk (entry r.castSucc) (exit r))
+    (longP : ∀ r : Fin t, G.Walk (entry r.castSucc) (exit r))
+    (conn : ∀ r : Fin t, G.Walk (exit r) (entry r.succ))
+    (S : Finset (Fin t)) :
+    ∀ k : ℕ, (hk : k ≤ t) → G.Walk (entry 0) (entry ⟨k, Nat.lt_succ_of_le hk⟩)
+  | 0, _ => Walk.nil
+  | k + 1, hk =>
+    (spliceChain entry exit shortP longP conn S k (Nat.le_of_succ_le hk)).append
+      ((if (⟨k, hk⟩ : Fin t) ∈ S then longP ⟨k, hk⟩ else shortP ⟨k, hk⟩).append
+        (conn ⟨k, hk⟩))
 
 /-- A system of `t` pairwise vertex-disjoint ear adjusters along a path-plus-bridge backbone. -/
 structure DisjointEarAdjusterSystem (G : SimpleGraph V) (t : ℕ) where
@@ -708,38 +734,23 @@ structure DisjointEarAdjusterSystem (G : SimpleGraph V) (t : ℕ) where
   delta : Fin t → ℕ
   len_eq : ∀ r, (longP r).length = (shortP r).length + delta r
   base_len_ge2 : 2 ≤ ∑ r : Fin t, ((shortP r).length + (conn r).length)
-  spliced_nodup : ∀ S : Finset (Fin t),
-    let seg : ∀ r : Fin t, G.Walk (entry r.castSucc) (entry r.succ) :=
-      fun r => (if r ∈ S then longP r else shortP r).append (conn r)
-    let chain : ∀ k : ℕ, (hk : k ≤ t) → G.Walk (entry 0) (entry ⟨k, Nat.lt_succ_of_le hk⟩) :=
-      Nat.rec Walk.nil (fun k ih hk =>
-        (ih (Nat.le_of_succ_le hk)).append (seg ⟨k, hk⟩))
-    (chain t le_rfl).IsPath
+  spliced_isPath : ∀ S : Finset (Fin t),
+    (spliceChain entry exit shortP longP conn S t le_rfl).IsPath
 
-/-- Spliced backbone walk for active adjuster subset `S`. -/
-def DisjointEarAdjusterSystem.splicedWalk {G : SimpleGraph V} {t : ℕ}
-    (sys : DisjointEarAdjusterSystem G t) (S : Finset (Fin t)) :
-    ∀ k : ℕ, (hk : k ≤ t) → G.Walk (sys.entry 0) (sys.entry ⟨k, Nat.lt_succ_of_le hk⟩)
-  | 0, _ => Walk.nil
-  | k + 1, hk =>
-    (sys.splicedWalk S k (Nat.le_of_succ_le hk)).append
-      ((if (⟨k, hk⟩ : Fin t) ∈ S then sys.longP ⟨k, hk⟩ else sys.shortP ⟨k, hk⟩).append
-        (sys.conn ⟨k, hk⟩))
-
-lemma DisjointEarAdjusterSystem.splicedWalk_length {G : SimpleGraph V} {t : ℕ}
+lemma spliceChain_length {G : SimpleGraph V} {t : ℕ}
     (sys : DisjointEarAdjusterSystem G t) (S : Finset (Fin t)) :
     ∀ (k : ℕ) (hk : k ≤ t),
-      (sys.splicedWalk S k hk).length =
+      (spliceChain sys.entry sys.exit sys.shortP sys.longP sys.conn S k hk).length =
         ∑ r ∈ Finset.univ.filter (fun r : Fin t => r.1 < k),
           ((sys.shortP r).length + (sys.conn r).length + if r ∈ S then sys.delta r else 0) := by
   intro k
   induction k with
   | zero =>
     intro hk
-    simp [DisjointEarAdjusterSystem.splicedWalk]
+    simp [spliceChain]
   | succ k ih =>
     intro hk
-    simp only [DisjointEarAdjusterSystem.splicedWalk, Walk.length_append]
+    simp only [spliceChain, Walk.length_append]
     rw [ih (Nat.le_of_succ_le hk)]
     have hFilter : Finset.univ.filter (fun r : Fin t => r.1 < k + 1) =
         insert ⟨k, hk⟩ (Finset.univ.filter (fun r : Fin t => r.1 < k)) := by
@@ -758,7 +769,7 @@ a simple cycle of length `P.length + 1`. -/
 lemma path_cons_isCycle {G : SimpleGraph V} {u v : V} (P : G.Walk u v)
     (hPath : P.IsPath) (hLen : 2 ≤ P.length) (hAdj : G.Adj v u) :
     (Walk.cons hAdj P).IsCycle := by
-  have hNe : Walk.cons hAdj P ≠ Walk.nil := Walk.cons_ne_nil hAdj P
+  have hNe : Walk.cons hAdj P ≠ Walk.nil := by intro h; cases h
   have hTail : (Walk.cons hAdj P).support.tail.Nodup := by
     rw [Walk.support_cons, List.tail_cons]
     exact hPath.support_nodup
@@ -775,10 +786,9 @@ lemma path_cons_isCycle {G : SimpleGraph V} {u v : V} (P : G.Walk u v)
         rw [Walk.edges_cons, List.mem_cons] at hMem
         rcases hMem with hEq | hIn
         · have hvw : v = w := by
-            have := Sym2.eq_iff.mp hEq
-            rcases this with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-            · exact absurd rfl (G.ne_of_adj hAdj)
-            · rfl
+            rcases Sym2.eq_iff.mp hEq with ⟨hvu, _⟩ | ⟨hvw, _⟩
+            · exact absurd hvu (G.ne_of_adj hAdj)
+            · exact hvw
           subst hvw
           have hnd := hPath.support_nodup
           simp only [Walk.support_cons, List.nodup_cons] at hnd
@@ -798,11 +808,11 @@ theorem disjoint_ear_adjusters_subset_sum_cycles {G : SimpleGraph V} {t : ℕ}
     (sys : DisjointEarAdjusterSystem G t) (S : Finset (Fin t)) :
     HasCycleLen G
       ((1 + ∑ r : Fin t, ((sys.shortP r).length + (sys.conn r).length)) + ∑ r ∈ S, sys.delta r) := by
-  let P := sys.splicedWalk S t le_rfl
-  have hPath : P.IsPath := sys.spliced_nodup S
+  let P := spliceChain sys.entry sys.exit sys.shortP sys.longP sys.conn S t le_rfl
+  have hPath : P.IsPath := sys.spliced_isPath S
   have hLenEq : P.length =
       (∑ r : Fin t, ((sys.shortP r).length + (sys.conn r).length)) + ∑ r ∈ S, sys.delta r := by
-    have h1 := sys.splicedWalk_length S t le_rfl
+    have h1 := spliceChain_length sys S t le_rfl
     have hFilt : Finset.univ.filter (fun r : Fin t => r.1 < t) = Finset.univ := by
       ext r; simp [r.2]
     rw [hFilt] at h1
@@ -877,7 +887,7 @@ end WalkSplicing
 
 section ControlSeparation
 
-variable {V : Type*} [Fintype V] [DecidableEq V]
+variable {V : Type*}
 
 /-- **Theorem 12 (`mod3_cycle_trap_no_power_and_no_coprime_even`)**:
 Control-system separation for `H^{(3)}` (the 2-subdivision of any cubic graph):
