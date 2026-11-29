@@ -1,0 +1,61 @@
+{
+  "arithmetic": "exact_sympy_rational_integer_zero_floats",
+  "control_systems": {
+    "CE1": {
+      "div": 0,
+      "D_slice": 1,
+      "wdeg_orbit_x": [1, 1, 1, 1, 1, 1, 1, 1, 1],
+      "wdeg_orbit_y": [1, 1, 1, 1, 1, 1, 1, 1, 1],
+      "invariant_subspace_dim": 3,
+      "poincare_obstruction_coeff_x_inv": 1,
+      "is_lnd": false
+    },
+    "CE2": {
+      "div": 0,
+      "D_slice": 1,
+      "wdeg_orbit_x": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      "homogeneous_degree_shift": 1,
+      "has_poly_slice": false,
+      "is_lnd": false
+    },
+    "CE3": {
+      "div": 1,
+      "D_slice": 1,
+      "wdeg_orbit_x": [1, 1, 1, 1, 1, 1],
+      "wdeg_orbit_y": [1, 0, null, null, null, null],
+      "trace_F1": 1,
+      "is_lnd": false
+    }
+  },
+  "theorem4_weight_non_expanding": {
+    "affine_nilpotency_bound": 3,
+    "triangular_degrees_verified": {
+      "2": {"nilpotency_index_x_bound": 4, "nilpotency_index_y_bound": 2, "verified": true},
+      "3": {"nilpotency_index_x_bound": 5, "nilpotency_index_y_bound": 2, "verified": true},
+      "5": {"nilpotency_index_x_bound": 7, "nilpotency_index_y_bound": 2, "verified": true},
+      "10": {"nilpotency_index_x_bound": 12, "nilpotency_index_y_bound": 2, "verified": true}
+    }
+  },
+  "theorem7_8_leading_anatomy": {
+    "power_factorization": [
+      {"d": 1, "max_n": 4, "verified": true},
+      {"d": 2, "max_n": 4, "verified": true},
+      {"d": 3, "max_n": 4, "verified": true},
+      {"d": 4, "max_n": 4, "verified": true}
+    ],
+    "monomial_obstruction": [
+      {"A": 2, "B": 1, "delta": 1, "tested_generator": "x", "degree_trajectory": [1, 2, 3, 4, 5, 6, 7], "verified": true},
+      {"A": 1, "B": 2, "delta": 1, "tested_generator": "y", "degree_trajectory": [1, 2, 3, 4, 5, 6, 7], "verified": true},
+      {"A": 2, "B": 2, "delta": 2, "tested_generator": "x", "degree_trajectory": [1, 3, 5, 7, 9, 11, 13], "verified": true},
+      {"A": 3, "B": 2, "delta": 3, "tested_generator": "x", "degree_trajectory": [1, 4, 7, 10, 13, 16, 19], "verified": true},
+      {"A": 2, "B": 3, "delta": 3, "tested_generator": "y", "degree_trajectory": [1, 4, 7, 10, 13, 16, 19], "verified": true},
+      {"A": 4, "B": 1, "delta": 3, "tested_generator": "x", "degree_trajectory": [1, 4, 7, 10, 13, 16, 19], "verified": true}
+    ]
+  },
+  "tame_keller_towers": {
+    "deg4_tame": {"deg_P": 4, "deg_Q": 2, "J_PQ": 1, "deg_orbit_x": [1, 2, 0, null], "deg_orbit_y": [1, 3, 4, 2, 0, null], "peak_deg_y": 4},
+    "deg6_tame": {"deg_P": 6, "deg_Q": 2, "J_PQ": 1, "deg_orbit_x": [1, 4, 2, 0, null], "deg_orbit_y": [1, 5, 8, 6, 4, 2, 0, null], "peak_deg_y": 8},
+    "deg8_nested_tame": {"deg_P": 8, "deg_Q": 4, "J_PQ": 1, "deg_orbit_x": [1, 6, 8, 4, 0, null], "deg_orbit_y": [1, 7, 12, 14, 16, 12, 8, 4, 0, null], "peak_deg_x": 8, "peak_deg_y": 16}
+  },
+  "all_checks_passed": true
+}
