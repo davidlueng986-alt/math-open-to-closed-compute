@@ -68,7 +68,10 @@ lemma isSimpleCycle_of_path_and_wrap {V : Type*} {G : SimpleGraph V} {cyc : List
     have hmod : (i + 1) % cyc.length = 0 := by
       have : i + 1 = cyc.length := by omega
       rw [this, Nat.mod_self]
-    simpa [hi_eq, hmod] using hwrap
+    have h1 : cyc[i] = cyc[cyc.length - 1]'(by omega) := by congr 1
+    have h2 : cyc[(i + 1) % cyc.length]'(Nat.mod_lt _ (by omega)) = cyc[0]'(by omega) := by congr 1
+    rw [h1, h2]
+    exact hwrap
 
 /-! ### Section 1: δ = 3-Native Petersen 2-Factor Decomposition -/
 
@@ -1137,7 +1140,7 @@ lemma brown_complete_subset_sum (s : ℕ) (hs : 0 < s) :
           ∑ i : Fin (n + 1) with i.1 < j.castSucc.1, d i := by
         refine Finset.sum_nbij Fin.castSucc ?_ ?_ ?_ ?_
         · intro i hi
-          simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
           exact hi
         · intro i1 _ i2 _ heq; exact Fin.castSucc_inj.mp heq
         · intro i hi
