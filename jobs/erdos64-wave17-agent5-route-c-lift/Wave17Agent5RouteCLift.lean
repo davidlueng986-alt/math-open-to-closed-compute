@@ -174,7 +174,8 @@ private lemma inducedDeg_eq_degree_sub_cut (G : SimpleGraph V) [DecidableRel G.A
       (G.neighborFinset u ∩ W).card +
       ((if s₁ ∉ W ∧ G.Adj u s₁ then ({s₁} : Finset V) else ∅).card +
        (if s₂ ∉ W ∧ G.Adj u s₂ then ({s₂} : Finset V) else ∅).card) := by
-    rw [heq, card_union_of_disjoint hdisj1, card_union_of_disjoint hdisj2]
+    conv_lhs => rw [heq]
+    rw [card_union_of_disjoint hdisj1, card_union_of_disjoint hdisj2]
   have h1 : (if s₁ ∉ W ∧ G.Adj u s₁ then ({s₁} : Finset V) else ∅).card =
       (if s₁ ∉ W ∧ G.Adj u s₁ then 1 else 0) := by
     split_ifs <;> simp
@@ -270,7 +271,7 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
     intro hnot
     have hlt : (G.neighborFinset s₁ ∩ U).card < 2 := by
       by_contra hge
-      push_neg at hge
+      push Not at hge
       exact hnot (hs₁_mem_iff.mpr hge)
     have h1 : (G.neighborFinset s₁ ∩ U).card = 1 := by
       have := h2c.hs₁_adj
@@ -284,7 +285,7 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
     intro hnot
     have hlt : (G.neighborFinset s₂ ∩ U).card < 2 := by
       by_contra hge
-      push_neg at hge
+      push Not at hge
       exact hnot (hs₂_mem_iff.mpr hge)
     have h1 : (G.neighborFinset s₂ ∩ U).card = 1 := by
       have := h2c.hs₂_adj
@@ -297,7 +298,7 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
   -- Every vertex in W has inducedDeg >= 2
   have hmin_deg : ∀ v ∈ W, 2 ≤ inducedDeg G W v := by
     intro v hvW
-    rcases hWsub v hvW with hvU | rfl | rfl
+    rcases hWsub v hvW with hvU | hv1 | hv2
     · have hdeg := hdegU v hvU
       have hid := inducedDeg_eq_degree_sub_cut G hcut hUW hWsub hvU
       by_cases h1 : s₁ ∉ W ∧ G.Adj v s₁
@@ -305,29 +306,34 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
         · -- Impossible by hno_common_pinch!
           rcases hcard1_s₁ h1.1 with ⟨u₁, _, hu₁⟩
           rcases hcard1_s₂ h2.1 with ⟨u₂, _, hu₂⟩
-          have hv1 : v = u₁ := by
+          have hv1' : v = u₁ := by
             have : v ∈ G.neighborFinset s₁ ∩ U :=
               mem_inter.mpr ⟨(G.mem_neighborFinset s₁ v).mpr h1.2.symm, hvU⟩
             rw [hu₁] at this
             exact mem_singleton.mp this
-          have hv2 : v = u₂ := by
+          have hv2' : v = u₂ := by
             have : v ∈ G.neighborFinset s₂ ∩ U :=
               mem_inter.mpr ⟨(G.mem_neighborFinset s₂ v).mpr h2.2.symm, hvU⟩
             rw [hu₂] at this
             exact mem_singleton.mp this
-          subst hv1
-          rw [← hv2] at hu₂
+          subst hv1'
+          rw [← hv2'] at hu₂
           exact False.elim (h2c.hno_common_pinch v hvU hu₁ hu₂)
         · simp only [h1, h2, ↓reduceIte] at hid
           omega
-      · simp only [h1, ↓reduceIte] at hid
-        split_ifs at hid <;> omega
+      · by_cases h2 : s₂ ∉ W ∧ G.Adj v s₂
+        · simp only [h1, h2, ↓reduceIte] at hid
+          omega
+        · simp only [h1, h2, ↓reduceIte] at hid
+          omega
     · -- v = s₁ ∈ W
+      rw [hv1] at hvW ⊢
       have hc : 2 ≤ (G.neighborFinset s₁ ∩ U).card := hs₁_mem_iff.mp hvW
       have hsub : G.neighborFinset s₁ ∩ U ⊆ G.neighborFinset s₁ ∩ W :=
         Finset.inter_subset_inter_right hUW
       exact le_trans hc (Finset.card_le_card hsub)
     · -- v = s₂ ∈ W
+      rw [hv2] at hvW ⊢
       have hc : 2 ≤ (G.neighborFinset s₂ ∩ U).card := hs₂_mem_iff.mp hvW
       have hsub : G.neighborFinset s₂ ∩ U ⊆ G.neighborFinset s₂ ∩ W :=
         Finset.inter_subset_inter_right hUW
@@ -360,7 +366,7 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
     have hsub : W.filter (fun v => inducedDeg G W v = 2) ⊆ ({p₁, p₂} : Finset V) := by
       intro v hv
       rcases mem_filter.mp hv with ⟨hvW, hdeg2⟩
-      rcases hWsub v hvW with hvU | rfl | rfl
+      rcases hWsub v hvW with hvU | hv1 | hv2
       · have hid := inducedDeg_eq_degree_sub_cut G hcut hUW hWsub hvU
         have hdeg3 := hdegU v hvU
         by_cases h1 : s₁ ∉ W ∧ G.Adj v s₁
@@ -371,9 +377,11 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
             simp
           · simp only [h1, h2, ↓reduceIte] at hid
             omega
-      · rw [← hp₁_in hvW]
+      · rw [hv1] at hvW ⊢
+        rw [← hp₁_in hvW]
         simp
-      · rw [← hp₂_in hvW]
+      · rw [hv2] at hvW ⊢
+        rw [← hp₂_in hvW]
         simp
     calc (W.filter (fun v => inducedDeg G W v = 2)).card
         ≤ ({p₁, p₂} : Finset V).card := Finset.card_le_card hsub
@@ -415,7 +423,7 @@ theorem minimal_near2_split_defect_obstruction_bound
     (∃ w ∈ Finset.univ \ (U ∪ {s₁, s₂}), G.degree w = 2) := by
   constructor
   · by_contra hno
-    push_neg at hno
+    push Not at hno
     have hdegU : ∀ u ∈ U, 3 ≤ G.degree u := by
       intro u hu
       have h2 := hmin_deg u
@@ -423,7 +431,7 @@ theorem minimal_near2_split_defect_obstruction_bound
       omega
     exact minimal_near2_no_deg3_deep_two_cut G hmin hcut h2c hdegU
   · by_contra hno
-    push_neg at hno
+    push Not at hno
     set U' : Finset V := Finset.univ \ (U ∪ {s₁, s₂})
     have hcut' : TwoVertexCut G s₁ s₂ U' := by
       refine ⟨hcut.hs_ne, ?_, ?_, ?_, ?_, ?_⟩
@@ -507,7 +515,7 @@ theorem asym_constant_step_spectrum_and_slope (p q b : ℕ → ℕ) (m d : ℕ)
     have hk_lt : m - (r + 1) < m := by omega
     have hk_succ : m - (r + 1) + 1 = m - r := by omega
     have hdiff := asym_step_shift_exact_identity p q b hk_lt
-    rw [hk_succ, hstep (m - (r + 1)) hk_lt] at hdiff
+    rw [hstep (m - (r + 1)) hk_lt, hk_succ] at hdiff
     have hprev := ih hr_le
     omega
 
@@ -640,8 +648,8 @@ lemma octave_contains_pow2_ge_four {lo hi : ℕ} (hlo : 2 ≤ lo) (hhi : 2 * lo 
       exact lt_of_not_ge (Nat.find_min hex hlt)
     have hk_le_hi : 2 ^ k ≤ hi := by
       have hpow : 2 ^ k = 2 * 2 ^ (k - 1) := by
-        cases k with
-        | zero => exact False.elim (hk_ne0 rfl)
+        cases hk : k with
+        | zero => exact False.elim (hk_ne0 hk)
         | succ k' =>
           simp [pow_succ, mul_comm]
       omega
@@ -700,7 +708,7 @@ theorem control_system_pow3_separation_infinite_family (k : ℕ) (hk : 1 ≤ k) 
   · intro t ⟨hge, hle⟩
     have hkt : k < t := by
       by_contra hnot
-      push_neg at hnot
+      push Not at hnot
       have : 3 ^ t ≤ 3 ^ k := Nat.pow_le_pow_right (by decide) hnot
       omega
     have hsucc : k + 1 ≤ t := hkt
