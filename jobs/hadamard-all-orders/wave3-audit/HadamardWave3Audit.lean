@@ -113,7 +113,7 @@ theorem strong_induction_trace_and_p599_flip_floor (n d : ℤ) :
 private lemma mod7_sq_add_sq_zero (ra rb : ℤ)
     (ha0 : 0 ≤ ra) (ha7 : ra < 7) (hb0 : 0 ≤ rb) (hb7 : rb < 7)
     (h : (ra ^ 2 + rb ^ 2) % 7 = 0) : ra = 0 ∧ rb = 0 := by
-  interval_cases ra <;> interval_cases rb <;> norm_num at h ⊢
+  interval_cases ra <;> interval_cases rb <;> (try norm_num at h) <;> exact ⟨rfl, rfl⟩
 
 /-- 10. Wave 3 Agent 8: Double Paley/Legendre obstruction for Szollosi BH(1198, 4)
 at p = 599: sigma_A^2 + sigma_B^2 = 2394 has no integer solution (mod 7 / 49). -/

@@ -25,20 +25,17 @@ python3 - "$OUT" <<'PY'
 import re, sys
 text = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
-lines = [ln for ln in text.splitlines() if "depends on axioms:" in ln or "does not depend on any axioms" in ln]
-if len(lines) < 11:
-    print(f"Expected >= 11 axiom lines, got {len(lines)}")
+matches = list(re.finditer(r"'(HadamardWave3Audit\.[^']+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)", text, re.S))
+if len(matches) < 11:
+    print(f"Expected >= 11 axiom reports, got {len(matches)}")
     sys.exit(1)
-for ln in lines:
-    if "depends on axioms:" in ln:
-        m = re.search(r"\[([^\]]*)\]", ln)
-        if not m:
-            print(f"Could not parse axioms in: {ln}")
-            sys.exit(1)
-        axioms = {x.strip() for x in m.group(1).split(",") if x.strip()}
-        bad = axioms - allowed
-        if bad:
-            print(f"DISALLOWED AXIOMS {bad} in: {ln}")
-            sys.exit(1)
-print(f"AXIOM AUDIT PASSED: {len(lines)}/11 theorems use only standard axioms.")
+for m in matches:
+    name = m.group(1)
+    ax_str = m.group(2) or ""
+    axioms = {x.strip() for x in ax_str.split(",") if x.strip()}
+    bad = axioms - allowed
+    if bad:
+        print(f"DISALLOWED AXIOMS {bad} in {name}")
+        sys.exit(1)
+print(f"AXIOM AUDIT PASSED: {len(matches)}/11 theorems use only standard axioms.")
 PY
