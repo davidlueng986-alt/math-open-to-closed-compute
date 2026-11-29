@@ -1,0 +1,33 @@
+name: JC2 Wave 6 Splice-Triad Obstructions (Lean 4.36.0)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/jc2-wave6-splice-triad/**'
+      - '.github/workflows/jc2-wave6-splice-triad.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Audit zero sorry and zero custom axioms
+        run: |
+          if grep -En '\b(sorry|admit|axiom)\b' jobs/jc2-wave6-splice-triad/SpliceTriadObstruction.lean; then
+            echo "Found forbidden token!"
+            exit 1
+          fi
+          echo "Clean: zero sorry, zero admit, zero custom axioms."
+
+      - name: Install Lean 4.36.0 via elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Compile and kernel-verify SpliceTriadObstruction.lean
+        run: |
+          lean --version
+          lean jobs/jc2-wave6-splice-triad/SpliceTriadObstruction.lean
