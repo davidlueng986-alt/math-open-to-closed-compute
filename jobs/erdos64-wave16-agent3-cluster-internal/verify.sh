@@ -6,6 +6,7 @@ JOB_DIR="$REPO_ROOT/jobs/erdos64-wave16-agent3-cluster-internal"
 OUT_DIR="$REPO_ROOT/out"
 mkdir -p "$OUT_DIR"
 
+git config --global --add safe.directory "$REPO_ROOT" || true
 SRC_COMMIT="$(git rev-parse HEAD || echo unknown)"
 echo "$SRC_COMMIT"
 

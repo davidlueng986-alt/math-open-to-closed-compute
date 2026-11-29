@@ -79,7 +79,7 @@ theorem min_deg_two_deficit_eq_card_deg2 {V : Type*} [Fintype V] [DecidableEq V]
   by_cases h2 : G.degree v = 2
   · simp [h2]
   · have h3 : G.degree v = 3 := by omega
-    simp [h2, h3]
+    simp [h3]
 
 /-- Theorem 6: Leaf & isolated vertex deletion strictly drops both order and deficit:
     deleting a degree-0 vertex drops `def` by 3; deleting a degree-1 vertex drops `def` by 1. -/
@@ -136,25 +136,27 @@ theorem near1_bridge_doubling_cubic (n m : ℕ) (h1 : 1 + 2 * m = 3 * n) :
 /-! ### Theorem 12: Kernel-Verified `W18` Control-System Separation Witness (`n=18, def=4, g=5, C8-free, has C16`) -/
 
 /-- Exact neighbor list of the minimal `C8`-free, `g = 5`, `def = 4` witness `W18`. -/
-def w18Nbrs : Fin 18 → List (Fin 18)
-  | ⟨0, _⟩  => [1, 2, 3]
-  | ⟨1, _⟩  => [0, 4, 5]
-  | ⟨2, _⟩  => [0, 6, 7]
-  | ⟨3, _⟩  => [0, 8, 9]
-  | ⟨4, _⟩  => [1, 10, 11]
-  | ⟨5, _⟩  => [1, 12, 13]
-  | ⟨6, _⟩  => [2, 10, 14]
-  | ⟨7, _⟩  => [2, 11, 15]
-  | ⟨8, _⟩  => [3, 12, 16]
-  | ⟨9, _⟩  => [3, 13, 17]
-  | ⟨10, _⟩ => [4, 6, 15]
-  | ⟨11, _⟩ => [4, 7, 16]
-  | ⟨12, _⟩ => [5, 8, 17]
-  | ⟨13, _⟩ => [5, 9, 14]
-  | ⟨14, _⟩ => [6, 13]
-  | ⟨15, _⟩ => [7, 10]
-  | ⟨16, _⟩ => [8, 11]
-  | ⟨17, _⟩ => [9, 12]
+def w18Nbrs (v : Fin 18) : List (Fin 18) :=
+  match v.val with
+  | 0  => [1, 2, 3]
+  | 1  => [0, 4, 5]
+  | 2  => [0, 6, 7]
+  | 3  => [0, 8, 9]
+  | 4  => [1, 10, 11]
+  | 5  => [1, 12, 13]
+  | 6  => [2, 10, 14]
+  | 7  => [2, 11, 15]
+  | 8  => [3, 12, 16]
+  | 9  => [3, 13, 17]
+  | 10 => [4, 6, 15]
+  | 11 => [4, 7, 16]
+  | 12 => [5, 8, 17]
+  | 13 => [5, 9, 14]
+  | 14 => [6, 13]
+  | 15 => [7, 10]
+  | 16 => [8, 11]
+  | 17 => [9, 12]
+  | _  => []
 
 /-- Boolean adjacency of `W18`. -/
 def w18AdjBool (u v : Fin 18) : Bool :=
@@ -163,12 +165,8 @@ def w18AdjBool (u v : Fin 18) : Bool :=
 /-- `W18` as a Mathlib `SimpleGraph (Fin 18)`. -/
 def W18 : SimpleGraph (Fin 18) where
   Adj u v := w18AdjBool u v = true
-  symm := by
-    have h : ∀ u v : Fin 18, w18AdjBool u v = true → w18AdjBool v u = true := by decide
-    exact h
-  loopless := by
-    have h : ∀ u : Fin 18, w18AdjBool u u ≠ true := by decide
-    exact h
+  symm := ⟨by decide⟩
+  loopless := ⟨by decide⟩
 
 instance : DecidableRel W18.Adj := fun u v => inferInstanceAs (Decidable (w18AdjBool u v = true))
 
@@ -179,8 +177,8 @@ def hasSimplePathLen (target : Fin 18) : ℕ → Fin 18 → List (Fin 18) → Bo
     (w18Nbrs cur).any (fun nxt =>
       !(vis.contains nxt) && hasSimplePathLen target k nxt (nxt :: vis))
 
-/-- Soundness of `hasSimplePathLen`: any simple path `l` of length `k` (represented as the
-    `k` vertices visited after `cur`, ending at `target`) with no vertex in `vis` forces
+/-- Soundness of `hasSimplePathLen`: any simple path `p` of length `k` (the `k` vertices
+    visited after `cur`, ending at `target`) with no vertex in `vis` forces
     `hasSimplePathLen target k cur vis = true`. -/
 lemma hasSimplePathLen_complete (target : Fin 18) :
     ∀ (k : ℕ) (cur : Fin 18) (vis : List (Fin 18)) (p : List (Fin 18)),
@@ -211,22 +209,28 @@ lemma hasSimplePathLen_complete (target : Fin 18) :
       · have h0 := hstep 0 (by simp)
         simpa using h0
       · have hnot : nxt ∉ vis := hdisj nxt (by simp)
-        exact List.contains_eq_false.mpr hnot
+        rw [Bool.eq_false_iff]
+        intro hmem
+        exact hnot (List.contains_iff_mem.mp hmem)
       · apply ih nxt (nxt :: vis) rest
         · simpa using hlen
         · cases rest with
           | nil => simpa using hlast
-          | cons _ _ => simpa using hlast
+          | cons y ys =>
+            simp only [List.getLast?_cons_cons] at hlast
+            exact hlast
         · exact (List.nodup_cons.mp hnodup).2
         · intro x hx
           simp only [List.mem_cons, not_or]
           exact ⟨fun heq => (List.nodup_cons.mp hnodup).1 (heq ▸ hx), hdisj x (by simp [hx])⟩
         · intro i hi
-          have hs := hstep (i + 1) (by simpa using Nat.succ_lt_succ hi)
-          by_cases h0 : i = 0
-          · subst h0
+          cases i with
+          | zero =>
+            have hs := hstep 1 (by simpa using Nat.succ_lt_succ hi)
             simpa using hs
-          · simpa [h0] using hs
+          | succ j =>
+            have hs := hstep (j + 2) (by simpa using Nat.succ_lt_succ hi)
+            simpa using hs
 
 /-- Kernel-verified check that `W18` has no simple 3-cycle, 4-cycle, or 8-cycle. -/
 private lemma w18_no_c3_c4_c8_bool :
@@ -237,14 +241,17 @@ private lemma w18_no_c3_c4_c8_bool :
         !(hasSimplePathLen s 7 u [u]))) = true := by
   decide
 
+/-- Pure boolean `Nodup` check for fast kernel `decide`. -/
+def listNodupBool : List (Fin 18) → Bool
+  | [] => true
+  | x :: xs => !(xs.contains x) && listNodupBool xs
+
 /-- Helper: verifying a concrete cycle list in `W18` is a valid simple cycle. -/
 def isW18SimpleCycle (c : List (Fin 18)) : Bool :=
-  c.length ≥ 3 &&
-  c.Nodup &&
+  (c.length ≥ 3) &&
+  listNodupBool c &&
   (List.range c.length).all (fun i =>
-    match c[i]?, c[(i + 1) % c.length]? with
-    | some u, some v => w18AdjBool u v
-    | _, _ => false)
+    w18AdjBool (c.getD i 0) (c.getD ((i + 1) % c.length) 0))
 
 /-- Explicit 5-cycle in `W18`: `[2, 6, 10, 15, 7]`. -/
 def w18C5 : List (Fin 18) := [2, 6, 10, 15, 7]
@@ -277,14 +284,14 @@ theorem w18_control_system_separation_witness :
   · decide
   · intro s u p hsu hlen hlast hnodup hunot hstep
     have hall := List.all_eq_true.mp w18_no_c3_c4_c8_bool s (List.mem_finRange s)
-    have hsu_mem : u ∈ w18Nbrs s := List.contains_eq_true.mp hsu
+    have hsu_mem : u ∈ w18Nbrs s := List.contains_iff_mem.mp hsu
     have hcheck := List.all_eq_true.mp hall u hsu_mem
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at hcheck
     have hstep' : ∀ i (hi : i < p.length),
         let prev := if h0 : i = 0 then u else p[i - 1]
         p[i] ∈ w18Nbrs prev := by
       intro i hi
-      exact List.contains_eq_true.mp (hstep i hi)
+      exact List.contains_iff_mem.mp (hstep i hi)
     have hdisj : ∀ x ∈ p, x ∉ ([u] : List (Fin 18)) := by
       intro x hx hmem
       simp only [List.mem_singleton] at hmem
