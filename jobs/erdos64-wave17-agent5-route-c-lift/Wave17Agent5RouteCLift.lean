@@ -319,12 +319,12 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
           subst hv1'
           rw [← hv2'] at hu₂
           exact False.elim (h2c.hno_common_pinch v hvU hu₁ hu₂)
-        · rw [if_pos h1, if_neg h2] at hid
+        · simp [h1, h2] at hid
           omega
       · by_cases h2 : s₂ ∉ W ∧ G.Adj v s₂
-        · rw [if_neg h1, if_pos h2] at hid
+        · simp [h1, h2] at hid
           omega
-        · rw [if_neg h1, if_neg h2] at hid
+        · simp [h1, h2] at hid
           omega
     · -- v = s₁ ∈ W
       rw [hv1] at hvW ⊢
@@ -375,7 +375,7 @@ theorem two_cut_lobe_cleavage_yields_strictly_smaller_near2
         · by_cases h2 : s₂ ∉ W ∧ G.Adj v s₂
           · rw [hp₂_out h2.1 v hvU h2.2]
             simp
-          · rw [if_neg h1, if_neg h2] at hid
+          · simp [h1, h2] at hid
             omega
       · rw [hv1] at hvW ⊢
         rw [← hp₁_in hvW]
