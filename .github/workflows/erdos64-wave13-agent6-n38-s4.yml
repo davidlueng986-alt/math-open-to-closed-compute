@@ -1,0 +1,28 @@
+name: E64 Wave 13 Agent 6 — Complete n=38 g>=7 Shard 4/8 (Sub-Split 16)
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave13-agent6-probe/probe3_n38_s4_complete.cpp'
+      - '.github/workflows/erdos64-wave13-agent6-n38-s4.yml'
+  workflow_dispatch:
+
+jobs:
+  complete-n38-shard4:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Probe 3 Shard-4 Sub-Split Solver
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          g++ -O3 -std=c++20 -fopenmp -march=native probe3_n38_s4_complete.cpp -o probe3_s4
+      - name: Run Exact g>=7 EG2-CORE n=38 Shard 4/8 with Sub-Split 16 (4 cores balanced)
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          ./probe3_s4 --n 38 --split 13 --sub-split 16 --shard-idx 4 --shard-total 8 --time-limit 1500 | tee probe3_n38_s4_complete.log
+      - name: Upload Shard 4 Completion Log
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave13-agent6-probe3-n38-s4-complete
+          path: jobs/erdos64-wave13-agent6-probe/probe3_n38_s4_complete.log
