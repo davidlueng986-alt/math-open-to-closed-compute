@@ -1,0 +1,30 @@
+name: JC2 Wave 7 Plucker Vise Lean 4.36.0 Verification
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'jobs/jc2-wave7-plucker-vise/**'
+      - '.github/workflows/jc2-wave7-plucker-vise.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Check zero sorry / admit / custom axioms
+        run: |
+          ! grep -En '\b(sorry|admit|axiom)\b' jobs/jc2-wave7-plucker-vise/PluckerViseObstruction.lean
+
+      - name: Compile PluckerViseObstruction.lean with Lean 4.36.0
+        run: |
+          lean --version
+          lean jobs/jc2-wave7-plucker-vise/PluckerViseObstruction.lean
