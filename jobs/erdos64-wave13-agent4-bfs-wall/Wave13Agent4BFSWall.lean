@@ -129,7 +129,7 @@ lemma subdiv3_walk_inl_length_dvd_three {V : Type*} (H : SimpleGraph V) :
   | ind m ih =>
     intro hnb
     cases w with
-    | nil => exact ⟨0, rfl⟩
+    | nil => exact ⟨0, by simp [← hlen]⟩
     | cons h₁ w₁ =>
       rename_i y
       cases y with
@@ -168,7 +168,7 @@ lemma subdiv3_walk_inl_length_dvd_three {V : Type*} (H : SimpleGraph V) :
                   omega
                 rcases ih w₃.length hlt w₃ rfl hnb3 with ⟨q, hq⟩
                 refine ⟨q + 1, ?_⟩
-                simp only [SimpleGraph.Walk.length_cons]
+                simp only [SimpleGraph.Walk.length_cons] at hlen
                 omega
 
 /-- Every cycle in `subdiv3 H` contains at least one original vertex `Sum.inl u`. -/
@@ -726,7 +726,7 @@ lemma dfs_reaches_target {V : Type*} [Fintype V] [DecidableEq V]
               simp only [List.toFinset_cons, List.toFinset_nil, Finset.mem_insert,
                 Finset.notMem_empty, or_false] at hz
               subst hz
-              exact Finset.notMem_erase x st.U
+              exact Finset.notMem_erase z st.U
             cover := by
               ext z
               have hz : z ∈ st.A ∪ st.P.toFinset ∪ st.U := by rw [st.cover]; exact Finset.mem_univ z
@@ -1087,13 +1087,11 @@ theorem cubic_expander_cycle_external_ports_ge {V : Type*} [Fintype V] [Decidabl
     have hEq : edgeCut G S = ∑ u ∈ S, (G.neighborFinset u ∩ Sᶜ).card := by
       unfold edgeCut
       refine Finset.sum_congr rfl fun u _ => ?_
-      rw [← Finset.sum_boole (s := Sᶜ) (p := fun v => G.Adj u v)]
       have hcongr :
           (∑ v ∈ Sᶜ, by classical exact if G.Adj u v then 1 else 0) =
           (∑ v ∈ Sᶜ, if G.Adj u v then (1 : ℕ) else 0) :=
         Finset.sum_congr rfl fun v _ => by simp
-      rw [hcongr]
-      rw [Finset.sum_boole, Nat.cast_id]
+      rw [hcongr, Finset.sum_boole, Nat.cast_id]
       congr 1; ext v; simp [SimpleGraph.mem_neighborFinset, and_comm]
     rw [hEq, Finset.card_filter]
     refine Finset.sum_le_sum fun u hu => ?_
