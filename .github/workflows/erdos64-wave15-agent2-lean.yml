@@ -1,0 +1,27 @@
+name: E64 Wave 15 Agent 2 — Ear Decomposition & H_MultiSlotExistence (Lean 4.36.0)
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave15-agent2-ear-multislot/**'
+      - '.github/workflows/erdos64-wave15-agent2-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Wave15Agent2EarMultiSlot in Lean 4.36.0
+        run: bash jobs/erdos64-wave15-agent2-ear-multislot/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erdos64-wave15-agent2-ear-multislot
+          path: out/
+          retention-days: 90
