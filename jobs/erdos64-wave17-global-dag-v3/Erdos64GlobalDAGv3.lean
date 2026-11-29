@@ -823,7 +823,7 @@ theorem coprime_coin_interval_cover {a b : ℕ} (ha : 1 ≤ a) (hb : 1 ≤ b)
   let q : ℤ := ((t : ℤ) * u) / (b : ℤ)
   have hxZ_nn : 0 ≤ xZ := Int.emod_nonneg _ (ne_of_gt hb_pos)
   have hxZ_lt : xZ < (b : ℤ) := Int.emod_lt_of_pos _ hb_pos
-  have hdiv : (b : ℤ) * q + xZ = (t : ℤ) * u := Int.ediv_add_emod ((t : ℤ) * u) (b : ℤ)
+  have hdiv : (b : ℤ) * q + xZ = (t : ℤ) * u := Int.mul_ediv_add_emod ((t : ℤ) * u) (b : ℤ)
   let yZ : ℤ := (t : ℤ) * v + (a : ℤ) * q
   have hlin : (a : ℤ) * xZ + (b : ℤ) * yZ = (t : ℤ) := by
     have : (a : ℤ) * xZ + (b : ℤ) * yZ =
@@ -1040,10 +1040,13 @@ theorem routeA_coupled_residue_collapses_to_oddPrimeTrapFree [Nonempty V]
   have hNear2 : IsNear2 G' u v := cubic_deleteEdge_near2 G hCub huv
   have h2ec : IsKEdgeConn G' 2 := cubic_3ec_deleteEdge_twoEdgeConn G h3ec u v
   have hp' : HasPower G' := by
-    rcases hA G' u v hNear2 h2ec with ⟨hR⟩ | ⟨hP⟩ | ⟨hQ⟩ | hp
-    · exact coupled_residue_shift_hasPower hR
-    · exact hasPower_of_parityAware_multiSlot hP
-    · exact quotient_cycle_matching_multislot_hasPower hQ
+    rcases hA G' u v hNear2 h2ec with hR | hP | hQ | hp
+    · obtain ⟨R⟩ := hR
+      exact coupled_residue_shift_hasPower R
+    · obtain ⟨P⟩ := hP
+      exact hasPower_of_parityAware_multiSlot P
+    · obtain ⟨Q⟩ := hQ
+      exact quotient_cycle_matching_multislot_hasPower Q
     · exact hp
   exact Or.inr (hasPower_of_subgraph (SimpleGraph.deleteEdges_le _) hp')
 
@@ -1058,9 +1061,11 @@ theorem routeB_coprime_ears_collapses_to_oddPrimeTrapFree
   intro G _ hCore
   rcases hCore with ⟨hCub, _, hG5⟩
   rcases cubic_unbounded_n_expander_or_clustered G hp hq with hExp | hClust
-  · rcases hB2 G hCub hG5 hExp with ⟨hCop⟩ | ⟨hDisj⟩ | hpG
-    · exact Or.inl ⟨OddPrimeTrapFreeWitness.coprimeEvenSteps hCop⟩
-    · exact Or.inl ⟨OddPrimeTrapFreeWitness.disjointChords hDisj⟩
+  · rcases hB2 G hCub hG5 hExp with hCop | hDisj | hpG
+    · obtain ⟨C⟩ := hCop
+      exact Or.inl ⟨OddPrimeTrapFreeWitness.coprimeEvenSteps C⟩
+    · obtain ⟨D⟩ := hDisj
+      exact Or.inl ⟨OddPrimeTrapFreeWitness.disjointChords D⟩
     · exact Or.inr hpG
   · exact Or.inr (hB1 G hCub hG5 hClust)
 
@@ -1071,11 +1076,13 @@ theorem routeC_v3_crossrail_2cut_closure
     H_2CutSync_v3 V := by
   intro G _ hCub h2ec hnot3ec hG5
   rcases hC with hC1 | hC2
-  · rcases hC1 G hCub h2ec hnot3ec hG5 with ⟨W⟩ | hp
-    · exact dual_parity_octave_sync W
+  · rcases hC1 G hCub h2ec hnot3ec hG5 with hW | hp
+    · obtain ⟨W⟩ := hW
+      exact dual_parity_octave_sync W
     · exact hp
-  · rcases hC2 G hCub h2ec hnot3ec hG5 with ⟨C⟩ | hp
-    · exact crossrail_bipartite_breaks_one_third_forces_hasPower C
+  · rcases hC2 G hCub h2ec hnot3ec hG5 with hCr | hp
+    · obtain ⟨C⟩ := hCr
+      exact crossrail_bipartite_breaks_one_third_forces_hasPower C
     · exact hp
 
 /-- **Theorem 34 (UNIFIED ODD-PRIME CONGRUENCE-TRAP CONVERGENCE THEOREM)** `[CONDITIONAL]`
@@ -1099,8 +1106,9 @@ theorem unified_odd_prime_congruence_trap_convergence [Nonempty V]
     · exact routeA_coupled_residue_collapses_to_oddPrimeTrapFree hA
     · exact routeB_coprime_ears_collapses_to_oddPrimeTrapFree hp hq hB1 hB2
   by_cases h3ec : IsKEdgeConn G 3
-  · rcases hCoreClosure G ⟨hCub, h3ec, hG5⟩ with ⟨W⟩ | hpG
-    · exact oddPrimeTrapFree_forces_hasPower W
+  · rcases hCoreClosure G ⟨hCub, h3ec, hG5⟩ with hW | hpG
+    · obtain ⟨W⟩ := hW
+      exact oddPrimeTrapFree_forces_hasPower W
     · exact hpG
   · exact h2Cut G hCub h2ec h3ec hG5
 
@@ -1129,9 +1137,11 @@ theorem global_dag_v3_master_disjunctive_closure [Nonempty V]
     · exact unified_odd_prime_congruence_trap_convergence hp hq (Or.inl hO) h2Cut G hCub h2ec hG5
     · exact unified_odd_prime_congruence_trap_convergence hp hq (Or.inr (Or.inl hA)) h2Cut G hCub h2ec hG5
   · rcases cubic_unbounded_n_expander_or_clustered G hp hq with hExp | hClust
-    · rcases hB2 G hCub hG5 hExp with ⟨hCop⟩ | ⟨hDisj⟩ | hpG
-      · exact coprime_even_steps_hasPower hCop
-      · exact path_disjoint_chords_step2_hasPower hDisj
+    · rcases hB2 G hCub hG5 hExp with hCop | hDisj | hpG
+      · obtain ⟨C⟩ := hCop
+        exact coprime_even_steps_hasPower C
+      · obtain ⟨D⟩ := hDisj
+        exact path_disjoint_chords_step2_hasPower D
       · exact hpG
     · exact hB1 G hCub hG5 hClust
 
