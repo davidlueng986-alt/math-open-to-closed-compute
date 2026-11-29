@@ -57,6 +57,10 @@ def IsNear2 {V : Type*} [Fintype V] [DecidableEq V]
   u ≠ v ∧ ¬ G.Adj u v ∧ G.degree u = 2 ∧ G.degree v = 2 ∧
     ∀ w : V, w ≠ u → w ≠ v → G.degree w = 3
 
+lemma support_eq_cons_tail {V : Type*} {G : SimpleGraph V} {a b : V} (p : G.Walk a b) :
+    p.support = a :: p.support.tail := by
+  cases p <;> rfl
+
 lemma cubic_deleteEdge_isNear2 {V : Type*} [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) [DecidableRel H.Adj]
     (hH : IsCubic H) {u v : V} (huv : H.Adj u v) :
@@ -129,10 +133,10 @@ theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
     have hi_len : i.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using i.isLt
     have hj_len : j.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using j.isLt
     have he_i : p.edges.get i = s(p.getVert i.val, p.getVert (i.val + 1)) := by
-      have := SimpleGraph.Walk.getElem_edges p hi_len
+      have := SimpleGraph.Walk.getElem_edges (p := p) (i := i.val) (by simpa [SimpleGraph.Walk.length_edges] using hi_len)
       simpa using this
     have he_j : p.edges.get j = s(p.getVert j.val, p.getVert (j.val + 1)) := by
-      have := SimpleGraph.Walk.getElem_edges p hj_len
+      have := SimpleGraph.Walk.getElem_edges (p := p) (i := j.val) (by simpa [SimpleGraph.Walk.length_edges] using hj_len)
       simpa using this
     rw [he_i, he_j, Sym2.eq_iff] at hij
     have htail_inj : ∀ a b : ℕ, a < p.length → b < p.length →
@@ -148,7 +152,9 @@ theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
         rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
       have hget : p.support.tail[a]'ha' = p.support.tail[b]'hb' := by
         rw [hga, hgb, heq]
-      exact (List.nodup_iff_injective_getElem.mp hnodup) hget
+      have hfin := (List.nodup_iff_injective_getElem.mp hnodup)
+        (a₁ := ⟨a, ha'⟩) (a₂ := ⟨b, hb'⟩) hget
+      exact congrArg Fin.val hfin
     rcases hij with ⟨_, h2⟩ | ⟨h1, h2⟩
     · have := htail_inj i.val j.val hi_len hj_len h2
       omega
@@ -211,17 +217,19 @@ lemma path_internal_two_distinct_edges {V : Type*} {G : SimpleGraph V} {u v : V}
       rw [← SimpleGraph.Walk.getVert_eq_support_getElem p (by omega),
           ← SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
       exact heq
-    have := (List.nodup_iff_injective_getElem.mp hnodup) hget
+    have hfin := (List.nodup_iff_injective_getElem.mp hnodup)
+      (a₁ := ⟨i - 1, h1⟩) (a₂ := ⟨i + 1, h2⟩) hget
+    have hval := congrArg Fin.val hfin
     omega
   · have hmem : p.edges[i - 1]'(by rw [SimpleGraph.Walk.length_edges]; omega) ∈ p.edges :=
       List.getElem_mem ..
-    rw [SimpleGraph.Walk.getElem_edges p (by omega)] at hmem
+    rw [SimpleGraph.Walk.getElem_edges (p := p)] at hmem
     have heq : i - 1 + 1 = i := by omega
     rw [heq, hw_get, Sym2.eq_swap] at hmem
     exact hmem
   · have hmem : p.edges[i]'(by rw [SimpleGraph.Walk.length_edges]; omega) ∈ p.edges :=
       List.getElem_mem ..
-    rw [SimpleGraph.Walk.getElem_edges p hi_lt_len, hw_get] at hmem
+    rw [SimpleGraph.Walk.getElem_edges (p := p), hw_get] at hmem
     exact hmem
   · have hadj := p.adj_getVert_succ (i := i - 1) (by omega)
     have heq : i - 1 + 1 = i := by omega
@@ -239,7 +247,7 @@ lemma subcubic_edgeDisjoint_uv_paths_internally_disjoint {V : Type*} [Fintype V]
     ∀ w : V, w ∈ p1.support → w ∈ p2.support → w = u ∨ w = v := by
   intro w hw1 hw2
   by_contra hnot
-  push_neg at hnot
+  push Not at hnot
   rcases hnot with ⟨hwu, hwv⟩
   rcases path_internal_two_distinct_edges p1 hp1 hw1 hwu hwv with
     ⟨x1, y1, hxy1, hx1e, hy1e, hx1a, hy1a⟩
@@ -291,21 +299,16 @@ lemma subcubic_uv_cycle_of_edgeDisjoint_paths {V : Type*} [Fintype V] [Decidable
       have := List.mem_of_mem_tail hw2
       simpa [SimpleGraph.Walk.support_reverse] using this
     rcases hint w hw1_sup hw2_sup with rfl | rfl
-    · have hcons : p1.support = u :: p1.support.tail := by
-        cases p1 <;> rfl
-      have hnd1 := hp1.support_nodup
-      rw [hcons, List.nodup_cons] at hnd1
+    · have hnd1 := hp1.support_nodup
+      rw [support_eq_cons_tail p1, List.nodup_cons] at hnd1
       exact hnd1.1 hw1
-    · have hcons : p2.reverse.support = v :: p2.reverse.support.tail := by
-        generalize p2.reverse = q
-        cases q <;> rfl
-      have hnd := hp2.reverse.support_nodup
-      rw [hcons, List.nodup_cons] at hnd
+    · have hnd := hp2.reverse.support_nodup
+      rw [support_eq_cons_tail p2.reverse, List.nodup_cons] at hnd
       exact hnd.1 hw2
   have hnodup_app : (p1.append p2.reverse).support.tail.Nodup := by
     rw [SimpleGraph.Walk.support_append,
       List.tail_append_of_ne_nil (SimpleGraph.Walk.support_ne_nil _)]
-    exact List.nodup_append.mpr ⟨hnodup1, hnodup2, hdisj_tail⟩
+    exact List.nodup_append.mpr ⟨hnodup1, hnodup2, fun a ha b hb h => hdisj_tail ha (h ▸ hb)⟩
   have hlen_app : 3 ≤ (p1.append p2.reverse).length := by
     rw [SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse]
     exact hlen
@@ -394,23 +397,24 @@ theorem near2_isTwoEdgeConn {V : Type*} [Fintype V] [DecidableEq V]
   classical
   intro S hSne hScne
   have hcutH : 3 ≤ (CutEdges H S).card := h3 S hSne hScne
-  set G := H.deleteEdges {s(u, v)}
   have hsub : CutEdges H S ⊆
-      CutEdges G S ∪ (if u ∈ S then {(u, v)} else {(v, u)}) := by
+      CutEdges (H.deleteEdges {s(u, v)}) S ∪ (if u ∈ S then {(u, v)} else {(v, u)}) := by
     intro ⟨a, b⟩ hab
     simp only [CutEdges, Finset.mem_filter, Finset.mem_product, Finset.mem_compl] at hab
     simp only [Finset.mem_union, CutEdges, Finset.mem_filter, Finset.mem_product,
       Finset.mem_compl, SimpleGraph.deleteEdges_adj, Set.mem_singleton_iff, Sym2.eq_iff]
     by_cases hEq : (a = u ∧ b = v) ∨ (a = v ∧ b = u)
     · right
-      rcases hEq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-      · simp [hab.1.1]
-      · have huNot : u ∉ S := hab.1.2
+      rcases hEq with ⟨ha, hb⟩ | ⟨ha, hb⟩
+      · subst ha; subst hb; simp [hab.1.1]
+      · subst ha; subst hb
+        have huNot : u ∉ S := hab.1.2
         simp [huNot]
     · left
       exact ⟨hab.1, hab.2, hEq⟩
   have hcard_le : (CutEdges H S).card ≤
-      (CutEdges G S).card + (if u ∈ S then ({(u, v)} : Finset (V × V)) else {(v, u)}).card :=
+      (CutEdges (H.deleteEdges {s(u, v)}) S).card +
+        (if u ∈ S then ({(u, v)} : Finset (V × V)) else {(v, u)}).card :=
     le_trans (Finset.card_le_card hsub) (Finset.card_union_le _ _)
   have hcard1 : (if u ∈ S then ({(u, v)} : Finset (V × V)) else {(v, u)}).card = 1 := by
     split_ifs <;> simp
@@ -462,7 +466,7 @@ lemma toWalk_edges_mem {V : Type*} {G : SimpleGraph V} {F : Finset (V × V)}
     ∀ e ∈ (p.toWalk hF).edges, ∃ a ∈ p.arcs, s(a.1, a.2) = e := by
   induction p with
   | nil _ => intro e he; simp [toWalk] at he
-  | cons (u := u) (w := w) _ rest ih =>
+  | @cons u w _ _ rest ih =>
     intro e he
     simp only [toWalk, SimpleGraph.Walk.edges_cons, List.mem_cons] at he
     rcases he with rfl | he'
@@ -489,23 +493,51 @@ lemma arc_fst_mem_support {V : Type*} {F : Finset (V × V)} {u v : V} (p : DiWal
     ∀ e ∈ p.arcs, e.1 ∈ p.support := by
   induction p with
   | nil _ => intro e he; simp [arcs] at he
-  | cons (u := u) _ rest ih =>
+  | @cons u _ _ _ rest ih =>
     intro e he
     simp only [arcs, List.mem_cons] at he
     rcases he with rfl | he'
     · exact List.mem_cons_self ..
     · exact List.mem_cons_of_mem _ (ih e he')
 
+lemma arc_snd_mem_support {V : Type*} {F : Finset (V × V)} {u v : V} (p : DiWalk F u v) :
+    ∀ e ∈ p.arcs, e.2 ∈ p.support := by
+  induction p with
+  | nil _ => intro e he; simp [arcs] at he
+  | @cons u w _ _ rest ih =>
+    intro e he
+    simp only [arcs, List.mem_cons] at he
+    rcases he with rfl | he'
+    · exact List.mem_cons_of_mem _ rest.start_mem_support
+    · exact List.mem_cons_of_mem _ (ih e he')
+
 lemma arcs_nodup_of_support_nodup {V : Type*} {F : Finset (V × V)} {u v : V}
     (p : DiWalk F u v) (hnd : p.support.Nodup) : p.arcs.Nodup := by
   induction p with
   | nil _ => simp [arcs]
-  | cons (u := u) (w := w) _ rest ih =>
+  | @cons u w _ _ rest ih =>
     simp only [support, List.nodup_cons] at hnd
     simp only [arcs, List.nodup_cons]
     refine ⟨?_, ih hnd.2⟩
     intro hmem
     exact hnd.1 (rest.arc_fst_mem_support (u, w) hmem)
+
+lemma no_antiparallel_of_support_nodup {V : Type*} {F : Finset (V × V)} {u v : V}
+    (p : DiWalk F u v) (hnd : p.support.Nodup) :
+    ∀ a b : V, (a, b) ∈ p.arcs → (b, a) ∉ p.arcs := by
+  induction p with
+  | nil _ => intro a b h; simp [arcs] at h
+  | @cons u w _ _ rest ih =>
+    intro a b h1 h2
+    simp only [support, List.nodup_cons] at hnd
+    simp only [arcs, List.mem_cons, Prod.mk.injEq] at h1 h2
+    rcases h1 with ⟨rfl, rfl⟩ | h1'
+    · rcases h2 with ⟨hba1, _⟩ | h2'
+      · exact hnd.1 (hba1 ▸ rest.start_mem_support)
+      · exact hnd.1 (rest.arc_snd_mem_support (w, u) h2')
+    · rcases h2 with ⟨rfl, rfl⟩ | h2'
+      · exact hnd.1 (rest.arc_fst_mem_support (b, a) h1')
+      · exact ih hnd.2 a b h1' h2'
 
 lemma dropFrom_nodup {V : Type*} [DecidableEq V] {F : Finset (V × V)} {u v : V}
     (p : DiWalk F u v) (hnd : p.support.Nodup) :
@@ -516,8 +548,8 @@ lemma dropFrom_nodup {V : Type*} [DecidableEq V] {F : Finset (V × V)} {u v : V}
     intro x hx
     simp only [support, List.mem_singleton] at hx
     subst hx
-    exact ⟨.nil u, hnd, fun _ h => h⟩
-  | cons (u := u) (w := w) h rest ih =>
+    exact ⟨.nil x, hnd, fun _ h => h⟩
+  | @cons u w _ h rest ih =>
     intro x hx
     by_cases hxu : x = u
     · subst hxu
@@ -536,7 +568,7 @@ lemma exists_simple {V : Type*} [DecidableEq V] {F : Finset (V × V)} {u v : V}
   induction p with
   | nil u =>
     exact ⟨.nil u, by simp [support], fun _ h => h⟩
-  | cons (u := u) (w := w) h rest ih =>
+  | @cons u w _ h rest ih =>
     rcases ih with ⟨q, hq_nd, hq_arcs⟩
     by_cases hu : u ∈ q.support
     · rcases q.dropFrom_nodup hq_nd u hu with ⟨q', hq'_nd, hq'_arcs⟩
@@ -566,6 +598,7 @@ lemma sum_outDeg_eq_card_filter {V : Type*} [DecidableEq V]
     · rintro ⟨heF, heS⟩
       exact ⟨e.1, heS, heF, rfl⟩
   · intro x _ y _ hxy
+    dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
     intro e he1 he2
     simp only [Finset.mem_filter] at he1 he2
@@ -585,10 +618,19 @@ lemma sum_inDeg_eq_card_filter {V : Type*} [DecidableEq V]
     · rintro ⟨heF, heS⟩
       exact ⟨e.2, heS, heF, rfl⟩
   · intro x _ y _ hxy
+    dsimp only [Function.onFun]
     rw [Finset.disjoint_left]
     intro e he1 he2
     simp only [Finset.mem_filter] at he1 he2
     exact hxy (he1.2.symm.trans he2.2)
+
+lemma card_filter_partition {α : Type*} [DecidableEq α] (s : Finset α) (p : α → Prop)
+    [DecidablePred p] :
+    (s.filter p).card + (s.filter fun x => ¬ p x).card = s.card := by
+  rw [← Finset.card_union_of_disjoint]
+  · congr 1; ext x; simp only [Finset.mem_union, Finset.mem_filter]; tauto
+  · rw [Finset.disjoint_left]; intro x h1 h2
+    simp only [Finset.mem_filter] at h1 h2; exact h2.2 h1.2
 
 /-- Exact finite-digraph cut handshaking identity on any vertex subset `S`. -/
 theorem digraph_cut_handshaking {V : Type*} [DecidableEq V]
@@ -596,10 +638,8 @@ theorem digraph_cut_handshaking {V : Type*} [DecidableEq V]
     (∑ x ∈ S, outDeg F x) + (F.filter fun e => e.1 ∉ S ∧ e.2 ∈ S).card =
       (∑ x ∈ S, inDeg F x) + (F.filter fun e => e.1 ∈ S ∧ e.2 ∉ S).card := by
   rw [sum_outDeg_eq_card_filter, sum_inDeg_eq_card_filter]
-  have h1 := Finset.filter_card_add_filter_neg_card_eq_card
-    (s := F.filter fun e => e.1 ∈ S) (p := fun e => e.2 ∈ S)
-  have h2 := Finset.filter_card_add_filter_neg_card_eq_card
-    (s := F.filter fun e => e.2 ∈ S) (p := fun e => e.1 ∈ S)
+  have h1 := card_filter_partition (F.filter fun e => e.1 ∈ S) (fun e => e.2 ∈ S)
+  have h2 := card_filter_partition (F.filter fun e => e.2 ∈ S) (fun e => e.1 ∈ S)
   have heq1 : ((F.filter fun e => e.1 ∈ S).filter fun e => e.2 ∈ S) =
       ((F.filter fun e => e.2 ∈ S).filter fun e => e.1 ∈ S) := by
     ext e; simp [and_comm]
@@ -651,17 +691,17 @@ lemma outDeg_erase {V : Type*} [DecidableEq V] (F : Finset (V × V)) {a b : V}
     have hmem : (x, b) ∈ F.filter fun e => e.1 = x := Finset.mem_filter.mpr ⟨hab, rfl⟩
     have heq : (F.erase (x, b)).filter (fun e => e.1 = x) =
         (F.filter fun e => e.1 = x).erase (x, b) := by
-      ext e; simp [and_comm]
+      ext e; simp [and_comm, and_assoc]
     rw [heq, Finset.card_erase_of_mem hmem]
     have hpos : 1 ≤ (F.filter fun e => e.1 = x).card := Finset.card_pos.mpr ⟨(x, b), hmem⟩
     simp; omega
   · have heq : (F.erase (a, b)).filter (fun e => e.1 = x) = F.filter fun e => e.1 = x := by
       ext ⟨c, d⟩
-      simp only [Finset.mem_filter, Finset.mem_erase, Prod.mk.injEq]
+      simp only [Finset.mem_filter, Finset.mem_erase]
       constructor
       · exact fun h => ⟨h.1.2, h.2⟩
       · rintro ⟨hmem, rfl⟩
-        exact ⟨⟨fun h => hxa h.1, hmem⟩, rfl⟩
+        exact ⟨⟨fun h => hxa (congrArg Prod.fst h), hmem⟩, rfl⟩
     rw [heq]; simp [hxa]
 
 lemma inDeg_erase {V : Type*} [DecidableEq V] (F : Finset (V × V)) {a b : V}
@@ -673,17 +713,17 @@ lemma inDeg_erase {V : Type*} [DecidableEq V] (F : Finset (V × V)) {a b : V}
     have hmem : (a, x) ∈ F.filter fun e => e.2 = x := Finset.mem_filter.mpr ⟨hab, rfl⟩
     have heq : (F.erase (a, x)).filter (fun e => e.2 = x) =
         (F.filter fun e => e.2 = x).erase (a, x) := by
-      ext e; simp [and_comm]
+      ext e; simp [and_comm, and_assoc]
     rw [heq, Finset.card_erase_of_mem hmem]
     have hpos : 1 ≤ (F.filter fun e => e.2 = x).card := Finset.card_pos.mpr ⟨(a, x), hmem⟩
     simp; omega
   · have heq : (F.erase (a, b)).filter (fun e => e.2 = x) = F.filter fun e => e.2 = x := by
       ext ⟨c, d⟩
-      simp only [Finset.mem_filter, Finset.mem_erase, Prod.mk.injEq]
+      simp only [Finset.mem_filter, Finset.mem_erase]
       constructor
       · exact fun h => ⟨h.1.2, h.2⟩
       · rintro ⟨hmem, rfl⟩
-        exact ⟨⟨fun h => hxb h.2, hmem⟩, rfl⟩
+        exact ⟨⟨fun h => hxb (congrArg Prod.snd h), hmem⟩, rfl⟩
     rw [heq]; simp [hxb]
 
 lemma diWalk_arcs_degree_balance {V : Type*} [DecidableEq V] {F : Finset (V × V)}
@@ -693,7 +733,7 @@ lemma diWalk_arcs_degree_balance {V : Type*} [DecidableEq V] {F : Finset (V × V
   induction p with
   | nil u =>
     simp [DiWalk.arcs, outDeg, inDeg]
-  | cons (u := u) (w := w) _ rest ih =>
+  | @cons u w _ _ rest ih =>
     simp only [DiWalk.arcs, List.nodup_cons] at hnd
     have hnotmem : (u, w) ∉ rest.arcs.toFinset := by simpa using hnd.1
     have hto : (DiWalk.cons _ rest).arcs.toFinset = insert (u, w) rest.arcs.toFinset := by
@@ -747,7 +787,7 @@ lemma inDeg_sdiff {V : Type*} [DecidableEq V] (F P : Finset (V × V)) (hsub : P 
     unit `u`-`v` flow `P` (`P ⊆ G`), `v` is reachable from `u` in `Res G P = G \ P`. -/
 theorem diReach_residual_of_twoEdgeConn {V : Type*} [Fintype V] [DecidableEq V]
     (G : SimpleGraph V) [DecidableRel G.Adj]
-    (h2 : IsKEdgeConn G 2) {u v : V} (huv : u ≠ v)
+    (h2 : IsKEdgeConn G 2) {u v : V} (_huv : u ≠ v)
     (P : Finset (V × V))
     (hP_adj : ∀ e ∈ P, G.Adj e.1 e.2)
     (hP_anti : ∀ e ∈ P, (e.2, e.1) ∉ P)
@@ -828,38 +868,9 @@ theorem exists_two_edgeDisjoint_paths_of_twoEdgeConn {V : Type*} [Fintype V] [De
   set P : Finset (V × V) := p0.arcs.toFinset
   have hP_adj : ∀ e ∈ P, G.Adj e.1 e.2 := fun e he =>
     hAG_adj e (p0.arcs_mem_F e (List.mem_toFinset.mp he))
-  have hP_anti : ∀ e ∈ P, (e.2, e.1) ∉ P := by
-    intro ⟨a, b⟩ hab hba
-    have h1 : (a, b) ∈ p0.arcs := List.mem_toFinset.mp hab
-    have h2' : (b, a) ∈ p0.arcs := List.mem_toFinset.mp hba
-    have hno_anti : ∀ {x y : V} (r : DiWalk AG x y), r.support.Nodup →
-        ∀ a b : V, (a, b) ∈ r.arcs → (b, a) ∉ r.arcs := by
-      intro x y r hr
-      induction r with
-      | nil _ => intro a b h; simp [DiWalk.arcs] at h
-      | cons (u := x) (w := w) _ rest ih =>
-        intro a b h1 h2
-        simp only [DiWalk.support, List.nodup_cons] at hr
-        simp only [DiWalk.arcs, List.mem_cons, Prod.mk.injEq] at h1 h2
-        rcases h1 with ⟨rfl, rfl⟩ | h1'
-        · rcases h2 with ⟨hba1, _⟩ | h2'
-          · exact hr.1 (hba1 ▸ rest.start_mem_support)
-          · exact hr.1 (by
-              have : ∀ {s t : V} (q : DiWalk AG s t) (e : V × V), e ∈ q.arcs → e.2 ∈ q.support := by
-                intro s t q
-                induction q with
-                | nil _ => intro e he; simp [DiWalk.arcs] at he
-                | cons (u := s) (w := w') _ rest' ih' =>
-                  intro e he
-                  simp only [DiWalk.arcs, List.mem_cons] at he
-                  rcases he with rfl | he'
-                  · exact List.mem_cons_of_mem _ rest'.start_mem_support
-                  · exact List.mem_cons_of_mem _ (ih' e he')
-              exact this rest (w, x) h2')
-        · rcases h2 with ⟨rfl, rfl⟩ | h2'
-          · exact hr.1 (rest.arc_fst_mem_support (b, a) h1')
-          · exact ih hr.2 a b h1' h2'
-    exact hno_anti p0 hp0_nd a b h1 h2'
+  have hP_anti : ∀ e ∈ P, (e.2, e.1) ∉ P := fun ⟨a, b⟩ hab hba =>
+    p0.no_antiparallel_of_support_nodup hp0_nd a b
+      (List.mem_toFinset.mp hab) (List.mem_toFinset.mp hba)
   have hP_bal : ∀ x : V, outDeg P x + (if x = v then 1 else 0) =
       inDeg P x + (if x = u then 1 else 0) :=
     diWalk_arcs_degree_balance p0 hp0_arcs_nd
@@ -887,38 +898,9 @@ theorem exists_two_edgeDisjoint_paths_of_twoEdgeConn {V : Type*} [Fintype V] [De
     rcases Finset.mem_union.mp he with h1 | h2'
     · exact hP_adj e (Finset.mem_filter.mp h1).1
     · exact (hQ_res e (Finset.mem_filter.mp h2').1).1
-  have hQ_anti : ∀ e ∈ Q, (e.2, e.1) ∉ Q := by
-    intro ⟨a, b⟩ hab hba
-    have h1 : (a, b) ∈ q0.arcs := List.mem_toFinset.mp hab
-    have h2' : (b, a) ∈ q0.arcs := List.mem_toFinset.mp hba
-    have hno_anti : ∀ {R : Finset (V × V)} {x y : V} (r : DiWalk R x y), r.support.Nodup →
-        ∀ a b : V, (a, b) ∈ r.arcs → (b, a) ∉ r.arcs := by
-      intro R x y r hr
-      induction r with
-      | nil _ => intro a b h; simp [DiWalk.arcs] at h
-      | cons (u := x) (w := w) _ rest ih =>
-        intro a b h1 h2
-        simp only [DiWalk.support, List.nodup_cons] at hr
-        simp only [DiWalk.arcs, List.mem_cons, Prod.mk.injEq] at h1 h2
-        rcases h1 with ⟨rfl, rfl⟩ | h1'
-        · rcases h2 with ⟨hba1, _⟩ | h2'
-          · exact hr.1 (hba1 ▸ rest.start_mem_support)
-          · exact hr.1 (by
-              have : ∀ {s t : V} (q : DiWalk R s t) (e : V × V), e ∈ q.arcs → e.2 ∈ q.support := by
-                intro s t q
-                induction q with
-                | nil _ => intro e he; simp [DiWalk.arcs] at he
-                | cons (u := s) (w := w') _ rest' ih' =>
-                  intro e he
-                  simp only [DiWalk.arcs, List.mem_cons] at he
-                  rcases he with rfl | he'
-                  · exact List.mem_cons_of_mem _ rest'.start_mem_support
-                  · exact List.mem_cons_of_mem _ (ih' e he')
-              exact this rest (w, x) h2')
-        · rcases h2 with ⟨rfl, rfl⟩ | h2'
-          · exact hr.1 (rest.arc_fst_mem_support (b, a) h1')
-          · exact ih hr.2 a b h1' h2'
-    exact hno_anti q0 hq0_nd a b h1 h2'
+  have hQ_anti : ∀ e ∈ Q, (e.2, e.1) ∉ Q := fun ⟨a, b⟩ hab hba =>
+    q0.no_antiparallel_of_support_nodup hq0_nd a b
+      (List.mem_toFinset.mp hab) (List.mem_toFinset.mp hba)
   have hF_anti : ∀ e ∈ F, (e.2, e.1) ∉ F := by
     intro ⟨a, b⟩ hab hba
     rcases Finset.mem_union.mp hab with h1 | h2' <;>
@@ -1044,10 +1026,8 @@ theorem near2_exists_uv_cycle {V : Type*} [Fintype V] [DecidableEq V]
     ∃ p : (H.deleteEdges {s(u, v)}).Walk u u,
       p.IsCycle ∧ u ∈ p.support ∧ v ∈ p.support := by
   classical
-  set G := H.deleteEdges {s(u, v)} with hGdef
-  have hnear : IsNear2 G u v := by
-    rw [hGdef]
-    exact cubic_deleteEdge_isNear2 H hH huv
+  let G := H.deleteEdges {s(u, v)}
+  have hnear : IsNear2 G u v := cubic_deleteEdge_isNear2 H hH huv
   have hsub : ∀ w : V, G.degree w ≤ 3 := by
     intro w
     by_cases hwu : w = u
@@ -1055,9 +1035,7 @@ theorem near2_exists_uv_cycle {V : Type*} [Fintype V] [DecidableEq V]
     · by_cases hwv : w = v
       · subst hwv; have := hnear.2.2.2.1; omega
       · have := hnear.2.2.2.2 w hwu hwv; omega
-  have h2 : IsKEdgeConn G 2 := by
-    rw [hGdef]
-    exact near2_isTwoEdgeConn H h3 huv
+  have h2 : IsKEdgeConn G 2 := near2_isTwoEdgeConn H h3 huv
   rcases exists_two_edgeDisjoint_paths_of_twoEdgeConn G h2 hnear.1 with
     ⟨p1, p2, hp1, hp2, hed⟩
   have hlen1 : 2 ≤ p1.length := by
@@ -1091,7 +1069,7 @@ lemma nodup_append_tail {V : Type*} {G : SimpleGraph V} {a b c : V}
     (hd : List.Disjoint p.support.tail q.support.tail) :
     (p.append q).support.tail.Nodup := by
   rw [support_tail_append]
-  exact List.nodup_append.mpr ⟨hp, hq, hd⟩
+  exact List.nodup_append.mpr ⟨hp, hq, fun x hx y hy h => hd hx (h ▸ hy)⟩
 
 lemma mem_reverse_support_tail_imp {V : Type*} {G : SimpleGraph V} {a b : V}
     (p : G.Walk a b) {x : V} (hx : x ∈ p.reverse.support.tail) :
@@ -1099,17 +1077,13 @@ lemma mem_reverse_support_tail_imp {V : Type*} {G : SimpleGraph V} {a b : V}
   have hmem : x ∈ p.support := by
     have := List.mem_of_mem_tail hx
     simpa [SimpleGraph.Walk.support_reverse] using this
-  have hcons : p.support = a :: p.support.tail := by cases p <;> rfl
-  rw [hcons, List.mem_cons] at hmem
+  rw [support_eq_cons_tail p, List.mem_cons] at hmem
   exact hmem
 
 lemma not_end_mem_reverse_support_tail {V : Type*} {G : SimpleGraph V} {a b : V}
     (p : G.Walk a b) (hp : p.IsPath) : b ∉ p.reverse.support.tail := by
   have hnd := hp.reverse.support_nodup
-  have hcons : p.reverse.support = b :: p.reverse.support.tail := by
-    generalize p.reverse = r
-    cases r <;> rfl
-  rw [hcons, List.nodup_cons] at hnd
+  rw [support_eq_cons_tail p.reverse, List.nodup_cons] at hnd
   exact hnd.1
 
 /-- Theorem 4 (Interlacing Chord-Pair / Bridge-Pair 4-Branch `MultiSlotChain` Extraction):
@@ -1166,16 +1140,14 @@ theorem interlacing_pair_creates_four_branch_slot {V : Type*} {G : SimpleGraph V
       cases w1 with
       | nil =>
         have hnd := hq1.support_nodup
-        have hcons : q1.support = a1 :: q1.support.tail := by cases q1 <;> rfl
-        rw [hcons, List.nodup_cons] at hnd
+        rw [support_eq_cons_tail q1, List.nodup_cons] at hnd
         exact absurd h hnd.1
       | cons _ rest =>
         simp [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.end_mem_support]
     exact hq1_w1 h ha2_w1
   have ha2_not_q2 : a2 ∉ q2.support.tail := by
     have hnd := hq2.support_nodup
-    have hcons : q2.support = a2 :: q2.support.tail := by cases q2 <;> rfl
-    rw [hcons, List.nodup_cons] at hnd
+    rw [support_eq_cons_tail q2, List.nodup_cons] at hnd
     exact hnd.1
   have hd_q1_w2r : List.Disjoint q1.support.tail w2.reverse.support.tail := by
     intro x hx1 hx2
@@ -1295,8 +1267,7 @@ theorem k4_subdivision_seven_cycles {V : Type*} {G : SimpleGraph V}
   have htq2r : q2.reverse.support.tail.Nodup := hq2.reverse.support_nodup.sublist (List.tail_sublist _)
   have ha1_not_w1 : a1 ∉ w1.support.tail := by
     have hnd := hw1.support_nodup
-    have hcons : w1.support = a1 :: w1.support.tail := by cases w1 <;> rfl
-    rw [hcons, List.nodup_cons] at hnd; exact hnd.1
+    rw [support_eq_cons_tail w1, List.nodup_cons] at hnd; exact hnd.1
   have ha1_not_w2 : a1 ∉ w2.support.tail := by
     intro h
     have ha1_w4 : a1 ∈ w4.support.tail := by
@@ -1306,8 +1277,7 @@ theorem k4_subdivision_seven_cycles {V : Type*} {G : SimpleGraph V}
     exact hd24 h ha1_w4
   have ha2_not_w2 : a2 ∉ w2.support.tail := by
     have hnd := hw2.support_nodup
-    have hcons : w2.support = a2 :: w2.support.tail := by cases w2 <;> rfl
-    rw [hcons, List.nodup_cons] at hnd; exact hnd.1
+    rw [support_eq_cons_tail w2, List.nodup_cons] at hnd; exact hnd.1
   have ha2_not_w3 : a2 ∉ w3.support.tail := by
     intro h
     have ha2_w1 : a2 ∈ w1.support.tail := by
@@ -1347,8 +1317,9 @@ theorem k4_subdivision_seven_cycles {V : Type*} {G : SimpleGraph V}
         · have hxb1 := hq1_w2 x hxq1 h2
           subst hxb1
           exact not_end_mem_reverse_support_tail q1 hq1 hxr
-    refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩ <;>
-      simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
+    refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩
+    · simp only [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse]; omega
+    · simp only [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse]
   · rcases hmk (q1.length + w3.length) (by simp) (by omega) with ⟨c, hc, hlen⟩
     exact ⟨c, hc, by omega⟩
   · let c := (w2.append w3).append q2.reverse
@@ -1366,8 +1337,9 @@ theorem k4_subdivision_seven_cycles {V : Type*} {G : SimpleGraph V}
         · have hxb2 := hq2_w3 x hxq2 h2
           subst hxb2
           exact not_end_mem_reverse_support_tail q2 hq2 hxr
-    refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩ <;>
-      simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
+    refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩
+    · simp only [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse]; omega
+    · simp only [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse]
   · rcases hmk (w1.length + q2.length) (by simp) (by omega) with ⟨c, hc, hlen⟩
     exact ⟨c, hc, by omega⟩
   · rcases hmk (q1.length + (w2.length + q2.length)) (by simp) (by omega) with ⟨c, hc, hlen⟩
@@ -1402,8 +1374,9 @@ theorem k4_subdivision_seven_cycles {V : Type*} {G : SimpleGraph V}
       · rcases mem_reverse_support_tail_imp q1 hxq1r with rfl | hxq1
         · exact ha1_not_q2 hxq2
         · exact hq12 hxq1 hxq2
-    refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩ <;>
-      simp [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse] <;> omega
+    refine ⟨c, isCycle_of_support_tail_nodup c ?_ hnd, ?_⟩
+    · simp only [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse]; omega
+    · simp only [c, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse]; omega
 
 /-- Theorem 6 (3-Attachment Non-Chord Bridge Tripod 4-Branch `MultiSlotChain` Extraction):
     In the non-Hamiltonian regime, any non-chord bridge with 3 attachments `x1, x2, x3`
@@ -1483,8 +1456,7 @@ theorem tripod_bridge_creates_four_branch_slot {V : Type*} {G : SimpleGraph V}
     intro z hz1 hz2
     rcases mem_reverse_support_tail_imp r2 hz1 with rfl | hzr2
     · have hnd := hw2.support_nodup
-      have hcons : w2.support = x2 :: w2.support.tail := by cases w2 <;> rfl
-      rw [hcons, List.nodup_cons] at hnd
+      rw [support_eq_cons_tail w2, List.nodup_cons] at hnd
       exact hnd.1 hz2
     · exact (hr2_w z hzr2).2.1 hz2
   have hd_r2r_w3 : List.Disjoint r2.reverse.support.tail w3.support.tail := by
@@ -1571,30 +1543,31 @@ theorem hamiltonian_near2_nonCrossing_no_intra_arc_A {V : Type*} {G : SimpleGrap
     induction span using Nat.strong_induction_on with
     | _ s ih =>
       intro i hi0 hilt hltv hspan
+      have hiv : i.val < D.v0.val := by omega
       have hi_ne0 : i.val ≠ 0 := by omega
-      have hi_nev : i ≠ D.v0 := fun h => by rw [h] at hltv; omega
+      have hi_nev : i ≠ D.v0 := fun h => by rw [h] at hiv; omega
       have hnot_next := D.hmate_not_next i hi_ne0 hi_nev
       have hmod : (i.val + 1) % n = i.val + 1 := Nat.mod_eq_of_lt (by have := D.hv0_hi; omega)
       rw [hmod] at hnot_next
       have hgap : i.val + 2 ≤ (D.mate i).val := by omega
       let z : Fin n := ⟨i.val + 1, by have := D.hv0_hi; omega⟩
-      have hz_ne0 : z.val ≠ 0 := by simp [z]
-      have hz_nev : z ≠ D.v0 := fun h => by
-        have := congrArg Fin.val h; simp [z] at this; omega
+      have hz_val : z.val = i.val + 1 := rfl
+      have hz_ne0 : z.val ≠ 0 := by omega
+      have hz_nev : z ≠ D.v0 := fun h => by have := congrArg Fin.val h; omega
       have hmz_ne_z := D.hmate_not_self z hz_ne0 hz_nev
       have hmz_ne_i : D.mate z ≠ i := by
         intro h
         have h1 : z = D.mate i := by
           calc z = D.mate (D.mate z) := (D.hmate_inv z hz_ne0 hz_nev).symm
             _ = D.mate i := congrArg D.mate h
-        have := congrArg Fin.val h1; simp [z] at this; omega
+        have := congrArg Fin.val h1; omega
       have hmz_ne_mi : D.mate z ≠ D.mate i := by
         intro h
         have h1 : z = i := by
           calc z = D.mate (D.mate z) := (D.hmate_inv z hz_ne0 hz_nev).symm
             _ = D.mate (D.mate i) := congrArg D.mate h
             _ = i := D.hmate_inv i hi_ne0 hi_nev
-        have := congrArg Fin.val h1; simp [z] at this
+        have := congrArg Fin.val h1; omega
       have hnc_iz := hnc i z hi_ne0 hi_nev hz_ne0 hz_nev
       have hmin_i : min i.val (D.mate i).val = i.val := Nat.min_eq_left (by omega)
       have hmax_i : max i.val (D.mate i).val = (D.mate i).val := Nat.max_eq_right (by omega)
@@ -1602,26 +1575,25 @@ theorem hamiltonian_near2_nonCrossing_no_intra_arc_A {V : Type*} {G : SimpleGrap
       by_cases hlt_low : (D.mate z).val < i.val
       · apply hnc_iz
         right
-        have hmin_z : min z.val (D.mate z).val = (D.mate z).val := Nat.min_eq_right (by simp [z]; omega)
-        have hmax_z : max z.val (D.mate z).val = z.val := Nat.max_eq_left (by simp [z]; omega)
-        rw [hmin_z, hmax_z]; simp [z]; omega
+        have hmin_z : min z.val (D.mate z).val = (D.mate z).val := Nat.min_eq_right (by omega)
+        have hmax_z : max z.val (D.mate z).val = z.val := Nat.max_eq_left (by omega)
+        rw [hmin_z, hmax_z]; omega
       · by_cases hgt_hi : (D.mate i).val < (D.mate z).val
         · apply hnc_iz
           left
-          have hmin_z : min z.val (D.mate z).val = z.val := Nat.min_eq_left (by simp [z]; omega)
-          have hmax_z : max z.val (D.mate z).val = (D.mate z).val := Nat.max_eq_right (by simp [z]; omega)
-          rw [hmin_z, hmax_z]; simp [z]; omega
+          have hmin_z : min z.val (D.mate z).val = z.val := Nat.min_eq_left (by omega)
+          have hmax_z : max z.val (D.mate z).val = (D.mate z).val := Nat.max_eq_right (by omega)
+          rw [hmin_z, hmax_z]; omega
         · have hmz_ne_iv : (D.mate z).val ≠ i.val := fun h => hmz_ne_i (Fin.ext h)
           have hmz_ne_miv : (D.mate z).val ≠ (D.mate i).val := fun h => hmz_ne_mi (Fin.ext h)
           have hmz_ne_zv : (D.mate z).val ≠ z.val := fun h => hmz_ne_z (Fin.ext h)
-          have hmz_in : i.val < (D.mate z).val ∧ (D.mate z).val < (D.mate i).val := by omega
           by_cases hzm : z.val < (D.mate z).val
-          · exact ih ((D.mate z).val - z.val) (by simp [z]; omega) z (by simp [z]) hzm (by omega) rfl
-          · have hmz_lt_z : (D.mate z).val < z.val := by omega
-            have hinv := D.hmate_inv z hz_ne0 hz_nev
-            exact ih (z.val - (D.mate z).val) (by simp [z]; omega) (D.mate z)
-              (by omega) (by rw [hinv]; exact hmz_lt_z) (by rw [hinv]; simp [z]; omega)
-              (by rw [hinv])
+          · exact ih ((D.mate z).val - z.val) (by omega) z (by omega) hzm (by omega) rfl
+          · have hinv := D.hmate_inv z hz_ne0 hz_nev
+            have hinv_val : (D.mate (D.mate z)).val = z.val := congrArg Fin.val hinv
+            exact ih (z.val - (D.mate z).val) (by omega) (D.mate z)
+              (by omega) (by rw [hinv_val]; omega) (by rw [hinv_val]; omega)
+              (by rw [hinv_val])
   intro i hi0 hiv ⟨hm0, hmv⟩
   have hi_ne0 : i.val ≠ 0 := by omega
   have hi_nev : i ≠ D.v0 := fun h => by rw [h] at hiv; omega
@@ -1629,8 +1601,9 @@ theorem hamiltonian_near2_nonCrossing_no_intra_arc_A {V : Type*} {G : SimpleGrap
   by_cases hlt : i.val < (D.mate i).val
   · exact hmain ((D.mate i).val - i.val) i hi0 hlt hmv rfl
   · have hinv := D.hmate_inv i hi_ne0 hi_nev
-    exact hmain (i.val - (D.mate i).val) (D.mate i) hm0 (by rw [hinv]; omega) (by rw [hinv]; omega)
-      (by rw [hinv])
+    have hinv_val : (D.mate (D.mate i)).val = i.val := congrArg Fin.val hinv
+    exact hmain (i.val - (D.mate i).val) (D.mate i) hm0
+      (by rw [hinv_val]; omega) (by rw [hinv_val]; omega) (by rw [hinv_val])
 
 /-- Lemma 7b: In a non-crossing Hamiltonian `Near2` graph, NO chord can have both endpoints
     strictly inside the second open `u`-`v` arc `(v0, n)`. -/
@@ -1651,23 +1624,23 @@ theorem hamiltonian_near2_nonCrossing_no_intra_arc_B {V : Type*} {G : SimpleGrap
       rw [hmod] at hnot_next
       have hgap : i.val + 2 ≤ (D.mate i).val := by omega
       let z : Fin n := ⟨i.val + 1, by have := (D.mate i).isLt; omega⟩
-      have hz_ne0 : z.val ≠ 0 := by simp [z]
-      have hz_nev : z ≠ D.v0 := fun h => by
-        have := congrArg Fin.val h; simp [z] at this; omega
+      have hz_val : z.val = i.val + 1 := rfl
+      have hz_ne0 : z.val ≠ 0 := by omega
+      have hz_nev : z ≠ D.v0 := fun h => by have := congrArg Fin.val h; omega
       have hmz_ne_z := D.hmate_not_self z hz_ne0 hz_nev
       have hmz_ne_i : D.mate z ≠ i := by
         intro h
         have h1 : z = D.mate i := by
           calc z = D.mate (D.mate z) := (D.hmate_inv z hz_ne0 hz_nev).symm
             _ = D.mate i := congrArg D.mate h
-        have := congrArg Fin.val h1; simp [z] at this; omega
+        have := congrArg Fin.val h1; omega
       have hmz_ne_mi : D.mate z ≠ D.mate i := by
         intro h
         have h1 : z = i := by
           calc z = D.mate (D.mate z) := (D.hmate_inv z hz_ne0 hz_nev).symm
             _ = D.mate (D.mate i) := congrArg D.mate h
             _ = i := D.hmate_inv i hi_ne0 hi_nev
-        have := congrArg Fin.val h1; simp [z] at this
+        have := congrArg Fin.val h1; omega
       have hnc_iz := hnc i z hi_ne0 hi_nev hz_ne0 hz_nev
       have hmin_i : min i.val (D.mate i).val = i.val := Nat.min_eq_left (by omega)
       have hmax_i : max i.val (D.mate i).val = (D.mate i).val := Nat.max_eq_right (by omega)
@@ -1675,25 +1648,24 @@ theorem hamiltonian_near2_nonCrossing_no_intra_arc_B {V : Type*} {G : SimpleGrap
       by_cases hlt_low : (D.mate z).val < i.val
       · apply hnc_iz
         right
-        have hmin_z : min z.val (D.mate z).val = (D.mate z).val := Nat.min_eq_right (by simp [z]; omega)
-        have hmax_z : max z.val (D.mate z).val = z.val := Nat.max_eq_left (by simp [z]; omega)
-        rw [hmin_z, hmax_z]; simp [z]; omega
+        have hmin_z : min z.val (D.mate z).val = (D.mate z).val := Nat.min_eq_right (by omega)
+        have hmax_z : max z.val (D.mate z).val = z.val := Nat.max_eq_left (by omega)
+        rw [hmin_z, hmax_z]; omega
       · by_cases hgt_hi : (D.mate i).val < (D.mate z).val
         · apply hnc_iz
           left
-          have hmin_z : min z.val (D.mate z).val = z.val := Nat.min_eq_left (by simp [z]; omega)
-          have hmax_z : max z.val (D.mate z).val = (D.mate z).val := Nat.max_eq_right (by simp [z]; omega)
-          rw [hmin_z, hmax_z]; simp [z]; omega
+          have hmin_z : min z.val (D.mate z).val = z.val := Nat.min_eq_left (by omega)
+          have hmax_z : max z.val (D.mate z).val = (D.mate z).val := Nat.max_eq_right (by omega)
+          rw [hmin_z, hmax_z]; omega
         · have hmz_ne_iv : (D.mate z).val ≠ i.val := fun h => hmz_ne_i (Fin.ext h)
           have hmz_ne_miv : (D.mate z).val ≠ (D.mate i).val := fun h => hmz_ne_mi (Fin.ext h)
           have hmz_ne_zv : (D.mate z).val ≠ z.val := fun h => hmz_ne_z (Fin.ext h)
-          have hmz_in : i.val < (D.mate z).val ∧ (D.mate z).val < (D.mate i).val := by omega
           by_cases hzm : z.val < (D.mate z).val
-          · exact ih ((D.mate z).val - z.val) (by simp [z]; omega) z (by simp [z]; omega) hzm rfl
-          · have hmz_lt_z : (D.mate z).val < z.val := by omega
-            have hinv := D.hmate_inv z hz_ne0 hz_nev
-            exact ih (z.val - (D.mate z).val) (by simp [z]; omega) (D.mate z)
-              (by omega) (by rw [hinv]; exact hmz_lt_z) (by rw [hinv])
+          · exact ih ((D.mate z).val - z.val) (by omega) z (by omega) hzm rfl
+          · have hinv := D.hmate_inv z hz_ne0 hz_nev
+            have hinv_val : (D.mate (D.mate z)).val = z.val := congrArg Fin.val hinv
+            exact ih (z.val - (D.mate z).val) (by omega) (D.mate z)
+              (by omega) (by rw [hinv_val]; omega) (by rw [hinv_val])
   intro i hiv hmv
   have hi_ne0 : i.val ≠ 0 := by have := D.hv0_lo; omega
   have hi_nev : i ≠ D.v0 := fun h => by rw [h] at hiv; omega
@@ -1701,7 +1673,9 @@ theorem hamiltonian_near2_nonCrossing_no_intra_arc_B {V : Type*} {G : SimpleGrap
   by_cases hlt : i.val < (D.mate i).val
   · exact hmain ((D.mate i).val - i.val) i hiv hlt rfl
   · have hinv := D.hmate_inv i hi_ne0 hi_nev
-    exact hmain (i.val - (D.mate i).val) (D.mate i) hmv (by rw [hinv]; omega) (by rw [hinv])
+    have hinv_val : (D.mate (D.mate i)).val = i.val := congrArg Fin.val hinv
+    exact hmain (i.val - (D.mate i).val) (D.mate i) hmv
+      (by rw [hinv_val]; omega) (by rw [hinv_val])
 
 /-- Theorem 8 (Outerplanar Non-Interlacing Hamiltonian `Near2` `C_4`-Forcing Theorem):
     Every non-crossing Hamiltonian `Near2` graph on `n ≥ 6` vertices unconditionally contains
@@ -1746,71 +1720,74 @@ theorem hamiltonian_near2_nonCrossing_hasPow2Cycle {V : Type*} {G : SimpleGraph 
     have := congrArg Fin.val h12; simp [j1, j2] at this
   let a1 : Fin n := ⟨1, by have := D.hn6; omega⟩
   let a2 : Fin n := ⟨2, by have := D.hn6; omega⟩
-  have ha1_ne0 : a1.val ≠ 0 := by simp [a1]
-  have ha1_nev : a1 ≠ D.v0 := fun h => by have := congrArg Fin.val h; simp [a1] at this; omega
-  have ha2_ne0 : a2.val ≠ 0 := by simp [a2]
-  have ha2_nev : a2 ≠ D.v0 := fun h => by have := congrArg Fin.val h; simp [a2] at this; omega
+  have ha1_val : a1.val = 1 := rfl
+  have ha2_val : a2.val = 2 := rfl
+  have ha1_ne0 : a1.val ≠ 0 := by omega
+  have ha1_nev : a1 ≠ D.v0 := fun h => by have := congrArg Fin.val h; omega
+  have ha2_ne0 : a2.val ≠ 0 := by omega
+  have ha2_nev : a2 ≠ D.v0 := fun h => by have := congrArg Fin.val h; omega
   set b1 : Fin n := D.mate a1
   set b2 : Fin n := D.mate a2
-  have hb1_gt : D.v0.val < b1.val := hA_to_B a1 (by simp [a1]) (by simp [a1]; omega)
-  have hb2_gt : D.v0.val < b2.val := hA_to_B a2 (by simp [a2]) (by simp [a2]; omega)
+  have hb1_gt : D.v0.val < b1.val := hA_to_B a1 (by omega) (by omega)
+  have hb2_gt : D.v0.val < b2.val := hA_to_B a2 (by omega) (by omega)
   have hb12_ne : b1 ≠ b2 := by
     intro h
     have h12 : a1 = a2 := by
       calc a1 = D.mate b1 := (D.hmate_inv a1 ha1_ne0 ha1_nev).symm
         _ = D.mate b2 := congrArg D.mate h
         _ = a2 := D.hmate_inv a2 ha2_ne0 ha2_nev
-    have := congrArg Fin.val h12; simp [a1, a2] at this
+    have := congrArg Fin.val h12; omega
   have hb2_lt_b1 : b2.val < b1.val := by
     by_contra hge
     have hne : b1.val ≠ b2.val := fun h => hb12_ne (Fin.ext h)
     have hlt : b1.val < b2.val := by omega
     apply hnc a1 a2 ha1_ne0 ha1_nev ha2_ne0 ha2_nev
     left
-    have hmin1 : min a1.val b1.val = 1 := Nat.min_eq_left (by simp [a1]; omega)
-    have hmax1 : max a1.val b1.val = b1.val := Nat.max_eq_right (by simp [a1]; omega)
-    have hmin2 : min a2.val b2.val = 2 := Nat.min_eq_left (by simp [a2]; omega)
-    have hmax2 : max a2.val b2.val = b2.val := Nat.max_eq_right (by simp [a2]; omega)
+    have hmin1 : min a1.val b1.val = 1 := Nat.min_eq_left (by omega)
+    have hmax1 : max a1.val b1.val = b1.val := Nat.max_eq_right (by omega)
+    have hmin2 : min a2.val b2.val = 2 := Nat.min_eq_left (by omega)
+    have hmax2 : max a2.val b2.val = b2.val := Nat.max_eq_right (by omega)
     rw [hmin1, hmax1, hmin2, hmax2]
     omega
   have hb1_eq : b1.val = b2.val + 1 := by
     by_contra hne
     have hgap : b2.val + 1 < b1.val := by omega
     let z : Fin n := ⟨b2.val + 1, by have := b1.isLt; omega⟩
-    have hz_gt : D.v0.val < z.val := by simp [z]; omega
-    have hz_ne0 : z.val ≠ 0 := by simp [z]
-    have hz_nev : z ≠ D.v0 := fun h => by have := congrArg Fin.val h; simp [z] at this; omega
+    have hz_val : z.val = b2.val + 1 := rfl
+    have hz_gt : D.v0.val < z.val := by omega
+    have hz_ne0 : z.val ≠ 0 := by omega
+    have hz_nev : z ≠ D.v0 := fun h => by have := congrArg Fin.val h; omega
     have hmz := hB_to_A z hz_gt
     have hmz_ne_a1 : D.mate z ≠ a1 := by
       intro h
       have hz_eq : z = b1 := by
         calc z = D.mate (D.mate z) := (D.hmate_inv z hz_ne0 hz_nev).symm
           _ = b1 := congrArg D.mate h
-      have := congrArg Fin.val hz_eq; simp [z] at this; omega
+      have := congrArg Fin.val hz_eq; omega
     have hmz_ne_a2 : D.mate z ≠ a2 := by
       intro h
       have hz_eq : z = b2 := by
         calc z = D.mate (D.mate z) := (D.hmate_inv z hz_ne0 hz_nev).symm
           _ = b2 := congrArg D.mate h
-      have := congrArg Fin.val hz_eq; simp [z] at this
+      have := congrArg Fin.val hz_eq; omega
     have hmz_gt2 : 2 < (D.mate z).val := by
       have h1 : (D.mate z).val ≠ 1 := fun h => hmz_ne_a1 (Fin.ext h)
       have h2 : (D.mate z).val ≠ 2 := fun h => hmz_ne_a2 (Fin.ext h)
       omega
     apply hnc a2 z ha2_ne0 ha2_nev hz_ne0 hz_nev
     left
-    have hmin2 : min a2.val b2.val = 2 := Nat.min_eq_left (by simp [a2]; omega)
-    have hmax2 : max a2.val b2.val = b2.val := Nat.max_eq_right (by simp [a2]; omega)
-    have hminz : min z.val (D.mate z).val = (D.mate z).val := Nat.min_eq_right (by simp [z]; omega)
-    have hmaxz : max z.val (D.mate z).val = z.val := Nat.max_eq_left (by simp [z]; omega)
+    have hmin2 : min a2.val b2.val = 2 := Nat.min_eq_left (by omega)
+    have hmax2 : max a2.val b2.val = b2.val := Nat.max_eq_right (by omega)
+    have hminz : min z.val (D.mate z).val = (D.mate z).val := Nat.min_eq_right (by omega)
+    have hmaxz : max z.val (D.mate z).val = z.val := Nat.max_eq_left (by omega)
     rw [hmin2, hmax2, hminz, hmaxz]
-    simp [z]; omega
+    omega
   have h12 : G.Adj (D.idx a1) (D.idx a2) := by
     have h := D.hcyc_adj a1
     have hfin : (⟨(a1.val + 1) % n, Nat.mod_lt _ (by have := D.hn6; omega)⟩ : Fin n) = a2 := by
       apply Fin.ext
-      simp only [a1, a2]
-      exact Nat.mod_eq_of_lt (by have := D.hn6; omega)
+      have hlt : a1.val + 1 < n := by have := D.hn6; omega
+      simp [Nat.mod_eq_of_lt hlt, ha1_val, ha2_val]
     rwa [hfin] at h
   have h2b2 : G.Adj (D.idx a2) (D.idx b2) := D.hmate_adj a2 ha2_ne0 ha2_nev
   have hb2b1 : G.Adj (D.idx b2) (D.idx b1) := by
@@ -1828,15 +1805,15 @@ theorem hamiltonian_near2_nonCrossing_hasPow2Cycle {V : Type*} {G : SimpleGraph 
           (SimpleGraph.Walk.cons hb11 .nil)))
   have hnd : c4.support.tail.Nodup := by
     simp only [c4, SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil, List.tail_cons,
-      List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, List.nodup_nil,
-      and_true]
+      List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or, not_false_eq_true,
+      List.nodup_nil, and_true]
     have hinj := D.idx.injective
-    refine ⟨⟨fun h => by have := congrArg Fin.val (hinj h); simp [a2] at this; omega,
-             fun h => by have := congrArg Fin.val (hinj h); simp [a2] at this; omega,
-             fun h => by have := congrArg Fin.val (hinj h); simp [a1, a2] at this⟩,
+    refine ⟨⟨fun h => by have := congrArg Fin.val (hinj h); omega,
+             fun h => by have := congrArg Fin.val (hinj h); omega,
+             fun h => by have := congrArg Fin.val (hinj h); omega⟩,
             ⟨fun h => by have := congrArg Fin.val (hinj h); omega,
-             fun h => by have := congrArg Fin.val (hinj h); simp [a1] at this; omega⟩,
-            fun h => by have := congrArg Fin.val (hinj h); simp [a1] at this; omega⟩
+             fun h => by have := congrArg Fin.val (hinj h); omega⟩,
+            fun h => by have := congrArg Fin.val (hinj h); omega⟩
   exact ⟨D.idx a1, c4, isCycle_of_support_tail_nodup c4 (by simp [c4]) hnd, ⟨2, le_rfl, rfl⟩⟩
 
 /-- Theorem 9 (Hamiltonian `Near2` Dichotomy):
@@ -1852,7 +1829,7 @@ theorem hamiltonian_near2_hasPow2Cycle_or_interlacing {V : Type*} {G : SimpleGra
   · exact Or.inl (hamiltonian_near2_nonCrossing_hasPow2Cycle D hnc)
   · right
     unfold HamNear2ChordData.IsNonCrossing at hnc
-    push_neg at hnc
+    push Not at hnc
     rcases hnc with ⟨i, j, hi0, hiv, hj0, hjv, hint⟩
     exact ⟨i, j, hi0, hiv, hj0, hjv, hint⟩
 
