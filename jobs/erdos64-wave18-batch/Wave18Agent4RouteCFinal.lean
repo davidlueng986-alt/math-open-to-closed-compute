@@ -153,14 +153,15 @@ theorem no_one_cut_implies_two_connected_cut
     rcases hcut.hext_nonempty with ⟨w, hwU, _, hws₂⟩
     apply h2conn s₂ U hcut.hs₂_not_mem hcut.hU_nonempty ⟨w, hwU, hws₂⟩
     intro u hu z hadj
-    rcases hcut.hsep u hu z hadj with hzU | rfl | rfl
+    rcases hcut.hsep u hu z hadj with hzU | hzs₁ | hzs₂
     · exact Or.inl hzU
     · exfalso
+      rw [hzs₁] at hadj
       have hmem : u ∈ G.neighborFinset s₁ ∩ U :=
         mem_inter.mpr ⟨(G.mem_neighborFinset s₁ u).mpr hadj.symm, hu⟩
       rw [hemp] at hmem
       simp at hmem
-    · exact Or.inr rfl
+    · exact Or.inr hzs₂
   · -- s₂ has at least 1 neighbor in U
     by_contra hlt
     have h0 : (G.neighborFinset s₂ ∩ U).card = 0 := by omega
@@ -168,10 +169,11 @@ theorem no_one_cut_implies_two_connected_cut
     rcases hcut.hext_nonempty with ⟨w, hwU, hws₁, _⟩
     apply h2conn s₁ U hcut.hs₁_not_mem hcut.hU_nonempty ⟨w, hwU, hws₁⟩
     intro u hu z hadj
-    rcases hcut.hsep u hu z hadj with hzU | rfl | rfl
+    rcases hcut.hsep u hu z hadj with hzU | hzs₁ | hzs₂
     · exact Or.inl hzU
-    · exact Or.inr rfl
+    · exact Or.inr hzs₁
     · exfalso
+      rw [hzs₂] at hadj
       have hmem : u ∈ G.neighborFinset s₂ ∩ U :=
         mem_inter.mpr ⟨(G.mem_neighborFinset s₂ u).mpr hadj.symm, hu⟩
       rw [hemp] at hmem
@@ -192,16 +194,18 @@ theorem no_one_cut_implies_two_connected_cut
     intro a ha z hadj
     have haU : a ∈ U := Finset.mem_of_mem_erase ha
     have ha_ne : a ≠ u₀ := (Finset.mem_erase.mp ha).1
-    rcases hcut.hsep a haU z hadj with hzU | rfl | rfl
+    rcases hcut.hsep a haU z hadj with hzU | hzs₁ | hzs₂
     · by_cases hzu : z = u₀
       · exact Or.inr hzu
       · exact Or.inl (Finset.mem_erase.mpr ⟨hzu, hzU⟩)
     · exfalso
+      rw [hzs₁] at hadj
       have hmem : a ∈ G.neighborFinset s₁ ∩ U :=
         mem_inter.mpr ⟨(G.mem_neighborFinset s₁ a).mpr hadj.symm, haU⟩
       rw [hu₁] at hmem
       exact ha_ne (mem_singleton.mp hmem)
     · exfalso
+      rw [hzs₂] at hadj
       have hmem : a ∈ G.neighborFinset s₂ ∩ U :=
         mem_inter.mpr ⟨(G.mem_neighborFinset s₂ a).mpr hadj.symm, haU⟩
       rw [hu₂] at hmem
@@ -510,9 +514,9 @@ theorem minimal_near2_uv_cycle_disjoint_lobe_impossible
     have hge2 := hmin_deg x
     have hne2 : G.degree x ≠ 2 := by
       intro h2
-      rcases hdefects x h2 with rfl | rfl
-      · exact hUC_disj u hxU huC
-      · exact hUC_disj v hxU hvC
+      rcases hdefects x h2 with hxu | hxv
+      · exact hUC_disj x hxU (hxu ▸ huC)
+      · exact hUC_disj x hxU (hxv ▸ hvC)
     omega
   have hext : ∃ w : V, w ∉ U ∧ w ≠ s₁ ∧ w ≠ s₂ := by
     have hne : (C \ ({s₁, s₂} : Finset V)).Nonempty := by
@@ -623,8 +627,9 @@ theorem railAt_blockScheduleBounded_end (k : ℕ) (x : ℕ → Bool) :
   | succ k' =>
     have hprev := (railAt_blockScheduleBounded_even (k' + 1) x k' (by omega)).2
     have heq : 2 * (k' + 1) = (2 * k' + 1) + 1 := by omega
+    have hnot : ¬ (2 * k' + 1 + 1 < 2 * (k' + 1)) := by omega
     rw [heq, railAt, hprev]
-    simp [blockScheduleBounded]
+    simp [blockScheduleBounded, hnot]
 
 private lemma railAt_congr {τ₁ τ₂ : ℕ → Bool} {j : ℕ}
     (h : ∀ i ≤ j, τ₁ i = τ₂ i) : railAt τ₁ j = railAt τ₂ j := by
@@ -666,7 +671,7 @@ theorem multiswitch_block_pairing_exact_decomposition
       have h_end_k : blockScheduleBounded k x (2 * k) = false := by
         simp [blockScheduleBounded]
       have h_end_k1 : blockScheduleBounded (k + 1) x (2 * k + 1 + 1) = false := by
-        simp [blockScheduleBounded]
+        simp [blockScheduleBounded, show ¬ (2 * k + 1 + 1 < 2 * (k + 1)) by omega]
       have h_2k : blockScheduleBounded (k + 1) x (2 * k) = x k := by
         simp [blockScheduleBounded, show 2 * k < 2 * (k + 1) by omega,
               show (2 * k) / 2 = k by omega]
@@ -681,7 +686,6 @@ theorem multiswitch_block_pairing_exact_decomposition
         Finset.sum_congr rfl (fun i hi => by rw [hagree i (Finset.mem_range.mp hi)])
       rw [h_end_k, h_end_k1, h_2k, h_2k1, hprev_eq]
       simp
-      omega
     have hr_split :
         (∑ j ∈ Finset.range (2 * (k + 1)),
           if railAt (blockScheduleBounded (k + 1) x) j then q j else p j) =
@@ -702,7 +706,7 @@ theorem multiswitch_block_pairing_exact_decomposition
       rw [hrail_k.1, hrail_k.2, hprev_eq]
       simp
     rw [hb_split, hr_split, Finset.sum_range_succ, Finset.sum_range_succ]
-    cases x k <;> simp at ih ⊢ <;> omega
+    cases hx : x k <;> simp only [hx, Bool.false_eq_true, ↓reduceIte, add_zero] <;> omega
 
 /-- Minimum length of block `r` (choosing the shorter of direct upper rail `p (2r)` and
     2-bridge detour `b (2r) + q (2r) + b (2r + 1)`). -/
@@ -732,8 +736,9 @@ theorem multiswitch_block_subset_sum (p q b : ℕ → ℕ) (k : ℕ) (y : ℕ �
   let x : ℕ → Bool := fun r =>
     if p (2 * r) ≤ b (2 * r) + q (2 * r) + b (2 * r + 1) then y r else !(y r)
   refine ⟨blockScheduleBounded k x, railAt_blockScheduleBounded_end k x, ?_⟩
-  rw [multiswitch_block_pairing_exact_decomposition, blockBaseLen, add_assoc, ← Finset.sum_add_distrib]
+  rw [multiswitch_block_pairing_exact_decomposition, blockBaseLen, add_assoc]
   congr 1
+  rw [← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl (fun r _ => ?_)
   unfold blockMin blockDelta
   dsimp only [x]
@@ -882,8 +887,8 @@ private lemma coprime_mod_rep {a b : ℕ} (hb : 1 ≤ b) (hcop : Nat.Coprime a b
       _ = (a : ℤ) * z + (b : ℤ) * ((n : ℤ) * Nat.gcdB a b) := by simp only [z]; ring
   have h2 : z = (b : ℤ) * q + (x : ℤ) := by
     rw [hx_eq]
-    exact (Int.ediv_add_emod z (b : ℤ)).symm
-  rw [h1, h2]
+    exact (Int.mul_ediv_add_emod z (b : ℤ)).symm
+  conv_lhs => rw [h1, h2]
   ring
 
 /-- **Theorem 2.5 (Bounded-Multiplicity Coprime Frobenius Theorem)**:
@@ -922,7 +927,7 @@ theorem bounded_coprime_frobenius {a b c₁ c₂ n : ℕ}
     have hxy_nat : x * a + y * b = n := by
       have hxy_int : (x : ℤ) * (a : ℤ) + (y : ℤ) * (b : ℤ) = (n : ℤ) := by
         rw [hy_eq]; linarith
-      exact Int.ofNat.inj (by push_cast; exact hxy_int)
+      exact_mod_cast hxy_int
     have hy_le : y ≤ c₂ := by
       have hyb : y * b ≤ c₂ * b := by omega
       exact Nat.le_of_mul_le_mul_right hyb (by omega)
@@ -955,7 +960,7 @@ theorem bounded_coprime_frobenius {a b c₁ c₂ n : ℕ}
     have hm_eq : x' * a + y' * b = m := by
       have hm_int : (x' : ℤ) * (a : ℤ) + (y' : ℤ) * (b : ℤ) = (m : ℤ) := by
         rw [hx'_eq]; linarith
-      exact Int.ofNat.inj (by push_cast; exact hm_int)
+      exact_mod_cast hm_int
     have hx'_le : x' ≤ c₁ := by
       have hx'a : x' * a ≤ c₁ * a := by omega
       exact Nat.le_of_mul_le_mul_right hx'a (by omega)
