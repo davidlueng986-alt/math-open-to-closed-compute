@@ -373,8 +373,8 @@ theorem bipartite_3ec_cubic_refutes_H_MultiSlotExistence
 /-- Explicit `K_{3,3} - e` on `Fin 6` (with deleted edge `{0, 3}`). -/
 def k33MinusE : SimpleGraph (Fin 6) where
   Adj x y := (x.val < 3 ↔ 3 ≤ y.val) ∧ ¬ (x = 0 ∧ y = 3) ∧ ¬ (x = 3 ∧ y = 0)
-  symm := by decide
-  loopless := by decide
+  symm := ⟨fun x y h => by revert x y h; decide⟩
+  loopless := ⟨fun x h => by revert x h; decide⟩
 
 instance : DecidableRel k33MinusE.Adj := fun x y => by
   unfold k33MinusE
@@ -558,8 +558,9 @@ theorem routeA_repaired_parityAware_master_closure
   have hNear2 : IsNear2 H' u v := cubic_deleteEdge_near2 H hCub huv
   have h2ec : IsKEdgeConn H' 2 := cubic_3ec_deleteEdge_twoEdgeConn H h3ec u v
   have hp' : HasPower H' := by
-    rcases hA H' u v hNear2 h2ec with ⟨M⟩ | hp
-    · exact hasPower_of_parityAware_multiSlot M
+    rcases hA H' u v hNear2 h2ec with hM | hp
+    · obtain ⟨M⟩ := hM
+      exact hasPower_of_parityAware_multiSlot M
     · exact hp
   exact ⟨hp', hasPower_of_subgraph (SimpleGraph.deleteEdges_le _) hp'⟩
 
@@ -588,10 +589,10 @@ theorem near2_twice_edges_and_ear_count [Fintype V] [DecidableEq V]
     Finset.mem_erase.mpr ⟨huv.symm, Finset.mem_univ v⟩
   have hsplit1 : ∑ w : V, G.degree w =
       G.degree u + ∑ w ∈ (Finset.univ : Finset V).erase u, G.degree w :=
-    (Finset.add_sum_erase Finset.univ G.degree hu_mem).symm
+    (Finset.add_sum_erase Finset.univ (fun w => G.degree w) hu_mem).symm
   have hsplit2 : ∑ w ∈ (Finset.univ : Finset V).erase u, G.degree w =
       G.degree v + ∑ w ∈ ((Finset.univ : Finset V).erase u).erase v, G.degree w :=
-    (Finset.add_sum_erase ((Finset.univ : Finset V).erase u) G.degree hv_mem).symm
+    (Finset.add_sum_erase ((Finset.univ : Finset V).erase u) (fun w => G.degree w) hv_mem).symm
   have hrest : ∑ w ∈ ((Finset.univ : Finset V).erase u).erase v, G.degree w =
       3 * (((Finset.univ : Finset V).erase u).erase v).card := by
     rw [Finset.sum_congr rfl (fun w hw => by
@@ -616,12 +617,16 @@ theorem ear_addition_betti_increment {Vt Et l : ℕ} (hVE : Vt ≤ Et) (hl : 1 �
     (Et + l) - (Vt + (l - 1)) = (Et - Vt) + 1 := by
   omega
 
+private lemma walk_support_eq_cons {G : SimpleGraph V} {x y : V} (p : G.Walk x y) :
+    p.support = x :: p.support.tail := by
+  cases p <;> rfl
+
 private lemma support_append_eq {G : SimpleGraph V} {x y z : V}
     (p : G.Walk x y) (q : G.Walk y z) :
     (p.append q).support = p.support ++ q.support.tail := by
   induction p with
   | nil =>
-    simp [SimpleGraph.Walk.support_eq_cons]
+    simpa using (walk_support_eq_cons q)
   | cons _ _ ih =>
     simp [SimpleGraph.Walk.support_cons, ih]
 
@@ -663,7 +668,8 @@ private lemma cycle_of_internally_disjoint_paths {G : SimpleGraph V} {x y : V}
   refine ⟨?_, ?_, ?_⟩
   · rw [SimpleGraph.Walk.isTrail_def, SimpleGraph.Walk.edges_append, List.nodup_append]
     refine ⟨hP.isTrail.edges_nodup, hQ.reverse.isTrail.edges_nodup, ?_⟩
-    intro e heP heQrev
+    intro e heP e' heQrev heq
+    subst heq
     rw [SimpleGraph.Walk.edges_reverse, List.mem_reverse] at heQrev
     induction e using Sym2.ind with
     | _ a b =>
@@ -688,9 +694,9 @@ private lemma cycle_of_internally_disjoint_paths {G : SimpleGraph V} {x y : V}
     have h0 : (P.append Q.reverse).length = 0 := by rw [hnil]; rfl
     omega
   · rw [support_append_eq]
-    have hPcons : P.support = x :: P.support.tail := SimpleGraph.Walk.support_eq_cons P
+    have hPcons : P.support = x :: P.support.tail := walk_support_eq_cons P
     have hQcons : Q.reverse.support = y :: Q.reverse.support.tail :=
-      SimpleGraph.Walk.support_eq_cons Q.reverse
+      walk_support_eq_cons Q.reverse
     have htail : (P.support ++ Q.reverse.support.tail).tail =
         P.support.tail ++ Q.reverse.support.tail := by
       rw [hPcons]; rfl
@@ -699,7 +705,8 @@ private lemma cycle_of_internally_disjoint_paths {G : SimpleGraph V} {x y : V}
     have hQnd : (y :: Q.reverse.support.tail).Nodup := hQcons ▸ hQ.reverse.support_nodup
     rw [List.nodup_cons] at hPnd hQnd
     refine ⟨hPnd.2, hQnd.2, ?_⟩
-    intro w hwP hwQ
+    intro w hwP w' hwQ heq
+    subst heq
     have hwx : w ≠ x := fun h => hPnd.1 (h ▸ hwP)
     have hwy : w ≠ y := fun h => hQnd.1 (h ▸ hwQ)
     have hwP_full : w ∈ P.support := by rw [hPcons]; exact List.mem_cons_of_mem _ hwP
