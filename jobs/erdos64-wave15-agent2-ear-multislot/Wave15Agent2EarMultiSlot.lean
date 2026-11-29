@@ -595,10 +595,13 @@ theorem near2_twice_edges_and_ear_count [Fintype V] [DecidableEq V]
     (Finset.add_sum_erase ((Finset.univ : Finset V).erase u) (fun w => G.degree w) hv_mem).symm
   have hrest : ∑ w ∈ ((Finset.univ : Finset V).erase u).erase v, G.degree w =
       3 * (((Finset.univ : Finset V).erase u).erase v).card := by
-    rw [Finset.sum_congr rfl (fun w hw => by
-      rw [Finset.mem_erase, Finset.mem_erase] at hw
-      exact hdother w hw.2.1 hw.1)]
-    simp [mul_comm]
+    calc ∑ w ∈ ((Finset.univ : Finset V).erase u).erase v, G.degree w
+        = ∑ _w ∈ ((Finset.univ : Finset V).erase u).erase v, 3 :=
+          Finset.sum_congr rfl (fun w hw => by
+            rw [Finset.mem_erase, Finset.mem_erase] at hw
+            exact hdother w hw.2.1 hw.1)
+      _ = 3 * (((Finset.univ : Finset V).erase u).erase v).card := by
+          simp [mul_comm]
   have hcard1 : ((Finset.univ : Finset V).erase u).card = Fintype.card V - 1 := by
     rw [Finset.card_erase_of_mem hu_mem, Finset.card_univ]
   have hcard2 : (((Finset.univ : Finset V).erase u).erase v).card = Fintype.card V - 2 := by
@@ -626,7 +629,7 @@ private lemma support_append_eq {G : SimpleGraph V} {x y z : V}
     (p.append q).support = p.support ++ q.support.tail := by
   induction p with
   | nil =>
-    simpa using (walk_support_eq_cons q)
+    simp [walk_support_eq_cons]
   | cons _ _ ih =>
     simp [SimpleGraph.Walk.support_cons, ih]
 
