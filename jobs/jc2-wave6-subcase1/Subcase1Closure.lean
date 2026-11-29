@@ -658,7 +658,7 @@ theorem theorem_C3a_subcase1_strict_OP_val_bound (β : ℝ)
       rw [hv, ← WithTop.coe_add] at hconv_p
       have hz := WithTop.coe_eq_coe.mp hconv_p
       rw [← WithTop.coe_add, ← WithTop.coe_add]
-      exact WithTop.coe_eq_coe.mpr (by push_cast; linarith)
+      exact WithTop.coe_eq_coe.mpr (by push_cast at hz ⊢; linarith)
   have hbound : 0 ≤ 3 + ((j + 1).factorization 2 : ℝ) + 2 * S.O_P β := by
     by_contra hneg; push Not at hneg
     have h8p : ((0 : ℝ) : WithTop ℝ) ≤ V.v ((8 : K) * S.p (2 * j)) + (((2 * j : ℕ) : ℝ) * β : ℝ) := by
