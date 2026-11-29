@@ -48,7 +48,7 @@ theorem prop8_squarefree_necessity (q r m : ℕ) (hr : 3 ≤ r)
 
 /-- 3. Wave 3 Agent 10: On Z_26 under U11 (<235^2>), the Parseval equation
 5*k21 + 6*k23 = 25 uniquely forces (k21, k23) = (5, 0), and the Miyamoto
-double-21 balance identity forces equal counts of +/-21 in T and S. -/
+double-21 balance identity forces equal counts of ±21 in T and S. -/
 theorem u11_parseval_and_double21_balance (k21 k23 : ℕ) (h : 5 * k21 + 6 * k23 = 25)
     (d2 d1 d0 : ℤ) (hbal : 441 * d2 + 21 * d1 + d0 = 46)
     (hd1 : -5 ≤ d1 ∧ d1 ≤ 5) (hd0 : -52 ≤ d0 ∧ d0 ≤ 52) :
@@ -138,7 +138,7 @@ theorem szollosi_double_paley_599_obstruction (a b : ℤ) :
   omega
 
 /-- 11. Wave 3 Agent 3 (Route 1): No 4-row closed quadruple can exist in an
-m x n orthogonal +/-1 matrix with n == 4 (mod 8) and m >= 5, because orthogonality
+m x n orthogonal ±1 matrix with n == 4 (mod 8) and m >= 5, because orthogonality
 of a 5th row against the 4 odd-sized fields forces s_1 = 0, contradicting oddness. -/
 theorem route1_no_4row_closed_quad_mod8 (s1 s2 s3 s4 : ℤ)
     (h1 : s1 + s2 + s3 + s4 = 0)
