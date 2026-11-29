@@ -32,14 +32,12 @@ def main():
     with open(lean_file, "r", encoding="utf-8") as f:
         src = f.read()
 
-    # Forbidden tokens check
-    for tok in ["sorry", "admit", "native_decide", "axiom "]:
-        if re.search(rf"\b{re.escape(tok.strip())}\b", re.sub(r"/-.*?-/", "", src, flags=re.S)):
-            # Also strip line comments
-            cleaned = re.sub(r"/-.*?-/", "", src, flags=re.S)
-            cleaned = re.sub(r"--.*", "", cleaned)
-            if re.search(rf"\b{re.escape(tok.strip())}\b", cleaned):
-                raise SystemExit(f"FORBIDDEN TOKEN DETECTED: {tok}")
+    # Forbidden tokens check (strip block and line comments)
+    cleaned = re.sub(r"/-.*?-/", "", src, flags=re.S)
+    cleaned = re.sub(r"--.*", "", cleaned)
+    for tok in ["sorry", "admit", "native_decide", "axiom"]:
+        if re.search(rf"\b{re.escape(tok)}\b", cleaned):
+            raise SystemExit(f"FORBIDDEN TOKEN DETECTED: {tok}")
 
     # Build temporary axiom-check file
     check_file = os.path.join(out_dir, "_AxiomCheck.lean")
@@ -59,15 +57,12 @@ def main():
     print(output.strip())
 
     axioms_map = {}
-    for line in output.splitlines():
-        m = re.match(r"'([^']+)' depends on axioms: \[(.*)\]", line.strip())
-        if m:
-            name = m.group(1)
-            axs = [a.strip() for a in m.group(2).split(",") if a.strip()]
-            axioms_map[name] = axs
-        m2 = re.match(r"'([^']+)' does not depend on any axioms", line.strip())
-        if m2:
-            axioms_map[m2.group(1)] = []
+    for m in re.finditer(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", output, flags=re.S):
+        name = m.group(1)
+        axs = [a.strip() for a in m.group(2).split(",") if a.strip()]
+        axioms_map[name] = axs
+    for m2 in re.finditer(r"'([^']+)' does not depend on any axioms", output):
+        axioms_map[m2.group(1)] = []
 
     for thm in THEOREMS:
         if thm not in axioms_map:
