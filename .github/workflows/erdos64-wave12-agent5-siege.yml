@@ -1,0 +1,94 @@
+name: E64 Wave 12 Agent 5 Next-Tier Exact Core Siege (C++20 + OpenMP)
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave12-agent5-siege/**'
+      - '.github/workflows/erdos64-wave12-agent5-siege.yml'
+  workflow_dispatch:
+
+jobs:
+  frontier-b-n34-and-c-alt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++20 + OpenMP Siege Suite v2
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          g++ --version
+          nproc
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_b_g7_v2.cpp -o frontier_b_v2
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_c_alternating_blocks.cpp -o frontier_c_alt
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_a_g5_v2.cpp -o frontier_a_v2
+      - name: Run Frontier (b) g>=7 n=32, 34 + Positive Controls + Independent Audit
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          {
+            ./frontier_b_v2 --n 32 --split 10
+            ./frontier_b_v2 --n 34 --split 10
+            ./frontier_b_v2 --n 34 --relax
+            ./frontier_b_v2 --n 36 --relax
+            ./frontier_a_v2 --n 24 --split 7
+            ./frontier_a_v2 --n 26 --relax
+            python3 independent_audit.py
+          } | tee frontier_b_n34_audit.log
+      - name: Run Frontier (c) Non-Periodic Alternating 2-Block Chains (n1,n2 <= 14 + relax + 16 attempt)
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          {
+            ./frontier_c_alt --max-n 14
+            ./frontier_c_alt --max-n 6 --relax
+            timeout 600 ./frontier_c_alt --max-n 16 || echo "FRONTIER_C_ALT max_n=16 TIMEOUT_600S"
+          } | tee frontier_c_alt.log
+      - name: Upload logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave12-agent5-frontier-b34-and-c-alt
+          path: jobs/erdos64-wave12-agent5-siege/*.log
+
+  frontier-b-n36:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Frontier (b) v2
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_b_g7_v2.cpp -o frontier_b_v2
+      - name: Run Frontier (b) g>=7 n=36 Shard ${{ matrix.shard }}/4
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          ./frontier_b_v2 --n 36 --split 11 --shard-idx ${{ matrix.shard }} --shard-total 4 | tee frontier_b_n36_s${{ matrix.shard }}.log
+      - name: Upload shard log
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave12-agent5-frontier-b36-s${{ matrix.shard }}
+          path: jobs/erdos64-wave12-agent5-siege/frontier_b_n36_s${{ matrix.shard }}.log
+
+  frontier-a-n26:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Frontier (a) v2
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_a_g5_v2.cpp -o frontier_a_v2
+      - name: Run Frontier (a) g>=5 n=26 Shard ${{ matrix.shard }}/4
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          ./frontier_a_v2 --n 26 --split 7 --shard-idx ${{ matrix.shard }} --shard-total 4 | tee frontier_a_n26_s${{ matrix.shard }}.log
+      - name: Upload shard log
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave12-agent5-frontier-a26-s${{ matrix.shard }}
+          path: jobs/erdos64-wave12-agent5-siege/frontier_a_n26_s${{ matrix.shard }}.log
