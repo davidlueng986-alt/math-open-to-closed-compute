@@ -1,0 +1,129 @@
+name: E64 Wave 18 Agent 6 — Exact C++20/OpenMP Near4 g>=5 (n=27, 32 shards)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  near4-g5-n27-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=5 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g5_frontier.cpp -o near4_g5_frontier
+      - name: Run Positive Control at n=27 (--relax 1)
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          echo "=== POSITIVE CONTROL: --relax 1 (g>=5 C8-free Near4 at n=27, allowing C16) ===" | tee near4_g5_n27_control.log
+          ./near4_g5_frontier --n 27 --relax 1 --split 6 | tee -a near4_g5_n27_control.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave18-agent6-near4-g5-n27-control
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/near4_g5_n27_control.log
+
+  near4-g5-n27:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=5 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g5_frontier.cpp -o near4_g5_frontier
+      - name: Run Exhaustive Near4 g>=5 n=27 Shard ${{ matrix.shard }}/32
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          ./near4_g5_frontier --n 27 --split 10 --shard-idx ${{ matrix.shard }} --shard-total 32 | tee near4_g5_n27_s${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave18-agent6-near4-g5-n27-s${{ matrix.shard }}
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/near4_g5_n27_s${{ matrix.shard }}.log
+
+  aggregate-near4-g5-n27:
+    needs: [near4-g5-n27-control, near4-g5-n27]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wave18-agent6-near4-g5-n27-*
+          path: artifacts
+      - name: Aggregate All 32 Shards & Verify Completeness
+        run: |
+          python3 - << 'EOF'
+          import glob, re, sys
+
+          print("=== POSITIVE CONTROL LOG ===")
+          for cf in sorted(glob.glob("artifacts/**/near4_g5_n27_control.log", recursive=True)):
+              with open(cf) as f:
+                  print(f.read())
+
+          print("=== 32-SHARD AGGREGATION (Near4 g>=5, n=27) ===")
+          pat = re.compile(
+              r"NEAR4_G5 n=(\d+) def<=(\d+) shard=(\d+)/(\d+) relax=(\d+) status=(\w+) "
+              r"wall_sec=([0-9.]+) worklist=(\d+) nodes=(\d+) complete_graphs=(\d+) threads=(\d+)"
+          )
+          shards = {}
+          witnesses = []
+          for lf in sorted(glob.glob("artifacts/**/near4_g5_n27_s*.log", recursive=True)):
+              with open(lf) as f:
+                  txt = f.read()
+              m = pat.search(txt)
+              if m:
+                  s_idx = int(m.group(3))
+                  shards[s_idx] = {
+                      "n": int(m.group(1)),
+                      "def": int(m.group(2)),
+                      "shard_total": int(m.group(4)),
+                      "relax": int(m.group(5)),
+                      "status": m.group(6),
+                      "wall_sec": float(m.group(7)),
+                      "worklist": int(m.group(8)),
+                      "nodes": int(m.group(9)),
+                      "complete_graphs": int(m.group(10)),
+                      "threads": int(m.group(11)),
+                  }
+              if "WITNESS_EDGES:" in txt:
+                  witnesses.append((lf, txt))
+
+          missing = [i for i in range(32) if i not in shards]
+          total_nodes = sum(d["nodes"] for d in shards.values())
+          total_complete = sum(d["complete_graphs"] for d in shards.values())
+          walls = [d["wall_sec"] for d in shards.values()]
+          statuses = sorted(set(d["status"] for d in shards.values()))
+          worklists = sorted(set(d["worklist"] for d in shards.values()))
+
+          for i in range(32):
+              if i in shards:
+                  d = shards[i]
+                  print(f"shard {i:2d}/32: status={d['status']} wall={d['wall_sec']:8.2f}s worklist={d['worklist']} nodes={d['nodes']:14d} complete={d['complete_graphs']:10d} threads={d['threads']}")
+              else:
+                  print(f"shard {i:2d}/32: MISSING")
+
+          print("\n=== SUMMARY ===")
+          print(f"shards_completed: {len(shards)}/32")
+          print(f"missing_shards: {missing}")
+          print(f"statuses: {statuses}")
+          print(f"worklist_sizes: {worklists}")
+          print(f"total_nodes: {total_nodes:,}")
+          print(f"total_complete_c8free_graphs: {total_complete:,}")
+          if walls:
+              print(f"wall_sec_min: {min(walls):.2f}")
+              print(f"wall_sec_max: {max(walls):.2f}")
+              print(f"wall_sec_sum: {sum(walls):.2f}")
+              print(f"wall_sec_avg: {sum(walls)/len(walls):.2f}")
+          if witnesses:
+              print("\n=== WITNESSES FOUND ===")
+              for lf, txt in witnesses:
+                  print(lf)
+                  print(txt)
+          if missing:
+              sys.exit(1)
+          EOF
