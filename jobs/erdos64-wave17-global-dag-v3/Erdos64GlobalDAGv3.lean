@@ -55,7 +55,7 @@ section UnifiedDefs
 
 variable {V : Type*}
 
-/-- Erdős–Gyárfás property: `G` contains a simple cycle of length `2^k` for some `k ≥ 2`. -/\
+/-- Erdős–Gyárfás property: `G` contains a simple cycle of length `2^k` for some `k ≥ 2`. -/
 def HasPower (G : SimpleGraph V) : Prop :=
   ∃ (v : V) (p : G.Walk v v) (k : ℕ), p.IsCycle ∧ 2 ≤ k ∧ p.length = 2 ^ k
 
