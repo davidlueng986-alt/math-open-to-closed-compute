@@ -1,0 +1,19 @@
+name: Hadamard 2396 Exact C++17 Q54 MITM Solver
+
+on:
+  push:
+    paths:
+      - 'jobs/hadamard-all-orders/wave4-audit/solve_q54_u15.cpp'
+      - '.github/workflows/hadamard-2396-q54-solver.yml'
+  workflow_dispatch:
+
+jobs:
+  run-q54-mitm:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile and run exact-integer Q54 MITM solver
+        run: |
+          g++ -O3 -std=c++17 jobs/hadamard-all-orders/wave4-audit/solve_q54_u15.cpp -o /tmp/solve_q54_u15
+          /tmp/solve_q54_u15

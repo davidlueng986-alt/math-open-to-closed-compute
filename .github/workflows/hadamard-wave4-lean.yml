@@ -1,0 +1,21 @@
+name: Hadamard Wave 4 Lean 4.36.0 Verification
+
+on:
+  push:
+    paths:
+      - 'jobs/hadamard-all-orders/wave4-audit/HadamardWave4Audit.lean'
+      - 'jobs/hadamard-all-orders/wave4-audit/verify.sh'
+      - 'jobs/hadamard-all-orders/wave4-audit/audit.py'
+      - '.github/workflows/hadamard-wave4-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-lean-wave4:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Run Wave 4 Lean audit and verification
+        run: bash jobs/hadamard-all-orders/wave4-audit/verify.sh
