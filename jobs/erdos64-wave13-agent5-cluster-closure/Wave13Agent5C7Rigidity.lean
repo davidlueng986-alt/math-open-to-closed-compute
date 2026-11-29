@@ -656,7 +656,7 @@ theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [De
       | cons h1 r1 =>
           rename_i v'
           have hv' : v' = v := by simpa [Walk.snd_cons] using hsnd
-          subst hv'
+          subst v'
           cases r1 with
           | nil => simp at hlen
           | cons h2 r2 =>
