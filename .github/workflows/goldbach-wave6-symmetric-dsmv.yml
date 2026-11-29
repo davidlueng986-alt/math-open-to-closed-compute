@@ -1,0 +1,19 @@
+name: Goldbach Wave 6 Symmetric DSMV & Obstructions (Lean 4.36.0)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/goldbach-wave6-symmetric-dsmv/**'
+      - '.github/workflows/goldbach-wave6-symmetric-dsmv.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Lean 4.36.0 & exact Python verification
+        run: bash jobs/goldbach-wave6-symmetric-dsmv/verify.sh
