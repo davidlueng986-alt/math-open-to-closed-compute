@@ -20,10 +20,10 @@ jobs:
           set -euo pipefail
           {
             for n in 10 12 14 16 18 20; do
-              nauty-geng -q -c -t -f -d3 -D3 $n | ./mission1_modp_traps --stream --label "cubic_g5_n${n}" --full-dist --filter-girth 5
+              nauty-geng -q -c -t -f -d3 -D3 $n | ./mission1_modp_traps --stdin --mode 1 --max-def 0 --label "cubic_g5_n${n}"
             done
             for n in 22 24; do
-              nauty-geng -q -c -t -f -d3 -D3 $n | ./mission1_modp_traps --stream --label "cubic_g5_n${n}" --filter-girth 5
+              nauty-geng -q -c -t -f -d3 -D3 $n | ./mission1_modp_traps --stdin --mode 0 --max-def 0 --label "cubic_g5_n${n}"
             done
           } | tee mission1_cubic_g5_n10_24.log
       - uses: actions/upload-artifact@v4
@@ -49,12 +49,12 @@ jobs:
             for n in 5 6 7 8 9 10 11 12 13 14 15; do
               e_min=$(( (3*n - 2 + 1) / 2 ))
               e_max=$(( (3*n) / 2 ))
-              nauty-geng -q -c -d2 -D3 $n ${e_min}:${e_max} | ./mission1_modp_traps --stream --label "near2_all_n${n}" --full-dist --filter-near2
+              nauty-geng -q -c -d2 -D3 $n ${e_min}:${e_max} | ./mission1_modp_traps --stdin --mode 1 --max-def 2 --label "near2_all_n${n}"
             done
             for n in 9 10 11 12 13 14 15 16 17 18 19 20; do
               e_min=$(( (3*n - 2 + 1) / 2 ))
               e_max=$(( (3*n) / 2 ))
-              nauty-geng -q -c -t -f -d2 -D3 $n ${e_min}:${e_max} | ./mission1_modp_traps --stream --label "near2_g5_n${n}" --filter-near2 --filter-girth 5
+              nauty-geng -q -c -t -f -d2 -D3 $n ${e_min}:${e_max} | ./mission1_modp_traps --stdin --mode 0 --max-def 2 --label "near2_g5_n${n}"
             done
           } | tee mission1_near2_clean.log
       - uses: actions/upload-artifact@v4
