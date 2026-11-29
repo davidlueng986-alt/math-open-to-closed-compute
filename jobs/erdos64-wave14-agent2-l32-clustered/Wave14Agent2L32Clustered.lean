@@ -232,11 +232,6 @@ section RotationHelpers
 
 variable {V : Type*}
 
-private theorem rot1_length_w14 {G : SimpleGraph V} (x : (v : V) × G.Walk v v) :
-    (rot1 x).2.length = x.2.length := by
-  rcases x with ⟨v, p⟩
-  cases p with | nil => rfl | cons _ _ => simp [rot1]
-
 private theorem rot1_injective_w14 {G : SimpleGraph V} : Function.Injective (rot1 (G := G)) := by
   rintro ⟨v₁, p₁⟩ ⟨v₂, p₂⟩ heq
   cases p₁ with
@@ -291,7 +286,7 @@ private theorem rot1_cnb_w14 {G : SimpleGraph V} {v : V} {p : G.Walk v v}
         exact isNonBacktracking_of_append_left (heq ▸ hcyc)
       have h3 : (rest.append (Walk.cons h Walk.nil)).append (rest.append (Walk.cons h Walk.nil)) =
           rest.append ((Walk.cons h rest).append (Walk.cons h Walk.nil)) := by
-        simp only [Walk.append_assoc, Walk.cons_append, Walk.nil_append]
+        rw [Walk.append_assoc, Walk.cons_append, Walk.nil_append, Walk.append_assoc, Walk.cons_append]
       rw [h3]
       cases rest with
       | nil => simpa using h2
@@ -333,8 +328,11 @@ private theorem nb_closed_le_16_isCycle_15 {G : SimpleGraph V}
               isNonBacktracking_of_append_right (p := .cons h₁ .nil) (q := rest) hnb
             have hnb_rrev : IsNonBacktracking rrev.reverse :=
               isNonBacktracking_of_append_left (hrest_eq ▸ hnb_rest)
+            have hrl1 : rest.length = rrev.reverse.length + 1 := by
+              have := congrArg Walk.length hrest_eq
+              simpa [Walk.length_append] using this
             have hrlen : rrev.reverse.length + 2 = (Walk.cons h₁ rest).length := by
-              have := congrArg Walk.length hrest_eq; simp at this ⊢; omega
+              rw [Walk.length_cons, hrl1]
             have hge2 := girth_le_length_of_nonBacktracking_closed hg _ rrev.reverse rfl (by omega) hnb_rrev
             omega
   have hcyc : IsCyclicallyNonBacktracking w :=
@@ -379,24 +377,40 @@ private theorem nonSimple_cnb32_exists_c15_split {G : SimpleGraph V}
     refine ⟨w₁.length, by omega, ?_⟩
     rw [hrot1]
     exact ⟨w₂, w₃.append w₁, rfl, hcyc2, hc2, hl2, hq_len, hnb_q, hne⟩
-  · have hrot2 : (rot1 (G := G))^[w₁.length + w₂.length] ⟨v, p⟩ = ⟨x, (w₃.append w₁).append w₂⟩ := by
-      rw [add_comm, Function.iterate_add_apply, hrot1, rot1_iterate_append_w14 w₂ (w₃.append w₁)]
-    have hcyc_rot2 : IsCyclicallyNonBacktracking ((w₃.append w₁).append w₂) := by
-      have := rot1_iterate_cnb_w14 (w₁.length + w₂.length) hcyc
-      rw [hrot2] at this; exact this
-    have hnb_rot2 : IsNonBacktracking ((w₃.append w₁).append w₂) :=
-      isNonBacktracking_of_append_left hcyc_rot2
-    have hnb31 : IsNonBacktracking (w₃.append w₁) := isNonBacktracking_of_append_left hnb_rot2
-    have hl31_pos : 1 ≤ (w₃.append w₁).length := by simp [Walk.length_append]; omega
-    have hl31_le : (w₃.append w₁).length ≤ 16 := by simp [Walk.length_append]; omega
-    obtain ⟨hcyc31, hc31, hl31⟩ := nb_closed_le_16_isCycle_15 hg hno16 (w₃.append w₁) hnb31 hl31_pos hl31_le
-    have hl31' : w₃.length + w₁.length = 15 := by simpa [Walk.length_append] using hl31
-    have hnb2 : IsNonBacktracking w₂ := isNonBacktracking_of_append_right hnb_rot2
-    have hne : w₂.snd ≠ (w₃.append w₁).reverse.snd :=
-      Ne.symm (rev_snd_ne_snd_of_nb_append_local (w₃.append w₁) w₂ hnb_rot2 (by omega) (by omega))
-    refine ⟨w₁.length + w₂.length, by omega, ?_⟩
-    rw [hrot2]
-    exact ⟨w₃.append w₁, w₂, rfl, hcyc31, hc31, hl31, by omega, hnb2, hne⟩
+  · cases w₃ with
+    | nil =>
+        have hp_eq' : p = w₁.append w₂ := by simpa using hp_eq
+        have hnb1 : IsNonBacktracking w₁ := isNonBacktracking_of_append_left (hp_eq' ▸ hnb_p)
+        have hnb2 : IsNonBacktracking w₂ := isNonBacktracking_of_append_right (hp_eq' ▸ hnb_p)
+        have hw1_le : w₁.length ≤ 16 := by simp at hlen_sum; omega
+        obtain ⟨hcyc1, hc1, hl1⟩ := nb_closed_le_16_isCycle_15 hg hno16 w₁ hnb1 hw₁_pos hw1_le
+        have hne : w₂.snd ≠ w₁.reverse.snd :=
+          Ne.symm (rev_snd_ne_snd_of_nb_append_local w₁ w₂ (hp_eq' ▸ hnb_p) (by omega) (by omega))
+        refine ⟨0, by decide, ?_⟩
+        simp only [Function.iterate_zero, id_eq]
+        exact ⟨w₁, w₂, hp_eq', hcyc1, hc1, hl1, by simp at hlen_sum; omega, hnb2, hne⟩
+    | cons hw3_h hw3_r =>
+        let w₃' := Walk.cons hw3_h hw3_r
+        have hrot2 : (rot1 (G := G))^[w₁.length + w₂.length] ⟨v, p⟩ = ⟨x, (w₃'.append w₁).append w₂⟩ := by
+          rw [add_comm, Function.iterate_add_apply, hrot1, rot1_iterate_append_w14 w₂ (w₃'.append w₁)]
+        have hcyc_rot2 : IsCyclicallyNonBacktracking ((w₃'.append w₁).append w₂) := by
+          have := rot1_iterate_cnb_w14 (w₁.length + w₂.length) hcyc
+          rw [hrot2] at this; exact this
+        have hnb_rot2 : IsNonBacktracking ((w₃'.append w₁).append w₂) :=
+          isNonBacktracking_of_append_left hcyc_rot2
+        have hnb31 : IsNonBacktracking (w₃'.append w₁) := isNonBacktracking_of_append_left hnb_rot2
+        have hl31_pos : 1 ≤ (w₃'.append w₁).length := by simp [w₃', Walk.length_append]
+        have hl31_le : (w₃'.append w₁).length ≤ 16 := by simp [w₃', Walk.length_append] at hlen_sum ⊢; omega
+        obtain ⟨hcyc31, hc31, hl31⟩ := nb_closed_le_16_isCycle_15 hg hno16 (w₃'.append w₁) hnb31 hl31_pos hl31_le
+        have hl31' : w₃'.length + w₁.length = 15 := by simpa [Walk.length_append] using hl31
+        have hnb2 : IsNonBacktracking w₂ := isNonBacktracking_of_append_right hnb_rot2
+        have hne : w₂.snd ≠ (w₃'.append w₁).reverse.snd :=
+          Ne.symm (rev_snd_ne_snd_of_nb_append_local (w₃'.append w₁) w₂ hnb_rot2 (by omega) (by omega))
+        have hw3_pos : 1 ≤ w₃'.length := by simp [w₃']
+        have hsum' : w₁.length + w₂.length + w₃'.length = 32 := hlen_sum
+        refine ⟨w₁.length + w₂.length, by omega, ?_⟩
+        rw [hrot2]
+        exact ⟨w₃'.append w₁, w₂, rfl, hcyc31, hc31, hl31, by omega, hnb2, hne⟩
 
 private theorem walk_append_eq_of_heq {G : SimpleGraph V} {v u₁ u₂ : V} (hu : u₁ = u₂)
     (a₁ : G.Walk v u₁) (b₁ : G.Walk u₁ v) (a₂ : G.Walk v u₂) (b₂ : G.Walk u₂ v)
@@ -404,6 +418,15 @@ private theorem walk_append_eq_of_heq {G : SimpleGraph V} {v u₁ u₂ : V} (hu 
     a₁.append b₁ = a₂.append b₂ := by
   subst hu
   rw [eq_of_heq h1, eq_of_heq h2]
+
+private theorem sigma_walk_eq_of_eq {G : SimpleGraph V} {a b : (v : V) × G.Walk v v}
+    {w : V} {p : G.Walk w w}
+    (ha1 : a.1 = w) (ha2 : a.2 = ha1 ▸ p)
+    (hb1 : b.1 = w) (hb2 : b.2 = hb1 ▸ p) : a = b := by
+  rcases a with ⟨va, wa⟩; rcases b with ⟨vb, wb⟩
+  dsimp only at ha1 ha2 hb1 hb2
+  subst ha1; subst hb1
+  rw [ha2, hb2]
 
 end RotationHelpers
 
@@ -546,7 +569,7 @@ private theorem cubic_nbWalks_from_card_local (G : SimpleGraph V) [DecidableRel 
           · cases q with | nil => trivial | cons _ _ => exact hx.2.2
           · cases q with
             | nil => left; simpa using hx.1.symm
-            | cons _ _ => right; exact Ne.symm hx.2.1
+            | cons _ _ => right; simpa [Walk.snd_cons] using Ne.symm hx.2.1
     · rcases x₁ with ⟨u₁, p₁⟩; rcases x₂ with ⟨u₂, p₂⟩
       simp only [LHS, Finset.mem_sigma, Finset.mem_univ, true_and, nbWalks, Finset.mem_filter,
         mem_finsetWalkLength_iff] at hx₁ hx₂
@@ -573,7 +596,7 @@ private theorem cubic_nbWalks_from_card_local (G : SimpleGraph V) [DecidableRel 
         | cons _ _ =>
             rcases hy.2.2 with h0 | hne
             · simp at hy; omega
-            · exact ⟨Ne.symm hne, hy.2.1.2⟩
+            · exact ⟨by simpa [Walk.snd_cons] using Ne.symm hne, hy.2.1.2⟩
       refine ⟨⟨u, Walk.cons hvw q⟩, ?_, rfl⟩
       simp [LHS, nbWalks, mem_finsetWalkLength_iff, hy.2.1.1, hnb_c]
   change LHS.card ≤ 3 * 2 ^ m
@@ -743,11 +766,7 @@ theorem nonSimpleTaillessCount32_le_16384_W15_of_girth15_noC16 (G : SimpleGraph 
           have hcard := nbWalks_eight_card_le_one_of_girth15_noC16 hg hno16 y₁.2.2.1 y₁.2.1.1
           rw [Finset.card_le_one] at hcard; exact hcard qt1 hqt1 qt2 hqt2
         subst hqt_eq
-        rcases hr1 : (rot1 (G := G))^[y₁.1.1] x₁ with ⟨v₁, w₁⟩
-        rcases hr2 : (rot1 (G := G))^[y₁.1.1] x₂ with ⟨v₂, w₂⟩
-        simp only [hr1] at hw1 heq1; simp only [hr2] at hw2 heq2
-        subst hw1; subst hw2
-        rw [heq1, heq2]
+        exact sigma_walk_eq_of_eq hw1 heq1 hw2 heq2
       exact (rot1_injective_w14.iterate (f x₁ hx₁).1.1) hrot_eq
     · rw [Finset.not_nonempty_iff_eq_empty.mp hne, Finset.card_empty]; exact Nat.zero_le _
   rw [← hScard]
