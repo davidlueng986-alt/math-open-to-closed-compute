@@ -48,7 +48,6 @@ lemma C_12 : C (12 : k) = 12 := map_ofNat C 12
 lemma C_15 : C (15 : k) = 15 := map_ofNat C 15
 lemma C_16 : C (16 : k) = 16 := map_ofNat C 16
 lemma C_18 : C (18 : k) = 18 := map_ofNat C 18
-lemma C_20 : C (20 : k) = 20 := map_ofNat C 20
 lemma C_24 : C (24 : k) = 24 := map_ofNat C 24
 lemma C_32 : C (32 : k) = 32 := map_ofNat C 32
 lemma C_48 : C (48 : k) = 48 := map_ofNat C 48
@@ -78,7 +77,6 @@ lemma d1_12 : d1 (12 : k[X]) = 0 := by rw [← C_12]; exact derivative_C
 lemma d1_15 : d1 (15 : k[X]) = 0 := by rw [← C_15]; exact derivative_C
 lemma d1_16 : d1 (16 : k[X]) = 0 := by rw [← C_16]; exact derivative_C
 lemma d1_18 : d1 (18 : k[X]) = 0 := by rw [← C_18]; exact derivative_C
-lemma d1_20 : d1 (20 : k[X]) = 0 := by rw [← C_20]; exact derivative_C
 lemma d1_24 : d1 (24 : k[X]) = 0 := by rw [← C_24]; exact derivative_C
 lemma d1_32 : d1 (32 : k[X]) = 0 := by rw [← C_32]; exact derivative_C
 lemma d1_48 : d1 (48 : k[X]) = 0 := by rw [← C_48]; exact derivative_C
@@ -384,10 +382,10 @@ lemma pdoComm_scale_right (N : ℕ) (c : k) (A B : PDO k) (m : ℕ) :
 
 lemma P2_WR_eq (u W R : k[X]) (i : ℕ) :
     P2_WR u W R i = C (2 : k) * P_46 u (d1 W) (R + C (2⁻¹ : k) * d2 W) i := by
-  have h2 : (C (2 : k)) * C (2⁻¹ : k) = 1 := by
-    rw [← C_mul, mul_inv_cancel₀ (by norm_num), map_one]
+  have h2 : (2 : k[X]) * C (2⁻¹ : k) = 1 := by
+    rw [← C_2, ← C_mul, mul_inv_cancel₀ (by norm_num), map_one]
   match i with
-  | 0 => simp only [P2_WR, P_46, C_2]; linear_combination (d2 W) * h2
+  | 0 => simp only [P2_WR, P_46, C_2]; linear_combination -(d2 W) * h2
   | 1 => simp only [P2_WR, P_46, C_2]; ring
   | 2 => simp only [P2_WR, P_46, C_2]; ring
   | 3 => simp only [P2_WR, P_46, mul_zero]
@@ -403,15 +401,15 @@ lemma Q8_WR_eq (u W R : k[X]) (c2 : k) (i : ℕ) :
       simp only [Q8_WR, Q8_46, d2, d1_add, d1_mul, d1_C, zero_mul, zero_add]
       change _ = 8 * C c2 * u + 12 * (R + C 2⁻¹ * d2 W) * u + 8 * u ^ 3 + 24 * u * d2 u +
         3 * d1 W ^ 2 + 6 * d1 W * d1 u + 10 * (d2 R + C 2⁻¹ * d4 W) + 16 * d1 u ^ 2 + 8 * d4 u
-      linear_combination (6 * u * d2 W + 5 * d4 W) * h2
+      linear_combination -(6 * u * d2 W + 5 * d4 W) * h2
   | 1 =>
       simp only [Q8_WR, Q8_46, d1_add, d1_mul, d1_C, zero_mul, zero_add]
       change _ = 12 * u * d1 W + 48 * u * d1 u + 12 * (d1 R + C 2⁻¹ * d3 W) + 32 * d3 u + 10 * d3 W
-      linear_combination (6 * d3 W) * h2
+      linear_combination -(6 * d3 W) * h2
   | 2 =>
       simp only [Q8_WR, Q8_46]
       change _ = 8 * C c2 + 12 * (R + C 2⁻¹ * d2 W) + 24 * u ^ 2 + 56 * d2 u + 12 * d2 W
-      linear_combination (6 * d2 W) * h2
+      linear_combination -(6 * d2 W) * h2
   | 3 => simp only [Q8_WR, Q8_46]
   | 4 => simp only [Q8_WR, Q8_46]
   | 5 => simp only [Q8_WR, Q8_46]
@@ -440,7 +438,7 @@ def I0_8 (W D4 : k[X]) : k[X] :=
 lemma I2_4_in_R (u W R : k[X]) (c2 : k) :
     I2_4 u W (W ^ 2 + 4 * R) c2 =
       8 * C c2 * d1 W + 12 * R * d1 W - 4 * d1 (2 * u * d2 W + d1 u * d1 W) - 2 * d5 W := by
-  simp only [I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
+  simp only [I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_cube,
     d1_2, d1_4, d1_8, zero_mul, zero_add]
   ring
 
@@ -452,7 +450,7 @@ lemma I0_8_in_R (W R : k[X]) :
 lemma d1_I1_8_eq (u W R : k[X]) (c2 : k) :
     4 * d1 (I1_8 u W R c2) =
       MDI_32 u W (W ^ 2 + 4 * R) c2 - 4 * W * I2_4 u W (W ^ 2 + 4 * R) c2 := by
-  simp only [I1_8, MDI_32, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
+  simp only [I1_8, MDI_32, I2_4, J2_4, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
     d1_2, d1_3, d1_4, d1_5, d1_8, d1_10, d1_12, d1_16, zero_mul, zero_add]
   ring
 
@@ -463,7 +461,7 @@ lemma comm_Q8_P2_2 (u W R : k[X]) (c2 : k) :
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num [Nat.choose]
   simp only [dN, I2_4, J2_4, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
-    d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_15, d1_16, d1_18, d1_20, d1_24,
+    d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
     d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, map_ofNat]
   ring
 
@@ -477,7 +475,7 @@ lemma comm_Q8_P2_1 (u W R : k[X]) (c2 : k) :
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num [Nat.choose]
   simp only [dN, MDI_32, I2_4, J2_4, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
-    d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_15, d1_16, d1_18, d1_20, d1_24,
+    d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_15, d1_16, d1_18, d1_24,
     d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, map_ofNat]
   ring
 
@@ -491,7 +489,7 @@ lemma comm_Q8_P2_0 (u W R : k[X]) (c2 : k) :
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num [Nat.choose]
   simp only [dN, I0_8, I2_4, J2_4, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
-    d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_15, d1_16, d1_18, d1_20, d1_24,
+    d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_15, d1_16, d1_18, d1_24,
     d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, map_ofNat]
   ring
 
