@@ -1,0 +1,150 @@
+name: E64 Wave 17 Agent 6 — Mission 2 Exact C++20/OpenMP Near4 g>=5 (n=22..26) & g>=7 (n=18..37)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'jobs/erdos64-wave17-agent6-congruence-frontier/near4_g5_frontier.cpp'
+      - 'jobs/erdos64-wave17-agent6-congruence-frontier/near4_g7_frontier.cpp'
+      - '.github/workflows/erdos64-wave17-agent6-mission2-near4.yml'
+
+jobs:
+  near4-g5-controls-and-n22-24:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=5 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g5_frontier.cpp -o near4_g5_frontier
+      - name: Run Positive Controls (--relax 1) & Exhaustive n=22, 23, 24
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          echo "=== POSITIVE CONTROLS (--relax 1: C8-free, allowing C16) ===" | tee near4_g5_n22_24.log
+          for n in 18 22 24 25 26; do
+            ./near4_g5_frontier --n $n --relax 1 --split 6 | tee -a near4_g5_n22_24.log
+          done
+          echo "" | tee -a near4_g5_n22_24.log
+          echo "=== EXHAUSTIVE EXACT NEAR4 g>=5 (n=22, 23, 24) ===" | tee -a near4_g5_n22_24.log
+          for n in 22 23 24; do
+            ./near4_g5_frontier --n $n --split 8 | tee -a near4_g5_n22_24.log
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave17-agent6-near4-g5-n22-24
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/near4_g5_n22_24.log
+
+  near4-g5-n25:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=5 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g5_frontier.cpp -o near4_g5_frontier
+      - name: Run Exhaustive Near4 g>=5 n=25 Shard ${{ matrix.shard }}/4
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          ./near4_g5_frontier --n 25 --split 8 --shard-idx ${{ matrix.shard }} --shard-total 4 | tee near4_g5_n25_s${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave17-agent6-near4-g5-n25-s${{ matrix.shard }}
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/near4_g5_n25_s${{ matrix.shard }}.log
+
+  near4-g5-n26:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=5 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g5_frontier.cpp -o near4_g5_frontier
+      - name: Run Exhaustive Near4 g>=5 n=26 Shard ${{ matrix.shard }}/16
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          ./near4_g5_frontier --n 26 --split 9 --shard-idx ${{ matrix.shard }} --shard-total 16 | tee near4_g5_n26_s${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave17-agent6-near4-g5-n26-s${{ matrix.shard }}
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/near4_g5_n26_s${{ matrix.shard }}.log
+
+  near4-g7-controls-and-n18-35:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=7 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g7_frontier.cpp -o near4_g7_frontier
+      - name: Run Positive Controls (--relax 2) & Exhaustive n=18..35
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          echo "=== POSITIVE CONTROLS (--relax 2: g>=7 Near4, allowing C8/C16/C32) ===" | tee near4_g7_n18_35.log
+          for n in 24 32 36 37; do
+            ./near4_g7_frontier --n $n --relax 2 --split 6 | tee -a near4_g7_n18_35.log
+          done
+          echo "" | tee -a near4_g7_n18_35.log
+          echo "=== EXHAUSTIVE EXACT NEAR4 g>=7 (n=18..35) ===" | tee -a near4_g7_n18_35.log
+          for n in $(seq 18 35); do
+            ./near4_g7_frontier --n $n --split 8 | tee -a near4_g7_n18_35.log
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave17-agent6-near4-g7-n18-35
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/near4_g7_n18_35.log
+
+  near4-g7-n36:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=7 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g7_frontier.cpp -o near4_g7_frontier
+      - name: Run Exhaustive Near4 g>=7 n=36 Shard ${{ matrix.shard }}/8
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          ./near4_g7_frontier --n 36 --split 8 --shard-idx ${{ matrix.shard }} --shard-total 8 | tee near4_g7_n36_s${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave17-agent6-near4-g7-n36-s${{ matrix.shard }}
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/near4_g7_n36_s${{ matrix.shard }}.log
+
+  near4-g7-n37:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=7 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g7_frontier.cpp -o near4_g7_frontier
+      - name: Run Exhaustive Near4 g>=7 n=37 Shard ${{ matrix.shard }}/8
+        run: |
+          cd jobs/erdos64-wave17-agent6-congruence-frontier
+          ./near4_g7_frontier --n 37 --split 9 --shard-idx ${{ matrix.shard }} --shard-total 8 | tee near4_g7_n37_s${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave17-agent6-near4-g7-n37-s${{ matrix.shard }}
+          path: jobs/erdos64-wave17-agent6-congruence-frontier/near4_g7_n37_s${{ matrix.shard }}.log
