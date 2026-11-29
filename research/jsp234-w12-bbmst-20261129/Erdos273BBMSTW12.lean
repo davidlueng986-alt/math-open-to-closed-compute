@@ -38,7 +38,7 @@ theorem bbmst_lemma_3_2 (t δ : ℝ) (hδ0 : 0 < δ) (hδ1 : δ < 1) :
   · have hmax : max (t - δ) 0 = 0 := max_eq_right (by linarith)
     rw [hmax]
     nlinarith [sq_nonneg t]
-  · push_neg at h
+  · push Not at h
     have hmax : max (t - δ) 0 = t - δ := max_eq_left (by linarith)
     rw [hmax]
     nlinarith [sq_nonneg (t - 2 * δ)]
@@ -117,7 +117,6 @@ theorem rankin_local_identity (z w : ℝ) (hz : 1 - z ≠ 0) (hw : 1 - w ≠ 0) 
 theorem rankin_local_at_zero_sigma (p : ℝ) (hp0 : p ≠ 0) (hp1 : p - 1 ≠ 0) :
     (1 + 1 / p) / ((1 - 1 / p) * (1 - 1 / p)) = p * (p + 1) / (p - 1) ^ 2 := by
   field_simp
-  ring
 
 /-- Local telescoping identity for the exact `g`-decomposition weight `ψ(p) = (1 - δ) p - 1`. -/
 theorem g_decomp_local_telescoping (p δ : ℝ) :
