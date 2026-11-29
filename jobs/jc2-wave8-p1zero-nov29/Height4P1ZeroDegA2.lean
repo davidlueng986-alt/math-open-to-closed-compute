@@ -251,8 +251,7 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
         · have heq : i = k := by omega
           subst heq; simp [(ih k hk).2.1.2]
       refine ⟨?_, ?_, ?_, ?_⟩
-      · -- (1) Degree and parity
-        intro j hj
+      · intro j hj
         rw [hP_coeff j, hQ_coeff j]
         have hp1 : j ≠ 0 → P1.coeff (j - 1) = 0 ∧ Q1.coeff (j - 1) = 0 :=
           fun hj0 => ih1.1 (j - 1) (by omega)
@@ -266,8 +265,7 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
           split_ifs with h0 h2 <;>
           simp_all [hp2b.1, hp2b.2, hp4.1, hp4.2]
         )
-      · -- (2) Leading coefficient: Odd (P.coeff N) ∧ Q.coeff N = 0
-        rw [hP_coeff N, hQ_coeff N]
+      · rw [hP_coeff N, hQ_coeff N]
         have hN0 : N ≠ 0 := by omega
         have hN2 : ¬(N < 2) := by omega
         have h1z : P1.coeff (N - 1) = P1.coeff (m + 3) ∧ Q1.coeff (N - 1) = Q1.coeff (m + 3) := by
@@ -290,12 +288,10 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
           exact hmain_odd.add_even heven
         · rw [h1z.2, h2a.2, ih1.2.1.2, ih2.2.1.2]
           ring
-      · -- (3) 2-divisibility for j < N, j % 2 = N % 2
-        intro j hj hpar
+      · intro j hj hpar
         rw [hP_coeff j, hQ_coeff j]
         constructor
-        · -- P.coeff j divisible by 2^(eP N j)
-          have ht1 : (2 : ℤ) ^ eP N j ∣ (if j = 0 then 0 else 4 * ((N : ℤ) - 1) * P1.coeff (j - 1)) := by
+        · have ht1 : (2 : ℤ) ^ eP N j ∣ (if j = 0 then 0 else 4 * ((N : ℤ) - 1) * P1.coeff (j - 1)) := by
             split_ifs with hj0
             · exact dvd_zero _
             · have hd := hP_any (m + 3) (by omega) (j - 1) (by omega) (by omega)
@@ -370,8 +366,7 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
                     rw [pow_add]; exact mul_dvd_mul h2 hd
                   exact dvd_pow_two_of_le (by dsimp [eP, N]; split_ifs <;> omega) hm
           exact dvd_sub (dvd_add (dvd_sub (dvd_add (dvd_sub (dvd_sub (dvd_neg.mpr ht1) ht2a) ht2b) ht2c) ht3a) ht3b) ht4
-        · -- Q.coeff j divisible by 2^((N - j) / 4)
-          have ht1 : (2 : ℤ) ^ ((N - j) / 4) ∣ (if j = 0 then 0 else 4 * ((N : ℤ) - 1) * Q1.coeff (j - 1)) := by
+        · have ht1 : (2 : ℤ) ^ ((N - j) / 4) ∣ (if j = 0 then 0 else 4 * ((N : ℤ) - 1) * Q1.coeff (j - 1)) := by
             split_ifs with hj0
             · exact dvd_zero _
             · have hd := hQ_any (m + 3) (by omega) (j - 1) (by omega) (by omega)
@@ -422,14 +417,12 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
                 rw [pow_add]; exact mul_dvd_mul h2 hd
               exact dvd_pow_two_of_le (by dsimp [N]; omega) hm
           exact dvd_sub (dvd_add (dvd_sub (dvd_add (dvd_sub (dvd_sub (dvd_neg.mpr ht1) ht2a) ht2b) ht2c) ht3a) ht3b) ht4
-      · -- (4) Exact constant term at N % 4 = 0: P.coeff 0 = 2^(N/4) * odd
-        intro hN4
+      · intro hN4
         rw [hP_coeff 0]
         simp only [↓reduceIte, zero_lt_two, neg_zero, sub_zero, add_zero, zero_sub]
         have hm4 : m % 4 = 0 := by omega
         obtain ⟨u4, hu4_odd, hu4_eq⟩ := ih4.2.2.2 hm4
         have hNdiv : N / 4 = m / 4 + 1 := by dsimp [N]; omega
-        -- Term 4: - f4 * 2 * (N - M - 2) * P4.coeff 0 = 2^(N/4) * (-f4 * (N - M - 2) * u4)
         have hf4_odd : Odd f4 := by
           have o1 : Odd (2 * (N : ℤ) - 3) := ⟨(N : ℤ) - 2, by ring⟩
           have o2 : Odd (2 * (N : ℤ) - 5) := ⟨(N : ℤ) - 3, by ring⟩
@@ -439,7 +432,6 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
           obtain ⟨k, hk⟩ := hM_odd
           refine ⟨(N / 2 : ℕ) - (k : ℤ) - 2, ?_⟩
           omega
-        -- Terms 2b and 2c are divisible by 2^(N/4 + 1):
         have h2b_dvd : (2 : ℤ) ^ (N / 4 + 1) ∣ f2 * (4 * (N : ℤ)) * P2.coeff 0 := by
           have hd := hP_any (m + 2) (by omega) 0 (by omega) (by omega)
           have h4 : (2 : ℤ) ^ 2 ∣ f2 * (4 * (N : ℤ)) := ⟨f2 * (N : ℤ), by ring⟩
@@ -465,7 +457,6 @@ private lemma hatPQ_invariants (M : ℕ) (hM_odd : Odd M) :
 
 /-! ### Part 4: Elementary Mod-2 Coprimality Contradiction Over Any Char-0 Field -/
 
-/-- Every nonzero integer polynomial can be written as `C (2^e) * p'` with `p'` not divisible by `2`. -/
 private lemma extract_pow_two_poly (p : ℤ[X]) (hp : p ≠ 0) :
     ∃ (e : ℕ) (p' : ℤ[X]), p = C ((2 : ℤ) ^ e) * p' ∧ ¬ (C (2 : ℤ) ∣ p') := by
   have hex : ∃ k : ℕ, ¬ (C ((2 : ℤ) ^ (k + 1)) ∣ p) := by
@@ -492,8 +483,7 @@ private lemma extract_pow_two_poly (p : ℤ[X]) (hp : p ≠ 0) :
     | zero => simp
     | succ k =>
       by_contra hnot
-      have := Nat.find_min hex (show k < e by omega)
-      exact this hnot
+      exact Nat.find_min hex (show k < e by omega) hnot
   obtain ⟨p', hp'⟩ := he_dvd
   refine ⟨e, p', hp', ?_⟩
   intro h2
@@ -526,7 +516,6 @@ private lemma map_mod2_ne_zero_of_not_dvd_two {p : ℤ[X]} (h : ¬ (C (2 : ℤ) 
       have hbj : b ≠ j := fun heq => hj (heq ▸ hb)
       simp [coeff_monomial, hbj]
 
-/-- Clear denominators of a rational polynomial `q ∈ ℚ[X]` to get a nonzero `c : ℕ` and `p ∈ ℤ[X]`. -/
 private lemma clear_denoms_rat_poly (q : ℚ[X]) :
     ∃ (c : ℕ) (p : ℤ[X]), 0 < c ∧ p.map (Int.castRingHom ℚ) = C (c : ℚ) * q := by
   let D : ℕ := ∏ i ∈ q.support, (q.coeff i).den
@@ -554,8 +543,6 @@ private lemma clear_denoms_rat_poly (q : ℚ[X]) :
       have hbj : b ≠ j := fun heq => hj (heq ▸ hb)
       simp [coeff_monomial, hbj]
 
-/-- No two polynomials `F, G ∈ ℤ[X]` with `F mod 2 = X^m` (`m ≥ 1`) and `Odd (G.coeff 0)` can share
-a root in any field `K` of characteristic zero. -/
 private lemma no_common_root_of_mod2_monomial_and_unit_const
     {K : Type*} [Field K] [CharZero K]
     (F G : ℤ[X]) (m : ℕ) (hm : 1 ≤ m)
@@ -577,31 +564,25 @@ private lemma no_common_root_of_mod2_monomial_and_unit_const
     obtain ⟨k, hk⟩ := hF_lead; omega
   have hd_ne : d ≠ 0 := by
     intro h0
-    have h1 : Fq = 0 := by
-      have := EuclideanDomain.gcd_dvd_left Fq Gq
-      rw [show EuclideanDomain.gcd Fq Gq = d from rfl, h0, zero_dvd_iff] at this
-      exact this
-    exact hFq_ne h1
+    have := EuclideanDomain.gcd_dvd_left Fq Gq
+    rw [show EuclideanDomain.gcd Fq Gq = d from rfl, h0, zero_dvd_iff] at this
+    exact hFq_ne this
   by_cases hd0 : d.natDegree = 0
-  · -- d is a nonzero constant in ℚ[X], so gcdA * Fq + gcdB * Gq = C c ≠ 0
-    have hbez := EuclideanDomain.gcd_eq_gcd_ab Fq Gq
+  · have hbez := EuclideanDomain.gcd_eq_gcd_ab Fq Gq
     have hdc : d = C (d.coeff 0) := eq_C_of_natDegree_eq_zero hd0
     have hdc0 : d.coeff 0 ≠ 0 := by
       intro h0; rw [h0, map_zero] at hdc; exact hd_ne hdc
     have hev := congrArg (eval₂ (Rat.castHom K) u) hbez
     have hmapF : eval₂ (Rat.castHom K) u Fq = 0 := by
       rw [show Fq = F.map (Int.castRingHom ℚ) from rfl, eval₂_map]
-      convert hFu
-      ext; simp
+      convert hFu; ext; simp
     have hmapG : eval₂ (Rat.castHom K) u Gq = 0 := by
       rw [show Gq = G.map (Int.castRingHom ℚ) from rfl, eval₂_map]
-      convert hGu
-      ext; simp
+      convert hGu; ext; simp
     rw [show EuclideanDomain.gcd Fq Gq = d from rfl, hdc, eval₂_C,
         eval₂_add, eval₂_mul, eval₂_mul, hmapF, hmapG, zero_mul, zero_mul, add_zero] at hev
     exact hdc0 ((map_eq_zero_iff (Rat.castHom K) (Rat.castHom K).injective).mp hev)
-  · -- d has degree ≥ 1; clear denominators and extract 2-primitive part D'
-    have hd_pos : 1 ≤ d.natDegree := by omega
+  · have hd_pos : 1 ≤ d.natDegree := by omega
     obtain ⟨Q1, hQ1⟩ := EuclideanDomain.gcd_dvd_left Fq Gq
     obtain ⟨Q2, hQ2⟩ := EuclideanDomain.gcd_dvd_right Fq Gq
     obtain ⟨cd, D, hcd_pos, hD⟩ := clear_denoms_rat_poly d
@@ -620,27 +601,23 @@ private lemma no_common_root_of_mod2_monomial_and_unit_const
     have hD_ne : D ≠ 0 := by
       intro h0
       rw [h0, Polynomial.map_zero] at hD
-      have hcd_ne : (C (cd : ℚ) : ℚ[X]) ≠ 0 := by
-        simp [Nat.cast_ne_zero.mpr (by omega)]
+      have hcd_ne : (C (cd : ℚ) : ℚ[X]) ≠ 0 := by simp [Nat.cast_ne_zero.mpr (by omega)]
       exact hd_ne ((mul_eq_zero.mp hD.symm).resolve_left hcd_ne)
     have hA1_ne : A1 ≠ 0 := by
       intro h0
       rw [h0, mul_zero] at hDF
-      have hc_ne : C ((cd * c1 : ℕ) : ℤ) ≠ 0 := by
-        simp [Nat.mul_ne_zero (by omega) (by omega)]
+      have hc_ne : C ((cd * c1 : ℕ) : ℤ) ≠ 0 := by simp [Nat.mul_ne_zero (by omega) (by omega)]
       exact hF_ne ((mul_eq_zero.mp hDF).resolve_left hc_ne)
     have hG_ne : G ≠ 0 := by
       intro h0; rw [h0, coeff_zero] at hG_const; obtain ⟨k, hk⟩ := hG_const; omega
     have hA2_ne : A2 ≠ 0 := by
       intro h0
       rw [h0, mul_zero] at hDG
-      have hc_ne : C ((cd * c2 : ℕ) : ℤ) ≠ 0 := by
-        simp [Nat.mul_ne_zero (by omega) (by omega)]
+      have hc_ne : C ((cd * c2 : ℕ) : ℤ) ≠ 0 := by simp [Nat.mul_ne_zero (by omega) (by omega)]
       exact hG_ne ((mul_eq_zero.mp hDG).resolve_left hc_ne)
     obtain ⟨ed, D', hD'_eq, hD'_ndvd⟩ := extract_pow_two_poly D hD_ne
     obtain ⟨e1, A1', hA1'_eq, hA1'_ndvd⟩ := extract_pow_two_poly A1 hA1_ne
     obtain ⟨e2, A2', hA2'_eq, hA2'_ndvd⟩ := extract_pow_two_poly A2 hA2_ne
-    -- Factor out powers of 2 from cd * c1 and cd * c2:
     have hfac_nat : ∀ n : ℕ, 0 < n → ∃ (e : ℕ) (o : ℕ), Odd o ∧ n = 2 ^ e * o := by
       intro n hn
       induction n using Nat.strong_induction_on with
@@ -666,7 +643,6 @@ private lemma no_common_root_of_mod2_monomial_and_unit_const
         _ = D * A2 := hDG
         _ = (C ((2 : ℤ) ^ ed) * D') * (C ((2 : ℤ) ^ e2) * A2') := by rw [hD'_eq, hA2'_eq]
         _ = C ((2 : ℤ) ^ ed) * C ((2 : ℤ) ^ e2) * (D' * A2') := by ring
-    -- Since F, G, D', A1', A2' all have nonzero mod-2 reductions, k1 = ed + e1 and k2 = ed + e2!
     let φ := Int.castRingHom (ZMod 2)
     have hF2 : F.map φ = X ^ m := by
       ext i
@@ -692,9 +668,8 @@ private lemma no_common_root_of_mod2_monomial_and_unit_const
     have hA22_ne : A2'.map φ ≠ 0 := map_mod2_ne_zero_of_not_dvd_two hA2'_ndvd
     have cancel_pow2 : ∀ (a b : ℕ) (P R : ℤ[X]),
         C ((2 : ℤ) ^ a) * P = C ((2 : ℤ) ^ b) * R →
-        P.map φ ≠ 0 → R.map φ ≠ 0 → P.map φ = R.map φ := by
+        P.map φ ≠ 0 → R.map φ ≠ 0 → a = b ∧ P = R := by
       intro a b P R heq hP2 hR2
-      have h2ne : (C (2 : ℤ) : ℤ[X]) ≠ 0 := by simp
       have hpow_ne : ∀ k : ℕ, (C ((2 : ℤ) ^ k) : ℤ[X]) ≠ 0 := fun k => by simp
       rcases lt_trichotomy a b with hlt | rfl | hgt
       · exfalso
@@ -702,49 +677,36 @@ private lemma no_common_root_of_mod2_monomial_and_unit_const
         rw [hba, pow_add, map_mul, mul_assoc] at heq
         have hPeq := mul_left_cancel₀ (hpow_ne a) heq
         have hmap := congrArg (Polynomial.map φ) hPeq
-        have h2zero : (C ((2 : ℤ) ^ (b - a))).map φ = 0 := by
-          rw [Polynomial.map_C]
-          have hpos : 1 ≤ b - a := by omega
-          have hd : (2 : ℤ) ∣ (2 : ℤ) ^ (b - a) := dvd_pow_self 2 (by omega)
-          have h0 : φ ((2 : ℤ) ^ (b - a)) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mpr hd
-          rw [h0, map_zero]
-        rw [Polynomial.map_mul, h2zero, zero_mul] at hmap
+        have h0 : φ ((2 : ℤ) ^ (b - a)) = 0 :=
+          (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mpr (dvd_pow_self 2 (by omega))
+        rw [Polynomial.map_mul, Polynomial.map_C, h0, map_zero, zero_mul] at hmap
         exact hP2 hmap
-      · exact congrArg (Polynomial.map φ) (mul_left_cancel₀ (hpow_ne a) heq)
+      · exact ⟨rfl, mul_left_cancel₀ (hpow_ne a) heq⟩
       · exfalso
         have hab : a = b + (a - b) := by omega
         rw [hab, pow_add, map_mul, mul_assoc] at heq
         have hReq := mul_left_cancel₀ (hpow_ne b) heq
         have hmap := congrArg (Polynomial.map φ) hReq
-        have h2zero : (C ((2 : ℤ) ^ (a - b))).map φ = 0 := by
-          rw [Polynomial.map_C]
-          have hd : (2 : ℤ) ∣ (2 : ℤ) ^ (a - b) := dvd_pow_self 2 (by omega)
-          have h0 : φ ((2 : ℤ) ^ (a - b)) = 0 := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mpr hd
-          rw [h0, map_zero]
-        rw [Polynomial.map_mul, h2zero, zero_mul] at hmap
+        have h0 : φ ((2 : ℤ) ^ (a - b)) = 0 :=
+          (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mpr (dvd_pow_self 2 (by omega))
+        rw [Polynomial.map_mul, Polynomial.map_C, h0, map_zero, zero_mul] at hmap
         exact hR2 hmap.symm
-    have ho1_mod2 : φ (o1 : ℤ) = 1 := by
-      obtain ⟨t, ht⟩ := ho1; simp [φ, ht]
-    have ho2_mod2 : φ (o2 : ℤ) = 1 := by
-      obtain ⟨t, ht⟩ := ho2; simp [φ, ht]
+    have ho1_mod2 : φ (o1 : ℤ) = 1 := by obtain ⟨t, ht⟩ := ho1; simp [φ, ht]
+    have ho2_mod2 : φ (o2 : ℤ) = 1 := by obtain ⟨t, ht⟩ := ho2; simp [φ, ht]
+    have h1_res := cancel_pow2 k1 (ed + e1) (C (o1 : ℤ) * F) (D' * A1') hDF'
+      (by rw [Polynomial.map_mul, Polynomial.map_C, ho1_mod2, map_one, one_mul, hF2]; exact pow_ne_zero m X_ne_zero)
+      (by rw [Polynomial.map_mul]; exact mul_ne_zero hD2_ne hA12_ne)
+    have h2_res := cancel_pow2 k2 (ed + e2) (C (o2 : ℤ) * G) (D' * A2') hDG'
+      (by rw [Polynomial.map_mul, Polynomial.map_C, ho2_mod2, map_one, one_mul]; intro h0; rw [h0, coeff_zero] at hG2_0; exact zero_ne_one hG2_0)
+      (by rw [Polynomial.map_mul]; exact mul_ne_zero hD2_ne hA22_ne)
     have hF_mod2_eq : X ^ m = D'.map φ * A1'.map φ := by
-      have h1 : (C (o1 : ℤ) * F).map φ = X ^ m := by
-        rw [Polynomial.map_mul, Polynomial.map_C, ho1_mod2, map_one, one_mul, hF2]
-      have h2 : (D' * A1').map φ = D'.map φ * A1'.map φ := Polynomial.map_mul φ
-      rw [← h1, ← h2]
-      apply cancel_pow2 k1 (ed + e1) _ _ hDF'
-      · rw [h1]; exact pow_ne_zero m X_ne_zero
-      · rw [h2]; exact mul_ne_zero hD2_ne hA12_ne
+      have hm := congrArg (Polynomial.map φ) h1_res.2
+      rw [Polynomial.map_mul, Polynomial.map_C, ho1_mod2, map_one, one_mul, hF2, Polynomial.map_mul] at hm
+      exact hm
     have hG_mod2_eq : G.map φ = D'.map φ * A2'.map φ := by
-      have h1 : (C (o2 : ℤ) * G).map φ = G.map φ := by
-        rw [Polynomial.map_mul, Polynomial.map_C, ho2_mod2, map_one, one_mul]
-      have h2 : (D' * A2').map φ = D'.map φ * A2'.map φ := Polynomial.map_mul φ
-      rw [← h1, ← h2]
-      apply cancel_pow2 k2 (ed + e2) _ _ hDG'
-      · rw [h1]; intro h0; rw [h0, coeff_zero] at hG2_0; exact zero_ne_one hG2_0
-      · rw [h2]; exact mul_ne_zero hD2_ne hA22_ne
-    -- Prove D'.map φ has degree ≥ 1:
-    -- First, D'.natDegree = d.natDegree ≥ 1 (since D = C (2^ed) * D' and D.map = C cd * d)
+      have hm := congrArg (Polynomial.map φ) h2_res.2
+      rw [Polynomial.map_mul, Polynomial.map_C, ho2_mod2, map_one, one_mul, Polynomial.map_mul] at hm
+      exact hm
     have hD'_deg : D'.natDegree = d.natDegree := by
       have h1 : D.natDegree = d.natDegree := by
         have hmap := congrArg natDegree hD
@@ -752,37 +714,8 @@ private lemma no_common_root_of_mod2_monomial_and_unit_const
             natDegree_C_mul (Nat.cast_ne_zero.mpr (by omega))] at hmap
         exact hmap
       rw [← h1, hD'_eq, natDegree_C_mul (pow_ne_zero ed (by norm_num))]
-    -- And D'.leadingCoeff is ODD (because C o1 * F = D' * A1' after canceling 2^k1 = 2^(ed+e1))!
     have hD'_lead_odd : Odd D'.leadingCoeff := by
-      have hk1_eq : k1 = ed + e1 := by
-        by_contra hne
-        have h1 : (C (o1 : ℤ) * F).map φ ≠ 0 := by
-          rw [Polynomial.map_mul, Polynomial.map_C, ho1_mod2, map_one, one_mul, hF2]
-          exact pow_ne_zero m X_ne_zero
-        have h2 : (D' * A1').map φ ≠ 0 := by
-          rw [Polynomial.map_mul]; exact mul_ne_zero hD2_ne hA12_ne
-        have hpow_ne : ∀ k : ℕ, (C ((2 : ℤ) ^ k) : ℤ[X]) ≠ 0 := fun k => by simp
-        rcases lt_or_gt_of_ne hne with hlt | hgt
-        · have hab : ed + e1 = k1 + (ed + e1 - k1) := by omega
-          rw [hab, pow_add, map_mul, mul_assoc] at hDF'
-          have heq := mul_left_cancel₀ (hpow_ne k1) hDF'
-          have hmap := congrArg (Polynomial.map φ) heq
-          have h0 : φ ((2 : ℤ) ^ (ed + e1 - k1)) = 0 :=
-            (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mpr (dvd_pow_self 2 (by omega))
-          rw [Polynomial.map_mul, Polynomial.map_C, h0, map_zero, zero_mul] at hmap
-          exact h1 hmap
-        · have hab : k1 = (ed + e1) + (k1 - (ed + e1)) := by omega
-          rw [hab, pow_add, map_mul, mul_assoc] at hDF'
-          have heq := mul_left_cancel₀ (hpow_ne (ed + e1)) hDF'
-          have hmap := congrArg (Polynomial.map φ) heq
-          have h0 : φ ((2 : ℤ) ^ (k1 - (ed + e1))) = 0 :=
-            (ZMod.intCast_zmod_eq_zero_iff_dvd _ 2).mpr (dvd_pow_self 2 (by omega))
-          rw [Polynomial.map_mul, Polynomial.map_C, h0, map_zero, zero_mul] at hmap
-          exact h2 hmap.symm
-      rw [hk1_eq] at hDF'
-      have hpow_ne : (C ((2 : ℤ) ^ (ed + e1)) : ℤ[X]) ≠ 0 := by simp
-      have heq := mul_left_cancel₀ hpow_ne hDF'
-      have hlc := congrArg leadingCoeff heq
+      have hlc := congrArg leadingCoeff h1_res.2
       rw [leadingCoeff_C_mul, leadingCoeff_mul] at hlc
       have hFlc_odd : Odd ((o1 : ℤ) * F.leadingCoeff) := by
         have h1 : Odd (o1 : ℤ) := by obtain ⟨t, ht⟩ := ho1; exact ⟨t, by omega⟩
@@ -791,42 +724,95 @@ private lemma no_common_root_of_mod2_monomial_and_unit_const
       rw [hlc] at hFlc_odd
       by_contra hnot
       rw [Int.not_odd_iff_even] at hnot
-      have hev : Even (D'.leadingCoeff * A1'.leadingCoeff) := hnot.mul_right _
-      exact (Int.not_odd_iff_even.mpr hev) hFlc_odd
+      exact (Int.not_odd_iff_even.mpr (hnot.mul_right _)) hFlc_odd
     have hD2_deg : 1 ≤ (D'.map φ).natDegree := by
-      have hlc2 : φ D'.leadingCoeff ≠ 0 := by
-        obtain ⟨t, ht⟩ := hD'_lead_odd; simp [φ, ht]
+      have hlc2 : φ D'.leadingCoeff ≠ 0 := by obtain ⟨t, ht⟩ := hD'_lead_odd; simp [φ, ht]
       rw [natDegree_map_eq_of_leadingCoeff_ne_zero φ hlc2, hD'_deg]
       exact hd_pos
-    -- In (ZMod 2)[X], D'.map φ ∣ X^m and deg (D'.map φ) ≥ 1 forces (D'.map φ).coeff 0 = 0!
     have hD2_const0 : (D'.map φ).coeff 0 = 0 := by
       by_contra hne0
-      -- In ZMod 2, coeff 0 ≠ 0 means coeff 0 = 1, so X does not divide D'.map φ, hence IsCoprime!
       have hnotX : ¬ (X ∣ D'.map φ) := by
-        intro hXdvd
-        obtain ⟨R, hR⟩ := hXdvd
+        intro ⟨R, hR⟩
         have := congrArg (fun r : (ZMod 2)[X] => r.coeff 0) hR
         simp [coeff_X_mul_zero] at this
         exact hne0 this
-      have hcopX : IsCoprime (D'.map φ) X :=
-        (Polynomial.prime_X.irreducible.coprime_iff_not_dvd.mpr hnotX).symm
-      have hcopXm : IsCoprime (D'.map φ) (X ^ m) := hcopX.pow_right
-      have hdvdXm : D'.map φ ∣ X ^ m := ⟨A1'.map φ, hF_mod2_eq⟩
+      have hcopXm : IsCoprime (D'.map φ) (X ^ m) :=
+        (Polynomial.prime_X.irreducible.coprime_iff_not_dvd.mpr hnotX).symm.pow_right
       have hunit : IsUnit (D'.map φ) := by
         obtain ⟨a, b, hab⟩ := hcopXm
-        obtain ⟨q, hq⟩ := hdvdXm
-        refine isUnit_of_dvd_one ⟨a + b * q, ?_⟩
-        linear_combination -hab + b * hq
+        refine isUnit_of_dvd_one ⟨a + b * A1'.map φ, ?_⟩
+        linear_combination -hab + b * hF_mod2_eq
       have hdeg0 : (D'.map φ).natDegree = 0 := natDegree_eq_zero_of_isUnit hunit
       omega
-    -- Finally, G.map φ = D'.map φ * A2'.map φ forces (G.map φ).coeff 0 = 0, contradicting hG2_0!
     have hG0 := congrArg (fun r : (ZMod 2)[X] => r.coeff 0) hG_mod2_eq
     rw [mul_coeff_zero, hD2_const0, zero_mul, hG2_0] at hG0
     exact one_ne_zero hG0
 
-/-! ### Part 5: Rescaled Norm Polynomials and Main Theorem -/
+/-! ### Part 5: Rescaled Norm Polynomials for `b_M` (Odd) and `b_{4k}` (Multiple of 4) -/
 
-/-- Build `F_tilde(U) = ∑_{r=0}^m (h_r / 2^(m - r)) U^r` from `(P, Q)` of odd degree `m`. -/
+/-- Helper: given an even polynomial `H ∈ ℤ[X]` with `H.coeff k = 0` for `k > 2*m` or odd `k`,
+and `2^(m - r) ∣ H.coeff (2*r)` for `r ≤ m`, the rescaled polynomial
+`F(U) = ∑_{r=0}^m (H.coeff (2*r) / 2^(m - r)) U^r` satisfies `F(a^4 / 2) = 0` whenever `H(a^2) = 0`. -/
+private lemma rescale_even_poly_root
+    {K : Type*} [Field K] [CharZero K]
+    (m : ℕ) (H : ℤ[X])
+    (hH_even : ∀ k, k % 2 = 1 → H.coeff k = 0)
+    (hH_hi : ∀ k > 2 * m, H.coeff k = 0)
+    (hH_dvd : ∀ r ≤ m, (2 : ℤ) ^ (m - r) ∣ H.coeff (2 * r))
+    (a1 : K) (hH_root : eval₂ (Int.castRingHom K) (a1 ^ 2) H = 0) :
+    let F : ℤ[X] := ∑ r ∈ Finset.range (m + 1), monomial r (H.coeff (2 * r) / (2 : ℤ) ^ (m - r))
+    eval₂ (Int.castRingHom K) (a1 ^ 4 / 2) F = 0 := by
+  intro F
+  let Hhalf : ℤ[X] := ∑ r ∈ Finset.range (m + 1), monomial r (H.coeff (2 * r))
+  have hH_comp : H = Hhalf.comp (X ^ 2) := by
+    ext k
+    rw [Polynomial.coeff_comp_X_pow]
+    by_cases h2 : 2 ∣ k
+    · rw [if_pos h2]
+      simp only [Hhalf, finset_sum_coeff, coeff_monomial]
+      by_cases hle : k ≤ 2 * m
+      · rw [Finset.sum_eq_single (k / 2)]
+        · have hk2 : 2 * (k / 2) = k := Nat.mul_div_cancel' h2
+          simp [hk2]
+        · intro b _ hbk; simp [hbk]
+        · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+      · rw [hH_hi k (by omega), Finset.sum_eq_zero]
+        intro b hb; have := Finset.mem_range.mp hb; simp [show b ≠ k / 2 by omega]
+    · rw [if_neg h2]; exact hH_even k (by omega)
+  have hF_scale : C ((2 : ℤ) ^ m) * F = Hhalf.comp (C 2 * X) := by
+    ext r
+    rw [coeff_C_mul]
+    simp only [F, Hhalf, finset_sum_coeff, coeff_monomial, sum_comp, monomial_comp, mul_pow,
+      ← C_pow, ← mul_assoc, ← map_mul]
+    by_cases hr : r ≤ m
+    · rw [Finset.sum_eq_single r, Finset.sum_eq_single r]
+      · simp only [coeff_C_mul, coeff_X_pow, ↓reduceIte, mul_one]
+        have hmr : (2 : ℤ) ^ m = (2 : ℤ) ^ r * (2 : ℤ) ^ (m - r) := by
+          rw [← pow_add]; congr 1; omega
+        rw [hmr, mul_assoc, Int.mul_ediv_cancel' (hH_dvd r hr)]
+        ring
+      · intro b _ hbr; simp [coeff_C_mul, coeff_X_pow, hbr]
+      · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+      · intro b _ hbr; simp [hbr]
+      · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+    · rw [Finset.sum_eq_zero, Finset.sum_eq_zero, mul_zero]
+      · intro b hb; have := Finset.mem_range.mp hb; simp [coeff_C_mul, coeff_X_pow, show b ≠ r by omega]
+      · intro b hb; have := Finset.mem_range.mp hb; simp [show b ≠ r by omega]
+  have hev := congrArg (eval₂ (Int.castRingHom K) (a1 ^ 4 / 2)) hF_scale
+  rw [eval₂_mul, eval₂_C, eval₂_comp] at hev
+  have h2ne : (2 : K) ≠ 0 := by norm_num
+  have h2u : eval₂ (Int.castRingHom K) (a1 ^ 4 / 2) (C 2 * X) = (a1 ^ 2) ^ 2 := by
+    simp only [eval₂_mul, eval₂_C, eval₂_X, eq_intCast, Int.cast_ofNat]
+    field_simp [h2ne]; ring
+  rw [h2u] at hev
+  have hHhalf_root : eval₂ (Int.castRingHom K) ((a1 ^ 2) ^ 2) Hhalf = 0 := by
+    rw [hH_comp, eval₂_comp] at hH_root
+    simpa [eval₂_pow, eval₂_X] using hH_root
+  rw [hHhalf_root] at hev
+  have h2pow_ne : (Int.castRingHom K) ((2 : ℤ) ^ m) ≠ 0 := by
+    simp [pow_ne_zero m h2ne]
+  exact (mul_eq_zero.mp hev).resolve_left h2pow_ne
+
 private lemma odd_poly_norm_root
     {K : Type*} [Field K] [CharZero K]
     (M m : ℕ) (hM_odd : Odd M) (hm_odd : Odd m) (hm_ge : 1 ≤ m)
@@ -848,12 +834,9 @@ private lemma odd_poly_norm_root
       eq_neg_of_add_eq_zero_left hroot
     rw [hP_eq]
     linear_combination (eval₂ (Int.castRingHom K) a1 Q) ^ 2 * hw
-  -- Every coefficient of N0 at 2*d (d < m) is divisible by 2^((m - d)/2 + 1), and at 2*m is odd:
   have hM4 : (2 : ℤ) ^ 2 ∣ 2 * ((M : ℤ) + 1) := by
     obtain ⟨t, ht⟩ := hM_odd; exact ⟨(t : ℤ) + 1, by omega⟩
   have hN0_coeff_2m : Odd (N0.coeff (2 * m)) := by
-    have hPdeg : P.natDegree ≤ m := natDegree_le_iff_coeff_eq_zero.mpr (fun j hj => (hpar j (Or.inl hj)).1)
-    have hQdeg : Q.natDegree ≤ m := natDegree_le_iff_coeff_eq_zero.mpr (fun j hj => (hpar j (Or.inl hj)).2)
     have hP2 : (P ^ 2).coeff (2 * m) = (P.coeff m) ^ 2 := by
       rw [sq, coeff_mul, Finset.sum_eq_single (m, m)]
       · simp
@@ -861,8 +844,7 @@ private lemma odd_poly_norm_root
         have hij' : i + j = 2 * m := Finset.mem_antidiagonal.mp hij
         by_cases hi : i > m
         · rw [(hpar i (Or.inl hi)).1, zero_mul]
-        · have hj : j > m := by omega
-          rw [(hpar j (Or.inl hj)).1, mul_zero]
+        · rw [(hpar j (Or.inl (by omega))).1, mul_zero]
       · intro hnot; exact absurd (Finset.mem_antidiagonal.mpr (by omega)) hnot
     have hQ2 : (Q ^ 2).coeff (2 * m) = 0 := by
       rw [sq, coeff_mul, Finset.sum_eq_zero]
@@ -872,8 +854,7 @@ private lemma odd_poly_norm_root
       · rw [(hpar i (Or.inl hi)).2, zero_mul]
       · by_cases hj : j > m
         · rw [(hpar j (Or.inl hj)).2, mul_zero]
-        · have him : i = m := by omega
-          rw [him, hlead.2, zero_mul]
+        · rw [show i = m by omega, hlead.2, zero_mul]
     simp only [N0, coeff_sub, coeff_C_mul, hP2, hQ2, mul_zero, sub_zero]
     exact (⟨1, by norm_num⟩ : Odd (3 : ℤ)).mul (hlead.1.pow)
   have hN0_coeff_dvd : ∀ d < m, (2 : ℤ) ^ ((m - d) / 2 + 1) ∣ N0.coeff (2 * d) := by
@@ -890,40 +871,30 @@ private lemma odd_poly_norm_root
         · rw [(hpar j hj_bad).1, mul_zero]; exact dvd_zero _
         · push_neg at hi_bad hj_bad
           by_cases him : i = m
-          · have hjl : j < m := by omega
-            have hdj := (hdvd j hjl hj_bad.2).1
-            exact dvd_pow_two_of_le (by omega) (dvd_mul_of_dvd_right hdj _)
+          · exact dvd_pow_two_of_le (by omega) (dvd_mul_of_dvd_right (hdvd j (by omega) hj_bad.2).1 _)
           · by_cases hjm : j = m
-            · have hil : i < m := by omega
-              have hdi := (hdvd i hil hi_bad.2).1
-              exact dvd_pow_two_of_le (by omega) (dvd_mul_of_dvd_left hdi _)
-            · have hdi := (hdvd i (by omega) hi_bad.2).1
-              have hdj := (hdvd j (by omega) hj_bad.2).1
-              have hmul : (2 : ℤ) ^ (((m - i) / 4 + 1) + ((m - j) / 4 + 1)) ∣ P.coeff i * P.coeff j := by
-                rw [pow_add]; exact mul_dvd_mul hdi hdj
+            · exact dvd_pow_two_of_le (by omega) (dvd_mul_of_dvd_left (hdvd i (by omega) hi_bad.2).1 _)
+            · have hmul : (2 : ℤ) ^ (((m - i) / 4 + 1) + ((m - j) / 4 + 1)) ∣ P.coeff i * P.coeff j := by
+                rw [pow_add]; exact mul_dvd_mul (hdvd i (by omega) hi_bad.2).1 (hdvd j (by omega) hj_bad.2).1
               exact dvd_pow_two_of_le (by omega) hmul
-    · apply Finset.dvd_sum_of_dvd_mul_left_aux ▸ _
-      all_goals
-        apply dvd_trans ?_ (Finset.mul_sum .. ▸ Finset.dvd_sum (fun x hx => ?_))
-        · exact dvd_rfl
-        · rcases x with ⟨i, j⟩
-          have hij' : i + j = 2 * d := Finset.mem_antidiagonal.mp hx
-          by_cases hi_bad : i > m ∨ i % 2 ≠ m % 2
-          · rw [(hpar i hi_bad).2, zero_mul, mul_zero]; exact dvd_zero _
-          · by_cases hj_bad : j > m ∨ j % 2 ≠ m % 2
-            · rw [(hpar j hj_bad).2, mul_zero, mul_zero]; exact dvd_zero _
-            · push_neg at hi_bad hj_bad
-              by_cases him : i = m
-              · rw [him, hlead.2, zero_mul, mul_zero]; exact dvd_zero _
-              · by_cases hjm : j = m
-                · rw [hjm, hlead.2, mul_zero, mul_zero]; exact dvd_zero _
-                · have hdi := (hdvd i (by omega) hi_bad.2).2
-                  have hdj := (hdvd j (by omega) hj_bad.2).2
-                  have hmul : (2 : ℤ) ^ (2 + (m - i) / 4 + (m - j) / 4) ∣
-                      2 * ((M : ℤ) + 1) * (Q.coeff i * Q.coeff j) := by
-                    rw [pow_add, pow_add]; exact mul_dvd_mul hM4 (mul_dvd_mul hdi hdj)
-                  exact dvd_pow_two_of_le (by omega) hmul
-  -- Collapse even polynomial N0(X) into PF(T) = ∑_{d=0}^m N0.coeff (2*d) T^d:
+    · rw [Finset.mul_sum]
+      apply Finset.dvd_sum
+      intro ⟨i, j⟩ hij
+      have hij' : i + j = 2 * d := Finset.mem_antidiagonal.mp hij
+      by_cases hi_bad : i > m ∨ i % 2 ≠ m % 2
+      · rw [(hpar i hi_bad).2, zero_mul, mul_zero]; exact dvd_zero _
+      · by_cases hj_bad : j > m ∨ j % 2 ≠ m % 2
+        · rw [(hpar j hj_bad).2, mul_zero, mul_zero]; exact dvd_zero _
+        · push_neg at hi_bad hj_bad
+          by_cases him : i = m
+          · rw [him, hlead.2, zero_mul, mul_zero]; exact dvd_zero _
+          · by_cases hjm : j = m
+            · rw [hjm, hlead.2, mul_zero, mul_zero]; exact dvd_zero _
+            · have hmul : (2 : ℤ) ^ (2 + (m - i) / 4 + (m - j) / 4) ∣
+                  2 * ((M : ℤ) + 1) * (Q.coeff i * Q.coeff j) := by
+                rw [pow_add, pow_add]
+                exact mul_dvd_mul hM4 (mul_dvd_mul (hdvd i (by omega) hi_bad.2).2 (hdvd j (by omega) hj_bad.2).2)
+              exact dvd_pow_two_of_le (by omega) hmul
   let PF : ℤ[X] := ∑ d ∈ Finset.range (m + 1), monomial d (N0.coeff (2 * d))
   have hN0_even : ∀ k, k % 2 = 1 → N0.coeff k = 0 := by
     intro k hk
@@ -933,15 +904,13 @@ private lemma odd_poly_norm_root
       have hij' : i + j = k := Finset.mem_antidiagonal.mp hij
       by_cases hi : i % 2 ≠ m % 2
       · rw [(hpar i (Or.inr hi)).1, zero_mul]
-      · have hj : j % 2 ≠ m % 2 := by omega
-        rw [(hpar j (Or.inr hj)).1, mul_zero]
+      · rw [(hpar j (Or.inr (by omega))).1, mul_zero]
     have hz2 : ∑ x ∈ Finset.antidiagonal k, Q.coeff x.1 * Q.coeff x.2 = 0 := by
       apply Finset.sum_eq_zero; intro ⟨i, j⟩ hij
       have hij' : i + j = k := Finset.mem_antidiagonal.mp hij
       by_cases hi : i % 2 ≠ m % 2
       · rw [(hpar i (Or.inr hi)).2, zero_mul]
-      · have hj : j % 2 ≠ m % 2 := by omega
-        rw [(hpar j (Or.inr hj)).2, mul_zero]
+      · rw [(hpar j (Or.inr (by omega))).2, mul_zero]
     rw [hz1, hz2]; ring
   have hN0_hi : ∀ k > 2 * m, N0.coeff k = 0 := by
     intro k hk
@@ -951,48 +920,31 @@ private lemma odd_poly_norm_root
       have hij' : i + j = k := Finset.mem_antidiagonal.mp hij
       by_cases hi : i > m
       · rw [(hpar i (Or.inl hi)).1, zero_mul]
-      · have hj : j > m := by omega
-        rw [(hpar j (Or.inl hj)).1, mul_zero]
+      · rw [(hpar j (Or.inl (by omega))).1, mul_zero]
     have hz2 : ∑ x ∈ Finset.antidiagonal k, Q.coeff x.1 * Q.coeff x.2 = 0 := by
       apply Finset.sum_eq_zero; intro ⟨i, j⟩ hij
       have hij' : i + j = k := Finset.mem_antidiagonal.mp hij
       by_cases hi : i > m
       · rw [(hpar i (Or.inl hi)).2, zero_mul]
-      · have hj : j > m := by omega
-        rw [(hpar j (Or.inl hj)).2, mul_zero]
+      · rw [(hpar j (Or.inl (by omega))).2, mul_zero]
     rw [hz1, hz2]; ring
   have hPF_root : eval₂ (Int.castRingHom K) (a1 ^ 2) PF = 0 := by
     have hcomp : N0 = PF.comp (X ^ 2) := by
       ext k
-      rw [comp_X_pow]
-      by_cases hpar_k : k % 2 = 0
-      · by_cases hle : k ≤ 2 * m
-        · have hk2 : k = 2 * (k / 2) := by omega
-          rw [show (PF.comp (X ^ 2)).coeff k = PF.coeff (k / 2) from by
-            have := Polynomial.coeff_comp_X_pow PF 2 k
-            simp [hpar_k] at this; exact this]
-          simp only [PF, finset_sum_coeff, coeff_monomial]
-          rw [Finset.sum_eq_single (k / 2)]
-          · simp [← hk2]
+      rw [Polynomial.coeff_comp_X_pow]
+      by_cases h2 : 2 ∣ k
+      · rw [if_pos h2]
+        simp only [PF, finset_sum_coeff, coeff_monomial]
+        by_cases hle : k ≤ 2 * m
+        · rw [Finset.sum_eq_single (k / 2)]
+          · simp [Nat.mul_div_cancel' h2]
           · intro b _ hbk; simp [hbk]
           · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
-        · rw [hN0_hi k (by omega)]
-          have := Polynomial.coeff_comp_X_pow PF 2 k
-          simp only [hpar_k, ↓reduceIte] at this
-          rw [this]
-          simp only [PF, finset_sum_coeff, coeff_monomial]
-          apply (Finset.sum_eq_zero (fun b hb => ?_)).symm
-          have hb' := Finset.mem_range.mp hb
-          have hne : b ≠ k / 2 := by omega
-          simp [hne]
-      · rw [hN0_even k (by omega)]
-        have := Polynomial.coeff_comp_X_pow PF 2 k
-        have hndvd : ¬ (2 ∣ k) := by omega
-        simp [hndvd] at this
-        exact this.symm
+        · rw [hN0_hi k (by omega), Finset.sum_eq_zero]
+          intro b hb; have := Finset.mem_range.mp hb; simp [show b ≠ k / 2 by omega]
+      · rw [if_neg h2]; exact hN0_even k (by omega)
     rw [← hN0_root, hcomp, eval₂_comp]
     simp [eval₂_pow, eval₂_X]
-  -- Form HF(T) = PF(T) * PF(-T), collapse to F(U) = ∑_{r=0}^m (HF.coeff (2*r) / 2^(m - r)) U^r:
   let HF : ℤ[X] := PF * PF.comp (-X)
   have hHF_root : eval₂ (Int.castRingHom K) (a1 ^ 2) HF = 0 := by
     simp [HF, eval₂_mul, hPF_root]
@@ -1012,14 +964,12 @@ private lemma odd_poly_norm_root
     simp only [HF, coeff_mul]
     rw [Finset.sum_eq_single (m, m)]
     · rw [hPFneg_coeff, hPF_coeff m, if_pos le_rfl]
-      have h1 : Odd ((-1 : ℤ) ^ m) := (⟨-1, by norm_num⟩ : Odd (-1 : ℤ)).pow
-      exact (hN0_coeff_2m.mul (h1.mul hN0_coeff_2m))
+      exact hN0_coeff_2m.mul (((⟨-1, by norm_num⟩ : Odd (-1 : ℤ)).pow).mul hN0_coeff_2m)
     · intro ⟨i, j⟩ hij hne
       have hij' : i + j = 2 * m := Finset.mem_antidiagonal.mp hij
       by_cases hi : i > m
       · rw [hPF_coeff i, if_neg (by omega), zero_mul]
-      · have hj : j > m := by omega
-        rw [hPFneg_coeff j, hPF_coeff j, if_neg (by omega), mul_zero, mul_zero]
+      · rw [hPFneg_coeff j, hPF_coeff j, if_neg (by omega), mul_zero, mul_zero]
     · intro hnot; exact absurd (Finset.mem_antidiagonal.mpr (by omega)) hnot
   have hHF_dvd : ∀ r < m, (2 : ℤ) ^ (m - r + 1) ∣ HF.coeff (2 * r) := by
     intro r hr
@@ -1032,22 +982,14 @@ private lemma odd_poly_norm_root
     · by_cases hj : j ≤ m
       · rw [if_pos hi, if_pos hj]
         by_cases him : i = m
-        · have hjl : j < m := by omega
-          have hdj := hN0_coeff_dvd j hjl
-          have hmul : (2 : ℤ) ^ ((m - j) / 2 + 1) ∣ N0.coeff (2 * i) * ((-1 : ℤ) ^ j * N0.coeff (2 * j)) :=
-            dvd_mul_of_dvd_right (dvd_mul_of_dvd_right hdj _) _
-          exact dvd_pow_two_of_le (by omega) hmul
+        · exact dvd_pow_two_of_le (by omega)
+            (dvd_mul_of_dvd_right (dvd_mul_of_dvd_right (hN0_coeff_dvd j (by omega)) _) _)
         · by_cases hjm : j = m
-          · have hil : i < m := by omega
-            have hdi := hN0_coeff_dvd i hil
-            have hmul : (2 : ℤ) ^ ((m - i) / 2 + 1) ∣ N0.coeff (2 * i) * ((-1 : ℤ) ^ j * N0.coeff (2 * j)) :=
-              dvd_mul_of_dvd_left hdi _
-            exact dvd_pow_two_of_le (by omega) hmul
-          · have hdi := hN0_coeff_dvd i (by omega)
-            have hdj := hN0_coeff_dvd j (by omega)
-            have hmul : (2 : ℤ) ^ (((m - i) / 2 + 1) + ((m - j) / 2 + 1)) ∣
+          · exact dvd_pow_two_of_le (by omega) (dvd_mul_of_dvd_left (hN0_coeff_dvd i (by omega)) _)
+          · have hmul : (2 : ℤ) ^ (((m - i) / 2 + 1) + ((m - j) / 2 + 1)) ∣
                 N0.coeff (2 * i) * ((-1 : ℤ) ^ j * N0.coeff (2 * j)) := by
-              rw [pow_add]; exact mul_dvd_mul hdi (dvd_mul_of_dvd_right hdj _)
+              rw [pow_add]
+              exact mul_dvd_mul (hN0_coeff_dvd i (by omega)) (dvd_mul_of_dvd_right (hN0_coeff_dvd j (by omega)) _)
             exact dvd_pow_two_of_le (by omega) hmul
       · rw [if_neg hj, mul_zero, mul_zero]; exact dvd_zero _
     · rw [if_neg hi, zero_mul]; exact dvd_zero _
@@ -1058,11 +1000,9 @@ private lemma odd_poly_norm_root
       rw [mul_comp, comp_assoc, neg_X_comp, neg_neg, comp_X, mul_comm]
     have hc := congrArg (fun r : ℤ[X] => r.coeff k) hsym
     rw [coeff_comp_neg_X] at hc
-    have hpow : (-1 : ℤ) ^ k = -1 := by
-      obtain ⟨t, ht⟩ : Odd k := Nat.odd_iff.mpr hk
-      rw [ht, pow_add, pow_mul]; norm_num
-    rw [hpow] at hc
-    omega
+    obtain ⟨t, ht⟩ : Odd k := Nat.odd_iff.mpr hk
+    have hpow : (-1 : ℤ) ^ k = -1 := by rw [ht, pow_add, pow_mul]; norm_num
+    rw [hpow] at hc; omega
   have hHF_hi : ∀ k > 2 * m, HF.coeff k = 0 := by
     intro k hk
     simp only [HF, coeff_mul]
@@ -1084,42 +1024,505 @@ private lemma odd_poly_norm_root
     · rw [if_neg hr, Finset.sum_eq_zero]
       intro b hb; have := Finset.mem_range.mp hb; simp [show b ≠ r by omega]
   refine ⟨F, ?_, ?_, ?_, ?_⟩
-  · -- F.natDegree = m
-    apply le_antisymm
+  · apply le_antisymm
     · exact natDegree_le_iff_coeff_eq_zero.mpr (fun r hr => by rw [hF_coeff, if_neg (by omega)])
     · apply le_natDegree_of_ne_zero
       rw [hF_coeff m, if_pos le_rfl, Nat.sub_self, pow_zero, Int.ediv_one]
       intro h0; rw [h0] at hHF_coeff_2m; obtain ⟨t, ht⟩ := hHF_coeff_2m; omega
-  · -- Odd (F.coeff m)
-    rw [hF_coeff m, if_pos le_rfl, Nat.sub_self, pow_zero, Int.ediv_one]
+  · rw [hF_coeff m, if_pos le_rfl, Nat.sub_self, pow_zero, Int.ediv_one]
     exact hHF_coeff_2m
-  · -- Even (F.coeff i) for i < m
-    intro i hi
+  · intro i hi
     rw [hF_coeff i, if_pos (by omega)]
     obtain ⟨t, ht⟩ := hHF_dvd i hi
     have hdiv : HF.coeff (2 * i) / (2 : ℤ) ^ (m - i) = 2 * t := by
       rw [ht, pow_succ, mul_assoc, Int.mul_ediv_cancel_left _ (pow_ne_zero _ (by norm_num))]
     exact ⟨t, by linarith⟩
-  · -- eval₂ (a1^4 / 2) F = 0
-    have h2ne : (2 : K) ≠ 0 := by norm_num
-    have hmul : (2 : K) ^ m * eval₂ (Int.castRingHom K) (a1 ^ 4 / 2) F = eval₂ (Int.castRingHom K) (a1 ^ 2) HF := by
-      rw [eval₂_eq_sum_range' (n := m + 1) (by
-        exact Nat.lt_succ_of_le (natDegree_le_iff_coeff_eq_zero.mpr (fun r hr => by rw [hF_coeff, if_neg (by omega)])))]
-      rw [eval₂_eq_sum_range' (n := 2 * m + 1) (by
-        exact Nat.lt_succ_of_le (natDegree_le_iff_coeff_eq_zero.mpr (fun k hk => hHF_hi k hk)))]
-      rw [Finset.mul_sum]
-      -- Collapse the RHS sum over 0..2m to even indices 2*r (r ∈ 0..m):
-      have hsum_even :
-          ∑ k ∈ Finset.range (2 * m + 1), (Int.castRingHom K) (HF.coeff k) * (a1 ^ 2) ^ k =
-          ∑ r ∈ Finset.range (m + 1), (Int.castRingHom K) (HF.coeff (2 * r)) * (a1 ^ 2) ^ (2 * r) := by
-        symm
-        apply Finset.sum_nbij' (fun r => 2 * r) (fun k => k / 2)
-        · intro r hr; exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hr; omega)
-        · intro k hk
-          -- Wait: sum_nbij' requires total inverse on the whole range, so use sum_filter instead!
-          sorry
-        all_goals sorry
-      sorry
-    sorry
+  · exact rescale_even_poly_root m HF hHF_even hHF_hi (fun r hr => by
+      by_cases hlt : r < m
+      · exact dvd_pow_two_of_le (by omega) (hHF_dvd r hlt)
+      · have heq : r = m := by omega
+        subst heq; simp) a1 hHF_root
+
+/-- Build `G_tilde(U)` from `(P, Q)` of degree `4k` (`k ≥ 1`) with `Odd (G_tilde.coeff 0)`. -/
+private lemma mul4_poly_norm_root
+    {K : Type*} [Field K] [CharZero K]
+    (M k : ℕ) (hM_odd : Odd M)
+    (P Q : ℤ[X])
+    (hpar : ∀ j, (j > 4 * k ∨ j % 2 ≠ 0) → P.coeff j = 0 ∧ Q.coeff j = 0)
+    (hdvd : ∀ j ≤ 4 * k, j % 2 = 0 →
+      ((2 : ℤ) ^ ((4 * k - j) / 4) ∣ P.coeff j) ∧ ((2 : ℤ) ^ ((4 * k - j) / 4) ∣ Q.coeff j))
+    (hconst : ∃ u : ℤ, Odd u ∧ P.coeff 0 = (2 : ℤ) ^ k * u)
+    (a1 w : K) (hw : 3 * w ^ 2 = 2 * ((M : K) + 1))
+    (hroot : eval₂ (Int.castRingHom K) a1 P + w * eval₂ (Int.castRingHom K) a1 Q = 0) :
+    ∃ G : ℤ[X], Odd (G.coeff 0) ∧ eval₂ (Int.castRingHom K) (a1 ^ 4 / 2) G = 0 := by
+  let N0 : ℤ[X] := C 3 * P ^ 2 - C (2 * ((M : ℤ) + 1)) * Q ^ 2
+  have hN0_root : eval₂ (Int.castRingHom K) a1 N0 = 0 := by
+    simp only [N0, eval₂_sub, eval₂_mul, eval₂_C, eval₂_pow, eq_intCast, Int.cast_mul,
+      Int.cast_ofNat, Int.cast_add, Int.cast_natCast, Int.cast_one]
+    have hP_eq : eval₂ (Int.castRingHom K) a1 P = -(w * eval₂ (Int.castRingHom K) a1 Q) :=
+      eq_neg_of_add_eq_zero_left hroot
+    rw [hP_eq]
+    linear_combination (eval₂ (Int.castRingHom K) a1 Q) ^ 2 * hw
+  have hM4 : (2 : ℤ) ^ 2 ∣ 2 * ((M : ℤ) + 1) := by
+    obtain ⟨t, ht⟩ := hM_odd; exact ⟨(t : ℤ) + 1, by omega⟩
+  have hN0_const : ∃ v : ℤ, Odd v ∧ N0.coeff 0 = (2 : ℤ) ^ (2 * k) * v := by
+    obtain ⟨u, hu_odd, hu_eq⟩ := hconst
+    have hq0 : (2 : ℤ) ^ k ∣ Q.coeff 0 := by
+      simpa using (hdvd 0 (by omega) rfl).2
+    obtain ⟨q0, hq0_eq⟩ := hq0
+    obtain ⟨m4, hm4⟩ := hM4
+    have hP20 : (P ^ 2).coeff 0 = P.coeff 0 ^ 2 := by simp [sq, mul_coeff_zero]
+    have hQ20 : (Q ^ 2).coeff 0 = Q.coeff 0 ^ 2 := by simp [sq, mul_coeff_zero]
+    simp only [N0, coeff_sub, coeff_C_mul, hP20, hQ20]
+    refine ⟨3 * u ^ 2 - 4 * m4 * q0 ^ 2, ?_, ?_⟩
+    · have h3u : Odd (3 * u ^ 2) := (⟨1, by norm_num⟩ : Odd (3 : ℤ)).mul hu_odd.pow
+      have hev : Even (-(4 * m4 * q0 ^ 2)) := ⟨-(2 * m4 * q0 ^ 2), by ring⟩
+      rw [sub_eq_add_neg]; exact h3u.add_even hev
+    · rw [hu_eq, hq0_eq, hm4]
+      have hpow : ((2 : ℤ) ^ k) ^ 2 = (2 : ℤ) ^ (2 * k) := by rw [← pow_mul]; ring_nf
+      ring_nf; rw [← pow_mul]; ring
+  have hN0_dvd : ∀ d ≤ 4 * k, (2 : ℤ) ^ ((4 * k - d) / 2) ∣ N0.coeff (2 * d) := by
+    intro d hd
+    simp only [N0, coeff_sub, coeff_C_mul, sq, coeff_mul]
+    apply dvd_sub
+    · apply dvd_mul_of_dvd_right
+      apply Finset.dvd_sum
+      intro ⟨i, j⟩ hij
+      have hij' : i + j = 2 * d := Finset.mem_antidiagonal.mp hij
+      by_cases hi_bad : i > 4 * k ∨ i % 2 ≠ 0
+      · rw [(hpar i hi_bad).1, zero_mul]; exact dvd_zero _
+      · by_cases hj_bad : j > 4 * k ∨ j % 2 ≠ 0
+        · rw [(hpar j hj_bad).1, mul_zero]; exact dvd_zero _
+        · push_neg at hi_bad hj_bad
+          have hmul : (2 : ℤ) ^ ((4 * k - i) / 4 + (4 * k - j) / 4) ∣ P.coeff i * P.coeff j := by
+            rw [pow_add]; exact mul_dvd_mul (hdvd i hi_bad.1 hi_bad.2).1 (hdvd j hj_bad.1 hj_bad.2).1
+          exact dvd_pow_two_of_le (by omega) hmul
+    · rw [Finset.mul_sum]
+      apply Finset.dvd_sum
+      intro ⟨i, j⟩ hij
+      have hij' : i + j = 2 * d := Finset.mem_antidiagonal.mp hij
+      by_cases hi_bad : i > 4 * k ∨ i % 2 ≠ 0
+      · rw [(hpar i hi_bad).2, zero_mul, mul_zero]; exact dvd_zero _
+      · by_cases hj_bad : j > 4 * k ∨ j % 2 ≠ 0
+        · rw [(hpar j hj_bad).2, mul_zero, mul_zero]; exact dvd_zero _
+        · push_neg at hi_bad hj_bad
+          have hmul : (2 : ℤ) ^ (2 + (4 * k - i) / 4 + (4 * k - j) / 4) ∣
+              2 * ((M : ℤ) + 1) * (Q.coeff i * Q.coeff j) := by
+            rw [pow_add, pow_add]
+            exact mul_dvd_mul hM4 (mul_dvd_mul (hdvd i hi_bad.1 hi_bad.2).2 (hdvd j hj_bad.1 hj_bad.2).2)
+          exact dvd_pow_two_of_le (by omega) hmul
+  let PG : ℤ[X] := ∑ d ∈ Finset.range (4 * k + 1), monomial d (N0.coeff (2 * d))
+  have hN0_even : ∀ n, n % 2 = 1 → N0.coeff n = 0 := by
+    intro n hn
+    simp only [N0, coeff_sub, coeff_C_mul, sq, coeff_mul]
+    have hz1 : ∑ x ∈ Finset.antidiagonal n, P.coeff x.1 * P.coeff x.2 = 0 := by
+      apply Finset.sum_eq_zero; intro ⟨i, j⟩ hij
+      have hij' : i + j = n := Finset.mem_antidiagonal.mp hij
+      by_cases hi : i % 2 ≠ 0
+      · rw [(hpar i (Or.inr hi)).1, zero_mul]
+      · rw [(hpar j (Or.inr (by omega))).1, mul_zero]
+    have hz2 : ∑ x ∈ Finset.antidiagonal n, Q.coeff x.1 * Q.coeff x.2 = 0 := by
+      apply Finset.sum_eq_zero; intro ⟨i, j⟩ hij
+      have hij' : i + j = n := Finset.mem_antidiagonal.mp hij
+      by_cases hi : i % 2 ≠ 0
+      · rw [(hpar i (Or.inr hi)).2, zero_mul]
+      · rw [(hpar j (Or.inr (by omega))).2, mul_zero]
+    rw [hz1, hz2]; ring
+  have hN0_hi : ∀ n > 2 * (4 * k), N0.coeff n = 0 := by
+    intro n hn
+    simp only [N0, coeff_sub, coeff_C_mul, sq, coeff_mul]
+    have hz1 : ∑ x ∈ Finset.antidiagonal n, P.coeff x.1 * P.coeff x.2 = 0 := by
+      apply Finset.sum_eq_zero; intro ⟨i, j⟩ hij
+      have hij' : i + j = n := Finset.mem_antidiagonal.mp hij
+      by_cases hi : i > 4 * k
+      · rw [(hpar i (Or.inl hi)).1, zero_mul]
+      · rw [(hpar j (Or.inl (by omega))).1, mul_zero]
+    have hz2 : ∑ x ∈ Finset.antidiagonal n, Q.coeff x.1 * Q.coeff x.2 = 0 := by
+      apply Finset.sum_eq_zero; intro ⟨i, j⟩ hij
+      have hij' : i + j = n := Finset.mem_antidiagonal.mp hij
+      by_cases hi : i > 4 * k
+      · rw [(hpar i (Or.inl hi)).2, zero_mul]
+      · rw [(hpar j (Or.inl (by omega))).2, mul_zero]
+    rw [hz1, hz2]; ring
+  have hPG_root : eval₂ (Int.castRingHom K) (a1 ^ 2) PG = 0 := by
+    have hcomp : N0 = PG.comp (X ^ 2) := by
+      ext n
+      rw [Polynomial.coeff_comp_X_pow]
+      by_cases h2 : 2 ∣ n
+      · rw [if_pos h2]
+        simp only [PG, finset_sum_coeff, coeff_monomial]
+        by_cases hle : n ≤ 2 * (4 * k)
+        · rw [Finset.sum_eq_single (n / 2)]
+          · simp [Nat.mul_div_cancel' h2]
+          · intro b _ hbn; simp [hbn]
+          · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+        · rw [hN0_hi n (by omega), Finset.sum_eq_zero]
+          intro b hb; have := Finset.mem_range.mp hb; simp [show b ≠ n / 2 by omega]
+      · rw [if_neg h2]; exact hN0_even n (by omega)
+    rw [← hN0_root, hcomp, eval₂_comp]
+    simp [eval₂_pow, eval₂_X]
+  let HG : ℤ[X] := PG * PG.comp (-X)
+  have hHG_root : eval₂ (Int.castRingHom K) (a1 ^ 2) HG = 0 := by
+    simp [HG, eval₂_mul, hPG_root]
+  have hPG_coeff : ∀ d, PG.coeff d = if d ≤ 4 * k then N0.coeff (2 * d) else 0 := by
+    intro d
+    simp only [PG, finset_sum_coeff, coeff_monomial]
+    by_cases hd : d ≤ 4 * k
+    · rw [if_pos hd, Finset.sum_eq_single d]
+      · simp
+      · intro b _ hbd; simp [hbd]
+      · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+    · rw [if_neg hd, Finset.sum_eq_zero]
+      intro b hb; have := Finset.mem_range.mp hb; simp [show b ≠ d by omega]
+  have hPGneg_coeff : ∀ d, (PG.comp (-X)).coeff d = (-1 : ℤ) ^ d * PG.coeff d := by
+    intro d; simp [coeff_comp_neg_X]
+  have hHG_dvd : ∀ r ≤ 4 * k, (2 : ℤ) ^ (4 * k - r) ∣ HG.coeff (2 * r) := by
+    intro r hr
+    simp only [HG, coeff_mul]
+    apply Finset.dvd_sum
+    intro ⟨i, j⟩ hij
+    have hij' : i + j = 2 * r := Finset.mem_antidiagonal.mp hij
+    rw [hPGneg_coeff j, hPG_coeff i, hPG_coeff j]
+    by_cases hi : i ≤ 4 * k
+    · by_cases hj : j ≤ 4 * k
+      · rw [if_pos hi, if_pos hj]
+        have hmul : (2 : ℤ) ^ ((4 * k - i) / 2 + (4 * k - j) / 2) ∣
+            N0.coeff (2 * i) * ((-1 : ℤ) ^ j * N0.coeff (2 * j)) := by
+          rw [pow_add]
+          exact mul_dvd_mul (hN0_dvd i hi) (dvd_mul_of_dvd_right (hN0_dvd j hj) _)
+        exact dvd_pow_two_of_le (by omega) hmul
+      · rw [if_neg hj, mul_zero, mul_zero]; exact dvd_zero _
+    · rw [if_neg hi, zero_mul]; exact dvd_zero _
+  have hHG_even : ∀ n, n % 2 = 1 → HG.coeff n = 0 := by
+    intro n hn
+    have hsym : HG.comp (-X) = HG := by
+      dsimp only [HG]
+      rw [mul_comp, comp_assoc, neg_X_comp, neg_neg, comp_X, mul_comm]
+    have hc := congrArg (fun r : ℤ[X] => r.coeff n) hsym
+    rw [coeff_comp_neg_X] at hc
+    obtain ⟨t, ht⟩ : Odd n := Nat.odd_iff.mpr hn
+    have hpow : (-1 : ℤ) ^ n = -1 := by rw [ht, pow_add, pow_mul]; norm_num
+    rw [hpow] at hc; omega
+  have hHG_hi : ∀ n > 2 * (4 * k), HG.coeff n = 0 := by
+    intro n hn
+    simp only [HG, coeff_mul]
+    apply Finset.sum_eq_zero; intro ⟨i, j⟩ hij
+    have hij' : i + j = n := Finset.mem_antidiagonal.mp hij
+    rw [hPGneg_coeff j, hPG_coeff i, hPG_coeff j]
+    by_cases hi : i ≤ 4 * k
+    · rw [if_neg (by omega), mul_zero, mul_zero]
+    · rw [if_neg hi, zero_mul]
+  let G : ℤ[X] := ∑ r ∈ Finset.range (4 * k + 1), monomial r (HG.coeff (2 * r) / (2 : ℤ) ^ (4 * k - r))
+  refine ⟨G, ?_, rescale_even_poly_root (4 * k) HG hHG_even hHG_hi hHG_dvd a1 hHG_root⟩
+  have hG0 : G.coeff 0 = HG.coeff 0 / (2 : ℤ) ^ (4 * k) := by
+    simp only [G, finset_sum_coeff, coeff_monomial]
+    rw [Finset.sum_eq_single 0]
+    · simp
+    · intro b _ hb0; simp [hb0]
+    · intro hnot; exact absurd (Finset.mem_range.mpr (by omega)) hnot
+  have hHG0 : HG.coeff 0 = N0.coeff 0 ^ 2 := by
+    simp only [HG, mul_coeff_zero, hPGneg_coeff 0, hPG_coeff 0, Nat.zero_le, ↓reduceIte,
+      pow_zero, one_mul, mul_zero, sq]
+  obtain ⟨v, hv_odd, hv_eq⟩ := hN0_const
+  rw [hG0, hHG0, hv_eq]
+  have hsq : ((2 : ℤ) ^ (2 * k) * v) ^ 2 = (2 : ℤ) ^ (4 * k) * v ^ 2 := by
+    rw [mul_pow, ← pow_mul]; ring_nf
+  rw [hsq, Int.mul_ediv_cancel_left _ (pow_ne_zero _ (by norm_num))]
+  exact hv_odd.pow
+
+/-! ### Part 6: ODE Coefficient Extraction & Main Theorem -/
+
+private lemma ode_coeff_formula
+    {K : Type*} [Field K] [CharZero K]
+    (M : ℕ) (a1 w : K) (hw : 3 * w ^ 2 = 2 * ((M : K) + 1))
+    (B : K[X]) (hB0 : B.coeff 0 = 1)
+    (hode :
+      let A : K[X] := 1 + C a1 * X + X ^ 2
+      let V : K[X] := 2 + C (2 * a1) * X + C (2 * w) * X ^ 2
+      8 * X * A ^ 2 * derivative B + (8 * X * A * derivative A + 8 * A ^ 2 - 3 * V ^ 2) * B =
+        8 * A - 6 * V) :
+    ∀ n : ℕ,
+      ((oddFact n : ℤ) : K) * B.coeff n =
+        eval₂ (Int.castRingHom K) a1 (hatPQ M n).1 +
+          w * eval₂ (Int.castRingHom K) a1 (hatPQ M n).2 := by
+  dsimp only at hode
+  set A : K[X] := 1 + C a1 * X + X ^ 2
+  set V : K[X] := 2 + C (2 * a1) * X + C (2 * w) * X ^ 2
+  have hdA : derivative A = C a1 + 2 * X := by
+    dsimp only [A]
+    simp only [derivative_add, derivative_one, derivative_mul, derivative_C, derivative_X,
+      derivative_X_pow, zero_mul, zero_add, mul_one, Nat.cast_ofNat, map_ofNat]
+    ring
+  have h1 : 8 * X * A ^ 2 =
+      C 8 * X + C (16 * a1) * X ^ 2 + C (8 * a1 ^ 2 + 16) * X ^ 3 +
+      C (16 * a1) * X ^ 4 + C 8 * X ^ 5 := by
+    dsimp only [A]
+    simp only [map_add, map_mul, map_pow, map_ofNat]
+    ring
+  have h2 : 8 * X * A * derivative A + 8 * A ^ 2 - 3 * V ^ 2 =
+      C (-4) + C (-8 * a1) * X + C (4 * a1 ^ 2 + 32 - 24 * w) * X ^ 2 +
+      C (40 * a1 - 24 * a1 * w) * X ^ 3 + C (24 - 8 * ((M : K) + 1)) * X ^ 4 := by
+    rw [hdA]
+    dsimp only [A, V]
+    have hwC : C (3 * w ^ 2) = C (2 * ((M : K) + 1)) := congrArg C hw
+    simp only [map_add, map_sub, map_mul, map_pow, map_neg, map_ofNat, map_one] at hwC ⊢
+    linear_combination -4 * X ^ 4 * hwC
+  have h3 : 8 * A - 6 * V = C (-4) + C (-4 * a1) * X + C (8 - 12 * w) * X ^ 2 := by
+    dsimp only [A, V]
+    simp only [map_add, map_sub, map_mul, map_neg, map_ofNat]
+    ring
+  rw [h1, h2, h3] at hode
+  -- Helper to extract coefficient n of C c * X^k * derivative B and C c * X^k * B:
+  have hcB : ∀ (c : K) (k n : ℕ),
+      (C c * X ^ k * B).coeff n = if n < k then 0 else c * B.coeff (n - k) := by
+    intro c k n
+    rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul']
+    split_ifs <;> simp
+  have hcdB : ∀ (c : K) (k n : ℕ), 1 ≤ k →
+      (C c * X ^ k * derivative B).coeff n =
+        if n < k then 0 else c * ((n - k + 1 : ℕ) : K) * B.coeff (n - k + 1) := by
+    intro c k n hk
+    rw [mul_assoc, coeff_C_mul, coeff_X_pow_mul']
+    split_ifs with hlt
+    · simp
+    · rw [coeff_derivative]; ring
+  have hrec_all : ∀ n : ℕ,
+      (if n < 1 then 0 else 8 * (n : K) * B.coeff n) +
+      (if n < 2 then 0 else 16 * a1 * ((n - 1 : ℕ) : K) * B.coeff (n - 1)) +
+      (if n < 3 then 0 else (8 * a1 ^ 2 + 16) * ((n - 2 : ℕ) : K) * B.coeff (n - 2)) +
+      (if n < 4 then 0 else 16 * a1 * ((n - 3 : ℕ) : K) * B.coeff (n - 3)) +
+      (if n < 5 then 0 else 8 * ((n - 4 : ℕ) : K) * B.coeff (n - 4)) +
+      (-4 * B.coeff n) +
+      (if n < 1 then 0 else (-8 * a1) * B.coeff (n - 1)) +
+      (if n < 2 then 0 else (4 * a1 ^ 2 + 32 - 24 * w) * B.coeff (n - 2)) +
+      (if n < 3 then 0 else (40 * a1 - 24 * a1 * w) * B.coeff (n - 3)) +
+      (if n < 4 then 0 else (24 - 8 * ((M : K) + 1)) * B.coeff (n - 4)) =
+      (if n = 0 then (-4 : K) else 0) +
+      (if n = 1 then (-4 * a1) else 0) +
+      (if n = 2 then (8 - 12 * w) else 0) := by
+    intro n
+    have h := congrArg (fun p : K[X] => p.coeff n) hode
+    simp only [add_mul, coeff_add] at h
+    have hx1 : (C (8 : K) * X * derivative B).coeff n = if n < 1 then 0 else 8 * (n : K) * B.coeff n := by
+      have := hcdB 8 1 n (by omega)
+      simp only [pow_one] at this
+      rw [this]; split_ifs with hlt; · rfl
+      · congr 2; · exact_mod_cast (by omega : n - 1 + 1 = n)
+        · congr 1; omega
+    have hx2 : (C (16 * a1) * X ^ 2 * derivative B).coeff n =
+        if n < 2 then 0 else 16 * a1 * ((n - 1 : ℕ) : K) * B.coeff (n - 1) := by
+      rw [hcdB _ 2 n (by omega)]; split_ifs with hlt; · rfl
+      · congr 2; · exact_mod_cast (by omega : n - 2 + 1 = n - 1)
+        · congr 1; omega
+    have hx3 : (C (8 * a1 ^ 2 + 16) * X ^ 3 * derivative B).coeff n =
+        if n < 3 then 0 else (8 * a1 ^ 2 + 16) * ((n - 2 : ℕ) : K) * B.coeff (n - 2) := by
+      rw [hcdB _ 3 n (by omega)]; split_ifs with hlt; · rfl
+      · congr 2; · exact_mod_cast (by omega : n - 3 + 1 = n - 2)
+        · congr 1; omega
+    have hx4 : (C (16 * a1) * X ^ 4 * derivative B).coeff n =
+        if n < 4 then 0 else 16 * a1 * ((n - 3 : ℕ) : K) * B.coeff (n - 3) := by
+      rw [hcdB _ 4 n (by omega)]; split_ifs with hlt; · rfl
+      · congr 2; · exact_mod_cast (by omega : n - 4 + 1 = n - 3)
+        · congr 1; omega
+    have hx5 : (C (8 : K) * X ^ 5 * derivative B).coeff n =
+        if n < 5 then 0 else 8 * ((n - 4 : ℕ) : K) * B.coeff (n - 4) := by
+      rw [hcdB _ 5 n (by omega)]; split_ifs with hlt; · rfl
+      · congr 2; · exact_mod_cast (by omega : n - 5 + 1 = n - 4)
+        · congr 1; omega
+    have hb0 : (C (-4 : K) * B).coeff n = -4 * B.coeff n := by rw [coeff_C_mul]
+    have hb1 : (C (-8 * a1) * X * B).coeff n = if n < 1 then 0 else (-8 * a1) * B.coeff (n - 1) := by
+      simpa [pow_one] using hcB (-8 * a1) 1 n
+    have hb2 := hcB (4 * a1 ^ 2 + 32 - 24 * w) 2 n
+    have hb3 := hcB (40 * a1 - 24 * a1 * w) 3 n
+    have hb4 := hcB (24 - 8 * ((M : K) + 1)) 4 n
+    have hr0 : (C (-4 : K)).coeff n = if n = 0 then -4 else 0 := by
+      rw [coeff_C]; split_ifs <;> simp_all
+    have hr1 : (C (-4 * a1) * X).coeff n = if n = 1 then -4 * a1 else 0 := by
+      simpa [pow_one] using coeff_C_mul_X_pow (-4 * a1) 1 n
+    have hr2 : (C (8 - 12 * w) * X ^ 2).coeff n = if n = 2 then 8 - 12 * w else 0 :=
+      coeff_C_mul_X_pow (8 - 12 * w) 2 n
+    rw [hx1, hx2, hx3, hx4, hx5, hb0, hb1, hb2, hb3, hb4, hr0, hr1, hr2] at h
+    exact h
+  intro n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    match n with
+    | 0 => simp [oddFact, hatPQ, hB0]
+    | 1 =>
+      have h1 := hrec_all 1
+      simp only [Nat.not_lt_of_ge (by omega : 1 ≤ 1), Nat.reduceLT, ↓reduceIte,
+        Nat.sub_self, hB0, mul_one, add_zero, zero_add, Nat.cast_one,
+        OfNat.one_ne_ofNat, Nat.one_ne_zero] at h1
+      simp only [oddFact, hatPQ, eval₂_neg, eval₂_X, eval₂_zero, mul_zero, add_zero,
+        Nat.cast_zero, mul_zero, zero_add, one_mul, Int.cast_one]
+      linear_combination (1 / 4 : K) * h1
+    | 2 =>
+      have hB1 : B.coeff 1 = -a1 := by
+        have := ih 1 (by omega)
+        simpa [oddFact, hatPQ] using this
+      have h2 := hrec_all 2
+      simp only [show ¬(2 < 1) by omega, show ¬(2 < 2) by omega, show 2 < 3 by omega,
+        show 2 < 4 by omega, show 2 < 5 by omega, ↓reduceIte,
+        show (2 : ℕ) - 1 = 1 by omega, show (2 : ℕ) - 2 = 0 by omega,
+        hB0, hB1, show (2 : ℕ) ≠ 0 by omega, show (2 : ℕ) ≠ 1 by omega,
+        Nat.cast_ofNat, Nat.cast_one, add_zero, zero_add] at h2
+      simp only [oddFact, hatPQ, eval₂_sub, eval₂_mul, eval₂_C, eval₂_pow, eval₂_X,
+        eq_intCast, Int.cast_ofNat, Int.cast_mul, Int.cast_add, Int.cast_one, Int.cast_zero,
+        Nat.cast_one, Nat.cast_zero]
+      linear_combination (1 / 4 : K) * h2
+    | 3 =>
+      have hB1 : B.coeff 1 = -a1 := by simpa [oddFact, hatPQ] using ih 1 (by omega)
+      have hB2 : 3 * B.coeff 2 = 3 * a1 ^ 2 - 6 + 3 * w := by
+        have := ih 2 (by omega)
+        simp only [oddFact, hatPQ, eval₂_sub, eval₂_mul, eval₂_C, eval₂_pow, eval₂_X,
+          eq_intCast, Int.cast_ofNat, Int.cast_mul, Int.cast_add, Int.cast_one, Int.cast_zero,
+          Nat.cast_one, Nat.cast_zero] at this
+        linear_combination this
+      have h3 := hrec_all 3
+      simp only [show ¬(3 < 1) by omega, show ¬(3 < 2) by omega, show ¬(3 < 3) by omega,
+        show 3 < 4 by omega, show 3 < 5 by omega, ↓reduceIte,
+        show (3 : ℕ) - 1 = 2 by omega, show (3 : ℕ) - 2 = 1 by omega, show (3 : ℕ) - 3 = 0 by omega,
+        hB0, hB1, show (3 : ℕ) ≠ 0 by omega, show (3 : ℕ) ≠ 1 by omega, show (3 : ℕ) ≠ 2 by omega,
+        Nat.cast_ofNat, Nat.cast_one, add_zero, zero_add] at h3
+      simp only [oddFact, hatPQ, eval₂_add, eval₂_mul, eval₂_C, eval₂_pow, eval₂_X,
+        eq_intCast, Int.cast_neg, Int.cast_ofNat, Int.cast_mul, Int.cast_add, Int.cast_one,
+        Int.cast_zero, Nat.cast_ofNat, Nat.cast_one, Nat.cast_zero]
+      linear_combination (3 / 4 : K) * h3 - 8 * a1 * hB2
+    | m + 4 =>
+      set N : ℕ := m + 4
+      have hN := hrec_all N
+      simp only [show ¬(N < 1) by omega, show ¬(N < 2) by omega, show ¬(N < 3) by omega,
+        show ¬(N < 4) by omega, show N ≠ 0 by omega, show N ≠ 1 by omega, show N ≠ 2 by omega,
+        ↓reduceIte, add_zero] at hN
+      have h5term : (if N < 5 then (0 : K) else 8 * ((N - 4 : ℕ) : K) * B.coeff (N - 4)) =
+          8 * ((N - 4 : ℕ) : K) * B.coeff (N - 4) := by
+        split_ifs with hlt
+        · have hm0 : m = 0 := by omega
+          simp [N, hm0]
+        · rfl
+      rw [h5term] at hN
+      have ih1 := ih (m + 3) (by omega)
+      have ih2 := ih (m + 2) (by omega)
+      have ih3 := ih (m + 1) (by omega)
+      have ih4 := ih m (by omega)
+      have hN1 : N - 1 = m + 3 := by omega
+      have hN2 : N - 2 = m + 2 := by omega
+      have hN3 : N - 3 = m + 1 := by omega
+      have hN4 : N - 4 = m := by omega
+      rw [hN1, hN2, hN3, hN4] at hN
+      -- Express oddFact (m+3), oddFact (m+2), oddFact (m+1), oddFact m:
+      have hof4 : oddFact N = (2 * (N : ℤ) - 1) * oddFact (m + 3) := by
+        dsimp only [N, oddFact]; push_cast; ring
+      have hof3 : oddFact (m + 3) = (2 * (N : ℤ) - 3) * oddFact (m + 2) := by
+        dsimp only [N, oddFact]; push_cast; ring
+      have hof2 : oddFact (m + 2) = (2 * (N : ℤ) - 5) * oddFact (m + 1) := by
+        dsimp only [N, oddFact]; push_cast; ring
+      have hof1 : oddFact (m + 1) = (2 * (N : ℤ) - 7) * oddFact m := by
+        dsimp only [N, oddFact]; push_cast; ring
+      -- Cast oddFact relations to K:
+      have hof4K : ((oddFact N : ℤ) : K) = (2 * (N : K) - 1) * ((oddFact (m + 3) : ℤ) : K) := by
+        exact_mod_cast hof4
+      have hof3K : ((oddFact (m + 3) : ℤ) : K) = (2 * (N : K) - 3) * ((oddFact (m + 2) : ℤ) : K) := by
+        exact_mod_cast hof3
+      have hof2K : ((oddFact (m + 2) : ℤ) : K) = (2 * (N : K) - 5) * ((oddFact (m + 1) : ℤ) : K) := by
+        exact_mod_cast hof2
+      have hof1K : ((oddFact (m + 1) : ℤ) : K) = (2 * (N : K) - 7) * ((oddFact m : ℤ) : K) := by
+        exact_mod_cast hof1
+      -- Expand hatPQ M N:
+      dsimp only [hatPQ]
+      simp only [eval₂_sub, eval₂_add, eval₂_neg, eval₂_mul, eval₂_C, eval₂_pow, eval₂_X,
+        eq_intCast, Int.cast_mul, Int.cast_sub, Int.cast_add, Int.cast_natCast, Int.cast_ofNat,
+        Int.cast_one]
+      -- Simplify casts of m + 3, m + 2, m + 1, m in hN:
+      have hm3 : ((m + 3 : ℕ) : K) = (N : K) - 1 := by dsimp only [N]; push_cast; ring
+      have hm2 : ((m + 2 : ℕ) : K) = (N : K) - 2 := by dsimp only [N]; push_cast; ring
+      have hm1 : ((m + 1 : ℕ) : K) = (N : K) - 3 := by dsimp only [N]; push_cast; ring
+      have hm0 : (m : K) = (N : K) - 4 := by dsimp only [N]; push_cast; ring
+      rw [hm3, hm2, hm1, hm0] at hN
+      set P1K := eval₂ (Int.castRingHom K) a1 (hatPQ M (m + 3)).1
+      set Q1K := eval₂ (Int.castRingHom K) a1 (hatPQ M (m + 3)).2
+      set P2K := eval₂ (Int.castRingHom K) a1 (hatPQ M (m + 2)).1
+      set Q2K := eval₂ (Int.castRingHom K) a1 (hatPQ M (m + 2)).2
+      set P3K := eval₂ (Int.castRingHom K) a1 (hatPQ M (m + 1)).1
+      set Q3K := eval₂ (Int.castRingHom K) a1 (hatPQ M (m + 1)).2
+      set P4K := eval₂ (Int.castRingHom K) a1 (hatPQ M m).1
+      set Q4K := eval₂ (Int.castRingHom K) a1 (hatPQ M m).2
+      have hN' : ((oddFact (m + 3) : ℤ) : K) * (
+          4 * (2 * (N : K) - 1) * B.coeff N +
+          16 * a1 * ((N : K) - 1) * B.coeff (m + 3) +
+          (4 * (2 * (N : K) - 3) * a1 ^ 2 + 16 * (N : K) - 24 * w) * B.coeff (m + 2) +
+          (16 * (N : K) - 8 - 24 * w) * a1 * B.coeff (m + 1) +
+          8 * ((N : K) - (M : K) - 2) * B.coeff m) = 0 := by
+        linear_combination ((oddFact (m + 3) : ℤ) : K) * hN
+      rw [hof4K]
+      linear_combination
+        (1 / 4 : K) * hN'
+        - 4 * ((N : K) - 1) * a1 * ih1
+        - ((2 * (N : K) - 3) * a1 ^ 2 + 4 * (N : K) - 6 * w) * (2 * (N : K) - 3) * ih2
+        - ((2 * (N : K) - 3) * a1 ^ 2 + 4 * (N : K) - 6 * w) * B.coeff (m + 2) * hof3K
+        - (4 * (N : K) - 2 - 6 * w) * a1 * (2 * (N : K) - 3) * (2 * (N : K) - 5) * ih3
+        - (4 * (N : K) - 2 - 6 * w) * a1 * B.coeff (m + 1) * (hof3K + (2 * (N : K) - 3) * hof2K)
+        - 2 * ((N : K) - (M : K) - 2) * (2 * (N : K) - 3) * (2 * (N : K) - 5) * (2 * (N : K) - 7) * ih4
+        - 2 * ((N : K) - (M : K) - 2) * B.coeff m *
+            (hof3K + (2 * (N : K) - 3) * hof2K + (2 * (N : K) - 3) * (2 * (N : K) - 5) * hof1K)
+        - 2 * (2 * (N : K) - 3) * Q2K * hw
+        - 2 * (2 * (N : K) - 3) * (2 * (N : K) - 5) * a1 * Q3K * hw
+
+/-! ### Main Theorem: Unconditional All-Odd-`M` Closure of `deg A = 2` -/
+
+theorem eq83_degA2_odd_impossible
+    {K : Type*} [Field K] [CharZero K]
+    (M : ℕ) (hM_odd : Odd M) (hM_ge : 3 ≤ M)
+    (a1 w : K) (hw : 3 * w ^ 2 = 2 * ((M : K) + 1))
+    (B : K[X]) (hB0 : B.coeff 0 = 1) (hBdeg : B.natDegree ≤ M - 2) :
+    let A : K[X] := 1 + C a1 * X + X ^ 2
+    let V : K[X] := 2 + C (2 * a1) * X + C (2 * w) * X ^ 2
+    8 * X * A ^ 2 * derivative B + (8 * X * A * derivative A + 8 * A ^ 2 - 3 * V ^ 2) * B ≠
+      8 * A - 6 * V := by
+  intro A V hode
+  have hrec := ode_coeff_formula M a1 w hw B hB0 hode
+  -- B.coeff M = 0 (since natDegree B ≤ M - 2 < M):
+  have hBM : B.coeff M = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  have hrootM : eval₂ (Int.castRingHom K) a1 (hatPQ M M).1 +
+      w * eval₂ (Int.castRingHom K) a1 (hatPQ M M).2 = 0 := by
+    have := hrec M; rw [hBM, mul_zero] at this; exact this.symm
+  have hinvM := hatPQ_invariants M hM_odd M
+  obtain ⟨F, hF_deg, hF_lead, hF_low, hF_root⟩ :=
+    odd_poly_norm_root M M hM_odd hM_odd (by omega) (hatPQ M M).1 (hatPQ M M).2
+      hinvM.1 hinvM.2.1
+      (fun j hj hpar => by
+        have h := hinvM.2.2.1 j hj hpar
+        have hMmod : M % 2 = 1 := Nat.odd_iff.mp hM_odd
+        have heP : eP M j = (M - j) / 4 + 1 := by simp [eP, hMmod]
+        rw [heP] at h; exact h)
+      a1 w hw hrootM
+  -- Choose n4 ∈ {M - 1, M + 1} with 4 ∣ n4 (since M is odd, one of M - 1, M + 1 is ≡ 0 mod 4):
+  have hchoose : ∃ k : ℕ, 4 * k > M - 2 ∧ (4 * k = M - 1 ∨ 4 * k = M + 1) := by
+    obtain ⟨t, ht⟩ := hM_odd
+    by_cases ht2 : t % 2 = 0
+    · exact ⟨t / 2, by omega, Or.inl (by omega)⟩
+    · exact ⟨(t + 1) / 2, by omega, Or.inr (by omega)⟩
+  obtain ⟨k, hk_gt, hk_eq⟩ := hchoose
+  have hB4k : B.coeff (4 * k) = 0 := coeff_eq_zero_of_natDegree_lt (by omega)
+  have hroot4k : eval₂ (Int.castRingHom K) a1 (hatPQ M (4 * k)).1 +
+      w * eval₂ (Int.castRingHom K) a1 (hatPQ M (4 * k)).2 = 0 := by
+    have := hrec (4 * k); rw [hB4k, mul_zero] at this; exact this.symm
+  have hinv4k := hatPQ_invariants M hM_odd (4 * k)
+  obtain ⟨G, hG_const, hG_root⟩ :=
+    mul4_poly_norm_root M k hM_odd (hatPQ M (4 * k)).1 (hatPQ M (4 * k)).2
+      (fun j hj => hinv4k.1 j (by omega))
+      (fun j hj hpar => by
+        by_cases hlt : j < 4 * k
+        · have h := hinv4k.2.2.1 j hlt (by omega)
+          exact ⟨dvd_pow_two_of_le (by dsimp [eP]; split_ifs <;> omega) h.1, h.2⟩
+        · have heq : j = 4 * k := by omega
+          subst heq; simp [hinv4k.2.1.2])
+      (by simpa [Nat.mul_div_right k (by norm_num : 0 < 4)] using hinv4k.2.2.2 (by omega))
+      a1 w hw hroot4k
+  exact no_common_root_of_mod2_monomial_and_unit_const F G M (by omega)
+    hF_deg hF_lead hF_low hG_const (a1 ^ 4 / 2) hF_root hG_root
 
 end JC2.Wave8DegA2
+
+#print axioms JC2.Wave8DegA2.eq83_factorization_to_linear_ode
+#print axioms JC2.Wave8DegA2.eq83_degA2_odd_impossible
