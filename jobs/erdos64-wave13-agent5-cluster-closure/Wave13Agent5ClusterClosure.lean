@@ -668,9 +668,9 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
               rw [Finset.card_le_one] at hcard
               exact hcard qt1 hqt1 qt2 hqt2
             subst hqt_eq
-            rcases hr1 : (rot1 (G := G))^[y₁.1.1] p₁.1 with ⟨v₁, w₁⟩
-            rcases hr2 : (rot1 (G := G))^[y₁.1.1] p₂.1 with ⟨v₂, w₂⟩
-            rw [hr1] at hw1 heq1; rw [hr2] at hw2 heq2
+            generalize (rot1 (G := G))^[y₁.1.1] p₁.1 = r₁ at hw1 heq1
+            generalize (rot1 (G := G))^[y₁.1.1] p₂.1 = r₂ at hw2 heq2
+            rcases r₁ with ⟨v₁, w₁⟩; rcases r₂ with ⟨v₂, w₂⟩
             dsimp only at hw1 hw2 heq1 heq2
             subst hw1; subst hw2
             exact congrArg (Sigma.mk y₁.2.1.1) (heq1.trans heq2.symm)
@@ -1059,9 +1059,9 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
               have hcard := nbWalks_four_card_le_one_of_girth7_noC8 hg hno8 y₁.2.2.2.2.1 y₁.2.2.2.2.2
               rw [Finset.card_le_one] at hcard; exact hcard qt1 hqt1 qt2 hqt2
             subst hqt_eq
-            rcases hr1 : (rot1 (G := G))^[y₁.1.1] x₁ with ⟨v₁, w₁⟩
-            rcases hr2 : (rot1 (G := G))^[y₁.1.1] x₂ with ⟨v₂, w₂⟩
-            rw [hr1] at hw1 heq1; rw [hr2] at hw2 heq2
+            generalize (rot1 (G := G))^[y₁.1.1] x₁ = r₁ at hw1 heq1
+            generalize (rot1 (G := G))^[y₁.1.1] x₂ = r₂ at hw2 heq2
+            rcases r₁ with ⟨v₁, w₁⟩; rcases r₂ with ⟨v₂, w₂⟩
             dsimp only at hw1 hw2 heq1 heq2
             subst hw1; subst hw2
             exact congrArg (Sigma.mk y₁.2.1.1) (heq1.trans heq2.symm)
@@ -1154,9 +1154,9 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
               have hcard := nbWalks_four_card_le_one_of_girth7_noC8 hg hno8 y₁.2.2.2.2 y₁.2.2.2.1
               rw [Finset.card_le_one] at hcard; exact hcard qt1 hqt1 qt2 hqt2
             subst hqt_eq
-            rcases hr1 : (rot1 (G := G))^[y₁.1.1] x₁ with ⟨v₁, w₁⟩
-            rcases hr2 : (rot1 (G := G))^[y₁.1.1] x₂ with ⟨v₂, w₂⟩
-            rw [hr1] at hw1 heq1; rw [hr2] at hw2 heq2
+            generalize (rot1 (G := G))^[y₁.1.1] x₁ = r₁ at hw1 heq1
+            generalize (rot1 (G := G))^[y₁.1.1] x₂ = r₂ at hw2 heq2
+            rcases r₁ with ⟨v₁, w₁⟩; rcases r₂ with ⟨v₂, w₂⟩
             dsimp only at hw1 hw2 heq1 heq2
             subst hw1; subst hw2
             exact congrArg (Sigma.mk y₁.2.1.1) (heq1.trans heq2.symm)
@@ -1240,9 +1240,9 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
               have hcard := nbWalks_four_card_le_one_of_girth7_noC8 hg hno8 y₁.2.2.1 y₁.2.2.2
               rw [Finset.card_le_one] at hcard; exact hcard qt1 hqt1 qt2 hqt2
             subst hqt_eq
-            rcases hr1 : (rot1 (G := G))^[y₁.1.1] x₁ with ⟨v₁, w₁⟩
-            rcases hr2 : (rot1 (G := G))^[y₁.1.1] x₂ with ⟨v₂, w₂⟩
-            rw [hr1] at hw1 heq1; rw [hr2] at hw2 heq2
+            generalize (rot1 (G := G))^[y₁.1.1] x₁ = r₁ at hw1 heq1
+            generalize (rot1 (G := G))^[y₁.1.1] x₂ = r₂ at hw2 heq2
+            rcases r₁ with ⟨v₁, w₁⟩; rcases r₂ with ⟨v₂, w₂⟩
             dsimp only at hw1 hw2 heq1 heq2
             subst hw1; subst hw2
             exact congrArg (Sigma.mk y₁.2.1.1) (heq1.trans heq2.symm)
