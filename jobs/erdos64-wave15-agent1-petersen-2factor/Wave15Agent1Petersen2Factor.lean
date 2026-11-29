@@ -43,7 +43,8 @@ namespace E64Wave15Agent1
 /-- A simple cycle in `G` represented as a duplicate-free list of length ≥ 3 with cyclic adjacency. -/
 def IsSimpleCycle {V : Type*} (G : SimpleGraph V) (cyc : List V) : Prop :=
   3 ≤ cyc.length ∧ cyc.Nodup ∧
-    ∀ (i : ℕ) (hi : i < cyc.length), G.Adj cyc[i] cyc[(i + 1) % cyc.length]
+    ∀ (i : ℕ) (hi : i < cyc.length),
+      G.Adj cyc[i] (cyc[(i + 1) % cyc.length]'(Nat.mod_lt _ (by omega)))
 
 /-- Existence of a simple cycle of exact length `L` in `G`. -/
 def HasCycleLen {V : Type*} (G : SimpleGraph V) (L : ℕ) : Prop :=
@@ -145,7 +146,9 @@ theorem cycle_cross_edge_count_parity {V : Type*} [DecidableEq V]
     | ind m ih =>
       intro hTinv hTne
       by_cases hEmpty : T = ∅
-      · subst hEmpty; exact ⟨0, by simp⟩
+      · subst hEmpty
+        simp only [Finset.card_empty] at hcard
+        exact ⟨0, by omega⟩
       · obtain ⟨x, hx⟩ := Finset.nonempty_iff_ne_empty.mpr hEmpty
         set y := M.mate x
         have hy : y ∈ T := hTinv x hx
@@ -285,7 +288,7 @@ lemma cycArcFwd_adj {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsSimpleC
   intro i hi
   simp only [cycArcFwd, List.getElem_ofFn]
   convert hC.2.2 ((u + i) % C.length) (Nat.mod_lt _ hL) using 2
-  rw [← Nat.add_assoc, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+  rw [← Nat.add_assoc, Nat.add_mod, Nat.add_mod ((u + i) % C.length), Nat.mod_mod]
 
 lemma cycArcBwd_adj {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsSimpleCycle G C)
     (hL : 0 < C.length) (u d : ℕ) (hd : d < C.length) :
@@ -300,7 +303,7 @@ lemma cycArcBwd_adj {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsSimpleC
   convert hbase using 2
   · rw [Nat.mod_eq_of_lt hi0]
     have heq : u + (C.length - i) = u + (C.length - (i + 1)) + 1 := by omega
-    rw [heq, Nat.add_mod, Nat.mod_mod, ← Nat.add_mod]
+    rw [heq, Nat.add_mod, Nat.add_mod ((u + (C.length - (i + 1))) % C.length), Nat.mod_mod]
   · rw [Nat.mod_eq_of_lt hi1]
 
 lemma cycArcFwd_first {V : Type*} (C : List V) (hL : 0 < C.length) (u d : ℕ) (hu : u < C.length) :
@@ -335,13 +338,11 @@ lemma path_append_adj {V : Type*} {G : SimpleGraph V} {p q : List V}
     rw [List.getElem_append_left h0, List.getElem_append_left h1]
     exact hp_adj i h1
   · by_cases h0 : i < p.length
-    · have hi_eq : i = p.length - 1 := by omega
-      have h0' : i + 1 - p.length = 0 := by omega
-      rw [List.getElem_append_left h0, List.getElem_append_right (by omega)]
-      convert hlink using 2
+    · rw [List.getElem_append_left h0, List.getElem_append_right (by omega)]
+      convert hlink using 2 <;> omega
     · rw [List.getElem_append_right (by omega), List.getElem_append_right (by omega)]
-      have hidx : i + 1 - p.length = (i - p.length) + 1 := by omega
       convert hq_adj (i - p.length) (by omega) using 2
+      omega
 
 /-- Inductive chain-flattening lemma: flattening a nonempty list of nonempty paths linked
 by consecutive bridge edges yields a valid path with the expected first and last vertices. -/
@@ -389,10 +390,9 @@ lemma flatten_chain_path {V : Type*} {G : SimpleGraph V} :
         rw [List.length_append]; omega
       refine ⟨by simpa using hlen_tot, ?_, ?_, ?_⟩
       · simpa using path_append_adj hs hfl' (hadj 0 (by simp)) hadj_rest hlink0
-      · simp only [List.flatten_cons]
+      · change (s ++ (s2 :: rest2).flatten)[0]'(hlen_tot) = s[0]'hs
         rw [List.getElem_append_left hs]
-        rfl
-      · simp only [List.flatten_cons]
+      · change (s ++ (s2 :: rest2).flatten)[(s ++ (s2 :: rest2).flatten).length - 1]'(by omega) = _
         have hidx_r : (s ++ (s2 :: rest2).flatten).length - 1 ≥ s.length := by
           rw [List.length_append]; omega
         rw [List.getElem_append_right hidx_r]
@@ -446,14 +446,14 @@ lemma flatMap_segments_isSimpleCycle {V : Type*} {G : SimpleGraph V} {r : ℕ} (
   have hwrap : G.Adj (segs.flatten[segs.flatten.length - 1]'(by omega))
       (segs.flatten[0]'hfl_pos) := by
     rw [hfl_last, hfl_head]
-    have hEqLast := hsegs_get (segs.length - 1) (by omega)
-    have hEqZero := hsegs_get 0 (by omega)
+    have hlen_sub : segs.length - 1 = r - 1 := by omega
+    have hEqLast : segs[r - 1]'(by omega) = seg ⟨r - 1, by omega⟩ := hsegs_get (r - 1) (by omega)
+    have hEqZero : segs[0]'(by omega) = seg ⟨0, by omega⟩ := hsegs_get 0 (by omega)
     have hb := hbridge ⟨r - 1, by omega⟩
     have hmod : (r - 1 + 1) % r = 0 := by
       have : r - 1 + 1 = r := by omega
       rw [this, Nat.mod_self]
-    have hlen_sub : segs.length - 1 = r - 1 := by omega
-    simpa [hEqLast, hEqZero, hmod, hlen_sub] using hb
+    simpa [hlen_sub, hEqLast, hEqZero, hmod] using hb
   have hnodup : ((List.finRange r).flatMap seg).Nodup := by
     rw [List.nodup_flatMap]
     refine ⟨fun t _ => hnd t, ?_⟩
@@ -768,6 +768,12 @@ lemma QuotientCycle.short_add_long {V : Type*} {G : SimpleGraph V} {r : ℕ}
     Γ.shortArc t + Γ.longArc t = (Γ.cyc t).length := by
   have ⟨_, h2⟩ := Γ.fwdDist_pos_lt t
   unfold QuotientCycle.shortArc QuotientCycle.longArc QuotientCycle.bwdDist
+  omega
+
+lemma QuotientCycle.short_le_long {V : Type*} {G : SimpleGraph V} {r : ℕ}
+    (Γ : QuotientCycle G r) (t : Fin r) :
+    Γ.shortArc t ≤ Γ.longArc t := by
+  unfold QuotientCycle.shortArc QuotientCycle.longArc
   omega
 
 lemma QuotientCycle.slotDelta_eq {V : Type*} {G : SimpleGraph V} {r : ℕ}
@@ -1092,12 +1098,15 @@ lemma exists_pow2_in_dyadic_interval (a : ℕ) (ha : 4 ≤ a) :
     · by_cases h4 : n = 4
       · exact ⟨2, le_rfl, by omega, by omega⟩
       · exact ⟨3, by omega, by omega, by omega⟩
-    · have hhalf : 4 ≤ (n + 1) / 2 := by omega
-      have hlt : (n + 1) / 2 < n := by omega
-      obtain ⟨k, hk, hlo, hhi⟩ := ih ((n + 1) / 2) hlt hhalf
-      refine ⟨k + 1, by omega, ?_, ?_⟩
-      · rw [Nat.pow_succ]; omega
-      · rw [Nat.pow_succ]; omega
+    · have hhalf : 4 ≤ n / 2 := by omega
+      have hlt : n / 2 < n := by omega
+      obtain ⟨k, hk, hlo, hhi⟩ := ih (n / 2) hlt hhalf
+      by_cases hge : n ≤ 2 ^ (k + 1)
+      · refine ⟨k + 1, by omega, hge, ?_⟩
+        rw [Nat.pow_succ]; omega
+      · refine ⟨k + 2, by omega, ?_, ?_⟩
+        · rw [Nat.pow_succ, Nat.pow_succ]; omega
+        · rw [Nat.pow_succ, Nat.pow_succ]; omega
 
 /-- Brown completeness with step `s` (`s = 1` or `s = 2`):
 Every multiple `s * m ≤ ∑_{t < r} d t` is realized as a subset sum `∑_{t ∈ S} d t`. -/
@@ -1125,12 +1134,14 @@ lemma brown_complete_subset_sum (s : ℕ) (hs : 0 < s) :
           ∑ i : Fin (n + 1) with i.1 < j.castSucc.1, d i := by
         refine Finset.sum_nbij Fin.castSucc ?_ ?_ ?_ ?_
         · intro i hi
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
+          simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hi ⊢
           exact hi
         · intro i1 _ i2 _ heq; exact Fin.castSucc_inj.mp heq
         · intro i hi
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_castSucc] at hi
-          exact ⟨⟨i.1, by omega⟩, by simp [hi], by ext; rfl⟩
+          simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and,
+            Fin.val_castSucc] at hi
+          exact ⟨⟨i.1, by omega⟩, by simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ,
+            true_and]; exact hi, by ext; rfl⟩
         · intro i _; rfl
       rw [hsum_eq]
       exact h
@@ -1139,8 +1150,8 @@ lemma brown_complete_subset_sum (s : ℕ) (hs : 0 < s) :
       · intro j _; simp [Fin.is_lt]
       · intro j1 _ j2 _ heq; exact Fin.castSucc_inj.mp heq
       · intro i hi
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_last] at hi
-        exact ⟨⟨i.1, hi⟩, Finset.mem_univ _, by ext; rfl⟩
+        simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and, Fin.val_last] at hi
+        exact ⟨⟨i.1, hi⟩, Finset.mem_coe.mpr (Finset.mem_univ _), by ext; rfl⟩
       · intro j _; rfl
     have hlast_le : d (Fin.last n) ≤ s + ∑ j : Fin n, d' j := by
       rw [hlast_sum]
@@ -1209,7 +1220,7 @@ theorem quotient_cycle_brown_complete_hasPower {V : Type*} {G : SimpleGraph V} {
       intro t _
       have h1 := Γ.slotDelta_eq t
       have h2 := Γ.short_add_long t
-      unfold QuotientCycle.shortArc QuotientCycle.longArc at h2
+      have h3 := Γ.short_le_long t
       omega
     unfold QuotientCycle.baseLen
     omega
