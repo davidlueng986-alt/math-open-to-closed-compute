@@ -1,0 +1,25 @@
+name: E64 Wave 16 Agent 4 — Cubic Expander Disjoint Ear Packing & Coprime Even-Step Closure (Lean 4.36.0)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "jobs/erdos64-wave16-agent4-expander-step2/**"
+      - ".github/workflows/erdos64-wave16-agent4-lean.yml"
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Wave16Agent4ExpanderStep2 in Lean 4.36.0
+        run: bash jobs/erdos64-wave16-agent4-expander-step2/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: erdos64-wave16-agent4-expander-step2
+          path: out/
+          retention-days: 90
