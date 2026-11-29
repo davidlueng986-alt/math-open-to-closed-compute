@@ -44,6 +44,12 @@ lemma nat_dvd_sub_local {s a b : ℕ} (ha : s ∣ a) (hb : s ∣ b) : s ∣ a - 
   rcases hb with ⟨kb, rfl⟩
   exact ⟨ka - kb, by rw [Nat.mul_sub_left_distrib]⟩
 
+lemma eq_of_walk_length_zero_local {V : Type*} {G : SimpleGraph V} {a b : V}
+    (r : G.Walk a b) (h : r.length = 0) : a = b := by
+  cases r with
+  | nil => rfl
+  | cons _ _ => simp at h
+
 lemma cubic_deleteEdge_isNear2_local {V : Type*} [Fintype V] [DecidableEq V]
     (H : SimpleGraph V) [DecidableRel H.Adj]
     (hH : IsCubic H) {u v : V} (huv : H.Adj u v) :
@@ -344,9 +350,9 @@ theorem binary_stepComplete_implies_multiStepComplete (s : ℕ) (ds : List ℕ)
     refine ⟨List.mem_cons_self .., by rw [hmax_eq]; simp, ?_, ?_⟩
     · intro a ha
       simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
-      rcases ha with rfl | rfl
-      · exact dvd_zero s
-      · exact hdvd d (List.mem_cons_self ..)
+      rcases ha with h0 | hd_eq
+      · rw [h0]; exact dvd_zero s
+      · rw [hd_eq]; exact hdvd d (List.mem_cons_self ..)
     · intro t ht_dvd ht_le
       rw [hmax_eq] at ht_le
       by_cases htd : t = d
@@ -710,7 +716,8 @@ theorem cycle_two_distinct_neighbors_on_cycle {V : Type*} {G : SimpleGraph V} {v
     · have hadj : G.Adj (p.getVert (p.length - 1)) (p.getVert (p.length - 1 + 1)) :=
         p.adj_getVert_succ (by omega)
       have heq : p.length - 1 + 1 = p.length := by omega
-      rw [heq, SimpleGraph.Walk.getVert_length, ← SimpleGraph.Walk.getVert_zero (w := p)] at hadj
+      rw [heq, SimpleGraph.Walk.getVert_length] at hadj
+      rw [SimpleGraph.Walk.getVert_zero]
       exact hadj.symm
   · refine ⟨p.getVert (i - 1), p.getVert (i + 1), ?_,
       p.getVert_mem_support (i - 1), p.getVert_mem_support (i + 1), ?_, ?_⟩
@@ -956,7 +963,7 @@ lemma path_internal_two_distinct_edges {V : Type*} {G : SimpleGraph V} {u v : V}
       exact heq
     have hfin : (⟨i - 1, h1⟩ : Fin p.support.length) = ⟨i + 1, h2⟩ :=
       (List.nodup_iff_injective_getElem.mp hnodup) hget
-    have := congrArg Fin.val hfin
+    have hval : i - 1 = i + 1 := congrArg Fin.val hfin
     omega
   · have hmem : p.edges[i - 1]'(by rw [SimpleGraph.Walk.length_edges]; omega) ∈ p.edges :=
       List.getElem_mem ..
@@ -1185,13 +1192,7 @@ theorem exists_cycle_of_min_deg_ge_two {V : Type*} [Fintype V] [DecidableEq V] [
   let q : G.Walk w v := p.dropUntil w hw_sup
   have hq_path : q.IsPath := hp.dropUntil hw_sup
   have hq_len : 2 ≤ q.length := by
-    have hq_ne0 : q.length ≠ 0 := by
-      intro h0
-      have hnil : q.Nil := SimpleGraph.Walk.nil_iff_length_eq.mpr h0
-      have : w = v := by
-        cases hnil
-        rfl
-      exact hw_ne_v this
+    have hq_ne0 : q.length ≠ 0 := fun h0 => hw_ne_v (eq_of_walk_length_zero_local q h0)
     have hq_ne1 : q.length ≠ 1 := by
       intro h1
       have htake_drop : (p.takeUntil w hw_sup).append q = p := SimpleGraph.Walk.take_spec p hw_sup
