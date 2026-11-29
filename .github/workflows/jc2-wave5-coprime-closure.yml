@@ -1,0 +1,25 @@
+name: JC2 Wave 5 All-Coprime Closure (Lean 4.36.0)
+
+on:
+  push:
+    paths:
+      - 'jobs/jc2-wave5-coprime-closure/**'
+      - '.github/workflows/jc2-wave5-coprime-closure.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify Lean 4.36.0 proofs and audit axioms
+        run: bash jobs/jc2-wave5-coprime-closure/verify.sh
+      - name: Upload verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jc2-wave5-coprime-closure-lean
+          path: out/
+          if-no-files-found: warn
