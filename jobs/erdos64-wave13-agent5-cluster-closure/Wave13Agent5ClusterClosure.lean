@@ -772,7 +772,8 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
         tailless_nonBacktracking_lt_two_girth_isCycle hg q hcyc_q (by omega) (by omega)
       have hmem_c : (⟨_, c⟩ : (v : V) × G.Walk v v) ∈ CycSet7 := hmem_Cyc7 c hc_cyc hc_len
       have hz_ext : q.snd ∈ ExtNb ⟨_, c⟩ := by
-        have hadj : G.Adj _ q.snd := by cases q with | nil => simp at hq_pos | cons h _ => exact h
+        have hadj : G.Adj ((rot1 (G := G))^[k] x).1 q.snd := by
+          cases q with | nil => simp at hq_pos | cons h _ => simp only [Walk.snd_cons]; exact h
         simp only [ExtNb, Finset.mem_erase, G.mem_neighborFinset]
         exact ⟨hqrev, hqsnd, hadj⟩
       obtain ⟨u₁, u₂, u₃, u₄, hc1, hc2, hc3, hc4, c_rem, hcrev, hcrem_len⟩ := hsplit4 c hc_len
@@ -892,7 +893,7 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                                 hqrr ▸ isNonBacktracking_reverse_local hqr3_nb0
                               have hqt_nb : IsNonBacktracking qt :=
                                 isNonBacktracking_of_append_right (p := .cons hwz (.cons hzi .nil)) (q := qt) hnb_qr3
-                              have hzi_mem : z_i ∈ (G.neighborFinset z).erase _ :=
+                              have hzi_mem : z_i ∈ (G.neighborFinset z).erase ((rot1 (G := G))^[k] x).1 :=
                                 Finset.mem_erase.mpr ⟨Ne.symm hnb_qr3.1, (G.mem_neighborFinset z z_i).mpr hzi⟩
                               have hv3_mem : v₃ ∈ ((G.neighborFinset u₂).erase u₁).erase (c.reverse.getVert 3) := by
                                 rw [← hu3_eq]
@@ -930,11 +931,11 @@ private theorem nonSimpleTaillessCount16_le_of_branchA_cap (G : SimpleGraph V) [
                               hqrr ▸ isNonBacktracking_reverse_local hqr3_nb0
                             have hqt_nb : IsNonBacktracking qt :=
                               isNonBacktracking_of_append_right (p := .cons hwz (.cons hzi .nil)) (q := qt) hnb_qr3
-                            have hzi_mem : z_i ∈ (G.neighborFinset z).erase _ :=
+                            have hzi_mem : z_i ∈ (G.neighborFinset z).erase ((rot1 (G := G))^[k] x).1 :=
                               Finset.mem_erase.mpr ⟨Ne.symm hnb_qr3.1, (G.mem_neighborFinset z z_i).mpr hzi⟩
                             have hvj_mem : v_j ∈ (G.neighborFinset v₂).erase u₁ :=
                               Finset.mem_erase.mpr ⟨Ne.symm hqrev_nb.2.1, (G.mem_neighborFinset v₂ v_j).mpr hq3⟩
-                            have hv2_mem : v₂ ∈ ((G.neighborFinset u₁).erase _).erase (c.reverse.getVert 2) := by
+                            have hv2_mem : v₂ ∈ ((G.neighborFinset u₁).erase ((rot1 (G := G))^[k] x).1).erase (c.reverse.getVert 2) := by
                               rw [← hu2_eq]
                               exact Finset.mem_erase.mpr ⟨hv2, Finset.mem_erase.mpr ⟨Ne.symm hqrev_nb.1,
                                 (G.mem_neighborFinset u₁ v₂).mpr hq2⟩⟩
