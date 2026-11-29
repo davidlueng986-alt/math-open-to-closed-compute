@@ -318,6 +318,7 @@ mutual
     | .branch kills children, i, v_idx, max_m, edges, hi, hv, hmax, hext, hcheck => by
       unfold checkLayeredCert at hcheck
       rw [if_pos hv] at hcheck
+      dsimp only at hcheck
       have hb := G.remE_bounds i hi v_idx hv
       have hnotbad : decide (G.remEAt i v_idx < (if bfs then 1 else 0) * (w - v_idx) ∨
           3 * (w - v_idx) < G.remEAt i v_idx) = false := by
@@ -361,24 +362,17 @@ mutual
         have hstep := G.rem_step i hi v_idx hv
         rw [← hstep.1, ← hstep.2] at hsub
         by_cases hlast : v_idx + 1 = w
-        · have hbeq : (v_idx + 1 == w) = true := beq_iff_eq.mpr hlast
-          rw [hbeq] at hsub
-          simp only [↓reduceIte] at hsub
+        · rw [if_pos hlast] at hsub
           rw [hlast] at hsub
           have hend := G.layer_end_zero i hi
-          have hno_err : (G.remEAt i w != 0 || (G.remAt i w).any (fun r => r != 0)) = false := by
-            simp only [Bool.or_eq_false_iff, bne_eq_false_iff_eq, List.any_eq_false]
+          have hno_err : ¬ ((G.remEAt i w != 0) = true ∨ ((G.remAt i w).any fun r => r != 0) = true) := by
+            simp only [not_or, Bool.not_eq_true, bne_eq_false_iff_eq, List.any_eq_false]
             exact ⟨hend.1, fun r hr => by simp [hend.2 r hr]⟩
-          rw [hno_err] at hsub
-          simp only [Bool.false_eq_true, ↓reduceIte] at hsub
+          rw [if_neg hno_err] at hsub
           by_cases hfin : i + 1 = L - 1
-          · have hfb : (i + 1 == L - 1) = true := beq_iff_eq.mpr hfin
-            rw [hfb] at hsub
-            simp only [↓reduceIte] at hsub
+          · rw [if_pos hfin] at hsub
             exact Bool.noConfusion hsub
-          · have hfb : (i + 1 == L - 1) = false := beq_false_of_ne hfin
-            rw [hfb] at hsub
-            simp only [Bool.false_eq_true, ↓reduceIte] at hsub
+          · rw [if_neg hfin] at hsub
             obtain ⟨rem_next, hrem_eq, hrem_at, hrem_e⟩ :=
               G.layer_transition i (by omega) edges' hext'
             rw [hrem_eq] at hsub
@@ -386,9 +380,7 @@ mutual
             have hw_pos : 0 < w := by omega
             exact checkLayeredCert_sound w L bfs e0 G sub (i + 1) 0 (2 ^ w - 1) edges'
               (by omega) hw_pos (G.mask_le_max (i + 1) (by omega) 0 hw_pos) hext' hsub
-        · have hbeq : (v_idx + 1 == w) = false := beq_false_of_ne hlast
-          rw [hbeq] at hsub
-          simp only [Bool.false_eq_true, ↓reduceIte] at hsub
+        · rw [if_neg hlast] at hsub
           exact checkLayeredCert_sound w L bfs e0 G sub i (v_idx + 1) (G.maskAt i v_idx) edges'
             hi (by omega) (G.mask_antitone i hi v_idx (by omega)) hext' hsub
       · exact checkMaskChildren_sound w L bfs e0 G rest i v_idx m edges' hi hv hm_eq hext' hrest
@@ -406,10 +398,11 @@ theorem checkRootCert_sound (w L : ℕ) (bfs : Bool) (e0 : ℕ)
   | root dchildren =>
     unfold checkRootCert at hcheck
     simp only [List.all_eq_true, List.any_eq_true, Bool.and_eq_true, beq_iff_eq] at hcheck
-    obtain ⟨⟨_, sub⟩, _, rfl, hsub⟩ := hcheck G.dseq0 G.dseq0_mem
-    rw [← G.remAt_zero, ← G.remEAt_zero] at hsub
+    obtain ⟨⟨_, sub⟩, _, _, hsub⟩ := hcheck G.dseq0 G.dseq0_mem
+    have h0 : checkLayeredCert w L bfs 0 0 (2 ^ w - 1) (G.remAt 0 0) (G.remEAt 0 0) [] sub = true := by
+      simpa [G.remAt_zero, G.remEAt_zero] using hsub
     exact checkLayeredCert_sound w L bfs e0 G sub 0 0 (2 ^ w - 1) []
-      (by omega) hw (G.mask_le_max 0 (by omega) 0 hw) (by intro _ h; cases h) hsub
+      (by omega) hw (G.mask_le_max 0 (by omega) 0 hw) (by intro _ h; cases h) h0
 
 /-! ## Section 2: Gap B2 — General-Slack `S ≥ 1` & Dual-Rail `P_1 ∪ P_2` Detour Extraction -/
 
@@ -474,13 +467,13 @@ private theorem achievableInt_append :
     ∀ {φ1 φ2 : List ℤ} {t1 t2 : ℕ},
       AchievableIntHalfInc φ1 t1 → AchievableIntHalfInc φ2 t2 →
       AchievableIntHalfInc (φ1 ++ φ2) (t1 + t2)
-  | [], _, 0, t2, AchievableIntHalfInc.nil, h2 => by simpa using h2
+  | [], _, 0, _, AchievableIntHalfInc.nil, h2 => by simpa using h2
   | _ :: _, _, _, _, AchievableIntHalfInc.skip h1, h2 =>
     AchievableIntHalfInc.skip (achievableInt_append h1 h2)
-  | _ :: _, _, _, _, AchievableIntHalfInc.pair hab hpar h1, h2 => by
+  | _ :: _, _, _, t2, @AchievableIntHalfInc.pair a b mid rest t1 hab hpar h1, h2 => by
     simp only [List.cons_append, List.append_assoc]
     have hrec := achievableInt_append h1 h2
-    have hadd : intPairHalfInc _ _ + _ + _ = intPairHalfInc _ _ + (_ + _) := by omega
+    have hadd : intPairHalfInc a b + t1 + t2 = intPairHalfInc a b + (t1 + t2) := by omega
     rw [hadd]
     exact AchievableIntHalfInc.pair hab hpar hrec
 
@@ -499,16 +492,16 @@ private theorem plateau_two_value_joint (c : ℤ) :
         AchievableIntHalfInc r t →
         AchievableIntHalfInc (a :: b :: r) (intPairHalfInc a b + t) := by
       intro a b r t ha hb hr
-      have h1 : a - 2 ≤ b := by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> omega
-      have h2 : a % 2 = b % 2 := by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> omega
+      have h1 : a - 2 ≤ b := by rcases ha with ha | ha <;> rcases hb with hb | hb <;> omega
+      have h2 : a % 2 = b % 2 := by rcases ha with ha | ha <;> rcases hb with hb | hb <;> omega
       exact AchievableIntHalfInc.pair (mid := []) h1 h2 hr
     have hPairSkip1 : ∀ (a m b : ℤ) (r : List ℤ) {t : ℕ},
         (a = c ∨ a = c + 2) → (b = c ∨ b = c + 2) →
         AchievableIntHalfInc r t →
         AchievableIntHalfInc (a :: m :: b :: r) (intPairHalfInc a b + t) := by
       intro a m b r t ha hb hr
-      have h1 : a - 2 ≤ b := by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> omega
-      have h2 : a % 2 = b % 2 := by rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;> omega
+      have h1 : a - 2 ≤ b := by rcases ha with ha | ha <;> rcases hb with hb | hb <;> omega
+      have h2 : a % 2 = b % 2 := by rcases ha with ha | ha <;> rcases hb with hb | hb <;> omega
       exact AchievableIntHalfInc.pair (mid := [m]) h1 h2 hr
     have hinc_cc : intPairHalfInc c c = 1 := by unfold intPairHalfInc; omega
     have hinc_pp : intPairHalfInc (c + 2) (c + 2) = 1 := by unfold intPairHalfInc; omega
@@ -527,9 +520,11 @@ private theorem plateau_two_value_joint (c : ℤ) :
           have hb : b = c ∨ b = c + 2 := hvals b (by simp)
           have hd : d = c ∨ d = c + 2 := hvals d (by simp)
           have hr2 : ∀ x ∈ r2, x = c ∨ x = c + 2 := fun x hx => hvals x (by simp [hx])
-          rcases hb with rfl | rfl
-          · rcases hd with rfl | rfl
-            · by_cases hr2len : r2.length = 1
+          rcases hb with hb_eq | hb_eq
+          · rw [hb_eq]
+            rcases hd with hd_eq | hd_eq
+            · rw [hd_eq]
+              by_cases hr2len : r2.length = 1
               · cases r2 with
                 | nil => simp at hr2len
                 | cons e r3 =>
@@ -542,11 +537,13 @@ private theorem plateau_two_value_joint (c : ℤ) :
                     · exact achievableInt_zero _
                     · have := hPairAdj c c [c, e] (Or.inl rfl) (Or.inl rfl) (achievableInt_zero [c, e])
                       rwa [hinc_cc] at this
-                    · rcases he with rfl | rfl
-                      · have h1 := hPairAdj c c [] (Or.inl rfl) (Or.inl rfl) AchievableIntHalfInc.nil
+                    · rcases he with he_eq | he_eq
+                      · rw [he_eq]
+                        have h1 := hPairAdj c c [] (Or.inl rfl) (Or.inl rfl) AchievableIntHalfInc.nil
                         have h2 := hPairAdj c c [c, c] (Or.inl rfl) (Or.inl rfl) h1
                         rw [hinc_cc] at h2; simpa using h2
-                      · have h1 := hPairAdj c (c + 2) [] (Or.inl rfl) (Or.inr rfl) AchievableIntHalfInc.nil
+                      · rw [he_eq]
+                        have h1 := hPairAdj c (c + 2) [] (Or.inl rfl) (Or.inr rfl) AchievableIntHalfInc.nil
                         have h2 := AchievableIntHalfInc.skip (a := c) (AchievableIntHalfInc.skip (a := c) h1)
                         rw [hinc_cp] at h2; simpa using h2
               · have hQ_sub := (ih (r2.length + 1) (by simp at hlen; omega) (c :: r2) (by simp)
@@ -560,7 +557,8 @@ private theorem plateau_two_value_joint (c : ℤ) :
                   have h1 := hPairAdj c c (c :: r2) (Or.inl rfl) (Or.inl rfl) hsub
                   have heq : intPairHalfInc c c + (t - 1) = t := by rw [hinc_cc]; omega
                   rwa [heq] at h1
-            · have hP_r2 := (ih r2.length (by simp at hlen; omega) r2 rfl hr2).1
+            · rw [hd_eq]
+              have hP_r2 := (ih r2.length (by simp at hlen; omega) r2 rfl hr2).1
               by_cases ht0 : t = 0
               · subst ht0; exact achievableInt_zero _
               · by_cases ht1 : t = 1
@@ -572,15 +570,18 @@ private theorem plateau_two_value_joint (c : ℤ) :
                     (hPairAdj c (c + 2) r2 (Or.inl rfl) (Or.inr rfl) hsub)
                   have heq : intPairHalfInc c (c + 2) + (t - 2) = t := by rw [hinc_cp]; omega
                   rwa [heq] at h1
-          · have hP_r2 := (ih r2.length (by simp at hlen; omega) r2 rfl hr2).1
+          · rw [hb_eq]
+            have hP_r2 := (ih r2.length (by simp at hlen; omega) r2 rfl hr2).1
             by_cases ht0 : t = 0
             · subst ht0; exact achievableInt_zero _
             · by_cases ht1 : t = 1
               · subst ht1
-                rcases hd with rfl | rfl
-                · have := hPairSkip1 c (c + 2) c r2 (Or.inl rfl) (Or.inl rfl) (achievableInt_zero r2)
+                rcases hd with hd_eq | hd_eq
+                · rw [hd_eq]
+                  have := hPairSkip1 c (c + 2) c r2 (Or.inl rfl) (Or.inl rfl) (achievableInt_zero r2)
                   rwa [hinc_cc] at this
-                · have := AchievableIntHalfInc.skip (a := c)
+                · rw [hd_eq]
+                  have := AchievableIntHalfInc.skip (a := c)
                     (hPairAdj (c + 2) (c + 2) r2 (Or.inr rfl) (Or.inr rfl) (achievableInt_zero r2))
                   rwa [hinc_pp] at this
               · have hsub := hP_r2 (t - 2) (by simp at hlen; omega)
@@ -596,20 +597,24 @@ private theorem plateau_two_value_joint (c : ℤ) :
       subst ht0; exact AchievableIntHalfInc.nil
     | cons a rest =>
       have ha : a = c ∨ a = c + 2 := hvals a (by simp)
-      rcases ha with rfl | rfl
-      · by_cases h2 : n = 2
+      rcases ha with ha_eq | ha_eq
+      · rw [ha_eq]
+        by_cases h2 : n = 2
         · have ht0 : t = 0 := by omega
           subst ht0; exact achievableInt_zero _
-        · exact hQ rest rfl h2 t (by omega)
-      · cases rest with
+        · rw [← ha_eq]
+          exact hQ rest (by rw [ha_eq]) h2 t (by omega)
+      · rw [ha_eq]
+        cases rest with
         | nil =>
           have ht0 : t = 0 := by simp at hlen; omega
           subst ht0; exact achievableInt_zero _
         | cons b r1 =>
           have hb : b = c ∨ b = c + 2 := hvals b (by simp)
           have hr1 : ∀ x ∈ r1, x = c ∨ x = c + 2 := fun x hx => hvals x (by simp [hx])
-          rcases hb with rfl | rfl
-          · cases r1 with
+          rcases hb with hb_eq | hb_eq
+          · rw [hb_eq]
+            cases r1 with
             | nil =>
               have ht0 : t = 0 := by simp at hlen; omega
               subst ht0; exact achievableInt_zero _
@@ -620,11 +625,13 @@ private theorem plateau_two_value_joint (c : ℤ) :
                 have ht_le1 : t ≤ 1 := by simp at hlen; omega
                 interval_cases t
                 · exact achievableInt_zero _
-                · rcases hd with rfl | rfl
-                  · have h1 := hPairAdj c c [] (Or.inl rfl) (Or.inl rfl) AchievableIntHalfInc.nil
+                · rcases hd with hd_eq | hd_eq
+                  · rw [hd_eq]
+                    have h1 := hPairAdj c c [] (Or.inl rfl) (Or.inl rfl) AchievableIntHalfInc.nil
                     have h2 := AchievableIntHalfInc.skip (a := c + 2) h1
                     rwa [hinc_cc] at h2
-                  · have h1 := hPairSkip1 (c + 2) c (c + 2) [] (Or.inr rfl) (Or.inr rfl) AchievableIntHalfInc.nil
+                  · rw [hd_eq]
+                    have h1 := hPairSkip1 (c + 2) c (c + 2) [] (Or.inr rfl) (Or.inr rfl) AchievableIntHalfInc.nil
                     rwa [hinc_pp] at h1
               | cons e r3 =>
                 have hsub_len : (c :: d :: e :: r3).length = n - 1 := by simp at hlen ⊢; omega
@@ -636,7 +643,8 @@ private theorem plateau_two_value_joint (c : ℤ) :
                 have hQ_sub := (ih (n - 1) (by simp at hlen; omega) (c :: d :: e :: r3)
                   hsub_len hsub_vals).2 (d :: e :: r3) rfl (by simp at hlen; omega)
                 exact AchievableIntHalfInc.skip (a := c + 2) (hQ_sub t ht)
-          · by_cases ht0 : t = 0
+          · rw [hb_eq]
+            by_cases ht0 : t = 0
             · subst ht0; exact achievableInt_zero _
             · have hP_r1 := (ih r1.length (by simp at hlen; omega) r1 rfl hr1).1
               have hsub := hP_r1 (t - 1) (by simp at hlen; omega)
@@ -670,7 +678,7 @@ private theorem list_split_first_gt (B : ℤ) :
         rcases List.mem_cons.mp hy with rfl | hy'
         · exact ha
         · exact hpref y hy'
-    · exact Or.inr ⟨[], a, rest, rfl, by intro _ h; cases h, by omega⟩
+    · exact Or.inr ⟨[], a, rest, rfl, (by intro _ h; cases h), by omega⟩
 
 /-- Shortest-path drop invariant on a list: no later element drops by more than `2` below an
 earlier element (`∀ i < j, φ[i] - 2 ≤ φ[j]`). -/
@@ -681,7 +689,7 @@ def DropBounded2 : List ℤ → Prop
 private theorem dropBounded2_of_suffix :
     ∀ {pref suff : List ℤ}, DropBounded2 (pref ++ suff) → DropBounded2 suff
   | [], _, h => h
-  | _ :: rest, suff, ⟨_, hrest⟩ => dropBounded2_of_suffix hrest
+  | _ :: _rest, _suff, ⟨_, hrest⟩ => dropBounded2_of_suffix hrest
 
 /-- **General-Slack `S ≥ 1` Monotone Rail-Detour Extraction Theorem**:
 For ANY rail-slack range parameter `K : ℕ` (so shifts lie in `[L, L + 2 * (K + 1)]`, covering
@@ -791,13 +799,13 @@ private theorem dualRail_append :
     ∀ {ψ1 ψ2 : List (Bool × Bool)} {t1 t2 : ℕ},
       DualRailAchievable ψ1 t1 → DualRailAchievable ψ2 t2 →
       DualRailAchievable (ψ1 ++ ψ2) (t1 + t2)
-  | [], _, 0, t2, DualRailAchievable.nil, h2 => by simpa using h2
+  | [], _, 0, _, DualRailAchievable.nil, h2 => by simpa using h2
   | _ :: _, _, _, _, DualRailAchievable.skip h1, h2 =>
     DualRailAchievable.skip (dualRail_append h1 h2)
-  | _ :: _, _, _, _, DualRailAchievable.pair h1, h2 => by
+  | _ :: _, _, _, t2, @DualRailAchievable.pair r s1 s2 mid rest t1 h1, h2 => by
     simp only [List.cons_append, List.append_assoc]
     have hrec := dualRail_append h1 h2
-    have hadd : pairHalfInc _ _ + _ + _ = pairHalfInc _ _ + (_ + _) := by omega
+    have hadd : pairHalfInc s1 s2 + t1 + t2 = pairHalfInc s1 s2 + (t1 + t2) := by omega
     rw [hadd]
     exact DualRailAchievable.pair hrec
 
@@ -844,20 +852,21 @@ private theorem countFF_append (l1 l2 : List (Bool × Bool)) :
   | nil => simp [countFF]
   | cons x xs ih => simp [countFF, ih]; omega
 
-private theorem dualRail_le_half_countFF :
-    ∀ {ψ : List (Bool × Bool)} {t : ℕ},
-      DualRailAchievable ψ t → SharpInvariant ψ → 2 * t ≤ countFF ψ
-  | [], 0, DualRailAchievable.nil, _ => by simp [countFF]
-  | x :: rest, t, DualRailAchievable.skip h, hnu => by
-    have ih := dualRail_le_half_countFF h (sharpInv_tail hnu)
+private theorem dualRail_le_half_countFF {ψ : List (Bool × Bool)} {t : ℕ}
+    (h : DualRailAchievable ψ t) : SharpInvariant ψ → 2 * t ≤ countFF ψ := by
+  induction h with
+  | nil => intro _; simp [countFF]
+  | skip _ ih =>
+    intro hnu
+    have h1 := ih (sharpInv_tail hnu)
     simp only [countFF]; omega
-  | (r, s1) :: (mid ++ (r, s2) :: rest), _, DualRailAchievable.pair h, hnu => by
+  | @pair r s1 s2 mid rest t' _ ih =>
+    intro hnu
     have hrest_nu : SharpInvariant rest := by
-      have h1 : SharpInvariant ((r, s1) :: mid ++ (r, s2) :: rest) := hnu
-      have h2 : SharpInvariant (mid ++ (r, s2) :: rest) := sharpInv_tail h1
+      have h2 : SharpInvariant (mid ++ (r, s2) :: rest) := sharpInv_tail hnu
       have h3 : SharpInvariant ((r, s2) :: rest) := sharpInv_drop_prefix mid _ h2
       exact sharpInv_tail h3
-    have ih := dualRail_le_half_countFF h hrest_nu
+    have h1 := ih hrest_nu
     have hff : countFF ((r, s1) :: (mid ++ (r, s2) :: rest)) =
         (if (r, s1) == (false, false) then 1 else 0) + countFF mid +
         (if (r, s2) == (false, false) then 1 else 0) + countFF rest := by
@@ -893,9 +902,7 @@ private theorem body_tt_sep :
       2 ≤ countFF mid
   | 0, a, mid, rest, heq => by
     simp only [sharpDualRailBody, List.nil_append] at heq
-    have hlen := congrArg List.length heq
-    simp at hlen
-    omega
+    cases a <;> cases mid <;> cases rest <;> simp at heq
   | k + 1, a, mid, rest, heq => by
     simp only [sharpDualRailBody, List.cons_append] at heq
     cases a with
@@ -912,7 +919,7 @@ private theorem body_tt_sep :
         | cons m2 mid2 =>
           simp only [List.cons_append, List.cons.injEq] at heq2
           rcases heq2 with ⟨rfl, _⟩
-          simp [countFF]
+          simp [countFF]; omega
     | cons a0 a1 =>
       simp only [List.cons_append, List.cons.injEq] at heq
       rcases heq with ⟨_, heq1⟩
@@ -927,6 +934,19 @@ private theorem body_tt_sep :
           simp only [List.cons_append, List.cons.injEq] at heq2
           exact body_tt_sep k a5 mid rest heq2.2
 
+private theorem no_elem_before_tail {α : Type*} {x : α} {init : List α}
+    (hnotin : x ∉ init) (a : List α) (b : α) (rest : List α) :
+    init ++ [x] ≠ a ++ x :: b :: rest := by
+  intro heq
+  have hlen : (init ++ [x]).length = (a ++ x :: b :: rest).length := congrArg List.length heq
+  simp only [List.length_append, List.length_cons, List.length_nil] at hlen
+  have ha_lt : a.length < init.length := by omega
+  have h1 : (init ++ [x])[a.length]'(by simp; omega) = init[a.length]'ha_lt :=
+    List.getElem_append_left ha_lt
+  have h2 : (init ++ [x])[a.length]'(by simp; omega) = x := by
+    simp [heq]
+  exact hnotin (h2 ▸ h1 ▸ List.getElem_mem ha_lt)
+
 private theorem sharpDualRailSeq_inv (k : ℕ) : SharpInvariant (sharpDualRailSeq k) := by
   have hbody_no_ft : ∀ x ∈ sharpDualRailBody k ++ [(true, true), (true, false)],
       x ≠ (false, true) := by
@@ -935,12 +955,18 @@ private theorem sharpDualRailSeq_inv (k : ℕ) : SharpInvariant (sharpDualRailSe
     · rcases body_mem_cases k x h1 with rfl | rfl <;> decide
     · simp only [List.mem_cons, List.not_mem_nil, or_false] at h2
       rcases h2 with rfl | rfl <;> decide
-  have htail_no_tf : ∀ x ∈ sharpDualRailBody k ++ [(true, true)], x ≠ (true, false) := by
-    intro x hx
-    rcases List.mem_append.mp hx with h1 | h2
-    · rcases body_mem_cases k x h1 with rfl | rfl <;> decide
-    · simp only [List.mem_cons, List.not_mem_nil, or_false] at h2
-      subst h2; decide
+  have hinit_no_tf : (true, false) ∉
+      ((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]) := by
+    intro hmem
+    simp only [List.cons_append, List.mem_cons, List.mem_append, List.not_mem_nil, or_false] at hmem
+    rcases hmem with h1 | h2 | h3 | h4
+    · exact absurd h1 (by decide)
+    · exact absurd h2 (by decide)
+    · rcases body_mem_cases k (true, false) h3 with h | h <;> exact absurd h (by decide)
+    · exact absurd h4 (by decide)
+  have hsub : sharpDualRailSeq k =
+      ((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]) ++ [(true, false)] := by
+    simp [sharpDualRailSeq, List.append_assoc]
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro a mid rest r heq
     cases r with
@@ -956,32 +982,10 @@ private theorem sharpDualRailSeq_inv (k : ℕ) : SharpInvariant (sharpDualRailSe
       · exact absurd h0 (by decide)
       · exact hbody_no_ft (false, true) h1 rfl
     | true =>
-      have hmem : (true, false) ∈ a ++ [(true, false)] := by simp
-      have hlen_lt : (a ++ (true, false) :: mid).length < (sharpDualRailSeq k).length := by
-        rw [heq]; simp; omega
-      have hsub : sharpDualRailSeq k =
-          ((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]) ++ [(true, false)] := by
-        simp [sharpDualRailSeq, List.append_assoc]
       rw [hsub] at heq
-      have hinit : (true, false) ∈
-          ((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]) := by
-        have hlen1 := congrArg List.length heq
-        have hget : (sharpDualRailSeq k)[a.length]'(by omega) = (true, false) := by
-          rw [hsub, heq]; simp
-        have hget2 : (((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]) ++ [(true, false)])[a.length]'(by rw [← hsub]; omega) =
-            ((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)])[a.length]'(by
-              simp only [List.length_append, List.length_cons, List.length_nil] at hlen1 ⊢
-              simp [sharpDualRailSeq] at hlen_lt
-              omega) := by
-          apply List.getElem_append_left
-        rw [← hsub] at hget2
-        rw [← hget, hget2]
-        exact List.getElem_mem _
-      simp only [List.cons_append, List.mem_cons] at hinit
-      rcases hinit with h1 | h2 | h3
-      · exact absurd h1 (by decide)
-      · exact absurd h2 (by decide)
-      · exact htail_no_tf (true, false) h3 rfl
+      cases mid with
+      | nil => exact no_elem_before_tail hinit_no_tf a (true, true) rest heq
+      | cons m0 mrest => exact no_elem_before_tail hinit_no_tf a m0 (mrest ++ (true, true) :: rest) heq
   · intro a mid rest heq
     cases a with
     | nil => simp [sharpDualRailSeq] at heq
@@ -1009,26 +1013,10 @@ private theorem sharpDualRailSeq_inv (k : ℕ) : SharpInvariant (sharpDualRailSe
       · exact absurd h0 (by decide)
       · exact hbody_no_ft (false, true) h1 rfl
   · intro a mid rest heq
-    have hsub : sharpDualRailSeq k =
-        ((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]) ++ [(true, false)] := by
-      simp [sharpDualRailSeq, List.append_assoc]
-    have hlen_lt : a.length < ((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]).length := by
-      have hlen1 := congrArg List.length (hsub.symm.trans heq)
-      simp at hlen1 ⊢; omega
-    have hget : (((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]) ++ [(true, false)])[a.length]'(by simp; omega) = (true, false) := by
-      rw [← hsub, heq]; simp
-    have hget2 : (((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]) ++ [(true, false)])[a.length]'(by simp; omega) =
-        ((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)])[a.length]'hlen_lt :=
-      List.getElem_append_left hlen_lt
-    have hinit : (true, false) ∈
-        ((false, true) :: (false, false) :: sharpDualRailBody k ++ [(true, true)]) := by
-      rw [← hget, hget2]
-      exact List.getElem_mem hlen_lt
-    simp only [List.cons_append, List.mem_cons] at hinit
-    rcases hinit with h1 | h2 | h3
-    · exact absurd h1 (by decide)
-    · exact absurd h2 (by decide)
-    · exact htail_no_tf (true, false) h3 rfl
+    rw [hsub] at heq
+    cases mid with
+    | nil => exact no_elem_before_tail hinit_no_tf a (true, false) rest heq
+    | cons m0 mrest => exact no_elem_before_tail hinit_no_tf a m0 (mrest ++ (true, false) :: rest) heq
 
 private theorem countFF_body (k : ℕ) : countFF (sharpDualRailBody k) = 2 * k := by
   induction k with
@@ -1047,7 +1035,7 @@ pure-rail detours without `P_1 ↔ P_2` cross-rail bridges can NEVER exceed slop
 theorem dual_rail_interleaved_slope_one_third_sharp (k : ℕ) :
     (sharpDualRailSeq k).length = 3 * k + 4 ∧
     ¬ DualRailAchievable (sharpDualRailSeq k) (k + 1) := by
-  refine ⟨by simp [sharpDualRailSeq, len_body]; omega, ?_⟩
+  refine ⟨by simp [sharpDualRailSeq, len_body], ?_⟩
   intro hach
   have hbound := dualRail_le_half_countFF hach (sharpDualRailSeq_inv k)
   have hff : countFF (sharpDualRailSeq k) = 2 * k + 1 := by
@@ -1093,7 +1081,6 @@ private theorem lift_single_rail_to_dual (r : Bool) :
         · simp only [List.filter_cons, beq_iff_eq.mpr hy, ↓reduceIte, List.map_cons,
             List.cons.injEq] at h0
           rcases h0 with ⟨hu, htail⟩
-          -- Now find v in ys'
           have hfind : ∀ (zs : List (Bool × Bool)) (m2 : List ℤ),
               (zs.filter (fun p => p.1 == r)).map (fun p => if p.2 then (2 : ℤ) else 0) =
                 m2 ++ v :: r1 →
@@ -1140,18 +1127,23 @@ private theorem lift_single_rail_to_dual (r : Bool) :
       | cons _ _ ihp => intro _ _ hk; exact DualRailAchievable.skip (ihp hk)
     exact hskip_all p0 (DualRailAchievable.pair hrec)
 
+private theorem filter_bool_partition_len (ψ : List (Bool × Bool)) :
+    (ψ.filter (fun p => p.1 == false)).length +
+    (ψ.filter (fun p => p.1 == true)).length = ψ.length := by
+  induction ψ with
+  | nil => rfl
+  | cons x xs ih =>
+    rcases x with ⟨r, s⟩
+    cases r <;> simp only [List.filter_cons, beq_self_eq_true, Bool.false_eq_true,
+      ↓reduceIte, List.length_cons, beq_iff_eq, Bool.true_eq_false] <;> omega
+
 /-- **Dual-Rail Richer-Rail Pigeonhole Extraction Theorem (`t ≤ (m - 1) / 4`)**:
 For ANY interleaved 2-rail tight cross-edge sequence `ψ` of length `m`, every `t ≤ (m - 1) / 4`
 is achieved by pairwise vertex-disjoint pure-rail detours. -/
 theorem dual_rail_pigeonhole_detour_extraction (ψ : List (Bool × Bool)) (t : ℕ)
     (ht : t ≤ (ψ.length - 1) / 4) :
     DualRailAchievable ψ t := by
-  have hsum : (ψ.filter (fun p => p.1 == false)).length +
-      (ψ.filter (fun p => p.1 == true)).length = ψ.length := by
-    induction ψ with
-    | nil => simp
-    | cons x xs ih =>
-      cases x.1 <;> simp [ih] <;> omega
+  have hsum := filter_bool_partition_len ψ
   by_cases hle : (ψ.filter (fun p => p.1 == true)).length ≤ (ψ.filter (fun p => p.1 == false)).length
   · apply lift_single_rail_to_dual false ψ t
     apply plateau_two_value_extraction 0
