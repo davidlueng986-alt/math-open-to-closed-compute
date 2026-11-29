@@ -87,9 +87,9 @@ theorem rev_snd_ne_snd_of_nb_append_local :
       simp only [Walk.cons_append, Walk.nil_append, IsNonBacktracking, Walk.reverse_cons,
         Walk.reverse_nil, Walk.snd_cons] at hqr ⊢
       exact hqr.1
-  | _, _, _, .cons _ (.cons hb qrest₂), r, hqr, _, hrl => by
+  | _, _, _, .cons ha (.cons hb qrest₂), r, hqr, _, hrl => by
       simp only [Walk.cons_append, IsNonBacktracking] at hqr
-      have hrev : (Walk.cons _ (Walk.cons hb qrest₂)).reverse.snd =
+      have hrev : (Walk.cons ha (Walk.cons hb qrest₂)).reverse.snd =
           (Walk.cons hb qrest₂).reverse.snd := by
         simp only [Walk.reverse_cons]
         cases hrv : (Walk.cons hb qrest₂).reverse with
@@ -102,14 +102,14 @@ theorem isNonBacktracking_of_isTrail_local :
     ∀ {a b : V} (w : G.Walk a b), w.IsTrail → IsNonBacktracking w
   | _, _, .nil, _ => trivial
   | _, _, .cons _ .nil, _ => trivial
-  | _, _, .cons _ (.cons _ r₂), hw => by
+  | _, _, .cons _ (.cons h₂ r₂), hw => by
       simp only [IsNonBacktracking]
       have hnd := hw.edges_nodup
-      simp only [Walk.edges_cons, List.nodup_cons, List.mem_cons] at hnd
-      refine ⟨?_, isNonBacktracking_of_isTrail_local (.cons _ r₂) ⟨hnd.2⟩⟩
+      rw [Walk.edges_cons, List.nodup_cons] at hnd
+      refine ⟨?_, isNonBacktracking_of_isTrail_local (.cons h₂ r₂) ⟨hnd.2⟩⟩
       intro heq
       subst heq
-      exact hnd.1 (Or.inl Sym2.eq_swap)
+      exact hnd.1 (by simp [Sym2.eq_swap])
 
 private theorem mem_support_of_mem_edges_aux :
     ∀ {u v : V} {w : G.Walk u v} {a b : V},
@@ -138,10 +138,10 @@ theorem isCycle_of_nb_nodup_tail_local {v : V} (p : G.Walk v v)
     p.IsCycle := by
   cases p with
   | nil => simp at hlen
-  | cons h rest =>
+  | cons (v := v') h rest =>
       have hrest_nd : rest.support.Nodup := by simpa [Walk.support_cons] using hnd
       have hrest_path : rest.IsPath := Walk.IsPath.mk' hrest_nd
-      have hnotmem : s(v, _) ∉ rest.edges := by
+      have hnotmem : s(v, v') ∉ rest.edges := by
         intro hmem
         cases rest with
         | nil => simp at hmem
@@ -204,9 +204,9 @@ theorem exists_split_of_not_nodup_support_tail_local :
             exact ⟨c, .cons h .nil, w₂, w₃, by simp [heq], by simp, hw₂⟩
           · have hnd₂' : ¬ (Walk.cons h₂ rest₂).support.tail.Nodup := by
               simpa [Walk.support_cons] using hnd₂
-            obtain ⟨x, w₁, w₂, w₃, heq, hw₁, hw₂⟩ :=
+            obtain ⟨x, w₁, w₂, w₃, heq, _, hw₂⟩ :=
               exists_split_of_not_nodup_support_tail_local (.cons h₂ rest₂) hnd₂'
-            exact ⟨x, .cons h w₁, w₂, w₃, by simp [heq], by simp; omega, hw₂⟩
+            exact ⟨x, .cons h w₁, w₂, w₃, by simp [heq], by simp, hw₂⟩
 
 theorem support_nodup_of_nb_lt_girth_local {g : ℕ} (hg : GirthAtLeast G g)
     {u v : V} (p : G.Walk u v) (hnb : IsNonBacktracking p) (hlt : p.length < g) :
@@ -249,11 +249,11 @@ theorem snd_mem_support_of_pos_local {u v : V} (p : G.Walk u v) (hp : 1 ≤ p.le
     p.snd ∈ p.support := by
   cases p with
   | nil => simp at hp
-  | cons _ r => simp [Walk.snd_cons, Walk.start_mem_support]
+  | cons _ r => simp [Walk.start_mem_support]
 
 theorem rev_snd_mem_support_of_pos_local {u v : V} (p : G.Walk u v) (hp : 1 ≤ p.length) :
     p.reverse.snd ∈ p.support := by
-  rw [← Walk.support_reverse, List.mem_reverse]
+  rw [← List.mem_reverse, ← Walk.support_reverse]
   exact snd_mem_support_of_pos_local p.reverse (by simpa using hp)
 
 theorem isNonBacktracking_cons_of_not_mem_local {u a b : V} (h : G.Adj u a) (p : G.Walk a b)
@@ -271,10 +271,10 @@ theorem finset_card_two_iff_local {α : Type*} [DecidableEq α] {s : Finset α} 
     ∃ a b : α, a ≠ b ∧ s = {a, b} := by
   obtain ⟨a, ha⟩ := Finset.card_pos.mp (by omega : 0 < s.card)
   have h1 : (s.erase a).card = 1 := by rw [Finset.card_erase_of_mem ha, h]
-  obtain ⟨b, hb⟩ := Finset.card_eq_one.mp h1
-  have hne : a ≠ b := by
-    have : b ∈ s.erase a := by rw [hb]; simp
-    exact (Finset.mem_erase.mp this).1.symm
+  rcases Finset.card_eq_one.mp h1 with ⟨b, hb⟩
+  have hb_in : b ∈ s.erase a := by rw [hb]; exact Finset.mem_singleton_self b
+  have hne : a ≠ b := (Finset.mem_erase.mp hb_in).1.symm
+  have hb_s : b ∈ s := (Finset.mem_erase.mp hb_in).2
   refine ⟨a, b, hne, ?_⟩
   ext x
   simp only [Finset.mem_insert, Finset.mem_singleton]
@@ -288,19 +288,18 @@ theorem finset_card_two_iff_local {α : Type*} [DecidableEq α] {s : Finset α} 
       exact this
   · rintro (rfl | rfl)
     · exact ha
-    · have : b ∈ s.erase a := by rw [hb]; simp
-      exact (Finset.mem_erase.mp this).2
+    · exact hb_s
 
 private theorem not_two_nbWalks_diff_end_sum_le_eight (hg : GirthAtLeast G 7) (hno8 : NoCycleLen G 8) :
     ∀ (s : ℕ) {x v v₁ v₂ : V} (b₁ : G.Walk x v₁) (b₂ : G.Walk x v₂),
-      b₁.length + b₂.length = s → s ≤ 6 →
+      b₁.length + b₂.length = s → b₁.length ≤ 3 → b₂.length ≤ 3 →
       IsNonBacktracking b₁ → IsNonBacktracking b₂ →
       G.Adj v v₁ → G.Adj v v₂ → v₁ ≠ v₂ →
       v ∉ b₁.support → v ∉ b₂.support → False := by
   intro s
   induction s using Nat.strongRecOn with
   | ind s ih =>
-      intro x v v₁ v₂ b₁ b₂ hsum hs hnb₁ hnb₂ hv₁ hv₂ hne hvb₁ hvb₂
+      intro x v v₁ v₂ b₁ b₂ hsum hb₁_le hb₂_le hnb₁ hnb₂ hv₁ hv₂ hne hvb₁ hvb₂
       cases b₁ with
       | nil =>
           cases b₂ with
@@ -322,7 +321,8 @@ private theorem not_two_nbWalks_diff_end_sum_le_eight (hg : GirthAtLeast G 7) (h
                   exact rev_snd_mem_support_of_pos_local (.cons h₂ r₂) (by simp)
                 exact hvb₂ hmem
               have hge := girth_le_length_of_nonBacktracking_closed hg _ _ rfl (by simp) hcl
-              simp only [Walk.length_append, Walk.length_cons, Walk.length_nil] at hge hsum
+              simp only [Walk.length_append, Walk.length_cons, Walk.length_nil] at hge
+              simp only [Walk.length_cons] at hb₂_le
               omega
       | cons h₁ r₁ =>
           cases b₂ with
@@ -343,7 +343,8 @@ private theorem not_two_nbWalks_diff_end_sum_le_eight (hg : GirthAtLeast G 7) (h
                   exact rev_snd_mem_support_of_pos_local (.cons h₁ r₁) (by simp)
                 exact hvb₁ hmem
               have hge := girth_le_length_of_nonBacktracking_closed hg _ _ rfl (by simp) hcl
-              simp only [Walk.length_append, Walk.length_cons, Walk.length_nil] at hge hsum
+              simp only [Walk.length_append, Walk.length_cons, Walk.length_nil] at hge
+              simp only [Walk.length_cons] at hb₁_le
               omega
           | cons h₂ r₂ =>
               rename_i y₁ y₂
@@ -356,7 +357,8 @@ private theorem not_two_nbWalks_diff_end_sum_le_eight (hg : GirthAtLeast G 7) (h
                 have hvb₁' : v ∉ r₁.support := fun hm => hvb₁ (List.mem_cons_of_mem _ hm)
                 have hvb₂' : v ∉ r₂.support := fun hm => hvb₂ (List.mem_cons_of_mem _ hm)
                 exact ih (r₁.length + r₂.length) (by simp at hsum; omega) r₁ r₂ rfl
-                  (by simp at hsum; omega) hnb₁' hnb₂' hv₁ hv₂ hne hvb₁' hvb₂'
+                  (by simp at hb₁_le; omega) (by simp at hb₂_le; omega)
+                  hnb₁' hnb₂' hv₁ hv₂ hne hvb₁' hvb₂'
               · let q₁ : G.Walk x v := (Walk.cons h₁ r₁).append (.cons hv₁.symm .nil)
                 let q₂ : G.Walk v x := Walk.cons hv₂ (Walk.cons h₂ r₂).reverse
                 have hnb_q₁ : IsNonBacktracking q₁ := by
@@ -368,8 +370,8 @@ private theorem not_two_nbWalks_diff_end_sum_le_eight (hg : GirthAtLeast G 7) (h
                     (isNonBacktracking_reverse_local hnb₂) ?_
                   rwa [Walk.support_reverse, List.mem_reverse]
                 have hrev_q₁ : q₁.reverse.snd = v₁ := by
-                  simp [q₁, Walk.reverse_append, Walk.snd_cons]
-                have hq₂_snd : q₂.snd = v₂ := rfl
+                  simp [q₁, Walk.reverse_append]
+                have hq₂_snd : q₂.snd = v₂ := by simp [q₂]
                 have hrev_q₂ : q₂.reverse.snd = y₂ := by
                   have h1 : q₂.reverse = (Walk.cons h₂ r₂).append (.cons hv₂.symm .nil) := by
                     simp [q₂, Walk.reverse_cons]
@@ -460,7 +462,7 @@ theorem exists_C16_of_four_len4_nbWalks (hg : GirthAtLeast G 7) (hno8 : NoCycleL
           · exact List.mem_append_left _ (Walk.end_mem_support s₂)
           · exact List.mem_append_right _ hm')
     exact not_two_nbWalks_diff_end_sum_le_eight hg hno8 (t₁.length + t₂.length) t₁ t₂ rfl
-      (by omega) (isNonBacktracking_of_append_right (heq₁ ▸ hnb₁))
+      (by omega) (by omega) (isNonBacktracking_of_append_right (heq₁ ▸ hnb₁))
       (isNonBacktracking_of_append_right (heq₂ ▸ hnb₂)) ha₁ ha₂ hane htw₁ htw₂
   have hopp : ∀ {a₁ a₂ b₁ b₂ : V} (q₁ : G.Walk a₁ b₁) (q₂ : G.Walk a₂ b₂),
       q₁.length = 4 → q₂.length = 4 → IsNonBacktracking q₁ → IsNonBacktracking q₂ →
@@ -558,8 +560,7 @@ theorem exists_C16_of_four_len4_nbWalks (hg : GirthAtLeast G 7) (hno8 : NoCycleL
     intro heq
     have hx1 : p₁₁.reverse.snd ∈ p₁₁.support := rev_snd_mem_support_of_pos_local p₁₁ (by omega)
     have hx2 : p₁₁.reverse.snd ∈ p₂₁.support := by
-      rw [heq, ← Walk.support_reverse, List.mem_reverse]
-      exact snd_mem_support_of_pos_local p₂₁.reverse (by simp [hl₂₁])
+      rw [heq]; exact rev_snd_mem_support_of_pos_local p₂₁ (by omega)
     have hv1_eq := h11_21 _ hx1 hx2
     cases hq : p₁₁.reverse with
     | nil => have := congrArg Walk.length hq; simp [hl₁₁] at this
@@ -570,14 +571,14 @@ theorem exists_C16_of_four_len4_nbWalks (hg : GirthAtLeast G 7) (hno8 : NoCycleL
     intro heq
     have hx1 : p₂₂.reverse.snd ∈ p₂₂.support := rev_snd_mem_support_of_pos_local p₂₂ (by omega)
     have hx2 : p₂₂.reverse.snd ∈ p₁₂.support := by
-      rw [heq, ← Walk.support_reverse, List.mem_reverse]
-      exact snd_mem_support_of_pos_local p₁₂.reverse (by simp [hl₁₂])
+      rw [heq]; exact rev_snd_mem_support_of_pos_local p₁₂ (by omega)
     have hv2_eq := h12_22 _ hx2 hx1
     cases hq : p₂₂.reverse with
     | nil => have := congrArg Walk.length hq; simp [hl₂₂] at this
     | cons hadj _ => rw [hq, Walk.snd_cons] at hv2_eq; exact G.ne_of_adj hadj hv2_eq.symm
   have hnb_c : IsNonBacktracking c := by
-    refine isNonBacktracking_append_of_ne_local qA qB hnb_qA hnb_qB (by simp [qA, hl₁₁]) (by simp [qB, hl₂₂]) ?_
+    refine isNonBacktracking_append_of_ne_local qA qB hnb_qA hnb_qB
+      (by simp [qA, hl₁₁, hl₂₁]) (by simp [qB, hl₂₂, hl₁₂]) ?_
     have hrA : qA.reverse.snd = p₂₁.snd := by
       have h1 : qA.reverse = p₂₁.append p₁₁.reverse := by simp [qA, Walk.reverse_append]
       rw [h1]
@@ -601,19 +602,19 @@ theorem exists_C16_of_four_len4_nbWalks (hg : GirthAtLeast G 7) (hno8 : NoCycleL
     rw [htail_append, htail_append, htail_append]
     rw [List.nodup_append, List.nodup_append, List.nodup_append]
     refine ⟨⟨hnd11.tail, hnd21.tail, ?_⟩, ⟨hnd22.tail, hnd12.tail, ?_⟩, ?_⟩
-    · intro x hx1 hx2
+    · rintro x hx1 _ hx2 rfl
       have h1 : x ∈ p₁₁.support := List.mem_of_mem_tail hx1
       have h2 : x ∈ p₂₁.support := by
         have := List.mem_of_mem_tail hx2; rwa [Walk.support_reverse, List.mem_reverse] at this
       have hv1_eq := h11_21 x h1 h2; subst hv1_eq
       exact hstart_not_tail p₂₁.reverse hnd21 hx2
-    · intro x hx1 hx2
+    · rintro x hx1 _ hx2 rfl
       have h1 : x ∈ p₂₂.support := List.mem_of_mem_tail hx1
       have h2 : x ∈ p₁₂.support := by
         have := List.mem_of_mem_tail hx2; rwa [Walk.support_reverse, List.mem_reverse] at this
       have hv2_eq := h12_22 x h2 h1; subst hv2_eq
       exact hstart_not_tail p₁₂.reverse hnd12 hx2
-    · intro x hxA hxB
+    · rintro x hxA _ hxB rfl
       rw [List.mem_append] at hxA hxB
       rcases hxA with hx11 | hx21 <;> rcases hxB with hx22 | hx12
       · exact h11_22 x (List.mem_of_mem_tail hx11) (List.mem_of_mem_tail hx22)
@@ -638,12 +639,12 @@ theorem exists_C16_of_four_len4_nbWalks (hg : GirthAtLeast G 7) (hno8 : NoCycleL
 /-- **Theorem 2 (`cubic_girth7_noC8_noC16_edge_C7_le_three`)**:
 **Exact `C_7`-Edge Rigidity**: In any `{C_3..C_6, C_8, C_16}`-free cubic graph, for every
 directed edge `(u, v)`, at most **3** oriented simple `C_7`'s start with `u -> v`. -/
+open Classical in
 theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [DecidableRel G.Adj]
     (hreg : ∀ x : V, G.degree x = 3) (hg : GirthAtLeast G 7)
     (hno8 : NoCycleLen G 8) (hno16 : NoCycleLen G 16)
     {u v : V} (huv : G.Adj u v) :
     (((nbWalks G 7 u u).filter fun p => IsCyclicallyNonBacktracking p ∧ p.IsCycle ∧ p.snd = v)).card ≤ 3 := by
-  classical
   let E := (nbWalks G 7 u u).filter fun p => IsCyclicallyNonBacktracking p ∧ p.IsCycle ∧ p.snd = v
   let U2 := (G.neighborFinset u).erase v
   let V2 := (G.neighborFinset v).erase u
@@ -665,12 +666,12 @@ theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [De
       obtain ⟨⟨hlen, hnb⟩, _, hcyc, hsnd⟩ := hp
       cases p with
       | nil => simp at hlen
-      | cons h1 r1 =>
-          simp only [Walk.snd_cons] at hsnd; subst hsnd
+      | cons (v := v') h1 r1 =>
+          have hv' : v' = v := by simpa [Walk.snd_cons] using hsnd
+          subst hv'
           cases r1 with
           | nil => simp at hlen
-          | cons h2 r2 =>
-              rename_i vj
+          | cons (v := vj) h2 r2 =>
               have hnd := hcyc.support_nodup
               obtain ⟨ui, q, last, hr2_eq, hq_len⟩ := walk_split_at_local G 4 r2 (by simp at hlen; omega)
               have hlast_len : last.length = 1 := by
@@ -693,10 +694,10 @@ theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [De
                       have hnd_r1 : (Walk.cons h2 r2).support.Nodup := by
                         simpa [Walk.support_cons] using hnd
                       have hne_vj : vj ≠ u := by intro heq; subst heq; exact hnb.1 rfl
-                      have hne_ui : ui ≠ v := by
+                      have hne_ui : ui ≠ v' := by
                         intro heq; subst heq
                         simp only [Walk.support_cons, List.nodup_cons] at hnd_r1
-                        have hm : v ∈ r2.support := by
+                        have hm : v' ∈ r2.support := by
                           rw [hr2_eq, Walk.support_append]
                           exact List.mem_append_left _ (Walk.end_mem_support q)
                         exact hnd_r1.1 hm
@@ -707,15 +708,15 @@ theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [De
                         rw [hr2_eq, Walk.support_append] at hnd_r2
                         simp only [Walk.support_cons, Walk.support_nil, List.tail_cons,
                           List.nodup_append, List.nodup_singleton, List.mem_singleton, true_and] at hnd_r2
-                        exact hnd_r2.2 u hm rfl
-                      have hv_not_q : v ∉ q.support := by
+                        exact hnd_r2.2 u hm u rfl rfl
+                      have hv_not_q : v' ∉ q.support := by
                         intro hm
                         simp only [Walk.support_cons, List.nodup_cons] at hnd_r1
                         exact hnd_r1.1 (by rw [hr2_eq, Walk.support_append]; exact List.mem_append_left _ hm)
                       have hui_mem : ui ∈ U2 :=
                         Finset.mem_erase.mpr ⟨hne_ui, (G.mem_neighborFinset u ui).mpr hlast.symm⟩
                       have hvj_mem : vj ∈ V2 :=
-                        Finset.mem_erase.mpr ⟨hne_vj, (G.mem_neighborFinset v vj).mpr h2⟩
+                        Finset.mem_erase.mpr ⟨hne_vj, (G.mem_neighborFinset v' vj).mpr h2⟩
                       have hpair : (ui, vj) ∈ PairSet := by
                         simp only [PairSet, Finset.mem_filter, Finset.mem_product]
                         refine ⟨⟨hui_mem, hvj_mem⟩, q.reverse, ?_, ?_, ?_⟩
@@ -738,25 +739,17 @@ theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [De
     obtain ⟨hu1, hv1, q1, hq1_mem, hp1_eq⟩ := hrec p₁ hp₁
     obtain ⟨hu2, hv2, q2, hq2_mem, hp2_eq⟩ := hrec p₂ hp₂
     rcases heq with ⟨h1, h2⟩
-    have hq_eq : HEq q1 q2 := by
-      generalize f1 p₁ hp₁ = a₁ at hu1 q1 hq1_mem hp1_eq h1
-      generalize f1 p₂ hp₂ = a₂ at hu2 q2 hq2_mem hp2_eq h1
-      generalize f2 p₁ hp₁ = b₁ at hv1 q1 hq1_mem hp1_eq h2
-      generalize f2 p₂ hp₂ = b₂ at hv2 q2 hq2_mem hp2_eq h2
-      subst h1; subst h2
-      have hcard := nbWalks_four_card_le_one_of_girth7_noC8 hg hno8 a₁ b₁
-      rw [Finset.card_le_one] at hcard
-      have hr := hcard hq1_mem hq2_mem
-      have := congrArg Walk.reverse hr
-      simpa using heq_of_eq this
     rw [hp1_eq, hp2_eq]
-    generalize f1 p₁ hp₁ = a₁ at hu1 q1 hq_eq
-    generalize f1 p₂ hp₂ = a₂ at hu2 q2 hq_eq h1
-    generalize f2 p₁ hp₁ = b₁ at hv1 q1 hq_eq
-    generalize f2 p₂ hp₂ = b₂ at hv2 q2 hq_eq h2
+    generalize f1 p₁ hp₁ = a₁ at hu1 q1 hq1_mem h1
+    generalize f1 p₂ hp₂ = a₂ at hu2 q2 hq2_mem h1
+    generalize f2 p₁ hp₁ = b₁ at hv1 q1 hq1_mem h2
+    generalize f2 p₂ hp₂ = b₂ at hv2 q2 hq2_mem h2
     subst h1; subst h2
-    have hq_eq' : q1 = q2 := eq_of_heq hq_eq
-    subst hq_eq'; rfl
+    have hcard := nbWalks_four_card_le_one_of_girth7_noC8 hg hno8 a₁ b₁
+    rw [Finset.card_le_one] at hcard
+    have hr := hcard q1.reverse hq1_mem q2.reverse hq2_mem
+    have hq_eq : q1 = q2 := by simpa using congrArg Walk.reverse hr
+    subst hq_eq; rfl
   have hPair_le : PairSet.card ≤ 3 := by
     have h4 : (U2 ×ˢ V2).card = 4 := by rw [Finset.card_product, hU2_card, hV2_card]
     have hsub : PairSet ⊆ U2 ×ˢ V2 := Finset.filter_subset _ _
@@ -833,12 +826,12 @@ private theorem even_card_of_invol_no_fixed {α : Type*} [DecidableEq α] (s : F
 /-- **Theorem 3 (`cubic_girth7_noC8_noC16_vertex_C7_le_eight_oriented`)**:
 **Exact `C_7`-Vertex Rigidity**: In any `{C_3..C_6, C_8, C_16}`-free cubic graph, every
 vertex `v` lies in at most **8** oriented rooted simple `C_7`'s (at most **4** unoriented `C_7`'s). -/
+open Classical in
 theorem cubic_girth7_noC8_noC16_vertex_C7_le_eight_oriented [Fintype V] [DecidableEq V]
     [DecidableRel G.Adj]
     (hreg : ∀ x : V, G.degree x = 3) (hg : GirthAtLeast G 7)
     (hno8 : NoCycleLen G 8) (hno16 : NoCycleLen G 16) (v : V) :
     ((nbWalks G 7 v v).filter fun p => IsCyclicallyNonBacktracking p ∧ p.IsCycle).card ≤ 8 := by
-  classical
   let C7v := (nbWalks G 7 v v).filter fun p => IsCyclicallyNonBacktracking p ∧ p.IsCycle
   have hle9 : C7v.card ≤ 9 := by
     let T := (G.neighborFinset v).sigma fun w =>
@@ -847,7 +840,9 @@ theorem cubic_girth7_noC8_noC16_vertex_C7_le_eight_oriented [Fintype V] [Decidab
       refine Finset.card_le_card_of_injOn (fun p => ⟨p.snd, p⟩) (fun p hp => ?_) (fun p₁ _ p₂ _ heq => ?_)
       · simp only [C7v, Finset.mem_coe, Finset.mem_filter, nbWalks, mem_finsetWalkLength_iff] at hp
         have hsnd_mem : p.snd ∈ G.neighborFinset v := by
-          cases p with | nil => simp at hp | cons h₁ _ => exact (G.mem_neighborFinset v _).mpr h₁
+          cases p with
+          | nil => simp at hp
+          | cons h₁ _ => simp only [Walk.snd_cons]; exact (G.mem_neighborFinset v _).mpr h₁
         exact Finset.mem_coe.mpr (Finset.mem_sigma.mpr ⟨hsnd_mem, by
           simp [nbWalks, mem_finsetWalkLength_iff, hp.1.1, hp.1.2, hp.2.1, hp.2.2]⟩)
       · simp only [Sigma.mk.inj_iff] at heq
@@ -916,20 +911,18 @@ private theorem cubic_nbWalks_from_card (G : SimpleGraph V) [DecidableRel G.Adj]
   | succ m =>
       let LHS := (Finset.univ : Finset V).sigma fun u => nbWalks G (m + 1) v u
       let RHS := (G.neighborFinset v).sigma fun w => nbStartAvoid G m w v
+      let toRHS : (u : V) × G.Walk v u → (w : V) × (u : V) × G.Walk w u
+        | ⟨_, .nil⟩ => ⟨v, ⟨v, .nil⟩⟩
+        | ⟨u, @Walk.cons _ _ _ w _ _ q⟩ => ⟨w, ⟨u, q⟩⟩
       have hcard_eq : LHS.card = RHS.card := by
-        refine Finset.card_bij
-          (fun x _ => match x with
-            | ⟨_, .nil⟩ => ⟨v, ⟨v, .nil⟩⟩
-            | ⟨u, .cons (v := w) _ q⟩ => ⟨w, ⟨u, q⟩⟩)
-          (fun x hx => ?_)
-          (fun x₁ hx₁ x₂ hx₂ heq => ?_)
-          (fun y hy => ?_)
+        refine Finset.card_bij (fun x _ => toRHS x) (fun x hx => ?_) (fun x₁ hx₁ x₂ hx₂ heq => ?_) (fun y hy => ?_)
         · rcases x with ⟨u, p⟩
           simp only [LHS, Finset.mem_sigma, Finset.mem_univ, true_and, nbWalks, Finset.mem_filter,
             mem_finsetWalkLength_iff] at hx
           cases p with
           | nil => simp at hx
           | cons (v := w) hvw q =>
+              dsimp only [toRHS]
               refine Finset.mem_sigma.mpr ⟨(G.mem_neighborFinset v w).mpr hvw, ?_⟩
               simp only [nbStartAvoid, Finset.mem_filter, Finset.mem_sigma, Finset.mem_univ,
                 true_and, nbWalks, mem_finsetWalkLength_iff]
@@ -947,7 +940,7 @@ private theorem cubic_nbWalks_from_card (G : SimpleGraph V) [DecidableRel G.Adj]
               cases p₂ with
               | nil => simp at hx₂
               | cons h₂ q₂ =>
-                  simp only [Sigma.mk.inj_iff] at heq
+                  simp only [toRHS, Sigma.mk.inj_iff] at heq
                   rcases heq with ⟨rfl, hq⟩
                   have hq' := eq_of_heq hq
                   simp only [Sigma.mk.inj_iff] at hq'
@@ -984,20 +977,18 @@ private theorem cubic_nbWalks_from_card (G : SimpleGraph V) [DecidableRel G.Adj]
         | succ r ih =>
             intro w avoid havoid
             let T := ((G.neighborFinset w).erase avoid).sigma fun z => nbStartAvoid G r z w
+            let toT : (u : V) × G.Walk w u → (z : V) × (u : V) × G.Walk z u
+              | ⟨_, .nil⟩ => ⟨avoid, ⟨avoid, .nil⟩⟩
+              | ⟨u, @Walk.cons _ _ _ z _ _ q⟩ => ⟨z, ⟨u, q⟩⟩
             have hbij : (nbStartAvoid G (r + 1) w avoid).card = T.card := by
-              refine Finset.card_bij
-                (fun x _ => match x with
-                  | ⟨_, .nil⟩ => ⟨avoid, ⟨avoid, .nil⟩⟩
-                  | ⟨u, .cons (v := z) _ q⟩ => ⟨z, ⟨u, q⟩⟩)
-                (fun x hx => ?_)
-                (fun x₁ hx₁ x₂ hx₂ heq => ?_)
-                (fun y hy => ?_)
+              refine Finset.card_bij (fun x _ => toT x) (fun x hx => ?_) (fun x₁ hx₁ x₂ hx₂ heq => ?_) (fun y hy => ?_)
               · rcases x with ⟨u, p⟩
                 simp only [nbStartAvoid, Finset.mem_filter, Finset.mem_sigma, Finset.mem_univ,
                   true_and, nbWalks, mem_finsetWalkLength_iff] at hx
                 cases p with
                 | nil => simp at hx
                 | cons (v := z) hwz q =>
+                    dsimp only [toT]
                     have hne : z ≠ avoid := by
                       rcases hx.2 with h0 | hne
                       · omega
@@ -1019,7 +1010,7 @@ private theorem cubic_nbWalks_from_card (G : SimpleGraph V) [DecidableRel G.Adj]
                     cases p₂ with
                     | nil => simp at hx₂
                     | cons h₂ q₂ =>
-                        simp only [Sigma.mk.inj_iff] at heq
+                        simp only [toT, Sigma.mk.inj_iff] at heq
                         rcases heq with ⟨rfl, hq⟩
                         have hq' := eq_of_heq hq
                         simp only [Sigma.mk.inj_iff] at hq'
@@ -1067,7 +1058,7 @@ theorem cubic_girth7_noC8_noC16_ball4_card_ge_38 (G : SimpleGraph V) [DecidableR
     · subst h4; exact nbWalks_four_card_le_one_of_girth7_noC8 hg hno8 v u
     · rw [Finset.card_le_one]
       intro p₁ hp₁ p₂ hp₂
-      simp only [nbWalks, Finset.mem_coe, Finset.mem_filter, mem_finsetWalkLength_iff] at hp₁ hp₂
+      simp only [nbWalks, Finset.mem_filter, mem_finsetWalkLength_iff] at hp₁ hp₂
       exact nbWalk_eq_of_len_add_lt_girth hg (k + k) p₁ p₂ (by omega) hp₁.2 hp₂.2 (by omega)
   have hL_card : ∀ k : ℕ, 1 ≤ k → k ≤ 4 → (L k).card = 3 * 2 ^ (k - 1) := by
     intro k hk1 hk4
@@ -1107,9 +1098,10 @@ theorem cubic_girth7_noC8_noC16_ball4_card_ge_38 (G : SimpleGraph V) [DecidableR
       have hex : ∀ u ∈ L 4 ∩ L 3, ∃ c ∈ C7v, ∃ (p₁ p₂ : G.Walk v u),
           p₁ ∈ nbWalks G 4 v u ∧ p₂ ∈ nbWalks G 3 v u ∧ c = p₁.append p₂.reverse := by
         intro u hu
-        simp only [Finset.mem_inter, L, Finset.mem_filter, Finset.mem_univ, true_and,
-          Finset.Nonempty] at hu
-        obtain ⟨⟨p₁, hp₁⟩, ⟨p₂, hp₂⟩⟩ := hu
+        have hu1 : u ∈ L 4 := (Finset.mem_inter.mp hu).1
+        have hu2 : u ∈ L 3 := (Finset.mem_inter.mp hu).2
+        obtain ⟨p₁, hp₁⟩ := (Finset.mem_filter.mp hu1).2
+        obtain ⟨p₂, hp₂⟩ := (Finset.mem_filter.mp hu2).2
         have hp₁' := hp₁; have hp₂' := hp₂
         simp only [nbWalks, Finset.mem_filter, mem_finsetWalkLength_iff] at hp₁' hp₂'
         have hsnd_ne : p₁.snd ≠ p₂.snd := by
@@ -1176,17 +1168,18 @@ theorem cubic_girth7_noC8_noC16_ball4_card_ge_38 (G : SimpleGraph V) [DecidableR
       obtain ⟨p₁, q₁, hp₁, _, h1⟩ := hf_rec u₁ hu₁
       obtain ⟨p₂, q₂, hp₂, _, h2⟩ := hf_rec u₂ hu₂
       rw [h1, h2] at heq
-      have hgetv : ∀ {a b : V} (w₁ : G.Walk a b) (w₂ : G.Walk b a),
+      have hgetv : ∀ {a b c : V} (w₁ : G.Walk a b) (w₂ : G.Walk b c),
           (w₁.append w₂).getVert w₁.length = b := by
-        intro a b w₁ w₂
+        intro a b c w₁ w₂
         induction w₁ with
-        | nil => rfl
+        | nil => simp
         | cons _ r ih => exact ih w₂
       simp only [nbWalks, Finset.mem_filter, mem_finsetWalkLength_iff] at hp₁ hp₂
-      have := congrArg (fun w : G.Walk v v => w.getVert 4) heq
-      rw [← hp₁.1, hgetv p₁ q₁.reverse] at this
-      rw [← hp₂.1, hgetv p₂ q₂.reverse] at this
-      exact this
+      have hgv := congrArg (fun w : G.Walk v v => w.getVert 4) heq
+      have hL1 : (p₁.append q₁.reverse).getVert 4 = u₁ := by rw [← hp₁.1]; exact hgetv p₁ q₁.reverse
+      have hL2 : (p₂.append q₂.reverse).getVert 4 = u₂ := by rw [← hp₂.1]; exact hgetv p₂ q₂.reverse
+      rw [hL1, hL2] at hgv
+      exact hgv
     exact le_trans hle_c7 (cubic_girth7_noC8_noC16_vertex_C7_le_eight_oriented hreg hg hno8 hno16 v)
   let U := L 0 ∪ L 1 ∪ L 2 ∪ L 3 ∪ (L 4 \ L 3)
   have hsub : U ⊆ ball4 G v := by
@@ -1226,6 +1219,7 @@ theorem cubic_girth7_noC8_noC16_ball4_card_ge_38 (G : SimpleGraph V) [DecidableR
   have hle_ball : U.card ≤ (ball4 G v).card := Finset.card_le_card hsub
   omega
 
+omit [Fintype V] in
 private theorem exists_first_exit_of_walk (G : SimpleGraph V) (S : Finset V) :
     ∀ {v x : V} (w : G.Walk v x), v ∈ S → x ∉ S →
       ∃ (b y : V) (w₁ : G.Walk v b),
@@ -1291,12 +1285,20 @@ theorem unbounded_n_girth7_single_cluster_moore_hasPower (G : SimpleGraph V) [De
     obtain ⟨b, y, w₁, hbS, hyNotS, hby, hsupp, hlen₁⟩ := exists_first_exit_of_walk G S w hvS hxNotS
     let p : G.Walk b v := w₁.reverse.toPath
     have hp_len : p.length ≤ 3 := by
-      have h1 : p.length ≤ w₁.reverse.length := Walk.length_toPath_le w₁.reverse
-      rw [Walk.length_reverse] at h1
+      have hnd_p : p.support.Nodup := w₁.reverse.toPath.2.support_nodup
+      have hsub_fin : p.support.toFinset ⊆ w₁.reverse.support.toFinset := by
+        intro z hz
+        rw [List.mem_toFinset] at hz ⊢
+        exact Walk.support_toPath_subset_support w₁.reverse hz
+      have hcard_le : p.support.length ≤ w₁.reverse.support.length := by
+        calc p.support.length = p.support.toFinset.card := (List.toFinset_card_of_nodup hnd_p).symm
+          _ ≤ w₁.reverse.support.toFinset.card := Finset.card_le_card hsub_fin
+          _ ≤ w₁.reverse.support.length := List.toFinset_card_le _
+      rw [Walk.length_support, Walk.length_support, Walk.length_reverse] at hcard_le
       omega
     have hp_nb : IsNonBacktracking p := isNonBacktracking_of_isTrail_local p w₁.reverse.toPath.2.isTrail
     have hp_supp : ∀ z ∈ p.support, z ∈ S := fun z hz => by
-      have h1 : z ∈ w₁.reverse.support := Walk.support_toPath_subset w₁.reverse hz
+      have h1 : z ∈ w₁.reverse.support := Walk.support_toPath_subset_support w₁.reverse hz
       rw [Walk.support_reverse, List.mem_reverse] at h1
       exact hsupp z h1
     have hp_avoid : p.length = 0 ∨ p.snd ≠ y := by
@@ -1312,7 +1314,7 @@ theorem unbounded_n_girth7_single_cluster_moore_hasPower (G : SimpleGraph V) [De
       · simp [CutEdges, hbS, hyNotS, hby]
       · simp only [nbStartAvoid, Finset.mem_filter, Finset.mem_sigma, Finset.mem_univ,
           true_and, nbWalks, mem_finsetWalkLength_iff]
-        exact ⟨⟨rfl, hp_nb⟩, hp_avoid⟩
+        exact ⟨hp_nb, hp_avoid⟩
     exact hvNotNear hv_in
   have hge38 := cubic_girth7_noC8_noC16_ball4_card_ge_38 G hreg hg hno8 hno16 v
   have hle37 := le_trans (Finset.card_le_card hball_sub) hsize
