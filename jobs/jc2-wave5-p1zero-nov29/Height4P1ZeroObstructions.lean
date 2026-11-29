@@ -55,17 +55,19 @@ lemma coeff_eq_zero_of_two_X_deriv_eq_sub_one {K : Type*} [Field K] [CharZero K]
     (P : K[X]) (h : 2 * X * derivative P = P - 1) :
     ∀ n : ℕ, 1 ≤ n → P.coeff n = 0 := by
   intro n hn
-  have hc := congrArg (fun f : K[X] => f.coeff n) h
-  rcases Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hn) with ⟨m, rfl⟩
-  have h2 : (2 : K[X]) = C (2 : K) := (map_ofNat C 2).symm
-  rw [mul_assoc, h2, coeff_C_mul, coeff_X_mul_succ, coeff_derivative,
-    coeff_sub, coeff_one, if_neg (Nat.succ_ne_zero m), sub_zero] at hc
-  have hfactor : (((2 * m + 1 : ℕ) : K)) * P.coeff (m + 1) = 0 := by
-    push_cast
-    linear_combination hc
-  have hne : (((2 * m + 1 : ℕ) : K)) ≠ 0 := by
-    exact_mod_cast Nat.succ_ne_zero (2 * m)
-  exact (mul_eq_zero.mp hfactor).resolve_left hne
+  cases n with
+  | zero => omega
+  | succ m =>
+    have hc := congrArg (fun f : K[X] => f.coeff (m + 1)) h
+    have h2 : (2 : K[X]) = C (2 : K) := (map_ofNat C 2).symm
+    rw [mul_assoc, h2, coeff_C_mul, coeff_X_mul, coeff_derivative,
+      coeff_sub, coeff_one, if_neg (Nat.succ_ne_zero m), sub_zero] at hc
+    have hfactor : (((2 * m + 1 : ℕ) : K)) * P.coeff (m + 1) = 0 := by
+      push_cast
+      linear_combination hc
+    have hne : (((2 * m + 1 : ℕ) : K)) ≠ 0 := by
+      exact_mod_cast Nat.succ_ne_zero (2 * m)
+    exact (mul_eq_zero.mp hfactor).resolve_left hne
 
 /-- **Theorem 1 (All-`M`, `deg A < k` Obstruction)**:
 Over any field `K` of characteristic `0`, there is no non-constant solution `(P, H)` to
@@ -175,11 +177,12 @@ theorem control_system_char_p_binomial {R : Type*} [CommRing R] (M : ℕ) (hM : 
     4 * X * derivative (P ^ 2) + 8 * P ^ 2 - 8 * P + 3 = 3 * H ^ 2 := by
   intro P H
   have hXderiv : X * derivative (X ^ M : R[X]) = (M : R[X]) * X ^ M := by
-    rw [derivative_X_pow]
-    rcases Nat.exists_eq_succ_of_ne_zero (Nat.one_le_iff_ne_zero.mp hM) with ⟨m, rfl⟩
-    simp only [Nat.add_sub_cancel]
-    have hpow : X * ((↑(m + 1) : R[X]) * X ^ m) = (↑(m + 1) : R[X]) * (X * X ^ m) := by ring
-    rw [hpow, ← pow_succ']
+    cases M with
+    | zero => omega
+    | succ m =>
+      rw [derivative_X_pow]
+      have hpow : X * ((↑(m + 1) : R[X]) * X ^ m) = (↑(m + 1) : R[X]) * (X * X ^ m) := by ring
+      rw [Nat.add_sub_cancel, hpow, ← pow_succ']
   have hderivP : X * derivative P = (M : R[X]) * X ^ M := by
     dsimp only [P]
     rw [derivative_add, derivative_one, zero_add]
@@ -244,22 +247,33 @@ lemma coeff_comp_neg_X {R : Type*} [CommRing R] (f : R[X]) :
       simp [mul_comm]
     · simp [hmn]
 
-/-- Helper: `A * derivative (A ^ r * C) = A ^ r * (r * derivative A * C + A * derivative C)`
-for all `r : ℕ` (avoiding `r - 1` case splits). -/
-lemma mul_derivative_pow_mul {R : Type*} [CommRing R] (A C : R[X]) (r : ℕ) :
-    A * derivative (A ^ r * C) = A ^ r * ((r : R[X]) * derivative A * C + A * derivative C) := by
+/-- Helper: `A * derivative (A ^ r) = (r : R[X]) * A ^ r * derivative A` for all `r : ℕ`. -/
+lemma mul_derivative_pow {R : Type*} [CommRing R] (A : R[X]) (r : ℕ) :
+    A * derivative (A ^ r) = (r : R[X]) * A ^ r * derivative A := by
   induction r with
   | zero =>
     simp
   | succ k ih =>
-    rw [pow_succ, mul_assoc, derivative_mul]
-    have hmul : A * (derivative (A ^ k) * (A * C) + A ^ k * derivative (A * C))
-        = A ^ k * (A * derivative (A * C)) + (A * derivative (A ^ k * 1)) * (A * C) := by
-      simp only [mul_one]
-      ring
-    rw [hmul, ih, derivative_mul]
-    simp only [derivative_one, mul_zero, mul_one, add_zero, Nat.cast_succ]
-    ring
+    rw [pow_succ, derivative_mul]
+    calc
+      A * (derivative (A ^ k) * A + A ^ k * derivative A)
+          = (A * derivative (A ^ k)) * A + A ^ k * A * derivative A := by ring
+      _ = ((k : R[X]) * A ^ k * derivative A) * A + A ^ k * A * derivative A := by rw [ih]
+      _ = ((k + 1 : ℕ) : R[X]) * (A ^ k * A) * derivative A := by
+        push_cast
+        ring
+
+/-- Helper: `A * derivative (A ^ r * C) = A ^ r * (r * derivative A * C + A * derivative C)`
+for all `r : ℕ` (avoiding `r - 1` case splits). -/
+lemma mul_derivative_pow_mul {R : Type*} [CommRing R] (A C : R[X]) (r : ℕ) :
+    A * derivative (A ^ r * C) = A ^ r * ((r : R[X]) * derivative A * C + A * derivative C) := by
+  rw [derivative_mul]
+  have h1 := mul_derivative_pow A r
+  calc
+    A * (derivative (A ^ r) * C + A ^ r * derivative C)
+        = (A * derivative (A ^ r)) * C + A ^ r * (A * derivative C) := by ring
+    _ = ((r : R[X]) * A ^ r * derivative A) * C + A ^ r * (A * derivative C) := by rw [h1]
+    _ = A ^ r * ((r : R[X]) * derivative A * C + A * derivative C) := by ring
 
 /-- **Theorem 2 (All-Odd-`M`, Even-`(A, V)` Infinite-Descent Obstruction)**:
 Over any field `K` of characteristic `0`, there is no odd-degree solution `(P, H)` to
