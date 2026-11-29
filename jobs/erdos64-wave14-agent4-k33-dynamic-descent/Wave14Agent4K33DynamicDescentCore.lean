@@ -99,62 +99,65 @@ theorem isCycle_of_support_tail_nodup {V : Type*} {G : SimpleGraph V} {v : V}
     rw [SimpleGraph.Walk.isTrail_def, List.nodup_iff_injective_get]
     intro i j hij
     by_contra hneq
-    wlog hlt : i.val < j.val generalizing i j
-    · exact this j i hij.symm (Ne.symm hneq) (by omega)
-    have hi_len : i.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using i.isLt
-    have hj_len : j.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using j.isLt
-    have he_i : p.edges.get i = s(p.getVert i.val, p.getVert (i.val + 1)) := by
-      have := SimpleGraph.Walk.getElem_edges p hi_len
-      simpa using this
-    have he_j : p.edges.get j = s(p.getVert j.val, p.getVert (j.val + 1)) := by
-      have := SimpleGraph.Walk.getElem_edges p hj_len
-      simpa using this
-    rw [he_i, he_j, Sym2.eq_iff] at hij
-    have htail_inj : ∀ a b : ℕ, a < p.length → b < p.length →
-        p.getVert (a + 1) = p.getVert (b + 1) → a = b := by
-      intro a b ha hb heq
-      have hlen_tail : p.support.tail.length = p.length := by
-        simp [SimpleGraph.Walk.length_support]
-      have ha' : a < p.support.tail.length := by omega
-      have hb' : b < p.support.tail.length := by omega
-      have hga : p.support.tail[a]'ha' = p.getVert (a + 1) := by
-        rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
-      have hgb : p.support.tail[b]'hb' = p.getVert (b + 1) := by
-        rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
-      have hget : p.support.tail[a]'ha' = p.support.tail[b]'hb' := by
-        rw [hga, hgb, heq]
-      have hfin := (List.nodup_iff_injective_getElem.mp hnodup)
-        (a₁ := ⟨a, ha'⟩) (a₂ := ⟨b, hb'⟩) hget
-      have hval := congrArg Fin.val hfin
-      simpa using hval
-    rcases hij with ⟨_, h2⟩ | ⟨h1, h2⟩
-    · have := htail_inj i.val j.val hi_len hj_len h2
-      omega
-    · by_cases hi0 : i.val = 0
-      · have hv0 : p.getVert 0 = p.getVert p.length := by
-          simp [SimpleGraph.Walk.getVert_zero, SimpleGraph.Walk.getVert_length]
-        rw [hi0] at h1 h2
-        rw [hv0] at h1
-        have hjp : j.val + 1 = p.length := by
-          have := htail_inj (p.length - 1) j.val (by omega) hj_len (by
-            have : p.length - 1 + 1 = p.length := by omega
+    have hcases : ∀ a b : Fin p.edges.length,
+        p.edges.get a = p.edges.get b → a.val < b.val → False := by
+      intro a b hab hlt
+      have ha_len : a.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using a.isLt
+      have hb_len : b.val < p.length := by simpa [SimpleGraph.Walk.length_edges] using b.isLt
+      have he_a : p.edges.get a = s(p.getVert a.val, p.getVert (a.val + 1)) := by
+        simpa using (SimpleGraph.Walk.getElem_edges (p := p) (i := a.val) a.isLt)
+      have he_b : p.edges.get b = s(p.getVert b.val, p.getVert (b.val + 1)) := by
+        simpa using (SimpleGraph.Walk.getElem_edges (p := p) (i := b.val) b.isLt)
+      rw [he_a, he_b, Sym2.eq_iff] at hab
+      have htail_inj : ∀ x y : ℕ, x < p.length → y < p.length →
+          p.getVert (x + 1) = p.getVert (y + 1) → x = y := by
+        intro x y hx hy heq
+        have hlen_tail : p.support.tail.length = p.length := by
+          simp [SimpleGraph.Walk.length_support]
+        have hx' : x < p.support.tail.length := by omega
+        have hy' : y < p.support.tail.length := by omega
+        have hgx : p.support.tail[x]'hx' = p.getVert (x + 1) := by
+          rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
+        have hgy : p.support.tail[y]'hy' = p.getVert (y + 1) := by
+          rw [List.getElem_tail, SimpleGraph.Walk.getVert_eq_support_getElem p (by omega)]
+        have hget : p.support.tail[x]'hx' = p.support.tail[y]'hy' := by
+          rw [hgx, hgy, heq]
+        have hfin := (List.nodup_iff_injective_getElem.mp hnodup)
+          (a₁ := ⟨x, hx'⟩) (a₂ := ⟨y, hy'⟩) hget
+        have hval := congrArg Fin.val hfin
+        simpa using hval
+      rcases hab with ⟨_, h2⟩ | ⟨h1, h2⟩
+      · have := htail_inj a.val b.val ha_len hb_len h2
+        omega
+      · by_cases ha0 : a.val = 0
+        · have hv0 : p.getVert 0 = p.getVert p.length := by
+            simp [SimpleGraph.Walk.getVert_zero, SimpleGraph.Walk.getVert_length]
+          rw [ha0] at h1 h2
+          rw [hv0] at h1
+          have hbp : b.val + 1 = p.length := by
+            have := htail_inj (p.length - 1) b.val (by omega) hb_len (by
+              have : p.length - 1 + 1 = p.length := by omega
+              rw [this]; exact h1)
+            omega
+          have hb1 : b.val = 1 := by
+            have := htail_inj 0 (b.val - 1) (by omega) (by omega) (by
+              have : b.val - 1 + 1 = b.val := by omega
+              rw [this]; exact h2)
+            omega
+          omega
+        · have hbm : b.val = a.val + 1 := by
+            have := htail_inj a.val (b.val - 1) ha_len (by omega) (by
+              have : b.val - 1 + 1 = b.val := by omega
+              rw [this]; exact h2)
+            omega
+          have := htail_inj (a.val - 1) b.val (by omega) hb_len (by
+            have : a.val - 1 + 1 = a.val := by omega
             rw [this]; exact h1)
           omega
-        have hj1 : j.val = 1 := by
-          have := htail_inj 0 (j.val - 1) (by omega) (by omega) (by
-            have : j.val - 1 + 1 = j.val := by omega
-            rw [this]; exact h2)
-          omega
-        omega
-      · have hjm : j.val = i.val + 1 := by
-          have := htail_inj i.val (j.val - 1) hi_len (by omega) (by
-            have : j.val - 1 + 1 = j.val := by omega
-            rw [this]; exact h2)
-          omega
-        have := htail_inj (i.val - 1) j.val (by omega) hj_len (by
-          have : i.val - 1 + 1 = i.val := by omega
-          rw [this]; exact h1)
-        omega
+    have hne_val : i.val ≠ j.val := fun h => hneq (Fin.ext h)
+    by_cases hlt : i.val < j.val
+    · exact hcases i j hij hlt
+    · exact hcases j i hij.symm (by omega)
   exact SimpleGraph.Walk.IsCycle.mk (SimpleGraph.Walk.IsCircuit.mk htrail hne) hnodup
 
 lemma exists_cycle_of_minkowskiSum {V : Type*} {G : SimpleGraph V} {v0 : V}
@@ -163,6 +166,10 @@ lemma exists_cycle_of_minkowskiSum {V : Type*} {G : SimpleGraph V} {v0 : V}
     ∃ p : G.Walk v0 v0, p.IsCycle ∧ p.length = L := by
   rcases MultiSlotChain.exists_evalWalk_of_minkowskiSum ring hD hL with ⟨p, hplen, hnodup, _⟩
   exact ⟨p, isCycle_of_support_tail_nodup p (by omega) hnodup, hplen⟩
+
+lemma walk_support_eq_cons_tail {V : Type*} {G : SimpleGraph V} {x y : V} (w : G.Walk x y) :
+    w.support = x :: w.support.tail := by
+  cases w <;> rfl
 
 lemma support_tail_append {V : Type*} {G : SimpleGraph V} {a b c : V}
     (p : G.Walk a b) (q : G.Walk b c) :
@@ -176,13 +183,12 @@ lemma nodup_append_tail {V : Type*} {G : SimpleGraph V} {a b c : V}
     (hd : List.Disjoint p.support.tail q.support.tail) :
     (p.append q).support.tail.Nodup := by
   rw [support_tail_append]
-  exact List.nodup_append.mpr ⟨hp, hq, hd⟩
+  exact List.nodup_append.mpr ⟨hp, hq, fun x hx y hy hxy => hd hx (hxy ▸ hy)⟩
 
 lemma not_start_mem_support_tail {V : Type*} {G : SimpleGraph V} {a b : V}
     (p : G.Walk a b) (hp : p.IsPath) : a ∉ p.support.tail := by
   have hnd := hp.support_nodup
-  have hcons : p.support = a :: p.support.tail := by cases p <;> rfl
-  rw [hcons, List.nodup_cons] at hnd
+  rw [walk_support_eq_cons_tail p, List.nodup_cons] at hnd
   exact hnd.1
 
 lemma not_end_mem_reverse_support_tail {V : Type*} {G : SimpleGraph V} {a b : V}
@@ -356,7 +362,7 @@ private lemma branch_ne {V : Type*} {a1 a2 a3 b1 b2 b3 : V}
     (b1 ≠ b2 ∧ b1 ≠ b3) ∧
     (b2 ≠ b3) := by
   simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or,
-    List.nodup_nil, and_true] at h
+    not_false_eq_true, List.nodup_nil, and_true] at h
   rcases h with ⟨⟨h12, h13, h14, h15, h16⟩, ⟨h23, h24, h25, h26⟩,
     ⟨h34, h35, h36⟩, ⟨h45, h46⟩, h56⟩
   exact ⟨⟨h12, h13, h14, h15, h16⟩, ⟨h23, h24, h25, h26⟩, ⟨h34, h35, h36⟩, ⟨h45, h46⟩, h56⟩
@@ -1096,10 +1102,7 @@ theorem intra_arc_chord_shortens_uv_cycle {V : Type*} {G : SimpleGraph V} {u v :
       left
       have hmem_s : C.idx C.v0 ∈ (cycleArc C b (L - 1 - b) (by omega)).support := by
         simpa using mem_cycleArc_of_le C b (L - 1 - b) (by omega) C.v0.val (by omega) (by omega) C.v0.isLt
-      have hcons : (cycleArc C b (L - 1 - b) (by omega)).support =
-          C.idx ⟨b, hb⟩ :: (cycleArc C b (L - 1 - b) (by omega)).support.tail := by
-        generalize cycleArc C b (L - 1 - b) (by omega) = w; cases w <;> rfl
-      rw [hcons, List.mem_cons] at hmem_s
+      rw [walk_support_eq_cons_tail, List.mem_cons] at hmem_s
       rcases hmem_s with heq | htail
       · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
       · exact htail
@@ -1272,9 +1275,7 @@ theorem interlacing_cross_chords_c4_or_shorten_uv_cycle {V : Type*} {G : SimpleG
           simp only [seg2, SimpleGraph.Walk.support_reverse, List.mem_reverse,
             seg2_fwd, SimpleGraph.Walk.support_copy]
           simpa using mem_cycleArc_of_le C a2 (b1 - a2) (by omega) C.v0.val (by omega) (by omega) C.v0.isLt
-        have hcons : seg2.support = C.idx ⟨b1, by omega⟩ :: seg2.support.tail := by
-          generalize seg2 = w; cases w <;> rfl
-        rw [hcons, List.mem_cons] at hmem_s
+        rw [walk_support_eq_cons_tail seg2, List.mem_cons] at hmem_s
         rcases hmem_s with heq | htail
         · have hval := congrArg Fin.val (C.idx.injective heq); simp only at hval; omega
         · exact htail
