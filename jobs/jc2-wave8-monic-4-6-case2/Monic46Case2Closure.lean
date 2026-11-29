@@ -62,6 +62,8 @@ lemma d1_neg (p : k[X]) : d1 (-p) = -d1 p := derivative_neg
 lemma d1_mul (p q : k[X]) : d1 (p * q) = d1 p * q + p * d1 q := derivative_mul
 lemma d1_pow (p : k[X]) (n : ℕ) : d1 (p ^ n) = (n : k[X]) * p ^ (n - 1) * d1 p := by
   simp [d1, derivative_pow]; ring
+lemma d1_sq (p : k[X]) : d1 (p ^ 2) = 2 * p * d1 p := by rw [d1_pow]; norm_num
+lemma d1_cube (p : k[X]) : d1 (p ^ 3) = 3 * p ^ 2 * d1 p := by rw [d1_pow]; norm_num
 
 lemma d1_2 : d1 (2 : k[X]) = 0 := by rw [← C_2]; exact derivative_C
 lemma d1_3 : d1 (3 : k[X]) = 0 := by rw [← C_3]; exact derivative_C
@@ -434,37 +436,35 @@ def I0_8 (W D4 : k[X]) : k[X] :=
 lemma I2_4_in_R (u W R : k[X]) (c2 : k) :
     I2_4 u W (W ^ 2 + 4 * R) c2 =
       8 * C c2 * d1 W + 12 * R * d1 W - 4 * d1 (2 * u * d2 W + d1 u * d1 W) - 2 * d5 W := by
-  simp only [I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
+  simp only [I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
     d1_2, d1_4, d1_8, zero_mul, zero_add]
-  norm_num
   ring
 
 lemma I0_8_in_R (W R : k[X]) :
     I0_8 W (W ^ 2 + 4 * R) = 4 * (d1 R * d2 W - d2 R * d1 W) - 2 * (d1 W) ^ 3 := by
-  simp only [I0_8, d2, d1_add, d1_mul, d1_pow, d1_2, d1_4, zero_mul, zero_add]
-  norm_num
+  simp only [I0_8, d2, d1_add, d1_mul, d1_sq, d1_2, d1_4, zero_mul, zero_add]
   ring
 
 lemma d1_I1_8_eq (u W R : k[X]) (c2 : k) :
     4 * d1 (I1_8 u W R c2) =
       MDI_32 u W (W ^ 2 + 4 * R) c2 - 4 * W * I2_4 u W (W ^ 2 + 4 * R) c2 := by
-  simp only [I1_8, MDI_32, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
+  simp only [I1_8, MDI_32, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
     d1_2, d1_3, d1_4, d1_5, d1_8, d1_10, d1_12, d1_16, zero_mul, zero_add]
-  norm_num
   ring
 
 set_option maxHeartbeats 1600000 in
+set_option maxRecDepth 200000 in
 lemma comm_Q8_P2_2 (u W R : k[X]) (c2 : k) :
     pdoComm 6 (Q8_WR u W R c2) (P2_WR u W R) 2 = 4 * d1 (I2_4 u W (W ^ 2 + 4 * R) c2) := by
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num
-  simp only [dN, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
-    d1_zero, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
+  simp only [dN, I2_4, J2_4, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
+    d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
     d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, map_ofNat]
-  norm_num
   ring
 
 set_option maxHeartbeats 1600000 in
+set_option maxRecDepth 200000 in
 lemma comm_Q8_P2_1 (u W R : k[X]) (c2 : k) :
     2 * pdoComm 6 (Q8_WR u W R c2) (P2_WR u W R) 1 -
       d1 (pdoComm 6 (Q8_WR u W R c2) (P2_WR u W R) 2) =
@@ -472,13 +472,13 @@ lemma comm_Q8_P2_1 (u W R : k[X]) (c2 : k) :
       4 * d2 (I2_4 u W (W ^ 2 + 4 * R) c2) := by
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num
-  simp only [dN, MDI_32, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
-    d1_zero, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
+  simp only [dN, MDI_32, I2_4, J2_4, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
+    d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
     d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, map_ofNat]
-  norm_num
   ring
 
 set_option maxHeartbeats 1600000 in
+set_option maxRecDepth 200000 in
 lemma comm_Q8_P2_0 (u W R : k[X]) (c2 : k) :
     4 * pdoComm 6 (Q8_WR u W R c2) (P2_WR u W R) 0 -
       2 * d1 (pdoComm 6 (Q8_WR u W R c2) (P2_WR u W R) 1) +
@@ -486,10 +486,9 @@ lemma comm_Q8_P2_0 (u W R : k[X]) (c2 : k) :
     8 * d1 (I0_8 W (W ^ 2 + 4 * R)) - 8 * d1 u * I2_4 u W (W ^ 2 + 4 * R) c2 := by
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num
-  simp only [dN, I0_8, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
-    d1_zero, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
+  simp only [dN, I0_8, I2_4, J2_4, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_cube,
+    d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
     d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, map_ofNat]
-  norm_num
   ring
 
 /-! ## Section 4: The Decoupled Polynomial System & Complete Degree-Balance Elimination -/
@@ -555,7 +554,7 @@ lemma deg_D4_pos {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hWne : W ≠ 0 := ne_zero_of_natDegree_pos (deg_W_pos S)
   have hMDI0 : MDI_32 u W D4 c2 = 0 := by
     simp only [MDI_32, hd1, hd2, hd4, mul_zero, sub_zero, d1_add, d1_mul, d1_C,
-      d1_pow, d1_3, d1_16, zero_mul, zero_add]
+      d1_sq, d1_3, d1_16, zero_mul, zero_add]
   have hK1W : 4 * C K1 * W = 0 := by rw [← S.hMDI, hMDI0]
   have h4ne : (4 : k[X]) ≠ 0 := by norm_num
   have hK1 : C K1 = 0 := by
@@ -801,7 +800,7 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     simp only [I2_4, J2_4] at h
     have hlin : d1 (8 * C c2 * W - W ^ 3 - 8 * u * d2 W - 4 * d1 u * d1 W - 2 * d4 W) =
         - d1 (W ^ 3 - 8 * C c2 * W + 2 * d4 W) - 4 * d1 (2 * u * d2 W + d1 u * d1 W) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_4, d1_8, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_cube, d1_2, d1_4, d1_8, zero_mul, zero_add]
       ring
     linear_combination h - hlin
   have hlow1 : (C K1 + d1 (W ^ 3 - 8 * C c2 * W + 2 * d4 W)).natDegree < a + m - 3 := by
@@ -872,7 +871,7 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     unfold MDI_32 at h
     have hlin : d1 (16 * C c2 * D4 + 3 * D4 ^ 2 - 16 * u * d2 D4 - 8 * d1 u * d1 D4 - 4 * d4 D4) =
         d1 (3 * D4 ^ 2) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) + d1 (16 * C c2 * D4 - 4 * d4 D4) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_3, d1_4, d1_8, d1_16, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_2, d1_3, d1_4, d1_8, d1_16, zero_mul, zero_add]
       ring
     linear_combination h - hlin
   have hRHS_lt : (4 * C K1 * W + 6 * W ^ 2 * d1 D4 - d1 (16 * C c2 * D4 - 4 * d4 D4)).natDegree < 2 * d - 1 := by
@@ -973,7 +972,7 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     simp only [I2_4, J2_4] at h
     have hlin : d1 (8 * C c2 * W - W ^ 3 - 8 * u * d2 W - 4 * d1 u * d1 W - 2 * d4 W) =
         d1 (8 * C c2 * W - 2 * d4 W) - d1 (W ^ 3) - 4 * d1 (2 * u * d2 W + d1 u * d1 W) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_4, d1_8, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_cube, d1_2, d1_4, d1_8, zero_mul, zero_add]
       ring
     linear_combination h - hlin
   have hI2_low : (C K1 - d1 (8 * C c2 * W - 2 * d4 W)).natDegree < 3 * m - 1 := by
@@ -1020,7 +1019,7 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     unfold MDI_32 at h
     have hlin : d1 (16 * C c2 * D4 + 3 * D4 ^ 2 - 16 * u * d2 D4 - 8 * d1 u * d1 D4 - 4 * d4 D4) =
         d1 (3 * D4 ^ 2) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) + d1 (16 * C c2 * D4 - 4 * d4 D4) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_3, d1_4, d1_8, d1_16, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_2, d1_3, d1_4, d1_8, d1_16, zero_mul, zero_add]
       ring
     linear_combination h - hlin
   have hMDI_low : (4 * C K1 * W - d1 (16 * C c2 * D4 - 4 * d4 D4)).natDegree < 4 * m - 1 := by
@@ -1100,7 +1099,7 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     simp only [I2_4, J2_4] at h
     have hlin : d1 (8 * C c2 * W - W ^ 3 - 8 * u * d2 W - 4 * d1 u * d1 W - 2 * d4 W) =
         d1 (8 * C c2 * W - 2 * d4 W) - d1 (W ^ 3) - 4 * d1 (2 * u * d2 W + d1 u * d1 W) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_4, d1_8, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_cube, d1_2, d1_4, d1_8, zero_mul, zero_add]
       ring
     linear_combination -h + hlin
   have hI2_low : (3 * D4 * d1 W - C K1 + d1 (8 * C c2 * W - 2 * d4 W)).natDegree < 3 * m - 1 := by
@@ -1147,7 +1146,7 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     unfold MDI_32 at h
     have hlin : d1 (16 * C c2 * D4 + 3 * D4 ^ 2 - 16 * u * d2 D4 - 8 * d1 u * d1 D4 - 4 * d4 D4) =
         d1 (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_3, d1_4, d1_8, d1_16, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_sq, d1_2, d1_3, d1_4, d1_8, d1_16, zero_mul, zero_add]
       ring
     linear_combination -h + hlin
   have hMDI_low : (d1 (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4) - 4 * C K1 * W).natDegree < 2 * m + d - 1 := by
