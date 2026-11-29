@@ -1,0 +1,98 @@
+name: Wave 13 Unified Lean 4.36.0 Batch Verification & Axiom Audit
+
+on:
+  push:
+    branches:
+      - ci/wave13-unified-lean-audit-20261129
+  workflow_dispatch:
+
+concurrency:
+  group: wave13-unified-lean-audit-20261129
+  cancel-in-progress: true
+
+jobs:
+  unified-lean-audit:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Audit All 5 Wave 13 Lean 4.36.0 Files (Non-Aborting)
+        run: |
+          set +e
+          set -u
+          git config --global --add safe.directory "$PWD"
+          git config --global --add safe.directory '*'
+
+          WORK_DIR="/tmp/wave13_lean_audit"
+          rm -rf "$WORK_DIR" && mkdir -p "$WORK_DIR"
+
+          TARGETS=(
+            "ci/jsp233-w13-onemiss-20261129|research/jsp233-w13-onemiss-20261129/Erdos272OneMissW13.lean"
+            "ci/jsp234-w13-p5-20261129|research/jsp234-w13-p5-20261129/Erdos273P5W13.lean"
+            "ci/jc2-w13-dag-20261129|research/jc2-w13-dag-20261129/JC2ClosureDAGW13.lean"
+            "ci/erdos686-w13-20261129|research/ERDOS-686/w13-20261129/Erdos686W13.lean"
+            "ci/abc-w13-20261129|research/ABC/w13-20261129/ABCW13.lean"
+          )
+
+          OVERALL_FAIL=0
+          PASS_CNT=0
+          FAIL_CNT=0
+          SUMMARY_FILE="$WORK_DIR/summary.txt"
+          : > "$SUMMARY_FILE"
+
+          for ENTRY in "${TARGETS[@]}"; do
+            BR="${ENTRY%%|*}"
+            F="${ENTRY##*|}"
+            echo "================================================================"
+            echo "Fetching [$BR] $F"
+            git fetch --depth=1 origin "$BR":"refs/remotes/origin/$BR"
+            if [ $? -ne 0 ]; then
+              echo "FAIL | $BR | $F (git fetch failed)" | tee -a "$SUMMARY_FILE"
+              OVERALL_FAIL=1
+              FAIL_CNT=$((FAIL_CNT + 1))
+              continue
+            fi
+
+            DEST="$WORK_DIR/$F"
+            mkdir -p "$(dirname "$DEST")"
+            git show "origin/$BR:$F" > "$DEST"
+            if [ $? -ne 0 ]; then
+              echo "FAIL | $BR | $F (git show failed)" | tee -a "$SUMMARY_FILE"
+              OVERALL_FAIL=1
+              FAIL_CNT=$((FAIL_CNT + 1))
+              continue
+            fi
+
+            LOG="$DEST.log"
+            (cd /opt/mathlib4 && lake env lean -DwarningAsError=true "$DEST") > "$LOG" 2>&1
+            RC=$?
+
+            AXIOM_BAD=0
+            if grep -Eq '(sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler)' "$LOG"; then
+              AXIOM_BAD=1
+            fi
+
+            if [ $RC -eq 0 ] && [ $AXIOM_BAD -eq 0 ]; then
+              echo "PASS | $BR | $F" | tee -a "$SUMMARY_FILE"
+              PASS_CNT=$((PASS_CNT + 1))
+            else
+              echo "FAIL (rc=$RC, axiom_bad=$AXIOM_BAD) | $BR | $F" | tee -a "$SUMMARY_FILE"
+              tail -n 35 "$LOG"
+              OVERALL_FAIL=1
+              FAIL_CNT=$((FAIL_CNT + 1))
+            fi
+          done
+
+          echo "================================================================"
+          echo "UNIFIED WAVE 13 LEAN 4.36.0 AUDIT SUMMARY (PASS=$PASS_CNT, FAIL=$FAIL_CNT):"
+          cat "$SUMMARY_FILE"
+          echo "================================================================"
+          exit $OVERALL_FAIL
