@@ -68,7 +68,7 @@ theorem plucker_vise_core (m1 m2 p d qa N : Int)
   rcases h_alpha with ha | ha <;>
   rcases h_m2 with hm | hm <;>
   rcases h_c3 with hc | hc <;>
-  (rw [ha, hm, hc] at hp; simp [Int.neg_mul] at hp; omega)
+  (rw [ha, hc, hm] at hp; simp [Int.neg_mul] at hp; omega)
 
 /-- Theorem 6 (Unconditional Closure of ALL Cyclic-Core 2-Puiseux-Pair Covers):
     Specializes `plucker_vise_core` to `L = cable_(p2, a2)(T(p1, q1))` with `N = p1 * q1`,
