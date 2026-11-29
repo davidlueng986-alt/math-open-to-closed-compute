@@ -286,7 +286,7 @@ private theorem rot1_cnb_w14 {G : SimpleGraph V} {v : V} {p : G.Walk v v}
         exact isNonBacktracking_of_append_left (heq ▸ hcyc)
       have h3 : (rest.append (Walk.cons h Walk.nil)).append (rest.append (Walk.cons h Walk.nil)) =
           rest.append ((Walk.cons h rest).append (Walk.cons h Walk.nil)) := by
-        rw [Walk.append_assoc, Walk.cons_append, Walk.nil_append, Walk.append_assoc, Walk.cons_append]
+        simp only [← Walk.append_assoc, Walk.cons_append, Walk.nil_append]
       rw [h3]
       cases rest with
       | nil => simpa using h2
@@ -315,7 +315,11 @@ private theorem nb_closed_le_16_isCycle_15 {G : SimpleGraph V}
     | nil => simp at hpos
     | cons h₁ rest =>
         cases hrv : rest.reverse with
-        | nil => have := congrArg Walk.length hrv; simp at this hge; omega
+        | nil =>
+            have h0 := congrArg Walk.length hrv
+            rw [Walk.length_reverse, Walk.length_nil] at h0
+            simp only [Walk.length_cons] at hge
+            omega
         | cons hlast rrev =>
             rename_i y z
             have h1 : (Walk.cons h₁ rest).reverse.snd = z := by
