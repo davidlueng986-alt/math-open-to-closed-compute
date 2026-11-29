@@ -221,7 +221,6 @@ lemma path_internal_two_distinct_edges {V : Type*} {G : SimpleGraph V} {u v : V}
       (a₁ := ⟨i - 1, h1⟩) (a₂ := ⟨i + 1, h2⟩) hget
     have hval := congrArg Fin.val hfin
     simp at hval
-    omega
   · have hmem : p.edges[i - 1]'(by rw [SimpleGraph.Walk.length_edges]; omega) ∈ p.edges :=
       List.getElem_mem ..
     rw [SimpleGraph.Walk.getElem_edges (p := p)] at hmem
@@ -990,15 +989,15 @@ theorem exists_two_edgeDisjoint_paths_of_twoEdgeConn {V : Type*} [Fintype V] [De
     refine diReach_of_excess_outDeg F2 ?_ ?_
     · have hbF := hF_bal u
       have hb1 := hD1_bal u
-      have ho := outDeg_sdiff F D1 hD1_sub u
-      have hi := inDeg_sdiff F D1 hD1_sub u
+      have ho : outDeg F2 u + outDeg D1 u = outDeg F u := outDeg_sdiff F D1 hD1_sub u
+      have hi : inDeg F2 u + inDeg D1 u = inDeg F u := inDeg_sdiff F D1 hD1_sub u
       simp [huv] at hbF hb1
       omega
     · intro w hwu hwv
       have hbF := hF_bal w
       have hb1 := hD1_bal w
-      have ho := outDeg_sdiff F D1 hD1_sub w
-      have hi := inDeg_sdiff F D1 hD1_sub w
+      have ho : outDeg F2 w + outDeg D1 w = outDeg F w := outDeg_sdiff F D1 hD1_sub w
+      have hi : inDeg F2 w + inDeg D1 w = inDeg F w := inDeg_sdiff F D1 hD1_sub w
       simp [hwu, hwv] at hbF hb1
       omega
   rcases hreachF2 with ⟨wd2⟩
@@ -1789,8 +1788,8 @@ theorem hamiltonian_near2_nonCrossing_hasPow2Cycle {V : Type*} {G : SimpleGraph 
     have h := D.hcyc_adj a1
     have hfin : (⟨(a1.val + 1) % n, Nat.mod_lt _ (by have := D.hn6; omega)⟩ : Fin n) = a2 := by
       apply Fin.ext
-      have hlt : a1.val + 1 < n := by have := D.hn6; omega
-      simp only [Nat.mod_eq_of_lt hlt, ha1_val, ha2_val]
+      simp only [ha1_val, ha2_val]
+      exact Nat.mod_eq_of_lt (by have := D.hn6; omega)
     rwa [hfin] at h
   have h2b2 : G.Adj (D.idx a2) (D.idx b2) := D.hmate_adj a2 ha2_ne0 ha2_nev
   have hb2b1 : G.Adj (D.idx b2) (D.idx b1) := by
