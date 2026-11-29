@@ -1,0 +1,27 @@
+========================================================================
+WAVE 17 (JC2 P* + A1-S, deg_y(Q) = 6) EXACT SYMBOLIC VERIFICATION
+========================================================================
+
+[1] WALL 2: Infinity Positive-Weight Coprime Peeling (Q_lead = x*(y^2 - x)^3)
+  PASS: Q2 = x*(y^2 - x)^3 is pure (2,1)-weight 8 >= 3 = u+v, gcd(1,3) = 1, Euler identity exact.
+
+[2] WALL 1: Finite-x Proper-Power Wall Q_lead = y^2*(t^r*y - 1)^4 (ALL r >= 1)
+  PASS [2A]: Exact (t, u) Jacobian identity J_{t,y}(t^a f, t^b g) = t^{a+b+r-1}(a f g' - b f' g).
+  PASS [2B]: Square-root ODE kills r = 2 (u=1 resonance) & all r >= 4 (deg(num) = -1 < 0);
+             exact rational ODE solutions verified at r = 1 and r = 3.
+  PASS [2C]: r = 1 completely closed (Cases 1a, 1b top-v coefficients > 0; Case 1c w^2 | LHS != 2).
+  PASS [2D]: r = 3 completely closed (all 8 slopes verified; (2,1) & (1,1) proper-square ODEs killed; (2,3) parity/shift).
+
+[3] MANDATORY CONTROL-SYSTEM SANITY TESTS
+  PASS [Control (i)]: Non-Keller Q1 = H^2 and Q2 = x*(y^2-x)^3 admit non-constant char-0 J=0 mates.
+  PASS [Control (ii)]: Char-2 & Char-3 Frobenius non-monic sextics satisfy J = 1 mod p:
+    - Q = x*(y^2 - x)^3 + y, P = x  ==>  J = 6*x*y*(x - y**2)**2 + 1 == 1 (mod 2 and mod 3)
+    - Q = y^2*(t*y - 1)^4 + t, P = -y ==> J == 1 (mod 2)
+    - Q = y^3*(t*y - 1)^3 + t, P = -y ==> J == 1 (mod 3)
+  PASS [Control (iii)]: Valid char-0 tame Keller towers (deg_y(Q) = 6) pass with zero false contradictions:
+    - Tower A: P = x + y^2, Q = y + (x + y^2)^3 (J = 1, monic in y, (2,1)-lead is proper cube)
+    - Tower B: P = -y, Q = x + y^6 (J = 1, (6,1)-weight 6 < 7 = u + v)
+
+========================================================================
+ALL WAVE 17 SYMBOLIC VERIFICATIONS & CONTROL TESTS PASSED (ZERO FLOATS)!
+========================================================================
