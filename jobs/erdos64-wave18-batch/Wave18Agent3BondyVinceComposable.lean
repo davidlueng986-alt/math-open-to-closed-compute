@@ -254,8 +254,8 @@ theorem generalized_span_ratio_closure {V : Type*} {G : SimpleGraph V}
 
 /-! ## Section 4: Local Bondy–Vince 3-Attachment-on-Path & Short-Chord Extractors -/
 
-private lemma firstVertex?_append_cons {V : Type*} (xs : List V) (a : V) (ys : List V) :
-    firstVertex? (xs ++ a :: ys) = match xs with | [] => some a | x :: _ => some x := by
+private lemma firstVertex?_append_cons_eq {V : Type*} (xs : List V) (a : V) (ys1 ys2 : List V) :
+    firstVertex? (xs ++ a :: ys1) = firstVertex? (xs ++ a :: ys2) := by
   cases xs <;> rfl
 
 private lemma lastVertex?_append_cons {V : Type*} (xs : List V) (a : V) (ys : List V) :
@@ -361,9 +361,6 @@ theorem bondy_vince_three_attachment_extractor {V : Type*} {G : SimpleGraph V}
   let P2 := seg0 ++ a1 :: (seg1 ++ a2 :: x :: a3 :: seg3)
   let P3 := seg0 ++ a1 :: x :: a3 :: seg3
   rcases hP0 with ⟨hnd0, hhead0, hlast0, hch0⟩
-  have hhead_seg0 : (match seg0 with | [] => some a1 | w :: _ => some w) = some u := by
-    rw [← firstVertex?_append_cons seg0 a1 (seg1 ++ a2 :: (seg2 ++ a3 :: seg3))]
-    exact hhead0
   have hlast_a3 : lastVertex? (a3 :: seg3) = some v := by
     have hrew : seg0 ++ a1 :: (seg1 ++ a2 :: (seg2 ++ a3 :: seg3)) =
         (seg0 ++ a1 :: seg1 ++ a2 :: seg2) ++ a3 :: seg3 := by
@@ -399,14 +396,14 @@ theorem bondy_vince_three_attachment_extractor {V : Type*} {G : SimpleGraph V}
       have hins := nodup_insert_middle (seg0 ++ [a1]) (a2 :: (seg2 ++ a3 :: seg3)) x hsub hxsub
       simpa [P1, List.append_assoc] using hins
     · dsimp only [P1]
-      rw [firstVertex?_append_cons]
-      exact hhead_seg0
+      rw [firstVertex?_append_cons_eq seg0 a1 _ (seg1 ++ a2 :: (seg2 ++ a3 :: seg3))]
+      exact hhead0
     · have hrew1 : P1 = (seg0 ++ a1 :: x :: a2 :: seg2) ++ a3 :: seg3 := by
         simp [P1, List.append_assoc]
       rw [hrew1, lastVertex?_append_cons]
       exact hlast_a3
     · exact isAdjacentChain_join seg0 a1 (x :: a2 :: (seg2 ++ a3 :: seg3)) hch_seg0_a1
-        ⟨ha1, G.symm ha2, hch_from_a2⟩
+        ⟨ha1, ha2.symm, hch_from_a2⟩
   -- Validity of P2
   have hP2 : IsSimplePath G u v P2 := by
     refine ⟨?_, ?_, ?_, ?_⟩
@@ -422,15 +419,15 @@ theorem bondy_vince_three_attachment_extractor {V : Type*} {G : SimpleGraph V}
       have hins := nodup_insert_middle (seg0 ++ a1 :: seg1 ++ [a2]) (a3 :: seg3) x hsub hxsub
       simpa [P2, List.append_assoc] using hins
     · dsimp only [P2]
-      rw [firstVertex?_append_cons]
-      exact hhead_seg0
+      rw [firstVertex?_append_cons_eq seg0 a1 _ (seg1 ++ a2 :: (seg2 ++ a3 :: seg3))]
+      exact hhead0
     · have hrew2 : P2 = (seg0 ++ a1 :: seg1 ++ [a2, x]) ++ a3 :: seg3 := by
         simp [P2, List.append_assoc]
       rw [hrew2, lastVertex?_append_cons]
       exact hlast_a3
     · have hmid : IsAdjacentChain G ((a1 :: seg1) ++ a2 :: x :: a3 :: seg3) :=
         isAdjacentChain_join (a1 :: seg1) a2 (x :: a3 :: seg3) hch_a1_seg1_a2
-          ⟨ha2, G.symm ha3, hch_from_a3⟩
+          ⟨ha2, ha3.symm, hch_from_a3⟩
       exact isAdjacentChain_join seg0 a1 (seg1 ++ a2 :: x :: a3 :: seg3) hch_seg0_a1 hmid
   -- Validity of P3
   have hP3 : IsSimplePath G u v P3 := by
@@ -447,14 +444,14 @@ theorem bondy_vince_three_attachment_extractor {V : Type*} {G : SimpleGraph V}
       have hins := nodup_insert_middle (seg0 ++ [a1]) (a3 :: seg3) x hsub hxsub
       simpa [P3, List.append_assoc] using hins
     · dsimp only [P3]
-      rw [firstVertex?_append_cons]
-      exact hhead_seg0
+      rw [firstVertex?_append_cons_eq seg0 a1 _ (seg1 ++ a2 :: (seg2 ++ a3 :: seg3))]
+      exact hhead0
     · have hrew3 : P3 = (seg0 ++ [a1, x]) ++ a3 :: seg3 := by
         simp [P3, List.append_assoc]
       rw [hrew3, lastVertex?_append_cons]
       exact hlast_a3
     · exact isAdjacentChain_join seg0 a1 (x :: a3 :: seg3) hch_seg0_a1
-        ⟨ha1, G.symm ha3, hch_from_a3⟩
+        ⟨ha1, ha3.symm, hch_from_a3⟩
   -- Length calculations
   have hP0_valid : IsSimplePath G u v P0 := ⟨hnd0, hhead0, hlast0, hch0⟩
   have hlen0 : P0.length = seg0.length + seg1.length + seg2.length + seg3.length + 3 := by
@@ -501,9 +498,6 @@ theorem short_chord_extractor {V : Type*} {G : SimpleGraph V}
   let P0 := seg0 ++ a1 :: (seg1 ++ a2 :: seg2)
   let Pshort := seg0 ++ a1 :: a2 :: seg2
   rcases hP0 with ⟨hnd0, hhead0, hlast0, hch0⟩
-  have hhead_seg0 : (match seg0 with | [] => some a1 | w :: _ => some w) = some u := by
-    rw [← firstVertex?_append_cons seg0 a1 (seg1 ++ a2 :: seg2)]
-    exact hhead0
   have hlast_a2 : lastVertex? (a2 :: seg2) = some v := by
     have hrew : seg0 ++ a1 :: (seg1 ++ a2 :: seg2) = (seg0 ++ a1 :: seg1) ++ a2 :: seg2 := by
       simp [List.append_assoc]
@@ -523,8 +517,8 @@ theorem short_chord_extractor {V : Type*} {G : SimpleGraph V}
       have hsub := nodup_drop_middle (seg0 ++ [a1]) seg1 (a2 :: seg2) (hrew ▸ hnd0)
       simpa [Pshort, List.append_assoc] using hsub
     · dsimp only [Pshort]
-      rw [firstVertex?_append_cons]
-      exact hhead_seg0
+      rw [firstVertex?_append_cons_eq seg0 a1 _ (seg1 ++ a2 :: seg2)]
+      exact hhead0
     · have hrewS : Pshort = (seg0 ++ [a1]) ++ a2 :: seg2 := by
         simp [Pshort, List.append_assoc]
       rw [hrewS, lastVertex?_append_cons]

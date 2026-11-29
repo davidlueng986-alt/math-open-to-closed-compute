@@ -116,7 +116,7 @@ theorem menger2_cycle_reroute_breaks_mod_p_rigidity
     (hnonrigid : ¬ ((p : ℤ) ∣ (r.cycleLen : ℤ) - 2 * (r.arcLen : ℤ))) :
     ¬ ((p : ℤ) ∣ r.ear1.detour) ∨ ¬ ((p : ℤ) ∣ r.ear2.detour) := by
   by_contra h
-  push_neg at h
+  push Not at h
   rcases h with ⟨h1, h2⟩
   have hdiff : (p : ℤ) ∣ r.ear2.detour - r.ear1.detour := dvd_sub h2 h1
   rw [menger2_reroute_detour_diff] at hdiff
@@ -256,9 +256,15 @@ theorem four_fold_pool_yields_even_coprime_pool
     (∀ r ∈ S_odd, detour r % 2 ≠ 0 ∧ ¬ ((p : ℤ) ∣ detour r)) := by
   intro S_even S_odd
   have hpart : S_even.card + S_odd.card = S.card := by
-    simpa [S_even, S_odd] using
-      (Finset.filter_card_add_filter_neg_card_eq_card (s := S)
-        (p := fun r => detour r % 2 = 0))
+    have hdisj : Disjoint S_even S_odd := by
+      rw [Finset.disjoint_filter]
+      intro r _ h1 h2
+      exact h2 h1
+    have hunion : S_even ∪ S_odd = S := by
+      ext r
+      simp only [S_even, S_odd, Finset.mem_union, Finset.mem_filter]
+      by_cases h : detour r % 2 = 0 <;> simp [h]
+    rw [← Finset.card_union_of_disjoint hdisj, hunion]
   refine ⟨?_, ?_, ?_⟩
   · apply four_fold_pigeonhole_even_steps
     omega

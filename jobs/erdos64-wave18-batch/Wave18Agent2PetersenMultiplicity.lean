@@ -156,7 +156,7 @@ independent of girth `g`. -/
 theorem pigeonhole_bridge_difference_bound (f : ℕ → ℤ) (k : ℕ) (hk : 1 ≤ k) :
     ∃ i < k, (k : ℤ) * (f (i + 1) - f i) ≤ f k - f 0 := by
   by_contra h
-  push_neg at h
+  push Not at h
   have hall : ∀ i < k, (f k - f 0) + 1 ≤ (k : ℤ) * f (i + 1) - (k : ℤ) * f i := by
     intro i hi
     have hi' : f k - f 0 < (k : ℤ) * (f (i + 1) - f i) := h i hi
@@ -297,7 +297,7 @@ theorem dyadic_octave_contains_power_of_two :
     ∀ N : ℕ, 1 ≤ N → ∃ k : ℕ, N ≤ 2 ^ k ∧ 2 ^ k < 2 * N := by
   intro N
   induction N using Nat.strong_induction_on with
-  | h n ih =>
+  | ind n ih =>
       intro hn
       by_cases hn1 : n = 1
       · subst hn1
