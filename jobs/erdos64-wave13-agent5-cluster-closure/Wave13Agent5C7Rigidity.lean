@@ -683,10 +683,10 @@ theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [De
                       have hnd_r1 : (Walk.cons h2 r2).support.Nodup := by
                         simpa [Walk.support_cons] using hnd
                       have hne_vj : vj ≠ u := by intro heq; subst heq; exact hnb.1 rfl
-                      have hne_ui : ui ≠ v' := by
+                      have hne_ui : ui ≠ v := by
                         intro heq; subst heq
                         simp only [Walk.support_cons, List.nodup_cons] at hnd_r1
-                        have hm : v' ∈ r2.support := by
+                        have hm : v ∈ r2.support := by
                           rw [hr2_eq, Walk.support_append]
                           exact List.mem_append_left _ (Walk.end_mem_support q)
                         exact hnd_r1.1 hm
@@ -698,14 +698,14 @@ theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [De
                         simp only [Walk.support_cons, Walk.support_nil, List.tail_cons,
                           List.nodup_append, List.nodup_singleton, List.mem_singleton, true_and] at hnd_r2
                         exact hnd_r2.2 u hm u rfl rfl
-                      have hv_not_q : v' ∉ q.support := by
+                      have hv_not_q : v ∉ q.support := by
                         intro hm
                         simp only [Walk.support_cons, List.nodup_cons] at hnd_r1
                         exact hnd_r1.1 (by rw [hr2_eq, Walk.support_append]; exact List.mem_append_left _ hm)
                       have hui_mem : ui ∈ U2 :=
                         Finset.mem_erase.mpr ⟨hne_ui, (G.mem_neighborFinset u ui).mpr hlast.symm⟩
                       have hvj_mem : vj ∈ V2 :=
-                        Finset.mem_erase.mpr ⟨hne_vj, (G.mem_neighborFinset v' vj).mpr h2⟩
+                        Finset.mem_erase.mpr ⟨hne_vj, (G.mem_neighborFinset v vj).mpr h2⟩
                       have hpair : (ui, vj) ∈ PairSet := by
                         simp only [PairSet, Finset.mem_filter, Finset.mem_product]
                         refine ⟨⟨hui_mem, hvj_mem⟩, q.reverse, ?_, ?_, ?_⟩
