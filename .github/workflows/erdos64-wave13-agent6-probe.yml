@@ -1,0 +1,90 @@
+name: E64 Wave 13 Agent 6 — Move 6 Differential & Move 7 Boundary/Frontier Probe
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave13-agent6-probe/**'
+      - '.github/workflows/erdos64-wave13-agent6-probe.yml'
+  workflow_dispatch:
+
+jobs:
+  probe1-move6-and-probe2-move7a:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Probe 1 & Probe 2 (C++20 + OpenMP)
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          g++ --version
+          nproc
+          g++ -O3 -std=c++20 -fopenmp -march=native probe1_move6_pow3_vs_pow2.cpp -o probe1
+          g++ -O3 -std=c++20 -fopenmp -march=native probe2_move7a_open_corners.cpp -o probe2
+      - name: Run Probe 1 (Move 6 Analogous-World Differential)
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          ./probe1 --out probe1_move6_results.json | tee probe1_move6.log
+      - name: Run Probe 2 (Move 7A Open Corners Stress Test)
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          ./probe2 --out probe2_move7a_results.json | tee probe2_move7a.log
+      - name: Run Independent Exact Python Verifier
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          python3 verify_wave13_agent6.py probe1_move6_results.json probe2_move7a_results.json none.json | tee verify_p1_p2.log
+      - name: Upload Probe 1 & 2 Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave13-agent6-probe1-probe2
+          path: |
+            jobs/erdos64-wave13-agent6-probe/*.log
+            jobs/erdos64-wave13-agent6-probe/*.json
+
+  probe3-n36-inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Probe 3 (C++20 + OpenMP)
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          g++ -O3 -std=c++20 -fopenmp -march=native probe3_move7b_n36_n38_frontier.cpp -o probe3
+      - name: Inspect ALL 17,408 g>=7 C_8=0 Near2 Graphs at n=36 + Controls
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          {
+            ./probe3 --n 34 --split 10
+            ./probe3 --n 36 --relax
+            ./probe3 --n 36 --split 12 --inspect --out probe3_n36_inspect.json
+            python3 verify_wave13_agent6.py none.json none.json probe3_n36_inspect.json
+          } | tee probe3_n36_inspect.log
+      - name: Upload Probe 3 n=36 Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave13-agent6-probe3-n36
+          path: |
+            jobs/erdos64-wave13-agent6-probe/probe3_n36_inspect.log
+            jobs/erdos64-wave13-agent6-probe/probe3_n36_inspect.json
+
+  probe3-n38-frontier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Probe 3 (C++20 + OpenMP)
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          g++ -O3 -std=c++20 -fopenmp -march=native probe3_move7b_n36_n38_frontier.cpp -o probe3
+      - name: Run Exact g>=7 EG2-CORE n=38 Shard ${{ matrix.shard }}/8 (15-min budget)
+        run: |
+          cd jobs/erdos64-wave13-agent6-probe
+          ./probe3 --n 38 --split 13 --shard-idx ${{ matrix.shard }} --shard-total 8 --time-limit 900 | tee probe3_n38_s${{ matrix.shard }}.log
+      - name: Upload Shard Log
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave13-agent6-probe3-n38-s${{ matrix.shard }}
+          path: jobs/erdos64-wave13-agent6-probe/probe3_n38_s${{ matrix.shard }}.log
