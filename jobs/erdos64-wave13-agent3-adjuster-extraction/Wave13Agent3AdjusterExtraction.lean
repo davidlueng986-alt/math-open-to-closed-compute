@@ -684,6 +684,7 @@ theorem subexpander_short_path_between_sets
     · exact hUa x h1
     · exact hUz x (by simpa [SimpleGraph.Walk.support_reverse] using List.mem_of_mem_tail h2)
 
+omit [Fintype V] in
 private lemma trim_walk_A_to_Z
     {G : SimpleGraph V} {A Z : Finset V}
     {a z : V} (w : G.Walk a z) (hw : w.IsPath)
@@ -939,12 +940,10 @@ theorem expander_cycle_in_window
     have hx_w : x ∈ w.support := by
       simpa [SimpleGraph.Walk.support_reverse] using hx_rev
     have hx_nea : x ≠ a := by
-      have hlast : w.reverse.support.getLast (SimpleGraph.Walk.support_ne_nil _) = a :=
-        SimpleGraph.Walk.getLast_support _
       have hrev_nodup : w.reverse.support.Nodup := by
         rw [SimpleGraph.Walk.support_reverse]; exact List.nodup_reverse.mpr hw_path.support_nodup
       have hsplit : w.reverse.support = seg2 ++ [a] := by
-        simp [seg2, hlast]
+        simp [seg2]
       rw [hsplit] at hrev_nodup
       intro hxa
       rw [hxa] at hx2
@@ -1350,6 +1349,7 @@ private def listToWalk (G : SimpleGraph V) :
       fun i hi => hadj (i + 1) (by simpa using hi)
     SimpleGraph.Walk.cons hxy (listToWalk G (y :: rest) (List.cons_ne_nil y rest) htail)
 
+omit [Fintype V] [DecidableEq V] in
 private lemma listToWalk_support (G : SimpleGraph V) :
     ∀ (L : List V) (hL : L ≠ [])
       (hadj : ∀ (i : ℕ) (hi : i + 1 < L.length), G.Adj L[i] L[i + 1]),
@@ -1361,6 +1361,7 @@ private lemma listToWalk_support (G : SimpleGraph V) :
     congr 1
     exact listToWalk_support G (y :: rest) (List.cons_ne_nil y rest) _
 
+omit [Fintype V] [DecidableEq V] in
 private lemma listToWalk_length (G : SimpleGraph V) (L : List V) (hL : L ≠ [])
     (hadj : ∀ (i : ℕ) (hi : i + 1 < L.length), G.Adj L[i] L[i + 1]) :
     (listToWalk G L hL hadj).length + 1 = L.length := by
