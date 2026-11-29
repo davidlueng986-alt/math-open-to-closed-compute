@@ -200,20 +200,23 @@ theorem odd_char_quaternary_sigma2_resonance
   generalize χ.val k₁ = x at hx ⊢
   generalize χ.val k₂ = y at hy ⊢
   generalize χ.val m = z at hz ⊢
-  rw [Int.mul_neg, Int.mul_neg, Int.neg_mul, Int.neg_neg]
-  calc (x * y * (z * x)) * (z * y)
-      = (x * (y * (z * x))) * (z * y) := by rw [Int.mul_assoc]
-    _ = (x * ((z * x) * y)) * (z * y) := by rw [Int.mul_comm y (z * x)]
-    _ = (x * (z * (x * y))) * (z * y) := by rw [Int.mul_assoc z x y]
-    _ = (x * ((x * y) * z)) * (z * y) := by rw [Int.mul_comm z (x * y)]
-    _ = ((x * (x * y)) * z) * (z * y) := by rw [← Int.mul_assoc x (x * y) z]
-    _ = (((x * x) * y) * z) * (z * y) := by rw [← Int.mul_assoc x x y]
-    _ = ((1 * y) * z) * (z * y) := by rw [hx]
-    _ = (y * z) * (z * y) := by rw [Int.one_mul]
-    _ = y * (z * (z * y)) := by rw [Int.mul_assoc]
+  rw [Int.mul_neg (x * y * -(z * x)) (z * y)]
+  rw [Int.mul_neg (x * y) (z * x)]
+  rw [Int.neg_mul (x * y * (z * x)) (z * y)]
+  rw [Int.neg_neg]
+  calc x * y * (z * x) * (z * y)
+      = x * (y * (z * x)) * (z * y) := by rw [Int.mul_assoc x y (z * x)]
+    _ = x * ((z * x) * y) * (z * y) := by rw [Int.mul_comm y (z * x)]
+    _ = x * (z * (x * y)) * (z * y) := by rw [Int.mul_assoc z x y]
+    _ = x * ((x * y) * z) * (z * y) := by rw [Int.mul_comm z (x * y)]
+    _ = (x * (x * y)) * z * (z * y) := by rw [← Int.mul_assoc x (x * y) z]
+    _ = ((x * x) * y) * z * (z * y) := by rw [← Int.mul_assoc x x y]
+    _ = (1 * y) * z * (z * y) := by rw [hx]
+    _ = y * z * (z * y) := by rw [Int.one_mul y]
+    _ = y * (z * (z * y)) := by rw [Int.mul_assoc y z (z * y)]
     _ = y * ((z * z) * y) := by rw [← Int.mul_assoc z z y]
     _ = y * (1 * y) := by rw [hz]
-    _ = y * y := by rw [Int.one_mul]
+    _ = y * y := by rw [Int.one_mul y]
     _ = 1 := hy
 
 /-! ### Exact Finite-List Cauchy-Schwarz & Symmetric DSMV Reduction (`P'_sym => R > 0`) -/
@@ -336,12 +339,13 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
               = A * a * a * B - a * a * D * D + A * A * B - A * D * D := by
             rw [Int.add_mul, Int.mul_sub, Int.mul_sub]
             have e1 : a * a * (A * B) = A * a * a * B := by
-              simp only [Int.mul_assoc]
-              rw [Int.mul_left_comm a A B, Int.mul_comm a A]
-              simp only [Int.mul_assoc]
-            have e2 : a * a * (D * D) = a * a * D * D := by simp only [Int.mul_assoc]
-            have e3 : A * (A * B) = A * A * B := by simp only [Int.mul_assoc]
-            rw [e1, e2, e3]
+              rw [Int.mul_assoc a a (A * B), Int.mul_left_comm a A B,
+                  Int.mul_left_comm a A (a * B), ← Int.mul_assoc A a (a * B),
+                  ← Int.mul_assoc (A * a) a B]
+            have e2 : a * a * (D * D) = a * a * D * D := (Int.mul_assoc (a * a) D D).symm
+            have e3 : A * (A * B) = A * A * B := (Int.mul_assoc A A B).symm
+            have e4 : A * (D * D) = A * D * D := (Int.mul_assoc A D D).symm
+            rw [e1, e2, e3, e4]
             omega
           rw [lhs1, lhs2, rhs1, rhs2]
           have distA :
