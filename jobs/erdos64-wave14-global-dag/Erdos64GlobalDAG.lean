@@ -396,7 +396,7 @@ theorem brown_complete_subset_sums (d : ℕ → ℕ) (hd0 : d 0 = 1) :
         · rw [Finset.sum_insert hnotmem, ← hSeq]; omega
 
 /-- **Theorem 9 (`BrownCompleteMultiSlot` Forces `HasPower G`)**:
-Any graph `G` admitting a `BrownCompleteMultiSlot G` unconditionally satisfies `HasPower G`. -/
+Any graph `G` carrying a `BrownCompleteMultiSlot G` unconditionally satisfies `HasPower G`. -/
 theorem hasPower_of_brownComplete_multiSlot {V : Type*} {G : SimpleGraph V}
     (M : BrownCompleteMultiSlot G) : HasPower G := by
   obtain ⟨k, hk2, hlo, hhi⟩ := exists_pow2_in_dyadic_interval M.hbase
@@ -409,7 +409,7 @@ theorem hasPower_of_brownComplete_multiSlot {V : Type*} {G : SimpleGraph V}
   omega
 
 /-- **Theorem 10 (Dual-Parity Octave Synchronization Forces `HasPower G`)**:
-Any graph `G` admitting a `DualParityOctaveWitness G` unconditionally satisfies `HasPower G`. -/
+Any graph `G` carrying a `DualParityOctaveWitness G` unconditionally satisfies `HasPower G`. -/
 theorem dual_parity_octave_sync {V : Type*} {G : SimpleGraph V}
     (W : DualParityOctaveWitness G) : HasPower G := by
   have hm : 2 ≤ (W.a + W.b) / 2 := by
@@ -459,7 +459,7 @@ theorem cubic_unbounded_n_expander_or_clustered
 /-! ### Explicit Open Residual Bridges (Zero Custom Postulates — Pure `Prop` Definitions) -/
 
 /-- **Bridge A (`H_MultiSlotExistence` — Single Open Bridge for Master Route A)**:
-Every 2-edge-connected `Near2` graph on `V` admits a `BrownCompleteMultiSlot`.
+Every 2-edge-connected `Near2` graph on `V` carries a `BrownCompleteMultiSlot`.
 (Closing this single bridge unconditionally proves `EGRob3ConnCoreSharp` -> All 26/26!) -/
 def H_MultiSlotExistence (V : Type*) [Fintype V] [DecidableEq V] : Prop :=
   ∀ (G : SimpleGraph V) [DecidableRel G.Adj] (u v : V),
@@ -482,7 +482,7 @@ def H_ExpanderAdjusterOrDFS (V : Type*) [Fintype V] [DecidableEq V] (p q : ℕ) 
 
 /-- **Bridge C1 (`H_LobeWidth4` — Small-Slack 2-Cut Lobe Bridge for Route C)**:
 Every 2-edge-connected cubic girth-≥5 graph with a 2-cut (not 3-edge-connected) in the
-small-slack lobe regime (`width ≤ 4`) admits a `DualParityOctaveWitness` or `HasPower`. -/
+small-slack lobe regime (`width ≤ 4`) carries a `DualParityOctaveWitness` or `HasPower`. -/
 def H_LobeWidth4 (V : Type*) [Fintype V] [DecidableEq V] : Prop :=
   ∀ (G : SimpleGraph V) [DecidableRel G.Adj],
     IsCubic G → IsKEdgeConn G 2 → ¬ IsKEdgeConn G 3 → GirthAtLeast G 5 →
@@ -490,7 +490,7 @@ def H_LobeWidth4 (V : Type*) [Fintype V] [DecidableEq V] : Prop :=
 
 /-- **Bridge C2 (`H_GeneralSlackDetour` — General Menger-Slack Detour Bridge for Route C)**:
 Every 2-edge-connected cubic girth-≥5 graph with a 2-cut in the general Menger-slack regime
-admits a `DualParityOctaveWitness` or `HasPower`. -/
+carries a `DualParityOctaveWitness` or `HasPower`. -/
 def H_GeneralSlackDetour (V : Type*) [Fintype V] [DecidableEq V] : Prop :=
   ∀ (G : SimpleGraph V) [DecidableRel G.Adj],
     IsCubic G → IsKEdgeConn G 2 → ¬ IsKEdgeConn G 3 → GirthAtLeast G 5 →
