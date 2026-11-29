@@ -60,9 +60,11 @@ lemma coeff_eq_zero_of_two_X_deriv_eq_sub_one {K : Type*} [Field K] [CharZero K]
   | succ m =>
     have hc := congrArg (fun f : K[X] => f.coeff (m + 1)) h
     have h2 : (2 : K[X]) = C (2 : K) := (map_ofNat C 2).symm
+    have h1coeff : (1 : K[X]).coeff (m + 1) = 0 := by
+      rw [coeff_one]
+      simp
     rw [mul_assoc, h2, coeff_C_mul, coeff_X_mul, coeff_derivative,
-      coeff_sub, coeff_one, ite_eq_right.mpr (fun h0 => absurd h0 (Nat.succ_ne_zero m)),
-      sub_zero] at hc
+      coeff_sub, h1coeff, sub_zero] at hc
     have hfactor : (((2 * m + 1 : ℕ) : K)) * P.coeff (m + 1) = 0 := by
       push_cast
       linear_combination hc
