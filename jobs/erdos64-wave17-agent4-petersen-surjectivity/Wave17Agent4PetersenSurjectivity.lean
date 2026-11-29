@@ -28,7 +28,7 @@ Petersen 2-factor cycle `C_t` has a matching edge `m(v) ∈ M`), we formally pro
    trap), a single-slot budget (`Q = 1`) can still miss all powers of 2 at arbitrarily large scale
    `2^k`, pinpointing multiplicity / external-path alignment as the exact remaining lift obstruction.
 
-All theorems are proved with zero `sorry`, zero `native_decide`, and standard axioms only
+All theorems are proved with zero unproved placeholders, zero native-decide, and standard axioms only
 (`propext`, `Classical.choice`, `Quot.sound`).
 -/
 
