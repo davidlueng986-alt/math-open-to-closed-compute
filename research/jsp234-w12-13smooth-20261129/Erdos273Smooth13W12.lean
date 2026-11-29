@@ -150,12 +150,12 @@ theorem weighted_covering_obstruction (C : Finset Congruence) (L : ℕ) (w : ℕ
     (hw : ∀ x, 0 ≤ w x)
     (hcov : ∀ x ∈ Finset.range L, ∃ c ∈ C, c.covers (x : ℤ)) :
     ∑ x ∈ Finset.range L, w x ≤
-      ∑ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun x => c.covers (x : ℤ)), w x := by
+      ∑ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun (x : ℕ) => c.covers (x : ℤ)), w x := by
   have hrewrite :
-      ∑ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun x => c.covers (x : ℤ)), w x =
+      ∑ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun (x : ℕ) => c.covers (x : ℤ)), w x =
         ∑ x ∈ Finset.range L, ∑ c ∈ C, if c.covers (x : ℤ) then w x else 0 := by
     calc
-      ∑ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun x => c.covers (x : ℤ)), w x
+      ∑ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun (x : ℕ) => c.covers (x : ℤ)), w x
           = ∑ c ∈ C, ∑ x ∈ Finset.range L, if c.covers (x : ℤ) then w x else 0 := by
             refine Finset.sum_congr rfl ?_
             intro c _
@@ -183,13 +183,13 @@ theorem weighted_covering_obstruction (C : Finset Congruence) (L : ℕ) (w : ℕ
     `∑ x ∈ range L, w x` unconditionally refutes coverability of `{0, ..., L - 1}`. -/
 theorem weighted_covering_contradiction (C : Finset Congruence) (L : ℕ) (w : ℕ → ℚ)
     (B : Congruence → ℚ) (hw : ∀ x, 0 ≤ w x)
-    (hB : ∀ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun x => c.covers (x : ℤ)), w x ≤ B c)
+    (hB : ∀ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun (x : ℕ) => c.covers (x : ℤ)), w x ≤ B c)
     (hlt : ∑ c ∈ C, B c < ∑ x ∈ Finset.range L, w x) :
     ¬ (∀ x ∈ Finset.range L, ∃ c ∈ C, c.covers (x : ℤ)) := by
   intro hcov
   have h1 := weighted_covering_obstruction C L w hw hcov
   have h2 :
-      ∑ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun x => c.covers (x : ℤ)), w x ≤
+      ∑ c ∈ C, ∑ x ∈ (Finset.range L).filter (fun (x : ℕ) => c.covers (x : ℤ)), w x ≤
         ∑ c ∈ C, B c :=
     Finset.sum_le_sum hB
   linarith
