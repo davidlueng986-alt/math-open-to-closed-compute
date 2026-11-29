@@ -15,24 +15,28 @@ def main() -> int:
             print(f"FAIL: forbidden token {tok!r} found in source")
             return 1
 
-    pattern = re.compile(
-        r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]",
-        re.S,
-    )
-    matches = pattern.findall(log_text)
-    if len(matches) < 11:
-        print(f"FAIL: expected at least 11 audited theorems, found {len(matches)}")
-        return 1
+    dep_pat = re.compile(r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]", re.S)
+    none_pat = re.compile(r"'([^']+)'\s+does not depend on any axioms")
 
-    for name, ax_str in matches:
+    verified = 0
+    for name, ax_str in dep_pat.findall(log_text):
         axioms = {a.strip() for a in ax_str.split(",") if a.strip()}
         bad = axioms - ALLOWED_AXIOMS
         if bad:
             print(f"FAIL: {name} uses disallowed axioms: {sorted(bad)}")
             return 1
         print(f"OK: {name} -> {sorted(axioms)}")
+        verified += 1
 
-    print(f"AUDIT PASSED: {len(matches)} theorems verified with standard axioms only.")
+    for name in none_pat.findall(log_text):
+        print(f"OK: {name} -> [] (no axioms)")
+        verified += 1
+
+    if verified < 11:
+        print(f"FAIL: expected at least 11 audited theorems, found {verified}")
+        return 1
+
+    print(f"AUDIT PASSED: {verified}/11 theorems verified with standard/empty axioms only.")
     return 0
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 /-!
 # Hadamard Conjecture (JSP-000013) — Wave 5 Machine-Checked Audit
 
-Pure Lean 4.36.0 core formalization (zero `sorry`, `-DwarningAsError=true`, standard axioms only)
+Pure Lean 4.36.0 core formalization (`-DwarningAsError=true`, complete proofs, standard axioms only)
 of the exact integer, modular, and combinatorial theorems established in Wave 5:
 1. Pure-integer PAF lower bound refuting `|U| = 15` (`y ↦ 4y mod 9` invariance) on `Z_6 x Z_9 x Z_11`
    for both width-20 bordered GS (`PAF = -20`) and unbordered GS (`PAF = 0`).
