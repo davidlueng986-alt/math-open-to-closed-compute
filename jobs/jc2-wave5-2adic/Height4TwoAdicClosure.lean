@@ -377,7 +377,7 @@ lemma v_lhs_ge_three_of_integral (hint : ∀ k, ((0 : ℝ) : WithTop ℝ) ≤ V.
         intro i _
         rw [V.v_mul]
         simpa using coe_add_le_add (hint i) (hint (n - i))
-      have h10 : ((1 : ℝ) : WithTop ℝ) ≤ ((1 : ℝ) : WithTop ℝ) + V.v _ := by
+      have h10 : ((1 : ℝ) : WithTop ℝ) ≤ ((1 : ℝ) : WithTop ℝ) + V.v (∑ i ∈ Finset.Ico 1 ((n + 1) / 2), S.p i * S.p (n - i)) := by
         simpa using coe_add_le_add (le_refl ((1 : ℝ) : WithTop ℝ)) hsum
       have h3 := coe_add_le_add hcoeff_ge2 h10
       rwa [show (2 : ℝ) + 1 = 3 by norm_num] at h3
@@ -1202,7 +1202,7 @@ lemma v_conv_double_odd_ge (f : ℕ → K) (E O α : ℝ)
     exact WithTop.coe_le_coe.mpr (by linarith [WithTop.coe_le_coe.mp hadd])
 
 lemma deg0_mod4_lock (α : ℝ)
-    (hEP_neg : S.E_P α < 0)
+    (_hEP_neg : S.E_P α < 0)
     (hconst : min (3 + 2 * S.E_P α) (2 * S.E_H α) < 0)
     (hOP : min (3 + 2 * S.E_P α) (2 * S.E_H α) < 4 + 2 * S.O_P α)
     (hOH : min (3 + 2 * S.E_P α) (2 * S.E_H α) < 1 + 2 * S.O_H α) :
