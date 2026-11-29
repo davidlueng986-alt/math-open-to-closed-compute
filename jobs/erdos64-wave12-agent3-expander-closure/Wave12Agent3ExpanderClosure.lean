@@ -59,8 +59,8 @@ lemma ball_nonempty (G : SimpleGraph V) (r : ℕ) {S : Finset V} (hS : S.Nonempt
     (ball G r S).Nonempty :=
   hS.mono (ball_mono G (Nat.zero_le r) S)
 
-/-- `w.toPath` has length at most `w.length` (elementary proof via `toFinset` cardinality). -/
 omit [Fintype V] in
+/-- `w.toPath` has length at most `w.length` (elementary proof via `toFinset` cardinality). -/
 lemma walk_toPath_length_le {G : SimpleGraph V} {a b : V} (w : G.Walk a b) :
     w.toPath.1.length ≤ w.length := by
   have hnodup : w.toPath.1.support.Nodup := w.toPath.2.support_nodup
@@ -680,7 +680,9 @@ theorem brown_even_subset_sum_complete (d : List ℕ)
         simp only [List.length_cons, Nat.succ.injEq] at hlen
         simp only [List.map_cons, List.zipWith_cons_cons, List.sum_cons]
         rw [ih xs hlen]
-        cases b <;> (simp; omega)
+        cases b
+        · simp
+        · simp; omega
   rw [hzip, hval]
   omega
 
