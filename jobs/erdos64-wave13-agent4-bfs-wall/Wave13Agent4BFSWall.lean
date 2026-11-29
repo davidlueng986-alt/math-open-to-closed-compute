@@ -39,7 +39,8 @@ This module formalizes four wall-narrowing unbounded-`n` results for Erdős Prob
    graph has an external neighbor at ALL `L` vertices (breaking `subdiv3 H`'s mod-3 port spacing).
 -/
 
-/-- Erdős–Gyárfás property: existence of a simple cycle of length `2^k` (`k ≥ 2`). -/\ndef HasPower {V : Type*} (G : SimpleGraph V) : Prop :=
+/-- Erdős–Gyárfás property: existence of a simple cycle of length `2^k` (`k ≥ 2`). -/
+def HasPower {V : Type*} (G : SimpleGraph V) : Prop :=
   ∃ (v : V) (p : G.Walk v v) (k : ℕ), 2 ≤ k ∧ p.IsCycle ∧ p.length = 2 ^ k
 
 /-- Ordered edge boundary count `e(S, V \ S)` of a vertex set `S`. -/
@@ -62,7 +63,7 @@ abbrev DirEdge {V : Type*} (H : SimpleGraph V) := { e : V × V // H.Adj e.1 e.2 
 
 /-- Reverse a directed edge of `H`. -/
 def DirEdge.rev {V : Type*} {H : SimpleGraph V} (e : DirEdge H) : DirEdge H :=
-  ⟨(e.1.2, e.1.1), H.symm e.2⟩
+  ⟨(e.1.2, e.1.1), H.adj_comm.mp e.2⟩
 
 lemma DirEdge.rev_rev {V : Type*} {H : SimpleGraph V} (e : DirEdge H) :
     e.rev.rev = e := by
@@ -86,17 +87,17 @@ def subdiv3 {V : Type*} (H : SimpleGraph V) : SimpleGraph (SubdivV H) where
     | Sum.inr e, Sum.inl u => e.1.1 = u
     | Sum.inr e₁, Sum.inr e₂ => e₂ = e₁.rev
     | Sum.inl _, Sum.inl _ => False
-  symm := by
+  symm := ⟨by
     intro x y h
     cases x <;> cases y <;> simp only at h ⊢
     · exact h
     · exact h
-    · subst h; exact (DirEdge.rev_rev _).symm
-  loopless := by
+    · subst h; exact (DirEdge.rev_rev _).symm⟩
+  loopless := ⟨by
     intro x h
     cases x with
     | inl u => exact h
-    | inr e => exact DirEdge.rev_ne e h.symm
+    | inr e => exact DirEdge.rev_ne e h.symm⟩
 
 /-- Non-backtracking predicate for walks. -/
 def NoBacktrack {α : Type*} {G : SimpleGraph α} :
@@ -125,7 +126,7 @@ lemma subdiv3_walk_inl_length_dvd_three {V : Type*} (H : SimpleGraph V) :
       NoBacktrack w → 3 ∣ w.length := by
   intro u v w
   induction hlen : w.length using Nat.strong_induction_on generalizing u v with
-  | h m ih =>
+  | ind m ih =>
     intro hnb
     cases w with
     | nil => simp
@@ -207,8 +208,9 @@ lemma subdiv3_cycle_visits_inl {V : Type*} (H : SimpleGraph V) {x : SubdivV H}
 theorem subdiv3_cycle_length_dvd_three {V : Type*} (H : SimpleGraph V) {x : SubdivV H}
     (p : (subdiv3 H).Walk x x) (hp : p.IsCycle) :
     3 ∣ p.length := by
+  classical
   rcases subdiv3_cycle_visits_inl H p hp with ⟨u, hmem⟩
-  let p' := p.rotate hmem
+  let p' := p.rotate (Sum.inl u) hmem
   have hp' : p'.IsCycle := hp.rotate hmem
   have hdvd : 3 ∣ p'.length :=
     subdiv3_walk_inl_length_dvd_three H p' (noBacktrack_of_isTrail hp'.isTrail)
@@ -242,16 +244,16 @@ theorem subdiv3_degree_le_three {V : Type*} [Fintype V] [DecidableEq V]
         | Sum.inr e => e.1.2
       refine Finset.card_le_card_of_injOn f ?_ ?_
       · intro y hy
-        rw [SimpleGraph.mem_neighborFinset] at hy
+        simp only [Finset.mem_coe, SimpleGraph.mem_neighborFinset] at hy ⊢
         cases y with
         | inl _ => exact False.elim hy
         | inr e =>
-          simp only [f, SimpleGraph.mem_neighborFinset]
+          simp only [f]
           have he : e.1.1 = u := hy
           rw [← he]
           exact e.2
       · intro y₁ hy₁ y₂ hy₂ hfeq
-        rw [SimpleGraph.mem_neighborFinset] at hy₁ hy₂
+        simp only [Finset.mem_coe, SimpleGraph.mem_neighborFinset] at hy₁ hy₂
         cases y₁ with
         | inl _ => exact False.elim hy₁
         | inr e₁ =>
@@ -294,8 +296,8 @@ lemma edgeCut_compl {α : Type*} [Fintype α] [DecidableEq α]
   rw [compl_compl, Finset.sum_comm]
   refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
   by_cases h : G.Adj u v
-  · simp [h, G.symm h]
-  · have h' : ¬ G.Adj v u := fun hvu => h (G.symm hvu)
+  · simp [h, G.adj_comm.mp h]
+  · have h' : ¬ G.Adj v u := fun hvu => h (G.adj_comm.mp hvu)
     simp [h, h']
 
 /-- Per-directed-edge contribution to `edgeCut (subdiv3 H) S`. -/
@@ -307,7 +309,7 @@ noncomputable def dirCutContrib {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- Exact decomposition of `edgeCut (subdiv3 H) S` across all directed edges `e : DirEdge H`. -/
 lemma subdiv3_edgeCut_eq_sum {V : Type*} [Fintype V] [DecidableEq V]
-    (H : SimpleGraph V) (S : Finset (SubdivV H)) :
+    (H : SimpleGraph V) [DecidableRel H.Adj] (S : Finset (SubdivV H)) :
     edgeCut (subdiv3 H) S = ∑ e : DirEdge H, dirCutContrib H S e := by
   classical
   have hEdge :
@@ -315,18 +317,19 @@ lemma subdiv3_edgeCut_eq_sum {V : Type*} [Fintype V] [DecidableEq V]
       ∑ x : SubdivV H, ∑ y : SubdivV H,
         if x ∈ S ∧ y ∉ S ∧ (subdiv3 H).Adj x y then 1 else 0 := by
     unfold edgeCut
-    rw [← Finset.sum_filter (p := fun x => x ∈ S)]
-    have hfilt : Finset.univ.filter (fun x : SubdivV H => x ∈ S) = S := by
-      ext x; simp
-    rw [hfilt]
-    refine Finset.sum_congr rfl fun x hx => ?_
-    rw [← Finset.sum_filter (p := fun y => y ∉ S)]
-    have hfilt2 : Finset.univ.filter (fun y : SubdivV H => y ∉ S) = Sᶜ := by
-      ext y; simp
-    rw [hfilt2]
-    refine Finset.sum_congr rfl fun y hy => ?_
-    have hy' : y ∉ S := Finset.mem_compl.mp hy
-    simp [hx, hy']
+    rw [← Finset.sum_subset (Finset.subset_univ S)]
+    · refine Finset.sum_congr rfl fun x hx => ?_
+      rw [← Finset.sum_subset (Finset.subset_univ Sᶜ)]
+      · refine Finset.sum_congr rfl fun y hy => ?_
+        have hy' : y ∉ S := Finset.mem_compl.mp hy
+        simp [hx, hy']
+      · intro y _ hyc
+        have hyS : y ∈ S := by
+          by_contra h
+          exact hyc (Finset.mem_compl.mpr h)
+        simp [hyS]
+    · intro x _ hxS
+      simp [hxS]
   rw [hEdge]
   rw [Fintype.sum_sum_type]
   have hL :
@@ -375,7 +378,7 @@ lemma subdiv3_edgeCut_eq_sum {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- Lifting the base edge cut: `edgeCut H A ≤ edgeCut (subdiv3 H) S`. -/
 lemma subdiv3_edgeCut_ge_base {V : Type*} [Fintype V] [DecidableEq V]
-    (H : SimpleGraph V) (S : Finset (SubdivV H)) :
+    (H : SimpleGraph V) [DecidableRel H.Adj] (S : Finset (SubdivV H)) :
     edgeCut H (Finset.univ.filter (fun u : V => Sum.inl u ∈ S)) ≤ edgeCut (subdiv3 H) S := by
   classical
   let A : Finset V := Finset.univ.filter (fun u : V => Sum.inl u ∈ S)
@@ -386,16 +389,19 @@ lemma subdiv3_edgeCut_ge_base {V : Type*} [Fintype V] [DecidableEq V]
     have h1 : (∑ u ∈ A, ∑ v ∈ Aᶜ, if H.Adj u v then 1 else 0) =
         ((Finset.univ : Finset (V × V)).filter (fun p => p.1 ∈ A ∧ p.2 ∉ A ∧ H.Adj p.1 p.2)).card := by
       rw [Finset.card_filter, Fintype.sum_prod_type]
-      rw [← Finset.sum_filter (p := fun u => u ∈ A)]
-      have hA : Finset.univ.filter (fun u => u ∈ A) = A := by ext u; simp
-      rw [hA]
-      refine Finset.sum_congr rfl fun u hu => ?_
-      rw [← Finset.sum_filter (p := fun v => v ∉ A)]
-      have hAc : Finset.univ.filter (fun v => v ∉ A) = Aᶜ := by ext v; simp
-      rw [hAc]
-      refine Finset.sum_congr rfl fun v hv => ?_
-      have hv' : v ∉ A := Finset.mem_compl.mp hv
-      simp [hu, hv']
+      rw [← Finset.sum_subset (Finset.subset_univ A)]
+      · refine Finset.sum_congr rfl fun u hu => ?_
+        rw [← Finset.sum_subset (Finset.subset_univ Aᶜ)]
+        · refine Finset.sum_congr rfl fun v hv => ?_
+          have hv' : v ∉ A := Finset.mem_compl.mp hv
+          simp [hu, hv']
+        · intro v _ hvc
+          have hvA : v ∈ A := by
+            by_contra h
+            exact hvc (Finset.mem_compl.mpr h)
+          simp [hvA]
+      · intro u _ huA
+        simp [huA]
     rw [h1]
     refine Finset.card_bij (fun p hp => ⟨p, (Finset.mem_filter.mp hp).2.2.2⟩) ?_ ?_ ?_
     · intro p hp
@@ -438,9 +444,17 @@ lemma subdiv3_edgeCut_ge_base {V : Type*} [Fintype V] [DecidableEq V]
         have he' := (Finset.mem_filter.mp he).2
         have huS : Sum.inl e.1.1 ∈ S := (Finset.mem_filter.mp he'.1).2
         have hvS : Sum.inl e.1.2 ∉ S := fun hv => he'.2 (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hv⟩)
+        have hrev_fst : e.rev.1.1 = e.1.2 := rfl
+        have hrev_rev : e.rev.rev = e := DirEdge.rev_rev e
         unfold dirCutContrib
-        by_cases h1 : Sum.inr e ∈ S <;> by_cases h2 : Sum.inr e.rev ∈ S <;>
-          simp [DirEdge.rev, huS, hvS, h1, h2]
+        rw [hrev_fst, hrev_rev]
+        by_cases h1 : Sum.inr e ∈ S
+        · by_cases h2 : Sum.inr e.rev ∈ S
+          · simp [huS, hvS, h1, h2]
+          · simp [huS, hvS, h1, h2]
+        · by_cases h2 : Sum.inr e.rev ∈ S
+          · simp [huS, hvS, h1, h2]
+          · simp [huS, hvS, h1, h2]
   rw [Finset.sum_add_distrib, ← hrev_sum] at hpair
   omega
 
@@ -455,26 +469,41 @@ lemma subdiv3_subdiv_card_le {V : Type*} [Fintype V] [DecidableEq V]
   let B : Finset (DirEdge H) := Finset.univ.filter (fun e : DirEdge H => Sum.inr e ∈ S)
   let B_in : Finset (DirEdge H) := B.filter (fun e => e.1.1 ∈ A)
   let B_out : Finset (DirEdge H) := B.filter (fun e => e.1.1 ∉ A)
-  have hsplit : B.card = B_in.card + B_out.card := (Finset.filter_card_add_filter_neg_card_eq_card _).symm
+  have hsplit : B.card = B_in.card + B_out.card := by
+    have hdisj : Disjoint B_in B_out := by
+      rw [Finset.disjoint_left]
+      intro e h1 h2
+      exact (Finset.mem_filter.mp h2).2 (Finset.mem_filter.mp h1).2
+    have hunion : B_in ∪ B_out = B := by
+      ext e
+      simp only [B_in, B_out, Finset.mem_union, Finset.mem_filter]
+      tauto
+    rw [← hunion, Finset.card_union_of_disjoint hdisj]
   have hBin : B_in.card ≤ 3 * A.card := by
     have hle1 : B_in.card ≤ (Finset.univ.filter (fun p : V × V => p.1 ∈ A ∧ H.Adj p.1 p.2)).card := by
       refine Finset.card_le_card_of_injOn (fun e => e.1) ?_ ?_
       · intro e he
-        have he' := Finset.mem_filter.mp he
-        exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, he'.2, e.2⟩
+        simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at he ⊢
+        exact ⟨he.2, e.2⟩
       · intro e₁ _ e₂ _ h
         exact Subtype.ext h
     have hle2 : (Finset.univ.filter (fun p : V × V => p.1 ∈ A ∧ H.Adj p.1 p.2)).card ≤ 3 * A.card := by
       rw [Finset.card_filter, Fintype.sum_prod_type]
-      rw [← Finset.sum_filter (p := fun u => u ∈ A)]
-      have hA : Finset.univ.filter (fun u => u ∈ A) = A := by ext u; simp
-      rw [hA]
+      have hsumA :
+          (∑ x : V, ∑ y : V, if x ∈ A ∧ H.Adj x y then 1 else 0) =
+          ∑ u ∈ A, ∑ v : V, if H.Adj u v then 1 else 0 := by
+        symm
+        rw [← Finset.sum_subset (Finset.subset_univ A)]
+        · refine Finset.sum_congr rfl fun u hu => Finset.sum_congr rfl fun v _ => ?_
+          simp [hu]
+        · intro u _ huA
+          simp [huA]
+      rw [hsumA]
       calc
-        ∑ u ∈ A, ∑ v : V, (if u ∈ A ∧ H.Adj u v then 1 else 0)
+        ∑ u ∈ A, ∑ v : V, (if H.Adj u v then 1 else 0)
             = ∑ u ∈ A, H.degree u := by
-              refine Finset.sum_congr rfl fun u hu => ?_
-              simp only [hu, true_and, Finset.sum_boole, Nat.cast_id]
-              rw [← SimpleGraph.card_neighborFinset_eq_degree]
+              refine Finset.sum_congr rfl fun u _ => ?_
+              rw [Finset.sum_boole, Nat.cast_id, ← SimpleGraph.card_neighborFinset_eq_degree]
               congr 1; ext v; simp [SimpleGraph.mem_neighborFinset]
         _ ≤ ∑ _u ∈ A, 3 := Finset.sum_le_sum fun u _ => hdeg u
         _ = 3 * A.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
@@ -493,6 +522,7 @@ lemma subdiv3_subdiv_card_le {V : Type*} [Fintype V] [DecidableEq V]
         simp [hre, huS]
       _ ≤ ∑ e : DirEdge H, dirCutContrib H S e :=
         Finset.sum_le_univ_sum_of_nonneg fun _ => Nat.zero_le _
+  dsimp only [A, B] at hsplit hBin hBout
   omega
 
 /-- Control-System Barrier Theorem: for every cubic `c`-edge-expander `H` (`0 < c ≤ 1`,
@@ -658,7 +688,7 @@ lemma dfs_reaches_target {V : Type*} [Fintype V] [DecidableEq V]
   classical
   intro st
   induction hmeas : 2 * st.U.card + st.P.length using Nat.strong_induction_on generalizing st with
-  | h m ih =>
+  | ind m ih =>
     intro hle
     by_cases heq : st.A.card = target
     · exact ⟨st, heq⟩
@@ -723,7 +753,7 @@ lemma dfs_reaches_target {V : Type*} [Fintype V] [DecidableEq V]
                 refine ⟨?_, ?_⟩
                 · rw [← hP]; exact hyP
                 · rw [← hP]; exact st.P_nodup
-              P_path := ⟨G.symm hxy, by rw [← hP]; exact st.P_path⟩
+              P_path := ⟨G.adj_comm.mp hxy, by rw [← hP]; exact st.P_path⟩
               disj_AP := by
                 rw [List.toFinset_cons, Finset.disjoint_insert_right]
                 refine ⟨Finset.disjoint_right.mp st.disj_AU hyU, ?_⟩
@@ -823,15 +853,19 @@ theorem expander_linear_simple_path {V : Type*} [Fintype V] [DecidableEq V]
       disj_AU := Finset.disjoint_empty_left _
       disj_PU := by simp
       cover := by simp
-      no_AU_edge := fun _ h => absurd h (Finset.not_mem_empty _) }
+      no_AU_edge := fun _ h => by simp at h }
   rcases dfs_reaches_target G (Fintype.card V / 2) (Nat.div_le_self _ 2) st0 (Nat.zero_le _) with
     ⟨st, hAcard⟩
   have hAne : st.A.Nonempty := Finset.card_pos.mp (by omega)
   have hAhalf : 2 * st.A.card ≤ Fintype.card V := by omega
   have hcut_lo : c * (st.A.card : ℝ) ≤ (edgeCut G st.A : ℝ) := hexp st.A hAne hAhalf
   have hcut_hi_nat : edgeCut G st.A ≤ d * st.P.toFinset.card := by
-    unfold edgeCut
-    rw [Finset.sum_comm]
+    have hcomm : edgeCut G st.A = ∑ v ∈ st.Aᶜ, ∑ u ∈ st.A, if G.Adj u v then 1 else 0 := by
+      unfold edgeCut
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun v _ => Finset.sum_congr rfl fun u _ => ?_
+      simp
+    rw [hcomm]
     have hsub :
         ∑ v ∈ st.Aᶜ, (∑ u ∈ st.A, if G.Adj u v then 1 else 0) =
         ∑ v ∈ st.P.toFinset, (∑ u ∈ st.A, if G.Adj u v then 1 else 0) := by
@@ -857,7 +891,7 @@ theorem expander_linear_simple_path {V : Type*} [Fintype V] [DecidableEq V]
               rw [Finset.sum_boole, Nat.cast_id]
               refine Finset.card_le_card fun u hu => ?_
               simp only [Finset.mem_filter] at hu
-              exact (SimpleGraph.mem_neighborFinset G v u).mpr (G.symm hu.2)
+              exact (SimpleGraph.mem_neighborFinset G v u).mpr (G.adj_comm.mp hu.2)
             rw [SimpleGraph.card_neighborFinset_eq_degree] at h1
             exact h1.trans (hdeg v)
       _ = d * st.P.toFinset.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
@@ -871,8 +905,9 @@ theorem expander_linear_simple_path {V : Type*} [Fintype V] [DecidableEq V]
     have hApos : (0 : ℝ) < (st.A.card : ℝ) := by
       exact_mod_cast (by omega : 0 < st.A.card)
     have hpos : (0 : ℝ) < c * (st.A.card : ℝ) := mul_pos hc hApos
-    rw [hPe] at hcut_hi
-    simp at hcut_hi
+    have hcut_zero : (edgeCut G st.A : ℝ) ≤ 0 := by
+      rw [hPe] at hcut_hi
+      simpa using hcut_hi
     linarith
   cases hPl : st.P with
   | nil => simp [hPl] at hPpos
@@ -906,7 +941,7 @@ lemma cycle_mem_two_neighbors_in_support {V : Type*} [Fintype V] [DecidableEq V]
     (p : G.Walk v0 v0) (hp : p.IsCycle) :
     ∀ u ∈ p.support, 2 ≤ (G.neighborFinset u ∩ p.support.toFinset).card := by
   intro u hu
-  let q := p.rotate hu
+  let q := p.rotate u hu
   have hq : q.IsCycle := hp.rotate hu
   have hge : 3 ≤ q.length := hq.three_le_length
   have hsup_eq : q.support.toFinset = p.support.toFinset := by
@@ -914,7 +949,6 @@ lemma cycle_mem_two_neighbors_in_support {V : Type*} [Fintype V] [DecidableEq V]
     simp only [List.mem_toFinset]
     exact SimpleGraph.Walk.mem_support_rotate_iff p hu
   rw [← hsup_eq]
-  -- Extract first neighbor `a` (from `q`) and last neighbor `b` (from `q.reverse`)
   cases hq_eq : q with
   | nil => simp [hq_eq] at hge
   | cons h1 w1 =>
@@ -942,9 +976,6 @@ lemma cycle_mem_two_neighbors_in_support {V : Type*} [Fintype V] [DecidableEq V]
       have hab : a ≠ b := by
         intro heq
         subst heq
-        have hnd := hq.support_nodup
-        -- `q.support.tail` is Nodup; `a` is the head of `q.support.tail` and also the penultimate vertex
-        -- Equivalently, `s(u, a)` appears as both the first and last edge of `q`, contradicting `q.edges.Nodup`
         have he_first : s(u, a) = q.edges.head (by
             intro hnil
             have hlen0 : q.edges.length = 0 := by simp [hnil]
@@ -1047,34 +1078,37 @@ theorem cubic_expander_cycle_external_ports_ge {V : Type*} [Fintype V] [Decidabl
   have hSne : S.Nonempty := ⟨v0, List.mem_toFinset.mpr (SimpleGraph.Walk.start_mem_support p)⟩
   have hcut_lo : c * (S.card : ℝ) ≤ (edgeCut G S : ℝ) := hexp S hSne (by rw [hScard]; exact hHalf)
   have hcut_hi_nat : edgeCut G S ≤ (S.filter (fun u => ∃ w ∉ S, G.Adj u w)).card := by
-    unfold edgeCut
-    rw [Finset.card_filter]
+    have hEq : edgeCut G S = ∑ u ∈ S, (G.neighborFinset u ∩ Sᶜ).card := by
+      unfold edgeCut
+      refine Finset.sum_congr rfl fun u _ => ?_
+      have h1 : (∑ v ∈ Sᶜ, by classical exact if G.Adj u v then 1 else 0) =
+          (∑ v ∈ Sᶜ, if G.Adj u v then 1 else 0) :=
+        Finset.sum_congr rfl fun v _ => by simp
+      rw [h1, Finset.sum_boole, Nat.cast_id]
+      congr 1; ext v; simp [SimpleGraph.mem_neighborFinset, and_comm]
+    rw [hEq, Finset.card_filter]
     refine Finset.sum_le_sum fun u hu => ?_
     by_cases hEx : ∃ w ∉ S, G.Adj u w
     · simp only [hEx, ↓reduceIte]
       have hdeg_split :
-          (G.neighborFinset u ∩ S).card + (∑ w ∈ Sᶜ, if G.Adj u w then 1 else 0) = G.degree u := by
-        have hcomp : (∑ w ∈ Sᶜ, if G.Adj u w then 1 else 0) = (G.neighborFinset u ∩ Sᶜ).card := by
-          rw [Finset.sum_boole, Nat.cast_id]
-          congr 1; ext w; simp [SimpleGraph.mem_neighborFinset, and_comm]
-        rw [hcomp]
+          (G.neighborFinset u ∩ S).card + (G.neighborFinset u ∩ Sᶜ).card = G.degree u := by
         have hdisj : Disjoint (G.neighborFinset u ∩ S) (G.neighborFinset u ∩ Sᶜ) :=
           Disjoint.mono Finset.inter_subset_right Finset.inter_subset_right disjoint_compl_right
         rw [← Finset.card_union_of_disjoint hdisj]
         have hunion : (G.neighborFinset u ∩ S) ∪ (G.neighborFinset u ∩ Sᶜ) = G.neighborFinset u := by
           ext w; simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_compl]; tauto
         rw [hunion, SimpleGraph.card_neighborFinset_eq_degree]
-      have h2 := cycle_mem_two_neighbors_in_support G p hp u (List.mem_toFinset.mp hu)
+      have h2 : 2 ≤ (G.neighborFinset u ∩ S).card :=
+        cycle_mem_two_neighbors_in_support G p hp u (List.mem_toFinset.mp hu)
       have h3 := hdeg u
       omega
     · simp only [hEx, ↓reduceIte]
-      have hzero : ∑ w ∈ Sᶜ, (if G.Adj u w then 1 else 0) = 0 := by
-        apply Finset.sum_eq_zero
+      have hzero : G.neighborFinset u ∩ Sᶜ = ∅ := by
+        rw [Finset.eq_empty_iff_forall_notMem]
         intro w hw
-        have hwS : w ∉ S := Finset.mem_compl.mp hw
-        have hnot : ¬ G.Adj u w := fun hadj => hEx ⟨w, hwS, hadj⟩
-        simp [hnot]
-      omega
+        rw [Finset.mem_inter, SimpleGraph.mem_neighborFinset, Finset.mem_compl] at hw
+        exact hEx ⟨w, hw.2, hw.1⟩
+      rw [hzero, Finset.card_empty]
   have hcut_hi : (edgeCut G S : ℝ) ≤ ((S.filter (fun u => ∃ w ∉ S, G.Adj u w)).card : ℝ) := by
     exact_mod_cast hcut_hi_nat
   rw [hScard] at hcut_lo
