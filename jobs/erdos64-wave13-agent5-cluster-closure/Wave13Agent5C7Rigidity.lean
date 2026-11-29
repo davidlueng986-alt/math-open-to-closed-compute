@@ -650,7 +650,7 @@ theorem cubic_girth7_noC8_noC16_edge_C7_le_three [Fintype V] [DecidableEq V] [De
           p = (Walk.cons huv (Walk.cons hv1 q)).append (.cons hu1.symm .nil) := by
       intro p hp
       simp only [E, Finset.mem_filter, nbWalks, mem_finsetWalkLength_iff] at hp
-      obtain ⟨⟨hlen, hnb⟩, _, hcyc, hsnd⟩ := hp
+      obtain ⟨⟨hlen, hnb⟩, _hcnb, hcyc, hsnd⟩ := hp
       cases p with
       | nil => simp at hlen
       | cons h1 r1 =>
@@ -921,7 +921,7 @@ private theorem cubic_nbWalks_from_card (G : SimpleGraph V) [DecidableRel G.Adj]
               · cases q with | nil => trivial | cons _ _ => exact hx.2.2
               · cases q with
                 | nil => left; simpa using hx.1.symm
-                | cons _ _ => right; exact Ne.symm hx.2.1
+                | cons _ _ => right; simpa [Walk.snd_cons] using Ne.symm hx.2.1
         · rcases x₁ with ⟨u₁, p₁⟩; rcases x₂ with ⟨u₂, p₂⟩
           simp only [LHS, Finset.mem_sigma, Finset.mem_univ, true_and, nbWalks, Finset.mem_filter,
             mem_finsetWalkLength_iff] at hx₁ hx₂
@@ -948,7 +948,7 @@ private theorem cubic_nbWalks_from_card (G : SimpleGraph V) [DecidableRel G.Adj]
             | cons _ _ =>
                 rcases hy.2.2 with h0 | hne
                 · simp at hy; omega
-                · exact ⟨Ne.symm hne, hy.2.1.2⟩
+                · exact ⟨by simpa [Walk.snd_cons] using Ne.symm hne, hy.2.1.2⟩
           refine ⟨⟨u, Walk.cons hvw q⟩, ?_, rfl⟩
           simp [LHS, nbWalks, mem_finsetWalkLength_iff, hy.2.1.1, hnb_c]
       have hstart_eq : ∀ (r : ℕ) (w avoid : V), G.Adj w avoid → (nbStartAvoid G r w avoid).card = 2 ^ r := by
@@ -963,7 +963,7 @@ private theorem cubic_nbWalks_from_card (G : SimpleGraph V) [DecidableRel G.Adj]
               constructor
               · rintro ⟨⟨hl, _⟩, _⟩
                 cases p with | nil => rfl | cons _ _ => simp at hl
-              · rintro rfl; simp [IsNonBacktracking]
+              · rintro h; cases h; simp [IsNonBacktracking]
             rw [heq, Finset.card_singleton]; rfl
         | succ r ih =>
             intro w avoid havoid
@@ -992,7 +992,7 @@ private theorem cubic_nbWalks_from_card (G : SimpleGraph V) [DecidableRel G.Adj]
                     · cases q with | nil => trivial | cons _ _ => exact hx.1.2.2
                     · cases q with
                       | nil => left; simpa using hx.1.1.symm
-                      | cons _ _ => right; exact Ne.symm hx.1.2.1
+                      | cons _ _ => right; simpa [Walk.snd_cons] using Ne.symm hx.1.2.1
               · rcases x₁ with ⟨u₁, p₁⟩; rcases x₂ with ⟨u₂, p₂⟩
                 simp only [nbStartAvoid, Finset.mem_filter, Finset.mem_sigma, Finset.mem_univ,
                   true_and, nbWalks, mem_finsetWalkLength_iff] at hx₁ hx₂
@@ -1018,7 +1018,7 @@ private theorem cubic_nbWalks_from_card (G : SimpleGraph V) [DecidableRel G.Adj]
                   | cons _ _ =>
                       rcases hy.2.2 with h0 | hne
                       · simp at hy; omega
-                      · exact ⟨Ne.symm hne, hy.2.1.2⟩
+                      · exact ⟨by simpa [Walk.snd_cons] using Ne.symm hne, hy.2.1.2⟩
                 refine ⟨⟨u, Walk.cons hy.1.2 q⟩, ?_, rfl⟩
                 simp [nbStartAvoid, nbWalks, mem_finsetWalkLength_iff, hy.2.1.1, hnb_c, hy.1.1]
             rw [hbij, Finset.card_sigma]
