@@ -50,111 +50,110 @@ theorem adler_residue_binom_symmetry (m : ℤ) (k : ℕ) :
 
 /-! ### 2. All-Coprime Dispersionless Non-Vanishing Lemma (+ Char-p Control Failure) -/
 
+private lemma coeff_linear_pow_top {K : Type*} [CommRing K] (a c : K) :
+    ∀ n : ℕ, ((C a * X + C c) ^ n).coeff n = a ^ n := by
+  intro n
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [pow_succ, mul_add, Polynomial.coeff_add, ← mul_assoc, Polynomial.coeff_mul_X,
+      Polynomial.coeff_mul_C, Polynomial.coeff_mul_C, ih]
+    have hdeg : ((C a * X + C c) ^ n).natDegree ≤ n := by
+      calc ((C a * X + C c) ^ n).natDegree ≤ n * (C a * X + C c).natDegree := Polynomial.natDegree_pow_le
+        _ ≤ n * 1 := Nat.mul_le_mul_left n (Polynomial.natDegree_C_mul_X_add_C_le a c)
+        _ = n := mul_one n
+    have hzero : ((C a * X + C c) ^ n).coeff (n + 1) = 0 :=
+      Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+    rw [hzero, zero_mul, add_zero, pow_succ]
+
+private lemma coeff_linear_pow_pred {K : Type*} [CommRing K] (a c : K) :
+    ∀ n : ℕ, 1 ≤ n → ((C a * X + C c) ^ n).coeff (n - 1) = (n : K) * a ^ (n - 1) * c := by
+  intro n hn
+  induction n with
+  | zero => omega
+  | succ n ih =>
+    cases n with
+    | zero => simp
+    | succ m =>
+      have hm : 1 ≤ m + 1 := by omega
+      have ih' := ih hm
+      have hsub : m + 1 - 1 = m := by omega
+      rw [hsub] at ih'
+      show ((C a * X + C c) ^ (m + 2)).coeff (m + 1) = ((m + 2 : ℕ) : K) * a ^ (m + 1) * c
+      rw [pow_succ, mul_add, Polynomial.coeff_add, ← mul_assoc, Polynomial.coeff_mul_X,
+        Polynomial.coeff_mul_C, Polynomial.coeff_mul_C, ih', coeff_linear_pow_top]
+      push_cast
+      ring
+
 /-- If `P, Q ∈ K[X]` are monic of coprime degrees `p, q ≥ 2` over a field `K` of
 characteristic `0` with `P^q = Q^p` and zero `(p - 1)`-th coefficient, then `P = X^p`. -/
 theorem dispersionless_nonvanishing_coprime
     {K : Type*} [Field K] [CharZero K]
     {p q : ℕ} (hp : 2 ≤ p) (hcop : Nat.Coprime p q)
-    {P Q : K[X]} (hP_monic : P.Monic) (_hQ_monic : Q.Monic)
+    {P Q : K[X]} (hP_monic : P.Monic) (hQ_monic : Q.Monic)
     (hP_deg : P.natDegree = p) (_hQ_deg : Q.natDegree = q)
     (heq : P ^ q = Q ^ p) (htrace : P.coeff (p - 1) = 0) :
     P = X ^ p := by
   have hP_ne : P ≠ 0 := hP_monic.ne_zero
-  have hexR : ∃ R : K[X], R.Monic ∧ R ^ p = P := by
-    have hp0 : p ≠ 0 := by omega
-    have hmult : ∀ f : K[X], Irreducible f → p ∣ (UniqueFactorizationMonoid.normalizedFactors P).count f := by
-      intro f _
-      have hcount :
-          q * (UniqueFactorizationMonoid.normalizedFactors P).count f =
-          p * (UniqueFactorizationMonoid.normalizedFactors Q).count f := by
-        have h1 := congr_arg (fun g => (UniqueFactorizationMonoid.normalizedFactors g).count f) heq
-        simpa [UniqueFactorizationMonoid.normalizedFactors_pow, Multiset.count_nsmul] using h1
-      have hdvd : p ∣ q * (UniqueFactorizationMonoid.normalizedFactors P).count f := by
-        rw [hcount]
-        exact dvd_mul_right p _
-      exact hcop.dvd_of_dvd_mul_left hdvd
-    let s := UniqueFactorizationMonoid.normalizedFactors P
-    let R : K[X] := (s.toFinset.prod fun f => f ^ (s.count f / p))
-    have hR_pow : R ^ p = s.prod := by
-      dsimp only [R]
-      rw [← Finset.prod_pow]
-      have hprod_eq :
-          (∏ f ∈ s.toFinset, (f ^ (s.count f / p)) ^ p) =
-          ∏ f ∈ s.toFinset, f ^ (s.count f) := by
-        apply Finset.prod_congr rfl
-        intro f hf
-        rw [← pow_mul]
-        have hf_irr : Irreducible f := UniqueFactorizationMonoid.irreducible_of_factor f (Multiset.mem_toFinset.mp hf)
-        have hdiv : p ∣ s.count f := hmult f hf_irr
-        rw [Nat.div_mul_cancel hdiv]
-      rw [hprod_eq, ← Finset.prod_multiset_count]
-    have hassoc : Associated (R ^ p) P := by
-      rw [hR_pow]
-      exact UniqueFactorizationMonoid.normalizedFactors_prod hP_ne
-    rcases hassoc with ⟨u, hu⟩
-    have hR_ne : R ≠ 0 := by
-      intro h0
-      rw [h0, zero_pow hp0] at hu
-      exact hP_ne (by simpa using hu.symm)
-    have hlc_ne : R.leadingCoeff ≠ 0 := Polynomial.leadingCoeff_ne_zero.mpr hR_ne
-    let R0 : K[X] := C (R.leadingCoeff⁻¹) * R
-    have hR0_monic : R0.Monic := by
-      dsimp only [R0]
-      rw [Polynomial.Monic, Polynomial.leadingCoeff_mul, Polynomial.leadingCoeff_C,
-        inv_mul_cancel₀ hlc_ne]
-    have hR0_mul : R0 * C R.leadingCoeff = R := by
-      dsimp only [R0]
-      rw [mul_comm (C (R.leadingCoeff⁻¹)) R, mul_assoc, ← map_mul, inv_mul_cancel₀ hlc_ne,
-        map_one, mul_one]
-    have hC_unit : IsUnit (C R.leadingCoeff : K[X]) :=
-      Polynomial.isUnit_C.mpr (isUnit_iff_ne_zero.mpr hlc_ne)
-    rcases hC_unit with ⟨u0, hu0⟩
-    have hR0_pow_assoc : Associated (R0 ^ p) P := by
-      refine ⟨u0 ^ p * u, ?_⟩
-      rw [Units.val_mul, Units.val_pow_eq_pow_val, hu0, ← mul_assoc, ← mul_pow, hR0_mul, hu]
-    have hR0_pow_eq : R0 ^ p = P :=
-      Polynomial.eq_of_monic_of_associated (hR0_monic.pow p) hP_monic hR0_pow_assoc
-    exact ⟨R0, hR0_monic, hR0_pow_eq⟩
-  rcases hexR with ⟨R, hR_monic, hR_pow⟩
+  have hQ_ne : Q ≠ 0 := hQ_monic.ne_zero
+  -- Construct `R ∈ K[X]` with `R ^ p = P` via Bezout + integral closure of `K[X]` in `FractionRing K[X]`
+  have hexR : ∃ R : K[X], R ^ p = P := by
+    let ι := algebraMap K[X] (FractionRing K[X])
+    have hι_inj : Function.Injective ι := IsFractionRing.injective K[X] (FractionRing K[X])
+    have hιP_ne : ι P ≠ 0 := fun h => hP_ne (hι_inj (by simpa using h))
+    have hιQ_ne : ι Q ≠ 0 := fun h => hQ_ne (hι_inj (by simpa using h))
+    have hιeq : (ι P) ^ q = (ι Q) ^ p := by
+      rw [← map_pow, ← map_pow, heq]
+    -- Bezout: `(p : ℤ) * p.gcdA q + (q : ℤ) * p.gcdB q = 1`
+    have hbez : (p : ℤ) * Nat.gcdA p q + (q : ℤ) * Nat.gcdB p q = 1 := by
+      have h := Nat.gcd_eq_gcd_ab p q
+      rw [hcop.gcd_eq_one] at h
+      simpa using h.symm
+    let r : FractionRing K[X] := (ι P) ^ (Nat.gcdA p q) * (ι Q) ^ (Nat.gcdB p q)
+    have hr_pow : r ^ p = ι P := by
+      dsimp only [r]
+      rw [mul_pow, ← zpow_natCast ((ι P) ^ (Nat.gcdA p q)) p,
+        ← zpow_natCast ((ι Q) ^ (Nat.gcdB p q)) p,
+        ← zpow_mul, ← zpow_mul]
+      have hQpow : (ι Q) ^ (Nat.gcdB p q * (p : ℤ)) = (ι P) ^ ((q : ℤ) * Nat.gcdB p q) := by
+        rw [mul_comm (Nat.gcdB p q) (p : ℤ), zpow_mul, zpow_natCast, ← hιeq,
+          ← zpow_natCast, ← zpow_mul]
+      rw [hQpow, ← zpow_add₀ hιP_ne, mul_comm (Nat.gcdA p q) (p : ℤ), hbez, zpow_one]
+    have hint : IsIntegral K[X] r := by
+      refine ⟨Polynomial.X ^ p - Polynomial.C P, ?_, ?_⟩
+      · exact Polynomial.monic_X_pow_sub_C P (by omega)
+      · simp [Polynomial.eval₂_sub, Polynomial.eval₂_X_pow, Polynomial.eval₂_C, hr_pow]
+    rcases IsIntegrallyClosed.isIntegral_iff.mp hint with ⟨R, hR⟩
+    refine ⟨R, hι_inj ?_⟩
+    rw [map_pow, hR, hr_pow]
+  rcases hexR with ⟨R, hR_pow⟩
+  have hR_ne : R ≠ 0 := by
+    intro h0
+    rw [h0, zero_pow (by omega : p ≠ 0)] at hR_pow
+    exact hP_ne hR_pow.symm
   have hR_deg : R.natDegree = 1 := by
-    have h1 : (R ^ p).natDegree = p * R.natDegree := by
-      rw [Polynomial.natDegree_pow' (by simp [hR_monic.leadingCoeff])]
+    have h1 : (R ^ p).natDegree = p * R.natDegree := Polynomial.natDegree_pow R p
     rw [hR_pow, hP_deg] at h1
-    have hp0 : 0 < p := by omega
     nlinarith
-  have hR_form : R = X + C (R.coeff 0) := by
-    have hlin := Polynomial.eq_X_add_C_of_degree_le_one
-      (Polynomial.degree_le_of_natDegree_le (le_of_eq hR_deg))
-    have hc1 : R.coeff 1 = 1 := by
-      rw [← hR_deg]
-      exact hR_monic.coeff_natDegree
-    rw [hc1, map_one, one_mul] at hlin
-    exact hlin
+  have hR_form : R = C (R.coeff 1) * X + C (R.coeff 0) :=
+    Polynomial.eq_X_add_C_of_degree_le_one (Polynomial.degree_le_of_natDegree_le (le_of_eq hR_deg))
+  set a : K := R.coeff 1
   set c : K := R.coeff 0
-  have hcoeff : ((X + C c : K[X]) ^ p).coeff (p - 1) = (p : K) * c := by
-    rw [add_pow]
-    change Polynomial.lcoeff K (p - 1) (∑ m ∈ Finset.range (p + 1), X ^ m * C c ^ (p - m) * ↑(p.choose m)) = (p : K) * c
-    rw [map_sum]
-    simp only [Polynomial.lcoeff_apply]
-    rw [Finset.sum_eq_single (p - 1)]
-    · have hp1 : p - (p - 1) = 1 := by omega
-      rw [hp1, pow_one, Nat.choose_symm (by omega : p - 1 ≤ p), hp1, Nat.choose_one_right]
-      rw [← C_eq_natCast, mul_assoc, ← map_mul, Polynomial.coeff_mul_C, Polynomial.coeff_X_pow]
-      simp [mul_comm]
-    · intro k _ hkne
-      have hne : p - 1 ≠ k := hkne.symm
-      rw [← C_pow, ← C_eq_natCast, mul_assoc, ← map_mul, Polynomial.coeff_mul_C,
-        Polynomial.coeff_X_pow]
-      simp [hne]
-    · intro hnot
-      exfalso
-      apply hnot
-      exact Finset.mem_range.mpr (by omega)
-  have hpc : (p : K) * c = 0 := by
-    rw [← hcoeff, ← hR_form, hR_pow, htrace]
-  have hpK : (p : K) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-  have hc0 : c = 0 := (mul_eq_zero.mp hpc).resolve_left hpK
-  rw [← hR_pow, hR_form, hc0, map_zero, add_zero]
+  have ha_pow : a ^ p = 1 := by
+    have htop := coeff_linear_pow_top a c p
+    rw [← hR_form, hR_pow, ← hP_deg] at htop
+    rw [← htop]
+    exact hP_monic.coeff_natDegree
+  have ha_ne : a ≠ 0 := by
+    intro h0
+    rw [h0, zero_pow (by omega : p ≠ 0)] at ha_pow
+    exact zero_ne_one ha_pow
+  have hpred := coeff_linear_pow_pred a c p (by omega)
+  rw [← hR_form, hR_pow, htrace] at hpred
+  have hpa_ne : (p : K) * a ^ (p - 1) ≠ 0 :=
+    mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) (pow_ne_zero (p - 1) ha_ne)
+  have hc0 : c = 0 := (mul_eq_zero.mp hpred.symm).resolve_left hpa_ne
+  rw [← hR_pow, hR_form, hc0, map_zero, add_zero, mul_pow, ← map_pow, ha_pow, map_one, one_mul]
 
 /-- Control-system sanity test: in characteristic `p`, `(X + 1)^p = X^p + 1` has
 zero `(p - 1)`-th coefficient and `((X + 1)^p)^q = ((X + 1)^q)^p`, yet `(X + 1)^p ≠ X^p`. -/
