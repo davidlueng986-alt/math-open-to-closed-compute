@@ -1070,8 +1070,9 @@ theorem consecutive_port_delta_shift_smashes_odd_primes {L a : ℕ}
     dsimp only [slotDelta]
     split_ifs <;> omega
   have hgcd2 : Nat.gcd (slotDelta L a) (slotDelta L (a + 1)) ∣ 2 := by
-    have hga := Nat.gcd_dvd_left (slotDelta L a) (slotDelta L (a + 1))
-    have hgb := Nat.gcd_dvd_right (slotDelta L a) (slotDelta L (a + 1))
+    set g := Nat.gcd (slotDelta L a) (slotDelta L (a + 1))
+    have hga : g ∣ slotDelta L a := Nat.gcd_dvd_left _ _
+    have hgb : g ∣ slotDelta L (a + 1) := Nat.gcd_dvd_right _ _
     rcases hshift with h1 | h2 | ⟨h3, _⟩
     · rw [h1] at hga
       exact (Nat.dvd_add_right hgb).mp hga
@@ -1272,6 +1273,7 @@ private lemma asym_constant_step_spectrum (p q b : ℕ → ℕ) (m d : ℕ)
       ring
     rw [hstep (m - (r + 1)) hk_lt, hk_succ] at hdiff
     have hprev := ih hr_le
+    have hmul : d * (r + 1) = d * r + d := by ring
     omega
 
 /-- **Theorem 35 (NEW — `W17A5`: Asymmetric Variable-Bridge Cross-Rail Ladder Forces `HasPower G`)**
