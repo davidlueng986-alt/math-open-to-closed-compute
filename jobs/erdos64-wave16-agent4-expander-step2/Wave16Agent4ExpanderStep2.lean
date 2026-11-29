@@ -421,11 +421,11 @@ lemma walk_split_first_hit (G : SimpleGraph V) (P : Finset V) :
         · exact hsP
         · exact hW₁int x hx hxv
 
+omit [Fintype V] in
 /-- **Theorem 3 (`path_crossing_external_ear`)**:
 Given any simple path `Q : G.Walk a b` starting in `A ⊆ P` and ending in `P \ A`, `Q` contains
 an **internally `P`-disjoint** ear (simple path `E` of length `1 ≤ E.length ≤ Q.length`) whose
 endpoints are `u ∈ A` and `v ∈ P \ A` and whose strictly internal vertices all lie outside `P`. -/
-omit [Fintype V] in
 theorem path_crossing_external_ear (G : SimpleGraph V) (P A : Finset V) {a b : V}
     (Q : G.Walk a b) (hQ : Q.IsPath) (ha : a ∈ A) (hAP : A ⊆ P) (hbP : b ∈ P) (hbA : b ∉ A) :
     ∃ (u v : V) (E : G.Walk u v),
