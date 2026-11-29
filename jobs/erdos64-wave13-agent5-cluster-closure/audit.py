@@ -2,7 +2,7 @@
 import hashlib, json, pathlib, re, sys
 
 out = pathlib.Path(sys.argv[1])
-module = sys.argv[2]
+modules = sys.argv[2:]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 
 def strip_comments(source):
@@ -29,15 +29,16 @@ for path in sorted((out / "source").glob("*.lean")):
         assert not re.search(r"\b" + tok + r"\b", src), (path.name, tok)
     source_hashes[path.name] = hashlib.sha256(path.read_bytes()).hexdigest()
 
-text = (out / f"{module}.log").read_text()
-assert not re.search(r"(?:error|warning):", text), text
 audit = {}
-for name, values in re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", text):
-    used = {a.strip() for a in values.split(",") if a.strip()}
-    assert used <= allowed, (name, sorted(used))
-    audit[name] = sorted(used)
-for name in re.findall(r"'([^']+)' does not depend on any axioms", text):
-    audit[name] = []
+for module in modules:
+    text = (out / f"{module}.log").read_text()
+    assert not re.search(r"(?:error|warning):", text), (module, text)
+    for name, values in re.findall(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", text):
+        used = {a.strip() for a in values.split(",") if a.strip()}
+        assert used <= allowed, (name, sorted(used))
+        audit[name] = sorted(used)
+    for name in re.findall(r"'([^']+)' does not depend on any axioms", text):
+        audit[name] = []
 
 required = {
     "E64Wave13Agent5." + s for s in (
@@ -48,12 +49,18 @@ required = {
         "cubic_girth7_noC8_noC16_ball4_card_ge_38",
         "unbounded_n_girth7_single_cluster_moore_hasPower",
         "unbounded_n_girth7_single_cluster_le_37_hasPower",
+        "nonSimpleTaillessCount16_le_144_W7_of_girth7_noC8",
+        "nonSimpleTaillessCount16_le_128_W7_of_girth7_noC8_noC16",
+        "nonSimpleTaillessCount16_le_1024n_of_girth7_noC8_noC16",
+        "cubic_girth7_le_44_hasPower",
+        "unbounded_n_girth7_cluster_or_C7_dichotomy_tight",
+        "unbounded_n_girth7_cluster_le_40_or_dense_C7",
     )
 }
 assert required <= set(audit), sorted(required - set(audit))
 res = {
     "status": "PASS",
-    "module": module,
+    "modules": modules,
     "audited_count": len(required),
     "source_commit": (out / "source-commit.txt").read_text().strip(),
     "lean_version": (out / "lean-version.txt").read_text().strip(),

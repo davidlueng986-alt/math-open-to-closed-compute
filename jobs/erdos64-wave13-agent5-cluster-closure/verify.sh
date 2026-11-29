@@ -15,12 +15,14 @@ cp "$w5a6/Wave5Agent6ChebyshevGirth.lean" "$work/"
 cp "$w11a4/Wave11Agent4UnboundedGirth.lean" "$work/"
 cp "$w12a4/Wave12Agent4NB16Floor.lean" "$work/"
 cp "$src/Wave13Agent5C7Rigidity.lean" "$work/"
+cp "$src/Wave13Agent5ClusterClosure.lean" "$work/"
 cp "$base/Shadow.lean" "$out/source/"
 cp "$w4a1/NonBacktrackingGirth.lean" "$out/source/"
 cp "$w5a6/Wave5Agent6ChebyshevGirth.lean" "$out/source/"
 cp "$w11a4/Wave11Agent4UnboundedGirth.lean" "$out/source/"
 cp "$w12a4/Wave12Agent4NB16Floor.lean" "$out/source/"
 cp "$src/Wave13Agent5C7Rigidity.lean" "$out/source/"
+cp "$src/Wave13Agent5ClusterClosure.lean" "$out/source/"
 printf '%s\n' "$GITHUB_SHA" | tee "$out/source-commit.txt"
 cd /opt/mathlib4
 git rev-parse HEAD | tee "$out/mathlib-commit.txt"
@@ -33,4 +35,5 @@ lake env lean --root="$work" -DwarningAsError=true -o "$work/Wave5Agent6Chebyshe
 lake env lean --root="$work" -DwarningAsError=true -o "$work/Wave11Agent4UnboundedGirth.olean" "$work/Wave11Agent4UnboundedGirth.lean" 2>&1 | tee "$out/Wave11Agent4UnboundedGirth.log"
 lake env lean --root="$work" -DwarningAsError=true -o "$work/Wave12Agent4NB16Floor.olean" "$work/Wave12Agent4NB16Floor.lean" 2>&1 | tee "$out/Wave12Agent4NB16Floor.log"
 lake env lean --root="$work" -DwarningAsError=true -o "$work/Wave13Agent5C7Rigidity.olean" "$work/Wave13Agent5C7Rigidity.lean" 2>&1 | tee "$out/Wave13Agent5C7Rigidity.log"
-python3 "$src/audit.py" "$out" Wave13Agent5C7Rigidity
+lake env lean --root="$work" -DwarningAsError=true -o "$work/Wave13Agent5ClusterClosure.olean" "$work/Wave13Agent5ClusterClosure.lean" 2>&1 | tee "$out/Wave13Agent5ClusterClosure.log"
+python3 "$src/audit.py" "$out" Wave13Agent5C7Rigidity Wave13Agent5ClusterClosure
