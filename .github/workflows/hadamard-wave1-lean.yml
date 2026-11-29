@@ -1,0 +1,27 @@
+name: Hadamard Wave 1 DAG Audit — Lean 4.36.0 Verification
+
+on:
+  push:
+    paths:
+      - 'jobs/hadamard-all-orders/wave1-audit/**'
+      - '.github/workflows/hadamard-wave1-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify HadamardWave1Audit in Lean 4.36.0
+        run: bash jobs/hadamard-all-orders/wave1-audit/verify.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hadamard-wave1-audit-lean
+          path: out/
+          retention-days: 90
