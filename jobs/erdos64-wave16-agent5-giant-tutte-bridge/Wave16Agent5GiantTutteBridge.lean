@@ -411,7 +411,7 @@ theorem exists_cycle_of_card_edges_ge_card_verts.{u} {W : Type u} [Fintype W] [D
             rw [mem_neighborFinset] at hz
             have hsub : Subsingleton U := Fintype.card_le_one_iff_subsingleton.mp (by omega)
             exact G.ne_of_adj hz (Subsingleton.elim z y).symm
-          simp [hdeg0] at hsum
+          have h0 : ∑ y : U, G.degree y = 0 := Finset.sum_eq_zero (fun y _ => hdeg0 y)
           omega
         omega
       -- Handshaking relation: `2 * |E(G)| = 2 * |E(G')| + 2 * deg_G(x)`
@@ -419,7 +419,7 @@ theorem exists_cycle_of_card_edges_ge_card_verts.{u} {W : Type u} [Fintype W] [D
           G.degree y.1 = G'.degree y + if G.Adj y.1 x then 1 else 0 := by
         intro y
         rw [← G.card_neighborFinset_eq_degree, ← G'.card_neighborFinset_eq_degree]
-        have hbij : G'.neighborFinset y |>.card = (G.neighborFinset y.1 ∩ S).card := by
+        have hbij : (G'.neighborFinset y).card = (G.neighborFinset y.1 ∩ S).card := by
           refine Finset.card_bij (fun (z : (S : Set U)) _ => z.1) ?_ ?_ ?_
           · intro z hz
             rw [mem_neighborFinset] at hz
