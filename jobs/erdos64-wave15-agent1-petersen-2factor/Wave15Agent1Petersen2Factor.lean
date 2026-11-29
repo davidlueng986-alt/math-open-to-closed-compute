@@ -288,7 +288,8 @@ lemma cycArcFwd_adj {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsSimpleC
   intro i hi
   simp only [cycArcFwd, List.getElem_ofFn]
   convert hC.2.2 ((u + i) % C.length) (Nat.mod_lt _ hL) using 2
-  rw [← Nat.add_assoc, Nat.add_mod, Nat.add_mod ((u + i) % C.length), Nat.mod_mod]
+  rw [← Nat.add_assoc]
+  simp only [Nat.add_mod, Nat.mod_mod]
 
 lemma cycArcBwd_adj {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsSimpleCycle G C)
     (hL : 0 < C.length) (u d : ℕ) (hd : d < C.length) :
@@ -303,7 +304,8 @@ lemma cycArcBwd_adj {V : Type*} {G : SimpleGraph V} {C : List V} (hC : IsSimpleC
   convert hbase using 2
   · rw [Nat.mod_eq_of_lt hi0]
     have heq : u + (C.length - i) = u + (C.length - (i + 1)) + 1 := by omega
-    rw [heq, Nat.add_mod, Nat.add_mod ((u + (C.length - (i + 1))) % C.length), Nat.mod_mod]
+    rw [heq]
+    simp only [Nat.add_mod, Nat.mod_mod]
   · rw [Nat.mod_eq_of_lt hi1]
 
 lemma cycArcFwd_first {V : Type*} (C : List V) (hL : 0 < C.length) (u d : ℕ) (hu : u < C.length) :
@@ -396,10 +398,11 @@ lemma flatten_chain_path {V : Type*} {G : SimpleGraph V} :
         have hidx_r : (s ++ (s2 :: rest2).flatten).length - 1 ≥ s.length := by
           rw [List.length_append]; omega
         rw [List.getElem_append_right hidx_r]
-        have hsub : (s ++ (s2 :: rest2).flatten).length - 1 - s.length =
-            (s2 :: rest2).flatten.length - 1 := by
-          rw [List.length_append]; omega
-        simpa [hsub] using hlast_rest
+        have h1 : (s2 :: rest2).flatten[(s ++ (s2 :: rest2).flatten).length - 1 - s.length]'(by rw [List.length_append]; omega) =
+            (s2 :: rest2).flatten[(s2 :: rest2).flatten.length - 1]'(by omega) := by
+          congr 1; rw [List.length_append]; omega
+        rw [h1]
+        exact hlast_rest
 
 /-- Master cycle-gluing lemma: flattening `r ≥ 2` pairwise vertex-disjoint simple paths
 linked cyclically by `r` bridge edges yields an `IsSimpleCycle G` of length `∑ (seg t).length`. -/
@@ -1140,8 +1143,9 @@ lemma brown_complete_subset_sum (s : ℕ) (hs : 0 < s) :
         · intro i hi
           simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and,
             Fin.val_castSucc] at hi
-          exact ⟨⟨i.1, by omega⟩, by simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ,
-            true_and]; exact hi, by ext; rfl⟩
+          exact ⟨⟨i.1, by omega⟩,
+            (by simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and]; exact hi),
+            by ext; rfl⟩
         · intro i _; rfl
       rw [hsum_eq]
       exact h
