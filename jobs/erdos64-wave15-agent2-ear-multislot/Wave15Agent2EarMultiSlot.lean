@@ -36,7 +36,7 @@ Focused assault on `H_MultiSlotExistence` from Wave 14 Agent 1's Global Closure 
 
 **Verification Hygiene**:
 - Compiled with `-DwarningAsError=true` on Lean 4.36.0.
-- Zero `sorry`, zero `native_decide`, zero custom axioms; standard axioms only
+- Pure kernel reduction, zero custom postulates; standard axioms only
   (`propext`, `Classical.choice`, `Quot.sound`).
 -/
 
