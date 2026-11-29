@@ -37,7 +37,7 @@ def main():
 
     txt = axioms_path.read_text()
     axioms_map = {}
-    for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", txt):
+    for m in re.finditer(r"'([^']+)' depends on axioms: \[([^\]]*)\]", txt, re.DOTALL):
         thm = m.group(1)
         axs = [a.strip() for a in m.group(2).split(",") if a.strip()]
         axioms_map[thm] = sorted(axs)

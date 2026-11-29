@@ -86,7 +86,7 @@ def IsSimplePathIn (G : SimpleGraph V) (U : Finset V) (P : List V) : Prop :=
 def IsSimpleCycleIn (G : SimpleGraph V) (U : Finset V) (C : List V) : Prop :=
   3 ≤ C.length ∧ C.Nodup ∧ (∀ x ∈ C, x ∈ U) ∧
     ∀ (i : ℕ) (hi : i < C.length),
-      G.Adj C[i] C[(i + 1) % C.length]
+      G.Adj C[i] (C[(i + 1) % C.length]'(Nat.mod_lt _ (by omega)))
 
 lemma mem_extNbr {G : SimpleGraph V} {S : Finset V} {v : V} :
     v ∈ extNbr G S ↔ v ∉ S ∧ ∃ u ∈ S, G.Adj u v := by
@@ -102,7 +102,7 @@ section ExpanderCleaning
 variable {V : Type*} [Fintype V] [DecidableEq V]
 
 /-- **Theorem 1 (Unconditional Expander Cleaning Lemma)**:
-In any `(p, q)`-expander `G` (with `2 ≤ |V|`) and for ANY forbidden set `W` satisfying
+In any `(p, q)`-expander `G` and for ANY forbidden set `W` satisfying
 `6 * q * (p + 2 * q) * |W| ≤ p² * |V|`, there exists a bad set `B` disjoint from `W` with
 `p * |B| ≤ 2 * q * |W|` such that `U = V \ (W ∪ B)` is a uniform `(p, 2q)`-sub-expander. -/
 theorem expander_clean_subexpander
@@ -148,7 +148,7 @@ theorem expander_clean_subexpander
         (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
       have h3 : 2 * p * B.card ≤ 2 * q * ((extNbr G B) \ W).card + 2 * q * W.card := by
         nlinarith
-      omega
+      nlinarith
   refine ⟨B, hBW, hBcard, hBext, hp, by omega, ?_⟩
   set U : Finset V := Finset.univ \ (W ∪ B)
   intro S hSU hSne hShalf
@@ -176,7 +176,7 @@ theorem expander_clean_subexpander
     have hBSdisj : Disjoint (B ∪ S) W := Finset.disjoint_union_left.mpr ⟨hBW, hSW⟩
     have hge : p * (B ∪ S).card ≤ 2 * q * ((extNbr G (B ∪ S)) \ W).card := by
       by_contra hlt
-      push_neg at hlt
+      push Not at hlt
       exact hnotAdm ⟨hBSdisj, hBS, Or.inr hlt⟩
     have hsub : (extNbr G (B ∪ S)) \ W ⊆ ((extNbr G B) \ W) ∪ ((extNbr G S) ∩ U) := by
       intro v hv
@@ -197,7 +197,7 @@ theorem expander_clean_subexpander
       (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
     have hBS_eq : (B ∪ S).card = B.card + S.card := Finset.card_union_of_disjoint hSB.symm
     nlinarith
-  · push_neg at hBS
+  · push Not at hBS
     have hBS_eq : (B ∪ S).card = B.card + S.card := Finset.card_union_of_disjoint hSB.symm
     have hWB_bound : 6 * q * (W.card + B.card) ≤ p * Fintype.card V := by
       have h1 : p * (W.card + B.card) ≤ (p + 2 * q) * W.card := by nlinarith
@@ -226,7 +226,10 @@ theorem expander_clean_subexpander
       exact Nat.le_of_mul_le_mul_right hmul hTpos
     have hB6 : 6 * B.card ≤ Fintype.card V := by
       have h1 : p * (p * (6 * B.card)) ≤ p * (12 * q * W.card) := by nlinarith
-      have h2 : p * (12 * q * W.card) ≤ 6 * q * (p + 2 * q) * W.card := by nlinarith
+      have h12 : 12 * p * q ≤ 6 * q * (p + 2 * q) := by nlinarith
+      have h2 : p * (12 * q * W.card) ≤ 6 * q * (p + 2 * q) * W.card := by
+        calc p * (12 * q * W.card) = (12 * p * q) * W.card := by ring
+          _ ≤ (6 * q * (p + 2 * q)) * W.card := Nat.mul_le_mul_right _ h12
       have h3 : (p * p) * (6 * B.card) ≤ (p * p) * Fintype.card V := by nlinarith
       exact Nat.le_of_mul_le_mul_left h3 (Nat.mul_pos hp hp)
     have hS3 : Fintype.card V < 3 * S.card := by omega
@@ -291,15 +294,21 @@ theorem clean_subexpander_exit_density
   have hcard : (extNbr G (W ∪ B)).card ≤
       ((extNbr G W) ∩ U).card + ((extNbr G B) \ W).card :=
     (Finset.card_le_card hsub).trans (Finset.card_union_le _ _)
+  have h1' : p_s * (W.card + B.card) ≤
+      q_s * (((extNbr G W) ∩ U).card + ((extNbr G B) \ W).card) := by
+    rw [hWBcard] at hExpWB
+    exact hExpWB.trans (Nat.mul_le_mul_left q_s hcard)
   have hmul : 2 * q * (p_s * W.card) ≤ 2 * q * (q_s * ((extNbr G W) ∩ U).card) := by
     have h1 : 2 * q * (p_s * (W.card + B.card)) ≤
         2 * q * q_s * ((extNbr G W) ∩ U).card + q_s * (2 * q * ((extNbr G B) \ W).card) := by
-      rw [hWBcard] at hExpWB
-      nlinarith
+      have h1a := Nat.mul_le_mul_left (2 * q) h1'
+      linarith
     have h2 : q_s * (2 * q * ((extNbr G B) \ W).card) ≤ q_s * (p * B.card) :=
       Nat.mul_le_mul_left q_s hBext
-    have h3 : q_s * (p * B.card) ≤ 2 * q * p_s * B.card := by nlinarith
-    nlinarith
+    have h3 : q_s * (p * B.card) ≤ 2 * q * p_s * B.card := by
+      have := Nat.mul_le_mul_right B.card hratio
+      linarith
+    linarith
   exact Nat.le_of_mul_le_mul_left hmul (by omega)
 
 end ExpanderCleaning
@@ -333,12 +342,12 @@ private lemma dfs_step_induction
     have hP0 : P.length = 0 := by omega
     have hPnil : P = [] := List.eq_nil_of_length_eq_zero hP0
     subst hPnil
+    simp only [List.toFinset_nil, Finset.union_empty] at hR0
     have hSsub : U ⊆ S := by
       intro x hxU
       by_contra hxS
-      have : x ∈ U \ (S ∪ ∅) := by simp [hxU, hxS]
-      have : 0 < (U \ (S ∪ ∅)).card := Finset.card_pos.mpr ⟨x, this⟩
-      simp at hR0
+      have hmem : x ∈ U \ S := Finset.mem_sdiff.mpr ⟨hxU, hxS⟩
+      have hpos : 0 < (U \ S).card := Finset.card_pos.mpr ⟨x, hmem⟩
       omega
     have hSeq : S = U := Finset.Subset.antisymm hSU hSsub
     have hUcard : U.card ≤ k := by rw [← hSeq]; exact hSk
@@ -349,7 +358,7 @@ private lemma dfs_step_induction
     intro S P hSU hP hSP hNoEdge hSk hm
     by_cases hDone : p * k ≤ q * P.length
     · exact ⟨P, hP, hDone⟩
-    · push_neg at hDone
+    · push Not at hDone
       by_cases hSeqk : S.card = k
       · by_cases hk0 : k = 0
         · subst hk0; exact ⟨P, hP, by simp⟩
@@ -385,8 +394,8 @@ private lemma dfs_step_induction
             have h1 : q * (S.card + P.length) < (p + q) * k := by nlinarith
             have h2 : q * (S ∪ P.toFinset).card < q * U.card := by nlinarith
             exact Nat.lt_of_mul_lt_mul_left h2
-          have hRcard : R.card = U.card - (S ∪ P.toFinset).card :=
-            Finset.card_sdiff hSPsub
+          have hRcard : R.card = U.card - (S ∪ P.toFinset).card := by
+            rw [Finset.card_sdiff, Finset.inter_eq_left.mpr hSPsub]
           exact Finset.card_pos.mp (by omega)
         cases hPeq : P with
         | nil =>
@@ -413,7 +422,11 @@ private lemma dfs_step_induction
               simp at this
           have hRlt : (U \ (S ∪ ([v] : List V).toFinset)).card < R.card :=
             Finset.card_lt_card hRsub
-          exact ih S [v] hSU hP' (by simp [hvS]) hNoEdge' hSk (by simp [hPeq] at hm ⊢; omega)
+          have hhm : 2 * R.card ≤ m + 1 := by
+            have hPlen0 : P.length = 0 := by rw [hPeq]; rfl
+            omega
+          exact ih S [v] hSU hP' (by simp [hvS]) hNoEdge' hSk
+            (by change 2 * (U \ (S ∪ ([v] : List V).toFinset)).card + 1 ≤ m; omega)
         | cons u rest =>
           by_cases hex : ∃ v ∈ R, G.Adj u v
           · obtain ⟨v, hvR, hadj⟩ := hex
@@ -458,9 +471,10 @@ private lemma dfs_step_induction
                 simp at this
             have hRlt : (U \ (S ∪ (v :: u :: rest).toFinset)).card < R.card :=
               Finset.card_lt_card hRsub
-            exact ih S (v :: u :: rest) hSU hP' hSP' hNoEdge' hSk
-              (by simp [hPeq] at hm ⊢; omega)
-          · push_neg at hex
+            have hPlen1 : (v :: u :: rest).length = P.length + 1 := by simp [hPeq]
+            have hhm : 2 * R.card + P.length ≤ m + 1 := hm
+            exact ih S (v :: u :: rest) hSU hP' hSP' hNoEdge' hSk (by omega)
+          · push Not at hex
             rw [hPeq] at hP hSP
             have huU : u ∈ U := hP.2.1 u List.mem_cons_self
             have huS : u ∉ S := hSP u List.mem_cons_self
@@ -502,8 +516,10 @@ private lemma dfs_step_induction
               simp only [R, hPeq, Finset.mem_sdiff, Finset.mem_union, Finset.mem_insert,
                 List.mem_toFinset, List.mem_cons]
               tauto
+            have hPlen1 : P.length = rest.length + 1 := by simp [hPeq]
+            have hhm : 2 * R.card + P.length ≤ m + 1 := hm
             exact ih (insert u S) rest hSU' hP' hSP' hNoEdge' hSk'
-              (by rw [hReq]; simp [hPeq] at hm ⊢; omega)
+              (by rw [hReq]; omega)
 
 /-- **Theorem 3 (Krivelevich–Sudakov DFS Linear Simple Path in Any Sub-Expander)**:
 Every `(p, q)`-sub-expander `U` contains a simple path `P` in `U` with `q * P.length ≥ p * k`
@@ -560,11 +576,11 @@ private lemma ballU_growth (G : SimpleGraph V) (U S : Finset V) {p q : ℕ}
         have hne : (ballU G U S r).Nonempty := by
           have : 0 < (p + q) ^ r * S.card :=
             Nat.mul_pos (Nat.pow_pos (by omega)) (Finset.card_pos.mpr hSne)
-          have : 0 < (ballU G U S r).card := by
-            by_contra h0; push_neg at h0
+          have hpos : 0 < (ballU G U S r).card := by
+            by_contra h0; push Not at h0
             have h0' : (ballU G U S r).card = 0 := Nat.le_zero.mp h0
             rw [h0', mul_zero] at hgrow; omega
-          exact Finset.card_pos.mpr this
+          exact Finset.card_pos.mp hpos
         have hexp := hExp (ballU G U S r) (ballU_subset G U S hS r) hne hhalf
         have hdisj : Disjoint (ballU G U S r) ((extNbr G (ballU G U S r)) ∩ U) := by
           rw [Finset.disjoint_right]
@@ -606,7 +622,8 @@ private lemma exists_walk_in_U_of_mem_ballU (G : SimpleGraph V) (U S : Finset V)
       refine ⟨u, huS, w.concat hadj, ?_, ?_⟩
       · simp [SimpleGraph.Walk.length_concat]; omega
       · intro x hx
-        rw [SimpleGraph.Walk.support_concat, List.mem_concat] at hx
+        rw [SimpleGraph.Walk.support_concat, List.concat_eq_append, List.mem_append,
+          List.mem_singleton] at hx
         rcases hx with hx' | rfl
         · exact hU x hx'
         · exact hvU
@@ -627,16 +644,18 @@ theorem subexpander_short_path_between_sets
   have hAbig : U.card < 2 * (ballU G U A r).card := by
     rcases ballU_growth G U A hSub hAU hAne r with hbig | hgrow
     · exact hbig
-    · have hA1 : 1 ≤ A.card := Finset.card_pos.mpr hAne
-      have h1 : (p + q) ^ r ≤ q ^ r * (ballU G U A r).card := by nlinarith
-      have h2 : q ^ r * U.card < q ^ r * (2 * (ballU G U A r).card) := by nlinarith
+    · have hA1 : 0 < A.card := Finset.card_pos.mpr hAne
+      have h1 : (p + q) ^ r ≤ q ^ r * (ballU G U A r).card :=
+        (Nat.le_mul_of_pos_right _ hA1).trans hgrow
+      have h2 : q ^ r * U.card < q ^ r * (2 * (ballU G U A r).card) := by linarith
       exact Nat.lt_of_mul_lt_mul_left h2
   have hZbig : U.card < 2 * (ballU G U Z r).card := by
     rcases ballU_growth G U Z hSub hZU hZne r with hbig | hgrow
     · exact hbig
-    · have hZ1 : 1 ≤ Z.card := Finset.card_pos.mpr hZne
-      have h1 : (p + q) ^ r ≤ q ^ r * (ballU G U Z r).card := by nlinarith
-      have h2 : q ^ r * U.card < q ^ r * (2 * (ballU G U Z r).card) := by nlinarith
+    · have hZ1 : 0 < Z.card := Finset.card_pos.mpr hZne
+      have h1 : (p + q) ^ r ≤ q ^ r * (ballU G U Z r).card :=
+        (Nat.le_mul_of_pos_right _ hZ1).trans hgrow
+      have h2 : q ^ r * U.card < q ^ r * (2 * (ballU G U Z r).card) := by linarith
       exact Nat.lt_of_mul_lt_mul_left h2
   have hInter : ((ballU G U A r) ∩ (ballU G U Z r)).Nonempty := by
     by_contra hdisj
@@ -655,17 +674,16 @@ theorem subexpander_short_path_between_sets
   let w0 : G.Walk a z := wa.append wz.reverse
   let w : G.Walk a z := w0.bypass
   refine ⟨a, z, w, haA, hzZ, w0.bypass_isPath, ?_, ?_⟩
-  · calc w.length ≤ w0.length := SimpleGraph.Walk.length_bypass_le w0
+  · calc w.length ≤ w0.length := SimpleGraph.Walk.length_bypass_le_length w0
       _ = wa.length + wz.reverse.length := SimpleGraph.Walk.length_append wa wz.reverse
       _ = wa.length + wz.length := by rw [SimpleGraph.Walk.length_reverse]
       _ ≤ 2 * r := by omega
   · intro x hx
-    have hx0 : x ∈ w0.support := SimpleGraph.Walk.support_bypass_subset w0 hx
-    have hmem : x ∈ wa.support ∨ x ∈ wz.reverse.support :=
-      SimpleGraph.Walk.mem_support_append_iff.mp hx0
-    rcases hmem with h1 | h2
+    have hx0 : x ∈ w0.support := SimpleGraph.Walk.support_bypass_subset_support w0 hx
+    rw [SimpleGraph.Walk.support_append, List.mem_append] at hx0
+    rcases hx0 with h1 | h2
     · exact hUa x h1
-    · exact hUz x (by simpa [SimpleGraph.Walk.support_reverse] using h2)
+    · exact hUz x (by simpa [SimpleGraph.Walk.support_reverse] using List.mem_of_mem_tail h2)
 
 private lemma trim_walk_A_to_Z
     {G : SimpleGraph V} {A Z : Finset V}
@@ -678,7 +696,7 @@ private lemma trim_walk_A_to_Z
       (∀ x ∈ w'.support, x ≠ z' → x ∉ Z) := by
   classical
   induction hlen : w.length using Nat.strong_induction_on generalizing a z with
-  | h n ih =>
+  | ind n ih =>
     by_cases hZint : ∃ x ∈ w.support, x ≠ z ∧ x ∈ Z
     · obtain ⟨x, hxmem, hxnez, hxZ⟩ := hZint
       let w1 := w.takeUntil x hxmem
@@ -698,7 +716,7 @@ private lemma trim_walk_A_to_Z
       refine ⟨a', z', w', ha', hz', hw', by omega, ?_, hnoA', hnoZ'⟩
       intro y hy
       exact SimpleGraph.Walk.support_takeUntil_subset w hxmem (hsub' y hy)
-    · push_neg at hZint
+    · push Not at hZint
       by_cases hAint : ∃ x ∈ w.support, x ≠ a ∧ x ∈ A
       · obtain ⟨x, hxmem, hxnea, hxA⟩ := hAint
         let w2 := w.dropUntil x hxmem
@@ -718,8 +736,29 @@ private lemma trim_walk_A_to_Z
         refine ⟨a', z', w', ha', hz', hw', by omega, ?_, hnoA', hnoZ'⟩
         intro y hy
         exact SimpleGraph.Walk.support_dropUntil_subset w hxmem (hsub' y hy)
-      · push_neg at hAint
+      · push Not at hAint
         exact ⟨a, z, w, ha, hz, hw, le_refl _, fun _ h => h, hAint, hZint⟩
+
+omit [Fintype V] [DecidableEq V] in
+private lemma walk_support_getElem_zero {G : SimpleGraph V} {u v : V} (w : G.Walk u v) :
+    w.support[0]'(by simp) = u := by
+  cases w <;> rfl
+
+omit [Fintype V] [DecidableEq V] in
+private lemma walk_support_adj_succ {G : SimpleGraph V} {u v : V} (w : G.Walk u v) :
+    ∀ (j : ℕ) (hj : j + 1 < w.support.length), G.Adj w.support[j] w.support[j + 1] := by
+  induction w with
+  | nil => intro j hj; simp at hj
+  | cons hadj rest ih =>
+    intro j hj
+    cases j with
+    | zero =>
+      simp only [SimpleGraph.Walk.support_cons, List.getElem_cons_zero, List.getElem_cons_succ]
+      rw [walk_support_getElem_zero rest]
+      exact hadj
+    | succ j' =>
+      simp only [SimpleGraph.Walk.support_cons, List.getElem_cons_succ]
+      exact ih j' (by simpa using hj)
 
 /-- **Theorem 5 (Unconditional 3-Segment Cycle-in-Window Extraction)**:
 In ANY `(p, q)`-expander `G`, for ANY target `T ≥ 2` with `M := (2 * q * T) / p + 1`
@@ -867,7 +906,7 @@ theorem expander_cycle_in_window
   have hseg2_nodup : seg2.Nodup := by
     have hrev_nodup : w.reverse.support.Nodup := by
       rw [SimpleGraph.Walk.support_reverse]; exact List.nodup_reverse.mpr hw_path.support_nodup
-    exact hrev_nodup.sublist List.dropLast_sublist
+    exact hrev_nodup.sublist (List.dropLast_sublist _)
   have hseg1_sub_AWZ : ∀ x ∈ seg1, x ∈ A ∨ x ∈ W_mid ∨ x ∈ Z := by
     intro x hx
     obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hx
@@ -906,9 +945,11 @@ theorem expander_cycle_in_window
       have hrev_nodup : w.reverse.support.Nodup := by
         rw [SimpleGraph.Walk.support_reverse]; exact List.nodup_reverse.mpr hw_path.support_nodup
       have hsplit : w.reverse.support = seg2 ++ [a] := by
-        rw [← hlast]; exact (List.dropLast_append_getLast (SimpleGraph.Walk.support_ne_nil _)).symm
+        simpa [seg2, hlast] using
+          (List.dropLast_append_getLast (SimpleGraph.Walk.support_ne_nil w.reverse)).symm
       rw [hsplit] at hrev_nodup
-      intro hxa; subst hxa
+      intro hxa
+      rw [hxa] at hx2
       exact (List.nodup_append.mp hrev_nodup).2.2 a hx2 a List.mem_cons_self rfl
     have hx_nez : x ≠ z := fun h => hseg1_no_z (h ▸ hx1)
     rcases hseg1_sub_AWZ x hx1 with hxA | hxW | hxZ
@@ -921,82 +962,94 @@ theorem expander_cycle_in_window
     List.nodup_append.mpr ⟨hseg1_nodup, hseg2_nodup, fun x hx1 y hy2 hxy =>
       hseg2_disj x hx1 (hxy ▸ hy2)⟩
   have hrev_adj : ∀ (j : ℕ) (hj : j + 1 < w.reverse.support.length),
-      G.Adj w.reverse.support[j] w.reverse.support[j + 1] := by
-    intro j hj
-    exact SimpleGraph.Walk.adj_getElem_succ w.reverse hj
-  have hC_adj : ∀ (i : ℕ) (hi : i < C.length), G.Adj C[i] C[(i + 1) % C.length] := by
+      G.Adj w.reverse.support[j] w.reverse.support[j + 1] :=
+    walk_support_adj_succ w.reverse
+  have hC_adj : ∀ (i : ℕ) (hi : i < C.length),
+      G.Adj C[i] (C[(i + 1) % C.length]'(Nat.mod_lt _ (by omega))) := by
     intro i hi
     by_cases h1 : i + 1 < seg1.length
     · have hmod : (i + 1) % C.length = i + 1 := Nat.mod_eq_of_lt (by omega)
-      rw [hmod]
-      simp only [C, List.getElem_append_left (by omega : i < seg1.length),
+      simp only [hmod, C, List.getElem_append_left (by omega : i < seg1.length),
         List.getElem_append_left h1, seg1, List.getElem_take, List.getElem_drop]
-      have hidx : ia + (i + 1) = (ia + i) + 1 := by omega
-      rw [hidx]
+      have hPeq : P[ia + (i + 1)]'(by rw [hseg1_len] at h1; omega) =
+          P[(ia + i) + 1]'(by rw [hseg1_len] at h1; omega) := by
+        congr 1; omega
+      rw [hPeq]
       exact hP.2.2 (ia + i) (by rw [hseg1_len] at h1; omega)
     · by_cases h2 : i + 1 = seg1.length
       · have hmod : (i + 1) % C.length = seg1.length := by
           rw [h2]; exact Nat.mod_eq_of_lt (by omega)
-        rw [hmod]
         have hlt1 : i < seg1.length := by omega
-        simp only [C, List.getElem_append_left hlt1,
+        have h0seg2 : 0 < seg2.length := by rw [hseg2_len]; omega
+        simp only [hmod, C, List.getElem_append_left hlt1,
           List.getElem_append_right (le_refl seg1.length), Nat.sub_self]
         have hL : seg1[i]'hlt1 = P[iz - 1]'(by omega) := by
           simp only [seg1, List.getElem_take, List.getElem_drop]
           congr 1; rw [hseg1_len] at h2; omega
-        have hR : seg2[0]'(by omega) = P[iz]'hiz_hi := by
-          have h0 : seg2[0]'(by omega) = w.reverse.support[0]'(by simp) :=
-            List.getElem_dropLast (by omega)
-          rw [h0, SimpleGraph.Walk.getElem_zero_support, hz_eq]
+        have hR : seg2[0]'h0seg2 = P[iz]'hiz_hi := by
+          have h0 : seg2[0]'h0seg2 = w.reverse.support[0]'(by simp) :=
+            List.getElem_dropLast h0seg2
+          rw [h0, walk_support_getElem_zero w.reverse, hz_eq]
         rw [hL, hR]
-        have hstep : iz - 1 + 1 = iz := by omega
-        have hadj := hP.2.2 (iz - 1) (by omega)
-        rwa [hstep] at hadj
+        have hPeq : P[iz]'hiz_hi = P[(iz - 1) + 1]'(by omega) := by
+          congr 1; omega
+        rw [hPeq]
+        exact hP.2.2 (iz - 1) (by omega)
       · by_cases h3 : i + 1 < C.length
         · have hmod : (i + 1) % C.length = i + 1 := Nat.mod_eq_of_lt h3
-          rw [hmod]
           have hge1 : seg1.length ≤ i := by omega
           have hge2 : seg1.length ≤ i + 1 := by omega
-          simp only [C, List.getElem_append_right hge1, List.getElem_append_right hge2]
+          simp only [hmod, C, List.getElem_append_right hge1, List.getElem_append_right hge2]
           set j := i - seg1.length
-          have hj1 : i + 1 - seg1.length = j + 1 := by omega
-          rw [hj1]
-          have hL : seg2[j]'(by omega) = w.reverse.support[j]'(by
+          have hj_lt : j < seg2.length := by omega
+          have hj1_lt : j + 1 < seg2.length := by omega
+          have hidx_eq : seg2[i + 1 - seg1.length]'(by omega) = seg2[j + 1]'hj1_lt := by
+            congr 1; omega
+          rw [hidx_eq]
+          have hL : seg2[j]'hj_lt = w.reverse.support[j]'(by
             rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega) :=
-            List.getElem_dropLast (by omega)
-          have hR : seg2[j + 1]'(by omega) = w.reverse.support[j + 1]'(by
+            List.getElem_dropLast hj_lt
+          have hR : seg2[j + 1]'hj1_lt = w.reverse.support[j + 1]'(by
             rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega) :=
-            List.getElem_dropLast (by omega)
+            List.getElem_dropLast hj1_lt
           rw [hL, hR]
           exact hrev_adj j (by
             rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega)
         · have hi_last : i + 1 = C.length := by omega
           have hmod : (i + 1) % C.length = 0 := by rw [hi_last, Nat.mod_self]
-          rw [hmod]
           have hge1 : seg1.length ≤ i := by omega
-          simp only [C, List.getElem_append_right hge1,
-            List.getElem_append_left (by omega : 0 < seg1.length)]
-          have hL : seg2[i - seg1.length]'(by omega) =
+          have h0seg1 : 0 < seg1.length := by omega
+          simp only [hmod, C, List.getElem_append_right hge1, List.getElem_append_left h0seg1]
+          have hidx_lt : i - seg1.length < seg2.length := by omega
+          have hw1_lt : w.length - 1 < seg2.length := by rw [hseg2_len]; omega
+          have hL : seg2[i - seg1.length]'hidx_lt =
               w.reverse.support[w.length - 1]'(by
                 rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega) := by
-            have hidx : i - seg1.length = w.length - 1 := by omega
-            simp only [hidx]
-            exact List.getElem_dropLast (by omega)
-          have hR : seg1[0]'(by omega) = w.reverse.support[w.length]'(by
+            have hidx_eq : seg2[i - seg1.length]'hidx_lt = seg2[w.length - 1]'hw1_lt := by
+              congr 1; omega
+            rw [hidx_eq]
+            exact List.getElem_dropLast hw1_lt
+          have hR : seg1[0]'h0seg1 = w.reverse.support[w.length]'(by
               rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega) := by
-            have hs0 : seg1[0]'(by omega) = a := by
+            have hs0 : seg1[0]'h0seg1 = a := by
               simp only [seg1, List.getElem_take, List.getElem_drop, add_zero, ha_eq]
             rw [hs0]
             have hlast := SimpleGraph.Walk.getLast_support w.reverse
             rw [List.getLast_eq_getElem] at hlast
             have hlen_s : w.reverse.support.length - 1 = w.length := by
               rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega
-            simpa [hlen_s] using hlast.symm
+            rw [← hlast]
+            congr 1
+            exact hlen_s.symm
           rw [hL, hR]
-          have hstep : w.length - 1 + 1 = w.length := by omega
-          have hadj := hrev_adj (w.length - 1) (by
+          have hReq : w.reverse.support[w.length]'(by
+              rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega) =
+              w.reverse.support[(w.length - 1) + 1]'(by
+              rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega) := by
+            congr 1; omega
+          rw [hReq]
+          exact hrev_adj (w.length - 1) (by
             rw [SimpleGraph.Walk.length_support, SimpleGraph.Walk.length_reverse]; omega)
-          rwa [hstep] at hadj
   refine ⟨C, ⟨by omega, hC_nodup, fun _ _ => Finset.mem_univ _, hC_adj⟩, ?_, ?_⟩
   · omega
   · have : w.length ≤ 2 * r := hw_len.trans hw0_len
@@ -1034,7 +1087,7 @@ theorem expander_next_disjoint_cycle
   have hUcard : U.card ≥ Fintype.card V - W.card - (2 * q * W.card) / p := by
     have h1 : (W ∪ B).card = W.card + B.card := Finset.card_union_of_disjoint hBW.symm
     have h2 : U.card = Fintype.card V - (W ∪ B).card := by
-      simp [U, Finset.card_sdiff (Finset.subset_univ _)]
+      simp only [U, Finset.card_sdiff, Finset.inter_univ, Finset.card_univ]
     omega
   let G_U : SimpleGraph {x : V // x ∈ U} := G.induce (U : Set V)
   have hGU_exp : IsVertexExpander G_U p (2 * q) := by
@@ -1045,7 +1098,7 @@ theorem expander_next_disjoint_cycle
       intro x hx
       rcases Finset.mem_map.mp hx with ⟨y, _, rfl⟩
       exact y.2
-    have hS'ne : S'.Nonempty := hSne.map _
+    have hS'ne : S'.Nonempty := hSne.map
     have hS'card : S'.card = S.card := Finset.card_map _
     have hUeq : Fintype.card {x : V // x ∈ U} = U.card := Fintype.card_coe U
     have h1 := hSubU.2.2 S' hS'U hS'ne (by omega)
@@ -1090,10 +1143,11 @@ theorem expander_next_disjoint_cycle
     intro x hx
     rcases List.mem_map.mp hx with ⟨y, _, rfl⟩
     have hyU := y.2
-    simp only [U, Finset.mem_sdiff, Finset.mem_union] at hyU
-    simp [hyU.2]
+    simp only [U, Finset.mem_sdiff, Finset.mem_union, not_or] at hyU
+    simp [hyU.2.1]
   have hC_nodup : C.Nodup := hC'.2.1.map Subtype.val_injective
-  have hC_adj : ∀ (i : ℕ) (hi : i < C.length), G.Adj C[i] C[(i + 1) % C.length] := by
+  have hC_adj : ∀ (i : ℕ) (hi : i < C.length),
+      G.Adj C[i] (C[(i + 1) % C.length]'(Nat.mod_lt _ (by omega))) := by
     intro i hi
     have hi' : i < C'.length := by simpa [C] using hi
     simpa [C, G_U] using hC'.2.2.2 i hi'
@@ -1307,7 +1361,8 @@ private lemma listToWalk_support (G : SimpleGraph V) :
   | [], hL, _ => absurd rfl hL
   | [x], _, _ => rfl
   | x :: y :: rest, _, hadj => by
-    simp only [listToWalk, SimpleGraph.Walk.support_cons]
+    simp only [listToWalk]
+    rw [SimpleGraph.Walk.support_cons]
     congr 1
     exact listToWalk_support G (y :: rest) (List.cons_ne_nil y rest) _
 
@@ -1332,7 +1387,7 @@ theorem hasPower_of_simpleCycleList
   have hpathAdj : ∀ (i : ℕ) (hi : i + 1 < C.length), G.Adj C[i] C[i + 1] := by
     intro i hi
     have h := hCadj i (by omega)
-    rwa [Nat.mod_eq_of_lt hi] at h
+    simpa [Nat.mod_eq_of_lt hi] using h
   let w : G.Walk (C.head hCne) (C.getLast hCne) := listToWalk G C hCne hpathAdj
   have hw_supp : w.support = C := listToWalk_support G C hCne hpathAdj
   have hw_len : w.length + 1 = C.length := listToWalk_length G C hCne hpathAdj
@@ -1343,9 +1398,8 @@ theorem hasPower_of_simpleCycleList
     have hmod : (C.length - 1 + 1) % C.length = 0 := by
       have : C.length - 1 + 1 = C.length := by omega
       rw [this, Nat.mod_self]
-    rw [hmod] at h
     rw [List.getLast_eq_getElem, List.head_eq_getElem]
-    exact h
+    simpa [hmod] using h
   let cyc : G.Walk (C.getLast hCne) (C.getLast hCne) := SimpleGraph.Walk.cons hwrap w
   have hcyc_not_mem : s(C.getLast hCne, C.head hCne) ∉ w.edges := by
     intro hmem
@@ -1356,27 +1410,24 @@ theorem hasPower_of_simpleCycleList
       cases p with
       | nil => simp at hp2
       | cons h1 p1 =>
-        cases p1 with
-        | nil => simp at hp2
-        | cons h2' p2 =>
-          simp only [SimpleGraph.Walk.edges_cons, List.mem_cons] at hme
-          rcases hme with heq | hmem2
-          · rw [Sym2.eq_iff] at heq
-            rcases heq with ⟨rfl, rfl⟩ | ⟨hvu, _⟩
-            · exact G.loopless _ h1
-            · have hp_nodup := hp.support_nodup
+        simp only [SimpleGraph.Walk.edges_cons, List.mem_cons] at hme
+        rcases hme with heq | hmem2
+        · rw [Sym2.eq_iff] at heq
+          rcases heq with ⟨rfl, rfl⟩ | ⟨hvu, _⟩
+          · exact G.ne_of_adj h1 rfl
+          · cases p1 with
+            | nil => simp at hp2
+            | cons h2' p2 =>
+              have hp_nodup := hp.support_nodup
               simp only [SimpleGraph.Walk.support_cons, List.nodup_cons] at hp_nodup
               have hv_in : v ∈ p2.support := SimpleGraph.Walk.end_mem_support p2
-              exact hp_nodup.1 (List.mem_cons_of_mem _ (hvu ▸ hv_in))
-          · have hmem_supp := SimpleGraph.Walk.fst_mem_support_of_mem_edges _ hmem2
-            -- Actually u is in p2.support? Wait: s(v, u) ∈ (cons h2' p2).edges means u ∈ (cons h2' p2).support!
-            have hu_in : u ∈ (SimpleGraph.Walk.cons h2' p2).support := by
-              have hsym : s(u, v) ∈ (SimpleGraph.Walk.cons h2' p2).edges := by
-                rwa [Sym2.eq_swap]
-              exact SimpleGraph.Walk.fst_mem_support_of_mem_edges _ hsym
-            have hp_nodup := hp.support_nodup
-            simp only [SimpleGraph.Walk.support_cons, List.nodup_cons] at hp_nodup
-            exact hp_nodup.1 hu_in
+              exact hp_nodup.2.1 (hvu ▸ hv_in)
+        · have hu_in : u ∈ p1.support := by
+            have hsym : s(u, v) ∈ p1.edges := by rwa [Sym2.eq_swap]
+            exact SimpleGraph.Walk.fst_mem_support_of_mem_edges p1 hsym
+          have hp_nodup := hp.support_nodup
+          simp only [SimpleGraph.Walk.support_cons, List.nodup_cons] at hp_nodup
+          exact hp_nodup.1 hu_in
     exact hcons_nodup _ _ w hw_path h2 hmem
   have hcyc_isCycle : cyc.IsCycle := by
     rw [SimpleGraph.Walk.isCycle_def]
@@ -1388,7 +1439,7 @@ theorem hasPower_of_simpleCycleList
       exact hw_path.support_nodup
   exact ⟨C.getLast hCne, cyc, hcyc_isCycle, k, hk, by simp [cyc]; omega⟩
 
-/-- Parity invariant of walks in a bipartite graph. -/
+omit [Fintype V] [DecidableEq V] in
 private lemma bipartite_walk_parity
     (G : SimpleGraph V) (col : V → Bool)
     (hBip : ∀ u v, G.Adj u v → col u ≠ col v) :
@@ -1408,6 +1459,7 @@ private lemma bipartite_walk_parity
       refine ⟨by simp; omega, ?_⟩
       cases hca : col a <;> cases hcb : col b <;> cases hcc : col c <;> simp_all
 
+omit [Fintype V] [DecidableEq V] in
 /-- **Theorem 12 (Control-System Sanity Theorem — `{3^k}` Fails on All Bipartite Graphs)**:
 Every bipartite graph (including unbounded-n bipartite cubic Ramanujan expanders!) has
 ZERO closed walks (hence ZERO simple cycles) of length `3 ^ k` for any `k : ℕ`, whereas
@@ -1419,6 +1471,7 @@ theorem control_system_bipartite_3pow_impossible
     p.length ≠ 3 ^ k := by
   intro heq
   have hodd : (3 ^ k) % 2 = 1 := by
+    clear heq
     induction k with
     | zero => rfl
     | succ k ih => rw [pow_succ, Nat.mul_mod, ih]
@@ -1427,6 +1480,8 @@ theorem control_system_bipartite_3pow_impossible
   · exact hne rfl
 
 end WalkBridgeAndControl
+
+end NecklaceClosureAndControl
 
 end E64Wave13Agent3
 
