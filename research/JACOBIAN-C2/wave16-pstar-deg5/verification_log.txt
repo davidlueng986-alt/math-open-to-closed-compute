@@ -1,0 +1,45 @@
+==============================================================================
+[1] EXACT w_r-WEIGHTED JACOBIAN IDENTITY ON TRIPLE-ROOT EDGE
+==============================================================================
+  J(t^M f(t^r y), t^(-2r) g(t^r y)) = t^(M - r - 1) * (M*f(u)*g'(u) + 2*r*f'(u)*g(u))
+  [PASS] Exact weighted Jacobian identity verified symbolically for all M, r.
+  g'(u)/g(u) = 3*gam/(gam*u - 1) + 2/u  (residues: +2 at u=0, +3 at u=1/gam; gcd(2,3)=1)
+  [PASS] Coprime multiplicity exponents (2, 3) verified in characteristic 0.
+
+==============================================================================
+[2] EXACT POLYNOMIAL SOLUTION RIGIDITY & MULTI-STEP PEELING (char 0)
+==============================================================================
+  [PASS] Exhaustive linear-system check (54 (r, M) pairs, r in 1..4, M in [-4r, r]):
+         Zero nonzero polynomial solutions unless M = -2*r*k (k >= 0),
+         and when M = -2*r*k, the unique solution space is C * g(u)^k!
+  [PASS] Peeling P -> P - C*Q^k preserves J(P, Q) identically for k = 1, 2, 3.
+
+==============================================================================
+[3] MANDATORY CONTROL-SYSTEM SANITY TEST
+==============================================================================
+  [PASS] Control (i-a) Non-Keller Q = y^2*(t^4*y - 1)^3:
+         At y = t^(-4) + v: Q = t^4*v^3 + 2*t^8*v^4 + t^12*v^5 => mu = -4/3 < -1,
+         formal dP = dt/Q_y has pole ord_w(dP) = 3*(-4/3) + 2 = -2 at t = 0.
+         Dies ONLY when polynomial Keller mate P in C[t,y] with J(P,Q)=1 is enforced!
+  [PASS] Control (i-b) Perturbed non-Keller Q = y^2*(t^4*y - 1)^3 + y:
+         y = t^(-4) + (-1)^(1/3)*t^(-8/3) + (c/3)*(-1)^(-2/3)*t^(-4/3) + ... => mu = -4/3 < -1.
+         Also has formal dP pole at t=0, killed ONLY by J(P,Q)=1 polynomial peeling!
+  [PASS] Control (ii-a) Char-5 non-monic quintic F = (x, x*y^5 + y):
+         det J = 1 mod 5, deg_y(Q) = 5, a_5 = x (non-monic). Breaks char-0 via 5 = 0 mod 5 & Gwozdziewicz failure.
+  [PASS] Control (ii-b) Char-3 Frobenius triple-root breakdown:
+         Q_lead = y^2*(t^4*y - 1)^3, P_lead = y^2 (NOT a power of Q_lead):
+         J(P_lead, Q_lead) = 0 (mod 3), whereas in char 0 J = -24*t**3*y**4*(t**4*y - 1)**2 != 0!
+         Exact char-0 mechanism: 3 != 0 preserves residue equation 3*M + 2*r*n_1 = 0.
+  [PASS] Control (iii) Valid char-0 tame Keller tower (P = x+y, Q = y+(x+y)^5):
+         det J = 1, deg_y(Q) = 5, a_5 = 1 (monic), H_Q^5(x) = +120 != 0, H_Q^6(x) = 0.
+         Exact Cartier width W_p(F) = 5 = deg_y(Q), zero false contradiction!
+
+==============================================================================
+[4] SHARP LIFT-OBSTRUCTION DIAGNOSIS AT deg_y(Q) = 6 (gcd(m0, k) = gcd(2, 4) = 2 > 1)
+==============================================================================
+  [PASS] deg_y(Q) = 6 finite-x lift obstruction (m_0 = 2, k = 4, gcd(2, 4) = 2 > 1):
+         Q_lead = y^2*(t^r*y - 1)^4 = [y*(t^r*y - 1)^2]^2 (proper square in C[t, y]!).
+         P_lead = y*(t^r*y - 1)^2 has w_r = -r < 0 and J(P_lead, Q_lead) = 0 in char 0,
+         escaping single-step polynomial peeling P -> P - C*Q^k!
+
+ALL WAVE 16 P* + A1-S (deg_y(Q) = 5) EXACT VERIFICATION CHECKS PASSED 100%!
