@@ -1,0 +1,19 @@
+name: JC2 Wave 8 Monic (4,6) Case II Closure (Lean 4.36.0)
+
+on:
+  push:
+    paths:
+      - 'jobs/jc2-wave8-monic-4-6-case2/**'
+      - '.github/workflows/jc2-wave8-monic-4-6-case2.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Verify Monic46Case2Closure.lean
+        run: bash jobs/jc2-wave8-monic-4-6-case2/verify.sh
