@@ -41,16 +41,19 @@ Zero `sorry`, zero `native_decide`, standard axioms only, `-DwarningAsError=true
 
 namespace E64Wave12Agent5
 
-/-- A natural number is a power of 2 at least 4 (`2^k` with `k ≥ 2`). -/\ndef IsPow2Ge4 (n : ℕ) : Prop :=
+/-- A natural number is a power of 2 at least 4 (`2^k` with `k ≥ 2`). -/
+def IsPow2Ge4 (n : ℕ) : Prop :=
   ∃ k : ℕ, 2 ≤ k ∧ n = 2 ^ k
 
-/-- Subset-sum membership for an arbitrary (non-periodic, unordered) list of step sizes. -/\ninductive SubsetSum : List ℕ → ℕ → Prop
+/-- Subset-sum membership for an arbitrary (non-periodic, unordered) list of step sizes. -/
+inductive SubsetSum : List ℕ → ℕ → Prop
   | nil : SubsetSum [] 0
   | skip {d : ℕ} {ds : List ℕ} {s : ℕ} : SubsetSum ds s → SubsetSum (d :: ds) s
   | take {d : ℕ} {ds : List ℕ} {s : ℕ} : SubsetSum ds s → SubsetSum (d :: ds) (d + s)
 
 /-- Prefix-dominance (gap-free) condition on a list `ds` ordered from largest/outermost
-step at the head to base step at the tail (`d_j ≤ 1 + ∑_{i < j} d_i`). -/\ndef PrefixDominant : List ℕ → Prop
+step at the head to base step at the tail (`d_j ≤ 1 + ∑_{i < j} d_i`). -/
+def PrefixDominant : List ℕ → Prop
   | [] => True
   | d :: rest => d ≤ rest.sum + 1 ∧ PrefixDominant rest
 
@@ -110,7 +113,8 @@ lemma subsetSum_replicate (c d : ℕ) :
 
 /-- **Bounded-Gap Subset-Sum Density Theorem (Non-Periodic, Arbitrary Order)**:
 for any list `ds` of step sizes bounded above by `M ≥ 1` and any target `x ≤ ds.sum`,
-there exists a subset sum `s ∈ Σ(ds)` with `x ≤ s < x + M`. -/\ntheorem subsetSum_bounded_gap (ds : List ℕ) (M : ℕ) (hM1 : 1 ≤ M)
+there exists a subset sum `s ∈ Σ(ds)` with `x ≤ s < x + M`. -/
+theorem subsetSum_bounded_gap (ds : List ℕ) (M : ℕ) (hM1 : 1 ≤ M)
     (hM : ∀ d ∈ ds, d ≤ M) :
     ∀ x : ℕ, x ≤ ds.sum → ∃ s : ℕ, SubsetSum ds s ∧ x ≤ s ∧ s < x + M := by
   induction ds with
@@ -135,7 +139,8 @@ there exists a subset sum `s ∈ Σ(ds)` with `x ≤ s < x + M`. -/\ntheorem sub
         exact ⟨d + s, .take hs, by omega, by omega⟩
 
 /-- **Non-Periodic Prefix-Dominant Complete Covering Theorem**:
-if `ds` satisfies `PrefixDominant ds`, then `Σ(ds)` contains every integer in `[0, ds.sum]`. -/\ntheorem subsetSum_prefix_dominant_complete (ds : List ℕ) (hdom : PrefixDominant ds) :
+if `ds` satisfies `PrefixDominant ds`, then `Σ(ds)` contains every integer in `[0, ds.sum]`. -/
+theorem subsetSum_prefix_dominant_complete (ds : List ℕ) (hdom : PrefixDominant ds) :
     ∀ x : ℕ, x ≤ ds.sum → SubsetSum ds x := by
   induction ds with
   | nil =>
@@ -158,7 +163,8 @@ if `ds` satisfies `PrefixDominant ds`, then `Σ(ds)` contains every integer in `
 /-- **Symmetric Finite Frobenius Covering Theorem (Two Coprime Scales)**:
 given `c1 ≥ v - 1` copies of `u` and `c2 ≥ u - 1` copies of `v` with `gcd(u, v) = 1`,
 every integer `m` in `[(u - 1) * (v - 1), c1 * u + c2 * v - (u - 1) * (v - 1)]`
-is representable as `x * u + y * v` with `0 ≤ x ≤ c1` and `0 ≤ y ≤ c2`. -/\ntheorem frobenius_two_step_complete_interval (u v c1 c2 m : ℕ)
+is representable as `x * u + y * v` with `0 ≤ x ≤ c1` and `0 ≤ y ≤ c2`. -/
+theorem frobenius_two_step_complete_interval (u v c1 c2 m : ℕ)
     (hu : 1 ≤ u) (hv : 1 ≤ v) (hcop : Nat.Coprime u v)
     (hc1 : v - 1 ≤ c1) (hc2 : u - 1 ≤ c2)
     (hlo : (u - 1) * (v - 1) ≤ m)
@@ -292,7 +298,8 @@ private lemma exists_pow2_ge (a : ℕ) : ∃ k : ℕ, a ≤ 2 ^ k :=
 /-- **Sharp All-Scale Dyadic-Stride Hitting Theorem (`g = 2^r`, `r ≥ 0`)**:
 if `4 ≤ A`, `2^r ≤ A`, `2^r ∣ A`, and `A - 2^(r + 1) ≤ S`, then the stride-`2^r`
 arithmetic progression `{A, A + 2^r, ..., A + S}` unconditionally contains a power of 2
-`2^k` with `k ≥ 2`. -/\ntheorem dyadic_stride_octave_contains_pow2 (r A S : ℕ)
+`2^k` with `k ≥ 2`. -/
+theorem dyadic_stride_octave_contains_pow2 (r A S : ℕ)
     (hA4 : 4 ≤ A) (hAr : 2 ^ r ≤ A) (hdvd : 2 ^ r ∣ A) (hspan : A - 2 ^ (r + 1) ≤ S) :
     ∃ k t : ℕ, 2 ≤ k ∧ t * 2 ^ r ≤ S ∧ A + t * 2 ^ r = 2 ^ k := by
   classical
@@ -343,7 +350,8 @@ arithmetic progression `{A, A + 2^r, ..., A + S}` unconditionally contains a pow
 if a chain of `K` 4-port blocks has non-uniform steps `Δ_i = 2^r * d_i` whose normalized
 steps `ds` satisfy `PrefixDominant ds`, base length `A` with `4 ≤ A`, `2^r ≤ A`, `2^r ∣ A`,
 and total flexibility `2^r * ds.sum ≥ A - 2^(r + 1)`, then `A + Σ(Δ)` unconditionally
-contains a power of 2 `2^k` (`k ≥ 2`). -/\ntheorem mixed_chain_dyadic_stride_forces_pow2 (r A : ℕ) (ds : List ℕ)
+contains a power of 2 `2^k` (`k ≥ 2`). -/
+theorem mixed_chain_dyadic_stride_forces_pow2 (r A : ℕ) (ds : List ℕ)
     (hdom : PrefixDominant ds)
     (hA4 : 4 ≤ A) (hAr : 2 ^ r ≤ A) (hdvd : 2 ^ r ∣ A)
     (hspan : A - 2 ^ (r + 1) ≤ 2 ^ r * ds.sum) :
@@ -360,7 +368,8 @@ contains a power of 2 `2^k` (`k ≥ 2`). -/\ntheorem mixed_chain_dyadic_stride_f
 /-- **Master Non-Periodic Two-Scale Mixed Chain Exclusion Theorem**:
 mixing `c1 ≥ v - 1` blocks of step `2^r * u` and `c2 ≥ u - 1` blocks of step `2^r * v`
 (`gcd(u, v) = 1`) forces a `2^k`-cycle whenever the effective Frobenius-trimmed span covers
-an octave of `A_eff = A + 2^r * (u - 1) * (v - 1)`. -/\ntheorem mixed_two_scale_chain_forces_pow2 (r u v c1 c2 A : ℕ)
+an octave of `A_eff = A + 2^r * (u - 1) * (v - 1)`. -/
+theorem mixed_two_scale_chain_forces_pow2 (r u v c1 c2 A : ℕ)
     (hu : 1 ≤ u) (hv : 1 ≤ v) (hcop : Nat.Coprime u v)
     (hc1 : v - 1 ≤ c1) (hc2 : u - 1 ≤ c2)
     (hA4 : 4 ≤ A) (hAr : 2 ^ r ≤ A) (hdvd : 2 ^ r ∣ A)
@@ -415,7 +424,8 @@ private lemma pow2_add_mul_mod (m j t : ℕ) (ht : 2 ^ t % m = 1 % m) :
 /-- **Odd-Modulus Stride Dyadic-Hitting Theorem**:
 if a chain covers the stride-`m` arithmetic progression `{A, A + m, ..., A + S}` with `A ≥ 4`,
 `A ≡ 2^j (mod m)` (`2 ≤ j ≤ t + 1`), `2^t ≡ 1 (mod m)` (`t ≥ 1`), and `S ≥ (2^t - 1) * A`,
-then `{A, A + m, ..., A + S}` unconditionally contains a power of 2 `2^k` (`k ≥ 2`). -/\ntheorem odd_mod_stride_hits_pow2 (m A S j t : ℕ)
+then `{A, A + m, ..., A + S}` unconditionally contains a power of 2 `2^k` (`k ≥ 2`). -/
+theorem odd_mod_stride_hits_pow2 (m A S j t : ℕ)
     (hm : 1 ≤ m) (hA4 : 4 ≤ A) (ht1 : 1 ≤ t) (hj2 : 2 ≤ j) (hj_le : j ≤ t + 1)
     (hAmod : 2 ^ j % m = A % m) (htmod : 2 ^ t % m = 1 % m)
     (hspan : (2 ^ t - 1) * A ≤ S) :
@@ -465,7 +475,8 @@ then `{A, A + m, ..., A + S}` unconditionally contains a power of 2 `2^k` (`k �
   · have hmul := Nat.div_mul_cancel hdvd
     omega
 
-/-- Explicit corollary for stride `3`: every `A ≥ 4` with `3 ∤ A` hits a `2^k` within span `3 * A`. -/\ntheorem mod3_stride_hits_pow2 (A S : ℕ) (hA4 : 4 ≤ A) (hndvd : A % 3 ≠ 0) (hspan : 3 * A ≤ S) :
+/-- Explicit corollary for stride `3`: every `A ≥ 4` with `3 ∤ A` hits a `2^k` within span `3 * A`. -/
+theorem mod3_stride_hits_pow2 (A S : ℕ) (hA4 : 4 ≤ A) (hndvd : A % 3 ≠ 0) (hspan : 3 * A ≤ S) :
     ∃ k q : ℕ, 2 ≤ k ∧ q * 3 ≤ S ∧ A + q * 3 = 2 ^ k := by
   have hcases : A % 3 = 1 ∨ A % 3 = 2 := by omega
   rcases hcases with h1 | h2
@@ -474,7 +485,8 @@ then `{A, A + m, ..., A + S}` unconditionally contains a power of 2 `2^k` (`k �
   · exact odd_mod_stride_hits_pow2 3 A S 3 2 (by omega) hA4 (by omega) (by omega) (by omega)
       (by norm_num; omega) (by norm_num) (by norm_num; omega)
 
-/-- Explicit corollary for stride `5`: every `A ≥ 4` with `5 ∤ A` hits a `2^k` within span `15 * A`. -/\ntheorem mod5_stride_hits_pow2 (A S : ℕ) (hA4 : 4 ≤ A) (hndvd : A % 5 ≠ 0) (hspan : 15 * A ≤ S) :
+/-- Explicit corollary for stride `5`: every `A ≥ 4` with `5 ∤ A` hits a `2^k` within span `15 * A`. -/
+theorem mod5_stride_hits_pow2 (A S : ℕ) (hA4 : 4 ≤ A) (hndvd : A % 5 ≠ 0) (hspan : 15 * A ≤ S) :
     ∃ k q : ℕ, 2 ≤ k ∧ q * 5 ≤ S ∧ A + q * 5 = 2 ^ k := by
   have hcases : A % 5 = 1 ∨ A % 5 = 2 ∨ A % 5 = 3 ∨ A % 5 = 4 := by omega
   rcases hcases with h1 | h2 | h3 | h4
@@ -492,7 +504,8 @@ then `{A, A + m, ..., A + S}` unconditionally contains a power of 2 `2^k` (`k �
 /-- **Pigeonhole Zero-Mod-`m` Subchain Theorem**:
 in any chain of `K ≥ m` blocks (`m ≥ 1`) with arbitrary base lengths `a : ℕ → ℕ`,
 there exists a nonempty contiguous subchain `[i, j)` (`0 ≤ i < j ≤ K`) whose length sum
-is divisible by `m`. -/\ntheorem rigid_chain_pigeonhole_zero_mod_subchain (m K : ℕ) (hm : 1 ≤ m) (hK : m ≤ K)
+is divisible by `m`. -/
+theorem rigid_chain_pigeonhole_zero_mod_subchain (m K : ℕ) (hm : 1 ≤ m) (hK : m ≤ K)
     (a : ℕ → ℕ) :
     ∃ i j : ℕ, i < j ∧ j ≤ K ∧ m ∣ ∑ t ∈ Finset.Ico i j, a t := by
   let pref : ℕ → ℕ := fun r => ∑ t ∈ Finset.range r, a t
@@ -530,7 +543,8 @@ is divisible by `m`. -/\ntheorem rigid_chain_pigeonhole_zero_mod_subchain (m K :
 
 /-- **Odd-Prime Rigid Contraction Minimality Exclusion**:
 if an odd prime `p` divides `L` and a zero-mod-`p` subchain of length `D ≤ L` is contracted,
-the contracted cycle length `L - D` remains divisible by `p` and hence is never `2^k`. -/\ntheorem rigid_odd_prime_contraction_preserves_non_pow2 (p L D : ℕ)
+the contracted cycle length `L - D` remains divisible by `p` and hence is never `2^k`. -/
+theorem rigid_odd_prime_contraction_preserves_non_pow2 (p L D : ℕ)
     (hp : Nat.Prime p) (hodd : p ≠ 2) (hL : p ∣ L) (hD : p ∣ D) :
     ¬ IsPow2Ge4 (L - D) := by
   rintro ⟨k, _, hk⟩
@@ -542,7 +556,8 @@ the contracted cycle length `L - D` remains divisible by `p` and hence is never 
   omega
 
 /-- **Dyadic Misaligned Non-Power-of-2 Lemma**:
-if `2^r ∤ L` and `2^r ≤ L`, then `L` cannot be a power of 2. -/\ntheorem rigid_dyadic_misaligned_not_pow2 (r L : ℕ) (hge : 2 ^ r ≤ L) (hndvd : ¬ 2 ^ r ∣ L) :
+if `2^r ∤ L` and `2^r ≤ L`, then `L` cannot be a power of 2. -/
+theorem rigid_dyadic_misaligned_not_pow2 (r L : ℕ) (hge : 2 ^ r ≤ L) (hndvd : ¬ 2 ^ r ∣ L) :
     ¬ IsPow2Ge4 L := by
   rintro ⟨k, _, rfl⟩
   have hrk : r ≤ k := by
@@ -554,7 +569,8 @@ if `2^r ∤ L` and `2^r ≤ L`, then `L` cannot be a power of 2. -/\ntheorem rig
 /-- **Dyadic Misaligned Rigid Contraction Minimality Exclusion**:
 if `2^r ∤ L` (e.g. `2^r ∣ Δ_i` for all blocks while `2^r ∤ A`) and a zero-mod-`2^r` subchain
 of length `D` (guaranteed by Pigeonhole for `K ≥ 2^r`) is contracted with `D + 2^r ≤ L`,
-the contracted length `L - D` remains non-divisible by `2^r` and `≥ 2^r`, hence never `2^k`. -/\ntheorem rigid_dyadic_contraction_preserves_non_pow2 (r L D : ℕ)
+the contracted length `L - D` remains non-divisible by `2^r` and `≥ 2^r`, hence never `2^k`. -/
+theorem rigid_dyadic_contraction_preserves_non_pow2 (r L D : ℕ)
     (hL_ndvd : ¬ 2 ^ r ∣ L) (hD_dvd : 2 ^ r ∣ D) (hge : D + 2 ^ r ≤ L) :
     ¬ IsPow2Ge4 (L - D) := by
   apply rigid_dyadic_misaligned_not_pow2 r (L - D) (by omega)
@@ -566,7 +582,8 @@ the contracted length `L - D` remains non-divisible by `2^r` and `≥ 2^r`, henc
 /-- **Strict-Octave Slack Contraction Theorem (Strictly Rigid Chains)**:
 if a strictly rigid chain's crossing length `L` lies in `(2^k, 2^(k+1))` and a subchain
 of length `D < L - 2^k` is contracted, then `L - D ∈ (2^k, 2^(k+1))` is never a power of 2,
-contradicting vertex-minimality of `MinimalBad`. -/\ntheorem rigid_octave_slack_contraction_preserves_non_pow2 (k L D : ℕ)
+contradicting vertex-minimality of `MinimalBad`. -/
+theorem rigid_octave_slack_contraction_preserves_non_pow2 (k L D : ℕ)
     (hlo : 2 ^ k < L - D) (hhi : L < 2 ^ (k + 1)) :
     ¬ IsPow2Ge4 (L - D) := by
   rintro ⟨j, _, hj⟩
