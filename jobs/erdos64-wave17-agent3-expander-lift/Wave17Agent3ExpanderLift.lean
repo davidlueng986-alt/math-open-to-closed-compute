@@ -405,7 +405,7 @@ theorem induced_expander_disjoint_short_paths (G : SimpleGraph V) [DecidableRel 
         intro x hx0 hxi
         exact (hInU' i' x (List.mem_toFinset.mp hxi)).2 (Finset.mem_union_right _ hx0)
       · intro i' j' hij
-        exact hDisj' i' j' (fun h => hij (congrArg Fin.succ h.symm))
+        exact hDisj' j' i' (fun h => hij (congrArg Fin.succ h))
 
 end ResidualExpanderPacking
 
@@ -821,9 +821,8 @@ theorem contiguous_block_disjoint_ear_system [Fintype V] [DecidableEq V]
           intro hk
           refine ⟨Walk.IsPath.nil, ?_⟩
           intro x hx
-          dsimp only [spliceChain] at hx
-          rw [Walk.support_nil, List.mem_singleton] at hx
-          exact Or.inl ⟨blkStart 0, le_rfl, hx.symm⟩
+          have hx' : x ∈ [backbone (blkStart 0)] := hx
+          exact Or.inl ⟨blkStart 0, le_rfl, (List.mem_singleton.mp hx').symm⟩
         | succ k ih =>
           intro hk
           rcases ih (Nat.le_of_succ_le hk) with ⟨hPrevPath, hPrevSup⟩
@@ -882,8 +881,8 @@ theorem contiguous_block_disjoint_ear_system [Fintype V] [DecidableEq V]
           dsimp only [spliceChain] at hx
           have hSp : x ∈ (spliceChain (fun m => backbone (blkStart m))
                 (fun r => backbone (blkStart r.succ)) shortP longP (fun _ => Walk.nil)
-                S k (Nat.le_of_succ_le hk)).support ∨ x ∈ segR.support :=
-            Walk.mem_support_append_iff.mp hx
+                S k (Nat.le_of_succ_le hk)).support ∨ x ∈ segR.support := by
+            simpa [Walk.mem_support_append_iff] using hx
           rcases hSp with hx1 | hx2
           · rcases hPrevSup x hx1 with ⟨m₁, hm₁, hm₁x⟩ | ⟨r₁, hr₁Lt, hxQ₁⟩
             · have hIdxLe : (⟨k, Nat.lt_succ_of_le (Nat.le_of_succ_le hk)⟩ : Fin (t + 1)) ≤
