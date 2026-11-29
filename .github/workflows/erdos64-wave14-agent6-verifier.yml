@@ -1,0 +1,88 @@
+name: E64 Wave 14 Agent 6 — DAG Convergence Exact Verifier (C++20 + OpenMP)
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave14-agent6-verifier/**'
+      - '.github/workflows/erdos64-wave14-agent6-verifier.yml'
+  workflow_dispatch:
+
+jobs:
+  missions-1-2-3-exact-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Missions 1, 2, 3 (C++20 + OpenMP)
+        run: |
+          cd jobs/erdos64-wave14-agent6-verifier
+          g++ --version
+          nproc
+          g++ -O3 -std=c++20 -fopenmp -march=native mission1_branch2a_trB32.cpp -o mission1
+          g++ -O3 -std=c++20 -fopenmp -march=native mission2_branch2b_krivelevich.cpp -o mission2
+          g++ -O3 -std=c++20 -fopenmp -march=native mission3_branch1_bipartite_tubes.cpp -o mission3
+      - name: Run Mission 1 (Branch 2A — L=32 Tr(B^32) vs D_32/n)
+        run: |
+          cd jobs/erdos64-wave14-agent6-verifier
+          ./mission1 --n32-cap 100000 --out mission1_results.json | tee mission1.log
+      - name: Run Mission 2 (Branch 2B — Krivelevich DFS Chord Density & Cycle Spectrum)
+        run: |
+          cd jobs/erdos64-wave14-agent6-verifier
+          ./mission2 --out mission2_results.json | tee mission2.log
+      - name: Run Mission 3 (Branch 1 Gap B1 — Bipartite Cubic Layered Tubes)
+        run: |
+          cd jobs/erdos64-wave14-agent6-verifier
+          ./mission3 --out mission3_results.json | tee mission3.log
+      - name: Run Independent Zero-Float Python Auditor (Missions 1-3)
+        run: |
+          cd jobs/erdos64-wave14-agent6-verifier
+          python3 verify_wave14_agent6.py mission1_results.json mission2_results.json mission3_results.json none | tee audit_m123.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave14-agent6-missions-1-2-3
+          path: |
+            jobs/erdos64-wave14-agent6-verifier/*.log
+            jobs/erdos64-wave14-agent6-verifier/*.json
+
+  mission4-n28-relax-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Frontier A g>=5 v2 (Wave 12 Agent 5)
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_a_g5_v2.cpp -o frontier_a_v2
+      - name: Run n=28 --relax Positive Control + Independent Python Audit
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          ./frontier_a_v2 --n 28 --relax | tee frontier_a_n28_relax.log
+          python3 ../erdos64-wave14-agent6-verifier/verify_wave14_agent6.py none none none frontier_a_n28_relax.log | tee audit_m4_relax.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave14-agent6-mission4-n28-relax
+          path: |
+            jobs/erdos64-wave12-agent5-siege/frontier_a_n28_relax.log
+            jobs/erdos64-wave12-agent5-siege/audit_m4_relax.log
+
+  mission4-n28-frontier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Frontier A g>=5 v2
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          g++ -O3 -std=c++20 -fopenmp -march=native frontier_a_g5_v2.cpp -o frontier_a_v2
+      - name: Run Exact g>=5 EG2-CORE n=28 Shard ${{ matrix.shard }}/8
+        run: |
+          cd jobs/erdos64-wave12-agent5-siege
+          ./frontier_a_v2 --n 28 --split 8 --shard-idx ${{ matrix.shard }} --shard-total 8 | tee frontier_a_n28_s${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wave14-agent6-mission4-n28-s${{ matrix.shard }}
+          path: jobs/erdos64-wave12-agent5-siege/frontier_a_n28_s${{ matrix.shard }}.log
