@@ -629,7 +629,7 @@ private lemma support_append_eq {G : SimpleGraph V} {x y z : V}
     (p.append q).support = p.support ++ q.support.tail := by
   induction p with
   | nil =>
-    simp [walk_support_eq_cons]
+    exact walk_support_eq_cons q
   | cons _ _ ih =>
     simp [SimpleGraph.Walk.support_cons, ih]
 
