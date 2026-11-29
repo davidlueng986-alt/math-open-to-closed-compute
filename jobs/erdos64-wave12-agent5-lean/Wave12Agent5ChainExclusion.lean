@@ -234,7 +234,7 @@ theorem frobenius_two_step_complete_interval (u v c1 c2 m : ℕ)
         _ = m % u := by rw [mul_one]
     have hy0v_le : y0 * v ≤ m := by
       by_contra hgt
-      push_neg at hgt
+      push Not at hgt
       have hbound : y0 * v ≤ (u - 1) * v := Nat.mul_le_mul_right v hy0_le
       have hdecomp : (u - 1) * v = (u - 1) * (v - 1) + (u - 1) := by
         have : v = (v - 1) + 1 := by omega
@@ -263,9 +263,8 @@ theorem frobenius_two_step_complete_interval (u v c1 c2 m : ℕ)
         omega
       rw [hsub, Nat.mul_mod_right]
     let x0 := (m - y0 * v) / u
-    have hx0_eq : x0 * u + y0 * v = m := by
-      have := Nat.div_mul_cancel hdvd_sub
-      omega
+    have hx0_mul : x0 * u = m - y0 * v := Nat.div_mul_cancel hdvd_sub
+    have hx0_eq : x0 * u + y0 * v = m := by omega
     let q := min ((c2 - y0) / u) (x0 / v)
     let x := x0 - q * v
     let y := y0 + q * u
@@ -289,7 +288,8 @@ theorem frobenius_two_step_complete_interval (u v c1 c2 m : ℕ)
     by_cases hcase : (c2 - y0) / u ≤ x0 / v
     · have hq_eq : q = (c2 - y0) / u := Nat.min_eq_left hcase
       have hrem_lt : c2 - y < u := by
-        have h1 := Nat.div_add_mod (c2 - y0) u
+        have h1 : ((c2 - y0) / u) * u + (c2 - y0) % u = c2 - y0 := by
+          rw [mul_comm]; exact Nat.div_add_mod (c2 - y0) u
         have h2 : (c2 - y0) % u < u := Nat.mod_lt _ (by omega)
         have h3 : y = y0 + ((c2 - y0) / u) * u := by dsimp [y]; rw [hq_eq]
         omega
@@ -305,12 +305,13 @@ theorem frobenius_two_step_complete_interval (u v c1 c2 m : ℕ)
         have : (c1 + 1) * u = c1 * u + u := by ring
         omega
       by_contra hx_gt
-      push_neg at hx_gt
+      push Not at hx_gt
       have : (c1 + 1) * u ≤ x * u := Nat.mul_le_mul_right u hx_gt
       omega
     · have hq_eq : q = x0 / v := Nat.min_eq_right (by omega)
       have hx_lt : x < v := by
-        have h1 := Nat.div_add_mod x0 v
+        have h1 : (x0 / v) * v + x0 % v = x0 := by
+          rw [mul_comm]; exact Nat.div_add_mod x0 v
         have h2 : x0 % v < v := Nat.mod_lt _ (by omega)
         have h3 : x = x0 - (x0 / v) * v := by dsimp [x]; rw [hq_eq]
         omega
@@ -452,7 +453,7 @@ if a chain covers the stride-`m` arithmetic progression `{A, A + m, ..., A + S}`
 `A ≡ 2^j (mod m)` (`2 ≤ j ≤ t + 1`), `2^t ≡ 1 (mod m)` (`t ≥ 1`), and `S ≥ (2^t - 1) * A`,
 then `{A, A + m, ..., A + S}` unconditionally contains a power of 2 `2^k` (`k ≥ 2`). -/
 theorem odd_mod_stride_hits_pow2 (m A S j t : ℕ)
-    (hm : 1 ≤ m) (hA4 : 4 ≤ A) (ht1 : 1 ≤ t) (hj2 : 2 ≤ j) (hj_le : j ≤ t + 1)
+    (_hm : 1 ≤ m) (hA4 : 4 ≤ A) (ht1 : 1 ≤ t) (hj2 : 2 ≤ j) (hj_le : j ≤ t + 1)
     (hAmod : 2 ^ j % m = A % m) (htmod : 2 ^ t % m = 1 % m)
     (hspan : (2 ^ t - 1) * A ≤ S) :
     ∃ k q : ℕ, 2 ≤ k ∧ q * m ≤ S ∧ A + q * m = 2 ^ k := by
