@@ -3,9 +3,10 @@ import Mathlib
 /-!
 # Wave 8: Elementary Polynomial-Ring Closure of Monic Non-Coprime (4, 6) Case II in A₁(k)
 
-Unconditional, self-contained formalization in Lean 4.36.0 (zero `sorry`, standard axioms only)
-of the non-existence of monic non-coprime `(4, 6)` Case II Dixmier pairs `[Q, P] = 1`
-in the first Weyl algebra `A₁(k) = k[x][∂_x]` over any field `k` of characteristic 0:
+Unconditional, self-contained formalization in Lean 4.36.0 (zero `sorry`, zero warnings,
+standard axioms only) of the non-existence of monic non-coprime `(4, 6)` Case II Dixmier
+pairs `[Q, P] = 1` in the first Weyl algebra `A₁(k) = k[x][∂_x]` over any field `k` of
+characteristic 0:
 
   P = (∂² + u)² + w ∂ + V,
   Q = (P^{3/2})_+ + c₂ (P^{1/2})_+.
@@ -24,7 +25,7 @@ namespace Monic46Case2
 
 variable {k : Type*} [Field k] [CharZero k]
 
-/-! ## Section 1: Derivative Shorthands & Basic Lemmas -/
+/-! ## Section 1: Derivative Shorthands, Numeral Constants & Basic Lemmas -/
 
 def d1 (p : k[X]) : k[X] := derivative p
 def d2 (p : k[X]) : k[X] := d1 (d1 p)
@@ -35,6 +36,21 @@ def d5 (p : k[X]) : k[X] := d1 (d4 p)
 def dN : ℕ → k[X] → k[X]
   | 0, p => p
   | n + 1, p => d1 (dN n p)
+
+lemma C_2 : C (2 : k) = 2 := map_ofNat C 2
+lemma C_3 : C (3 : k) = 3 := map_ofNat C 3
+lemma C_4 : C (4 : k) = 4 := map_ofNat C 4
+lemma C_5 : C (5 : k) = 5 := map_ofNat C 5
+lemma C_6 : C (6 : k) = 6 := map_ofNat C 6
+lemma C_8 : C (8 : k) = 8 := map_ofNat C 8
+lemma C_10 : C (10 : k) = 10 := map_ofNat C 10
+lemma C_12 : C (12 : k) = 12 := map_ofNat C 12
+lemma C_16 : C (16 : k) = 16 := map_ofNat C 16
+lemma C_18 : C (18 : k) = 18 := map_ofNat C 18
+lemma C_24 : C (24 : k) = 24 := map_ofNat C 24
+lemma C_32 : C (32 : k) = 32 := map_ofNat C 32
+lemma C_48 : C (48 : k) = 48 := map_ofNat C 48
+lemma C_56 : C (56 : k) = 56 := map_ofNat C 56
 
 lemma d1_zero : d1 (0 : k[X]) = 0 := derivative_zero
 lemma d1_one : d1 (1 : k[X]) = 0 := derivative_one
@@ -47,15 +63,20 @@ lemma d1_mul (p q : k[X]) : d1 (p * q) = d1 p * q + p * d1 q := derivative_mul
 lemma d1_pow (p : k[X]) (n : ℕ) : d1 (p ^ n) = (n : k[X]) * p ^ (n - 1) * d1 p := by
   simp [d1, derivative_pow]; ring
 
-lemma d1_ofNat (n : ℕ) [n.AtLeastTwo] : d1 (OfNat.ofNat n : k[X]) = 0 := by
-  have h : (OfNat.ofNat n : k[X]) = C (OfNat.ofNat n : k) := by simp
-  rw [h]
-  exact derivative_C
-
-lemma d1_natCast (n : ℕ) : d1 (n : k[X]) = 0 := by
-  have h : (n : k[X]) = C (n : k) := by simp
-  rw [h]
-  exact derivative_C
+lemma d1_2 : d1 (2 : k[X]) = 0 := by rw [← C_2]; exact derivative_C
+lemma d1_3 : d1 (3 : k[X]) = 0 := by rw [← C_3]; exact derivative_C
+lemma d1_4 : d1 (4 : k[X]) = 0 := by rw [← C_4]; exact derivative_C
+lemma d1_5 : d1 (5 : k[X]) = 0 := by rw [← C_5]; exact derivative_C
+lemma d1_6 : d1 (6 : k[X]) = 0 := by rw [← C_6]; exact derivative_C
+lemma d1_8 : d1 (8 : k[X]) = 0 := by rw [← C_8]; exact derivative_C
+lemma d1_10 : d1 (10 : k[X]) = 0 := by rw [← C_10]; exact derivative_C
+lemma d1_12 : d1 (12 : k[X]) = 0 := by rw [← C_12]; exact derivative_C
+lemma d1_16 : d1 (16 : k[X]) = 0 := by rw [← C_16]; exact derivative_C
+lemma d1_18 : d1 (18 : k[X]) = 0 := by rw [← C_18]; exact derivative_C
+lemma d1_24 : d1 (24 : k[X]) = 0 := by rw [← C_24]; exact derivative_C
+lemma d1_32 : d1 (32 : k[X]) = 0 := by rw [← C_32]; exact derivative_C
+lemma d1_48 : d1 (48 : k[X]) = 0 := by rw [← C_48]; exact derivative_C
+lemma d1_56 : d1 (56 : k[X]) = 0 := by rw [← C_56]; exact derivative_C
 
 lemma d1_add_C (p : k[X]) (c : k) : d1 (p + C c) = d1 p := by
   rw [d1_add, d1_C, add_zero]
@@ -116,8 +137,9 @@ lemma natDegree_d5_le (p : k[X]) : (d5 p).natDegree ≤ p.natDegree - 5 := by
 
 lemma coeff_d1_top (p : k[X]) (hp : 1 ≤ p.natDegree) :
     (d1 p).coeff (p.natDegree - 1) = (p.natDegree : k) * p.leadingCoeff := by
-  rw [d1, coeff_derivative, Nat.sub_add_cancel hp]
-  rw [leadingCoeff, mul_comm]
+  rw [d1, coeff_derivative, Nat.sub_add_cancel hp, leadingCoeff]
+  rw [Nat.cast_sub hp, Nat.cast_one]
+  ring
 
 lemma d1_ne_zero_of_natDegree_pos {p : k[X]} (hp : 1 ≤ p.natDegree) : d1 p ≠ 0 := by
   intro h
@@ -197,19 +219,53 @@ lemma natDegree_mul_le_of_le {p q : k[X]} {a b : ℕ} (hp : p.natDegree ≤ a) (
     (p * q).natDegree ≤ a + b :=
   natDegree_mul_le.trans (Nat.add_le_add hp hq)
 
-lemma natDegree_ofNat_mul_le (n : ℕ) [n.AtLeastTwo] (p : k[X]) :
-    (OfNat.ofNat n * p).natDegree ≤ p.natDegree := by
-  have h : (OfNat.ofNat n : k[X]) = C (OfNat.ofNat n : k) := by simp
-  rw [h]
-  exact natDegree_C_mul_le _ _
+lemma natDegree_2_mul_le (p : k[X]) : (2 * p).natDegree ≤ p.natDegree := by
+  rw [← C_2]; exact natDegree_C_mul_le _ _
 
-lemma natDegree_ofNat_mul_eq (n : ℕ) [n.AtLeastTwo] (p : k[X]) :
-    (OfNat.ofNat n * p).natDegree = p.natDegree := by
-  have h : (OfNat.ofNat n : k[X]) = C (OfNat.ofNat n : k) := by simp
-  have hne : (OfNat.ofNat n : k) ≠ 0 := by
-    have h2 : (n : k) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.ne_of_gt (Nat.lt_of_lt_of_le (by omega) (Nat.AtLeastTwo.prop (n := n))))
-    simpa using h2
-  rw [h, natDegree_C_mul hne]
+lemma natDegree_3_mul_le (p : k[X]) : (3 * p).natDegree ≤ p.natDegree := by
+  rw [← C_3]; exact natDegree_C_mul_le _ _
+
+lemma natDegree_4_mul_le (p : k[X]) : (4 * p).natDegree ≤ p.natDegree := by
+  rw [← C_4]; exact natDegree_C_mul_le _ _
+
+lemma natDegree_5_mul_le (p : k[X]) : (5 * p).natDegree ≤ p.natDegree := by
+  rw [← C_5]; exact natDegree_C_mul_le _ _
+
+lemma natDegree_6_mul_le (p : k[X]) : (6 * p).natDegree ≤ p.natDegree := by
+  rw [← C_6]; exact natDegree_C_mul_le _ _
+
+lemma natDegree_8_mul_le (p : k[X]) : (8 * p).natDegree ≤ p.natDegree := by
+  rw [← C_8]; exact natDegree_C_mul_le _ _
+
+lemma natDegree_10_mul_le (p : k[X]) : (10 * p).natDegree ≤ p.natDegree := by
+  rw [← C_10]; exact natDegree_C_mul_le _ _
+
+lemma natDegree_12_mul_le (p : k[X]) : (12 * p).natDegree ≤ p.natDegree := by
+  rw [← C_12]; exact natDegree_C_mul_le _ _
+
+lemma natDegree_16_mul_le (p : k[X]) : (16 * p).natDegree ≤ p.natDegree := by
+  rw [← C_16]; exact natDegree_C_mul_le _ _
+
+lemma natDegree_2_mul_eq (p : k[X]) : (2 * p).natDegree = p.natDegree := by
+  rw [← C_2, natDegree_C_mul (by norm_num)]
+
+lemma natDegree_12_mul_eq (p : k[X]) : (12 * p).natDegree = p.natDegree := by
+  rw [← C_12, natDegree_C_mul (by norm_num)]
+
+lemma coeff_2_mul (p : k[X]) (m : ℕ) : (2 * p).coeff m = 2 * p.coeff m := by
+  rw [← C_2, coeff_C_mul]
+
+lemma coeff_3_mul (p : k[X]) (m : ℕ) : (3 * p).coeff m = 3 * p.coeff m := by
+  rw [← C_3, coeff_C_mul]
+
+lemma coeff_4_mul (p : k[X]) (m : ℕ) : (4 * p).coeff m = 4 * p.coeff m := by
+  rw [← C_4, coeff_C_mul]
+
+lemma coeff_6_mul (p : k[X]) (m : ℕ) : (6 * p).coeff m = 6 * p.coeff m := by
+  rw [← C_6, coeff_C_mul]
+
+lemma coeff_8_mul (p : k[X]) (m : ℕ) : (8 * p).coeff m = 8 * p.coeff m := by
+  rw [← C_8, coeff_C_mul]
 
 lemma coeff_of_natDegree_lt {p : k[X]} {n : ℕ} (h : p.natDegree < n) : p.coeff n = 0 :=
   coeff_eq_zero_of_natDegree_lt h
@@ -222,10 +278,14 @@ lemma coeff_pow_top (p : k[X]) (m : ℕ) (hp : p ≠ 0) :
     (p ^ m).coeff (m * p.natDegree) = p.leadingCoeff ^ m := by
   rw [← natDegree_pow p m, ← leadingCoeff, leadingCoeff_pow]
 
-lemma coeff_ofNat_mul (n : ℕ) [n.AtLeastTwo] (p : k[X]) (m : ℕ) :
-    (OfNat.ofNat n * p).coeff m = (OfNat.ofNat n : k) * p.coeff m := by
-  have h : (OfNat.ofNat n : k[X]) = C (OfNat.ofNat n : k) := by simp
-  rw [h, coeff_C_mul]
+lemma coeff_d1_pow_top {p : k[X]} {r : ℕ} (hp : 1 ≤ p.natDegree) (hr : 1 ≤ r) :
+    (d1 (p ^ r)).coeff (r * p.natDegree - 1) = (r : k) * (p.natDegree : k) * p.leadingCoeff ^ r := by
+  have hp0 : p ≠ 0 := by intro h; subst h; simp at hp
+  have hpos : 1 ≤ r * p.natDegree :=
+    Nat.one_le_iff_ne_zero.mpr (Nat.mul_ne_zero (by omega) (by omega))
+  rw [d1, coeff_derivative, Nat.sub_add_cancel hpos, coeff_pow_top p r hp0]
+  rw [Nat.cast_sub hpos, Nat.cast_one]
+  push_cast; ring
 
 /-! ## Section 3: Weyl Algebra A₁(k) Differential Operators & Exact Integer Identities -/
 
@@ -318,17 +378,17 @@ lemma P2_WR_eq (u W R : k[X]) (i : ℕ) :
   have h2 : (C (2 : k)) * C (2⁻¹ : k) = 1 := by
     rw [← C_mul, mul_inv_cancel₀ (by norm_num), map_one]
   match i with
-  | 0 => simp only [P2_WR, P_46, map_ofNat]; linear_combination (d2 W) * h2
-  | 1 => simp only [P2_WR, P_46, map_ofNat]; ring
-  | 2 => simp only [P2_WR, P_46, map_ofNat]; ring
+  | 0 => simp only [P2_WR, P_46, C_2]; linear_combination (d2 W) * h2
+  | 1 => simp only [P2_WR, P_46, C_2]; ring
+  | 2 => simp only [P2_WR, P_46, C_2]; ring
   | 3 => simp only [P2_WR, P_46, mul_zero]
-  | 4 => simp only [P2_WR, P_46, map_ofNat, mul_one]
-  | n + 5 => simp only [P2_WR, P_46, mul_zero]
+  | 4 => simp only [P2_WR, P_46, C_2, mul_one]
+  | _ + 5 => simp only [P2_WR, P_46, mul_zero]
 
 lemma Q8_WR_eq (u W R : k[X]) (c2 : k) (i : ℕ) :
     Q8_WR u W R c2 i = Q8_46 u (d1 W) (R + C (2⁻¹ : k) * d2 W) c2 i := by
   have h2 : (2 : k[X]) * C (2⁻¹ : k) = 1 := by
-    rw [← map_ofNat C 2, ← C_mul, mul_inv_cancel₀ (by norm_num), map_one]
+    rw [← C_2, ← C_mul, mul_inv_cancel₀ (by norm_num), map_one]
   match i with
   | 0 =>
       simp only [Q8_WR, Q8_46, d2, d1_add, d1_mul, d1_C, zero_mul, zero_add]
@@ -347,7 +407,7 @@ lemma Q8_WR_eq (u W R : k[X]) (c2 : k) (i : ℕ) :
   | 4 => simp only [Q8_WR, Q8_46]
   | 5 => simp only [Q8_WR, Q8_46]
   | 6 => simp only [Q8_WR, Q8_46]
-  | n + 7 => simp only [Q8_WR, Q8_46]
+  | _ + 7 => simp only [Q8_WR, Q8_46]
 
 /-! ### Integer-Coefficient First Integrals & Master Differential Identity -/
 
@@ -371,22 +431,22 @@ def I0_8 (W D4 : k[X]) : k[X] :=
 lemma I2_4_in_R (u W R : k[X]) (c2 : k) :
     I2_4 u W (W ^ 2 + 4 * R) c2 =
       8 * C c2 * d1 W + 12 * R * d1 W - 4 * d1 (2 * u * d2 W + d1 u * d1 W) - 2 * d5 W := by
-  simp only [I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow,
-    d1_ofNat, zero_mul, zero_add]
+  simp only [I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
+    d1_2, d1_4, d1_8, zero_mul, zero_add]
   norm_num
   ring
 
 lemma I0_8_in_R (W R : k[X]) :
     I0_8 W (W ^ 2 + 4 * R) = 4 * (d1 R * d2 W - d2 R * d1 W) - 2 * (d1 W) ^ 3 := by
-  simp only [I0_8, d2, d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow, d1_ofNat, zero_mul, zero_add]
+  simp only [I0_8, d2, d1_add, d1_mul, d1_pow, d1_2, d1_4, zero_mul, zero_add]
   norm_num
   ring
 
 lemma d1_I1_8_eq (u W R : k[X]) (c2 : k) :
     4 * d1 (I1_8 u W R c2) =
       MDI_32 u W (W ^ 2 + 4 * R) c2 - 4 * W * I2_4 u W (W ^ 2 + 4 * R) c2 := by
-  simp only [I1_8, MDI_32, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_neg, d1_C,
-    d1_pow, d1_ofNat, zero_mul, zero_add]
+  simp only [I1_8, MDI_32, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
+    d1_2, d1_3, d1_4, d1_5, d1_8, d1_10, d1_12, d1_16, zero_mul, zero_add]
   norm_num
   ring
 
@@ -395,9 +455,9 @@ lemma comm_Q8_P2_2 (u W R : k[X]) (c2 : k) :
     pdoComm 6 (Q8_WR u W R c2) (P2_WR u W R) 2 = 4 * d1 (I2_4 u W (W ^ 2 + 4 * R) c2) := by
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num
-  simp only [dN, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow,
-    d1_ofNat, d1_zero, d1_one, Nat.cast_ofNat, Nat.cast_one, Nat.cast_zero,
-    zero_mul, mul_zero, add_zero, zero_add, sub_zero, neg_zero, map_ofNat, map_one, map_zero]
+  simp only [dN, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
+    d1_zero, d1_one, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
+    d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, sub_zero, map_ofNat, map_one]
   norm_num
   ring
 
@@ -409,9 +469,9 @@ lemma comm_Q8_P2_1 (u W R : k[X]) (c2 : k) :
       4 * d2 (I2_4 u W (W ^ 2 + 4 * R) c2) := by
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num
-  simp only [dN, MDI_32, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow,
-    d1_ofNat, d1_zero, d1_one, Nat.cast_ofNat, Nat.cast_one, Nat.cast_zero,
-    zero_mul, mul_zero, add_zero, zero_add, sub_zero, neg_zero, map_ofNat, map_one, map_zero]
+  simp only [dN, MDI_32, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
+    d1_zero, d1_one, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
+    d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, sub_zero, map_ofNat, map_one]
   norm_num
   ring
 
@@ -423,9 +483,9 @@ lemma comm_Q8_P2_0 (u W R : k[X]) (c2 : k) :
     8 * d1 (I0_8 W (W ^ 2 + 4 * R)) - 8 * d1 u * I2_4 u W (W ^ 2 + 4 * R) c2 := by
   simp only [pdoComm, pdoMul, Finset.sum_range_succ, Finset.sum_range_zero, P2_WR, Q8_WR]
   norm_num
-  simp only [dN, I0_8, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow,
-    d1_ofNat, d1_zero, d1_one, Nat.cast_ofNat, Nat.cast_one, Nat.cast_zero,
-    zero_mul, mul_zero, add_zero, zero_add, sub_zero, neg_zero, map_ofNat, map_one, map_zero]
+  simp only [dN, I0_8, I2_4, J2_4, d5, d4, d3, d2, d1_add, d1_sub, d1_mul, d1_C, d1_pow,
+    d1_zero, d1_one, d1_2, d1_3, d1_4, d1_5, d1_6, d1_8, d1_10, d1_12, d1_16, d1_18, d1_24,
+    d1_32, d1_48, d1_56, zero_mul, mul_zero, add_zero, zero_add, sub_zero, map_ofNat, map_one]
   norm_num
   ring
 
@@ -457,9 +517,9 @@ lemma Case2System.shift {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
 
 lemma natDegree_8X_add_C (c : k) : (8 * (X : k[X]) + C c).natDegree = 1 := by
   apply le_antisymm
-  · exact natDegree_add_le_of_le ((natDegree_ofNat_mul_le 8 X).trans (by simp)) (by simp)
+  · exact natDegree_add_le_of_le ((natDegree_8_mul_le X).trans (by simp)) (by simp)
   · apply le_natDegree_of_ne_zero
-    rw [coeff_add, coeff_ofNat_mul 8, coeff_X_one, coeff_C]
+    rw [coeff_add, coeff_8_mul, coeff_X_one, coeff_C]
     norm_num
 
 lemma deg_W_pos {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
@@ -492,15 +552,14 @@ lemma deg_D4_pos {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hWpos : 1 ≤ W.natDegree := deg_W_pos S
   have hWne : W ≠ 0 := by intro hw; subst hw; simp at hWpos
   have hMDI0 : MDI_32 u W D4 c2 = 0 := by
-    simp only [MDI_32, hd1, hd2, hd4, mul_zero, sub_zero, d1_add, d1_sub, d1_mul, d1_C,
-      d1_pow, d1_ofNat, zero_mul, zero_add]
+    simp only [MDI_32, hd1, hd2, hd4, mul_zero, sub_zero, d1_add, d1_mul, d1_C,
+      d1_pow, d1_3, d1_16, zero_mul, zero_add]
     norm_num
     rw [hd1]; ring
   have hK1W : 4 * C K1 * W = 0 := by rw [← S.hMDI, hMDI0]
   have h4ne : (4 : k[X]) ≠ 0 := by norm_num
   have hK1 : C K1 = 0 := by
-    have h1 : (4 * C K1) * W = 0 := hK1W
-    rcases mul_eq_zero.mp h1 with h4K | hW0
+    rcases mul_eq_zero.mp hK1W with h4K | hW0
     · rcases mul_eq_zero.mp h4K with h4 | hK
       · exact absurd h4 h4ne
       · exact hK
@@ -531,27 +590,25 @@ lemma R_deg_bound {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     · norm_num at h12
     · exact hR0 hR
   have hLHS : (12 * R * d1 W).natDegree = R.natDegree + (W.natDegree - 1) := by
-    rw [natDegree_mul h12R hW1, natDegree_ofNat_mul_eq 12 R, natDegree_d1_eq hm]
+    rw [natDegree_mul h12R hW1, natDegree_12_mul_eq R, natDegree_d1_eq hm]
   have hT1 : (C K1 - 8 * C c2 * d1 W).natDegree ≤ W.natDegree - 1 := by
-    apply natDegree_sub_le_of_le
-    · simp
-    · calc (8 * C c2 * d1 W).natDegree
-          = (C (8 * c2) * d1 W).natDegree := by simp [map_mul]
-        _ ≤ (d1 W).natDegree := natDegree_C_mul_le _ _
-        _ ≤ W.natDegree - 1 := natDegree_d1_le W
+    apply natDegree_sub_le_of_le (by simp)
+    have h8c : (8 * C c2 * d1 W) = C (8 * c2) * d1 W := by rw [← C_8, ← C_mul]
+    rw [h8c]
+    exact (natDegree_C_mul_le _ _).trans (natDegree_d1_le W)
   have hT2 : (4 * d1 (2 * u * d2 W + d1 u * d1 W)).natDegree ≤ u.natDegree + W.natDegree - 3 := by
     have ha1 : (2 * u * d2 W).natDegree ≤ u.natDegree + (W.natDegree - 2) := by
       rw [mul_assoc]
-      exact (natDegree_ofNat_mul_le 2 _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d2_le W))
+      exact (natDegree_2_mul_le _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d2_le W))
     have ha2 : (d1 u * d1 W).natDegree ≤ (u.natDegree - 1) + (W.natDegree - 1) :=
       natDegree_mul_le_of_le (natDegree_d1_le u) (natDegree_d1_le W)
     have hsum : (2 * u * d2 W + d1 u * d1 W).natDegree ≤ u.natDegree + W.natDegree - 2 := by
       apply natDegree_add_le_of_le <;> omega
     have hd := natDegree_d1_le (2 * u * d2 W + d1 u * d1 W)
-    have h4 := natDegree_ofNat_mul_le 4 (d1 (2 * u * d2 W + d1 u * d1 W))
+    have h4 := natDegree_4_mul_le (d1 (2 * u * d2 W + d1 u * d1 W))
     omega
   have hT3 : (2 * d5 W).natDegree ≤ W.natDegree - 1 := by
-    have h2 := natDegree_ofNat_mul_le 2 (d5 W)
+    have h2 := natDegree_2_mul_le (d5 W)
     have h5 := natDegree_d5_le W
     omega
   have hRHS : (C K1 - 8 * C c2 * d1 W + 4 * d1 (2 * u * d2 W + d1 u * d1 W) + 2 * d5 W).natDegree ≤
@@ -577,9 +634,8 @@ lemma u_ne_zero {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have h0 := S.hI0
   rw [S.hD4, I0_8_in_R, hd1R, hd2R, hu] at h0
   simp only [zero_mul, sub_zero, mul_zero, add_zero] at h0
-  have hW1 : d1 W ≠ 0 := d1_ne_zero_of_natDegree_pos hm
   have hdegL : (-(2 * d1 W ^ 3)).natDegree = 3 * (W.natDegree - 1) := by
-    rw [natDegree_neg, natDegree_ofNat_mul_eq 2, natDegree_pow (d1 W) 3, natDegree_d1_eq hm]
+    rw [natDegree_neg, natDegree_2_mul_eq, natDegree_pow (d1 W) 3, natDegree_d1_eq hm]
   have h0' : -(2 * d1 W ^ 3) = 8 * X + C K3 := by linear_combination h0
   rw [h0', natDegree_8X_add_C] at hdegL
   omega
@@ -604,14 +660,13 @@ lemma not_u_deg_lt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     have h0' : -(2 * d1 W ^ 3) = 8 * X + C (K1 * u.coeff 0 + K3) := by
       rw [map_add, map_mul]; linear_combination h0
     have hdegL : (-(2 * d1 W ^ 3)).natDegree = 0 := by
-      rw [natDegree_neg, natDegree_ofNat_mul_eq 2, natDegree_pow (d1 W) 3, natDegree_d1_eq hm, hm1]
+      rw [natDegree_neg, natDegree_2_mul_eq, natDegree_pow (d1 W) 3, natDegree_d1_eq hm, hm1]
     rw [h0', natDegree_8X_add_C] at hdegL
     omega
-  · have hdom : 1 ≤ u.natDegree + 2 * W.natDegree - 2 := by omega
-    have hLHS_deg : (12 * u * d1 W ^ 2).natDegree = u.natDegree + 2 * W.natDegree - 2 := by
+  · have hLHS_deg : (12 * u * d1 W ^ 2).natDegree = u.natDegree + 2 * W.natDegree - 2 := by
       have h12u : 12 * u ≠ 0 := by
         intro h; rcases mul_eq_zero.mp h with h12 | hu; · norm_num at h12; · exact hu0 hu
-      rw [natDegree_mul h12u (pow_ne_zero 2 hW1), natDegree_ofNat_mul_eq 12 u,
+      rw [natDegree_mul h12u (pow_ne_zero 2 hW1), natDegree_12_mul_eq u,
           natDegree_pow (d1 W) 2, natDegree_d1_eq hm]
       omega
     have hEq : 12 * u * d1 W ^ 2 =
@@ -620,16 +675,14 @@ lemma not_u_deg_lt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       have h := S.hI1
       unfold I1_8 at h
       linear_combination -h
-    set M := u.natDegree + 2 * W.natDegree - 3 with hM
-    have hMlt : M < u.natDegree + 2 * W.natDegree - 2 := by omega
+    set M := u.natDegree + 2 * W.natDegree - 3
     have h1 : (16 * C c2 * R).natDegree ≤ M := by
-      have : (16 * C c2 * R).natDegree ≤ R.natDegree := by
-        have h16 : (16 * C c2 * R) = C (16 * c2) * R := by simp [map_mul, mul_assoc]
-        rw [h16]; exact natDegree_C_mul_le _ _
+      have h16 : (16 * C c2 * R) = C (16 * c2) * R := by rw [← C_16, ← C_mul]
+      have : (16 * C c2 * R).natDegree ≤ R.natDegree := by rw [h16]; exact natDegree_C_mul_le _ _
       omega
     have h2 : (12 * R ^ 2).natDegree ≤ M := by
       have : (12 * R ^ 2).natDegree ≤ 2 * R.natDegree := by
-        calc (12 * R ^ 2).natDegree ≤ (R ^ 2).natDegree := natDegree_ofNat_mul_le 12 _
+        calc (12 * R ^ 2).natDegree ≤ (R ^ 2).natDegree := natDegree_12_mul_le _
           _ = 2 * R.natDegree := natDegree_pow R 2
       omega
     have h3 : (16 * u * d2 R).natDegree ≤ M := by
@@ -638,7 +691,7 @@ lemma not_u_deg_lt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
         rw [this, mul_zero, natDegree_zero]; omega
       · have : (16 * u * d2 R).natDegree ≤ u.natDegree + (R.natDegree - 2) := by
           rw [mul_assoc]
-          exact (natDegree_ofNat_mul_le 16 _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d2_le R))
+          exact (natDegree_16_mul_le _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d2_le R))
         omega
     have h4 : (8 * d1 u * d1 R).natDegree ≤ M := by
       by_cases ha3 : u.natDegree < 3
@@ -646,10 +699,10 @@ lemma not_u_deg_lt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
         rw [this, mul_zero, natDegree_zero]; omega
       · have : (8 * d1 u * d1 R).natDegree ≤ (u.natDegree - 1) + (R.natDegree - 1) := by
           rw [mul_assoc]
-          exact (natDegree_ofNat_mul_le 8 _).trans (natDegree_mul_le_of_le (natDegree_d1_le u) (natDegree_d1_le R))
+          exact (natDegree_8_mul_le _).trans (natDegree_mul_le_of_le (natDegree_d1_le u) (natDegree_d1_le R))
         omega
     have h5 : (4 * d4 R).natDegree ≤ M := by
-      have := (natDegree_ofNat_mul_le 4 (d4 R)).trans (natDegree_d4_le R)
+      have := (natDegree_4_mul_le (d4 R)).trans (natDegree_d4_le R)
       omega
     have h6 : (10 * d1 W * d3 W).natDegree ≤ M := by
       by_cases hm3 : W.natDegree < 3
@@ -657,14 +710,14 @@ lemma not_u_deg_lt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
         rw [this, mul_zero, natDegree_zero]; omega
       · have : (10 * d1 W * d3 W).natDegree ≤ (W.natDegree - 1) + (W.natDegree - 3) := by
           rw [mul_assoc]
-          exact (natDegree_ofNat_mul_le 10 _).trans (natDegree_mul_le_of_le (natDegree_d1_le W) (natDegree_d3_le W))
+          exact (natDegree_10_mul_le _).trans (natDegree_mul_le_of_le (natDegree_d1_le W) (natDegree_d3_le W))
         omega
     have h7 : (5 * d2 W ^ 2).natDegree ≤ M := by
       by_cases hm2 : W.natDegree < 2
       · have : d2 W = 0 := d2_eq_zero_of_natDegree_le_one W (by omega)
         rw [this, zero_pow (by norm_num), mul_zero, natDegree_zero]; omega
       · have : (5 * d2 W ^ 2).natDegree ≤ 2 * (W.natDegree - 2) := by
-          calc (5 * d2 W ^ 2).natDegree ≤ (d2 W ^ 2).natDegree := natDegree_ofNat_mul_le 5 _
+          calc (5 * d2 W ^ 2).natDegree ≤ (d2 W ^ 2).natDegree := natDegree_5_mul_le _
             _ = 2 * (d2 W).natDegree := natDegree_pow (d2 W) 2
             _ ≤ 2 * (W.natDegree - 2) := Nat.mul_le_mul_left 2 (natDegree_d2_le W)
         omega
@@ -688,11 +741,13 @@ lemma coeff_u_op {u p : k[X]} (ha : 2 ≤ u.natDegree) (hd : 1 ≤ p.natDegree) 
       (2 * ((p.natDegree - 1 : ℕ) : k) + (u.natDegree : k)) * u.leadingCoeff * p.leadingCoeff := by
   set a := u.natDegree
   set d := p.natDegree
-  have hu0 : u ≠ 0 := by intro h; subst h; simp at ha
-  have hp0 : p ≠ 0 := by intro h; subst h; simp at hd
+  have hu0 : u ≠ 0 := by intro h; rw [h, natDegree_zero] at ha; omega
   have hu1 : d1 u ≠ 0 := d1_ne_zero_of_natDegree_pos (by omega)
   have hp1 : d1 p ≠ 0 := d1_ne_zero_of_natDegree_pos hd
   rw [d1, coeff_derivative, show a + d - 3 + 1 = a + d - 2 by omega, coeff_add]
+  have hcast : ((a + d - 3 : ℕ) : k) + 1 = ((a + d - 2 : ℕ) : k) := by
+    have : (a + d - 3) + 1 = a + d - 2 := by omega
+    rw [← this]; push_cast; ring
   have hc2 : (d1 u * d1 p).coeff (a + d - 2) =
       (a : k) * (d : k) * u.leadingCoeff * p.leadingCoeff := by
     have hdeg : (d1 u).natDegree + (d1 p).natDegree = a + d - 2 := by
@@ -709,10 +764,9 @@ lemma coeff_u_op {u p : k[X]} (ha : 2 ≤ u.natDegree) (hd : 1 ≤ p.natDegree) 
       have hp2 : d2 p ≠ 0 := d1_ne_zero_of_natDegree_pos (by rw [natDegree_d1_eq hd]; omega)
       have hdeg : u.natDegree + (d2 p).natDegree = a + d - 2 := by
         rw [natDegree_d2_eq hd2']; omega
-      rw [mul_assoc, coeff_ofNat_mul 2, ← hdeg, coeff_mul_top hu0 hp2, leadingCoeff_d2_eq hd2']
-      norm_num
+      rw [mul_assoc, coeff_2_mul, ← hdeg, coeff_mul_top hu0 hp2, leadingCoeff_d2_eq hd2']
       ring
-  rw [hc1, hc2]
+  rw [hc1, hc2, hcast]
   ring
 
 lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
@@ -724,7 +778,7 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hm : 1 ≤ m := deg_W_pos S
   have ha : 5 ≤ a := by omega
   have hu0 : u ≠ 0 := u_ne_zero S
-  have hW0 : W ≠ 0 := by intro h; subst h; simp at hm
+  have hW0 : W ≠ 0 := by intro h; rw [h, natDegree_zero] at hm; omega
   have hW1 : d1 W ≠ 0 := d1_ne_zero_of_natDegree_pos hm
   have hU : u.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hu0
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
@@ -734,27 +788,29 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     simp only [I2_4, J2_4] at h
     have hlin : d1 (8 * C c2 * W - W ^ 3 - 8 * u * d2 W - 4 * d1 u * d1 W - 2 * d4 W) =
         - d1 (W ^ 3 - 8 * C c2 * W + 2 * d4 W) - 4 * d1 (2 * u * d2 W + d1 u * d1 W) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow, d1_ofNat, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_4, d1_8, zero_mul, zero_add]
       ring
     linear_combination h - hlin
   have hlow1 : (C K1 + d1 (W ^ 3 - 8 * C c2 * W + 2 * d4 W)).natDegree < a + m - 3 := by
     have hW3 : (W ^ 3).natDegree ≤ 3 * m := by rw [natDegree_pow W 3]
-    have hcW : (8 * C c2 * W).natDegree ≤ m := by
-      have : 8 * C c2 * W = C (8 * c2) * W := by simp [map_mul, mul_assoc]
-      rw [this]; exact natDegree_C_mul_le _ _
-    have hd4W : (2 * d4 W).natDegree ≤ m := by
-      have := (natDegree_ofNat_mul_le 2 (d4 W)).trans (natDegree_d4_le W); omega
+    have hcW : (8 * C c2 * W).natDegree ≤ 3 * m := by
+      have h8c : 8 * C c2 * W = C (8 * c2) * W := by rw [← C_8, ← C_mul]
+      have : (8 * C c2 * W).natDegree ≤ m := by rw [h8c]; exact natDegree_C_mul_le _ _
+      omega
+    have hd4W : (2 * d4 W).natDegree ≤ 3 * m := by
+      have := (natDegree_2_mul_le (d4 W)).trans (natDegree_d4_le W); omega
     have hsum : (W ^ 3 - 8 * C c2 * W + 2 * d4 W).natDegree ≤ 3 * m :=
-      natDegree_add_le_of_le (natDegree_sub_le_of_le hW3 (by omega)) (by omega)
-    have hd1s := natDegree_d1_le (W ^ 3 - 8 * C c2 * W + 2 * d4 W)
-    have hadd := natDegree_add_le_of_le (show (C K1 : k[X]).natDegree ≤ 3 * m - 1 by simp) (by omega)
+      natDegree_add_le_of_le (natDegree_sub_le_of_le hW3 hcW) hd4W
+    have hd1s : (d1 (W ^ 3 - 8 * C c2 * W + 2 * d4 W)).natDegree ≤ 3 * m - 1 := by
+      have := natDegree_d1_le (W ^ 3 - 8 * C c2 * W + 2 * d4 W); omega
+    have hadd : (C K1 + d1 (W ^ 3 - 8 * C c2 * W + 2 * d4 W)).natDegree ≤ 3 * m - 1 :=
+      natDegree_add_le_of_le (by simp) hd1s
     omega
   have hc_I2 : (3 * D4 * d1 W).coeff (a + m - 3) =
       4 * ((a + m - 2 : ℕ) : k) * (m : k) * (2 * ((m - 1 : ℕ) : k) + (a : k)) *
       u.leadingCoeff * W.leadingCoeff := by
-    rw [hI2eq, coeff_add, coeff_of_natDegree_lt hlow1, zero_add, coeff_ofNat_mul 4,
+    rw [hI2eq, coeff_add, coeff_of_natDegree_lt hlow1, zero_add, coeff_4_mul,
         coeff_u_op (by omega) hm]
-    norm_num
     ring
   have hc_I2_ne : (3 * D4 * d1 W).coeff (a + m - 3) ≠ 0 := by
     rw [hc_I2]
@@ -770,15 +826,15 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       rw [S.hD4]
       apply natDegree_add_le_of_le
       · rw [natDegree_pow W 2]; omega
-      · have := (natDegree_ofNat_mul_le 4 R).trans (R_deg_bound S); omega
+      · have := (natDegree_4_mul_le R).trans (R_deg_bound S); omega
     have hge : a + m - 3 ≤ (3 * D4 * d1 W).natDegree := le_natDegree_of_ne_zero hc_I2_ne
     have hle : (3 * D4 * d1 W).natDegree ≤ D4.natDegree + (m - 1) := by
       rw [mul_assoc]
-      exact (natDegree_ofNat_mul_le 3 _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d1_le W))
+      exact (natDegree_3_mul_le _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d1_le W))
     omega
   set d := D4.natDegree
   have hd : 3 ≤ d := by omega
-  have hD4ne : D4 ≠ 0 := by intro h; subst h; simp at hd
+  have hD4ne : D4 ≠ 0 := by intro h; rw [h, natDegree_zero] at hd; omega
   have hD4lc : D4.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hD4ne
   have hrel1 : 3 * D4.leadingCoeff =
       4 * ((d + m : ℕ) : k) * ((d + 2 * m : ℕ) : k) * u.leadingCoeff := by
@@ -786,8 +842,8 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       rw [hD4_deg, natDegree_d1_eq hm]; omega
     have hL : (3 * D4 * d1 W).coeff (a + m - 3) =
         3 * D4.leadingCoeff * (m : k) * W.leadingCoeff := by
-      rw [mul_assoc, coeff_ofNat_mul 3, ← hdeg, coeff_mul_top hD4ne hW1, leadingCoeff_d1_eq hm]
-      norm_num; ring
+      rw [mul_assoc, coeff_3_mul, ← hdeg, coeff_mul_top hD4ne hW1, leadingCoeff_d1_eq hm]
+      ring
     rw [hL] at hc_I2
     have hmW : (m : k) * W.leadingCoeff ≠ 0 := mul_ne_zero (Nat.cast_ne_zero.mpr (by omega)) hWlc
     have hcast1 : ((a + m - 2 : ℕ) : k) = ((d + m : ℕ) : k) := by congr 1; omega
@@ -803,38 +859,42 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     unfold MDI_32 at h
     have hlin : d1 (16 * C c2 * D4 + 3 * D4 ^ 2 - 16 * u * d2 D4 - 8 * d1 u * d1 D4 - 4 * d4 D4) =
         d1 (3 * D4 ^ 2) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) + d1 (16 * C c2 * D4 - 4 * d4 D4) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow, d1_ofNat, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_3, d1_4, d1_8, d1_16, zero_mul, zero_add]
       ring
     linear_combination h - hlin
   have hRHS_lt : (4 * C K1 * W + 6 * W ^ 2 * d1 D4 - d1 (16 * C c2 * D4 - 4 * d4 D4)).natDegree < 2 * d - 1 := by
-    have h1 : (4 * C K1 * W).natDegree ≤ m := by
-      have : 4 * C K1 * W = C (4 * K1) * W := by simp [map_mul, mul_assoc]
-      rw [this]; exact natDegree_C_mul_le _ _
-    have h2 : (6 * W ^ 2 * d1 D4).natDegree ≤ 2 * m + (d - 1) := by
-      rw [mul_assoc]
-      refine (natDegree_ofNat_mul_le 6 _).trans (natDegree_mul_le_of_le ?_ (natDegree_d1_le D4))
-      rw [natDegree_pow W 2]
-    have h3 : (d1 (16 * C c2 * D4 - 4 * d4 D4)).natDegree ≤ d - 1 := by
+    have h1 : (4 * C K1 * W).natDegree ≤ 2 * m + d - 1 := by
+      have h4k : 4 * C K1 * W = C (4 * K1) * W := by rw [← C_4, ← C_mul]
+      have : (4 * C K1 * W).natDegree ≤ m := by rw [h4k]; exact natDegree_C_mul_le _ _
+      omega
+    have h2 : (6 * W ^ 2 * d1 D4).natDegree ≤ 2 * m + d - 1 := by
+      have : (6 * W ^ 2 * d1 D4).natDegree ≤ 2 * m + (d - 1) := by
+        rw [mul_assoc]
+        refine (natDegree_6_mul_le _).trans (natDegree_mul_le_of_le ?_ (natDegree_d1_le D4))
+        rw [natDegree_pow W 2]
+      omega
+    have h3 : (d1 (16 * C c2 * D4 - 4 * d4 D4)).natDegree ≤ 2 * m + d - 1 := by
       have ha' : (16 * C c2 * D4).natDegree ≤ d := by
-        have : 16 * C c2 * D4 = C (16 * c2) * D4 := by simp [map_mul, mul_assoc]
-        rw [this]; exact natDegree_C_mul_le _ _
+        have h16c : 16 * C c2 * D4 = C (16 * c2) * D4 := by rw [← C_16, ← C_mul]
+        rw [h16c]; exact natDegree_C_mul_le _ _
       have hb' : (4 * d4 D4).natDegree ≤ d := by
-        have := (natDegree_ofNat_mul_le 4 (d4 D4)).trans (natDegree_d4_le D4); omega
+        have := (natDegree_4_mul_le (d4 D4)).trans (natDegree_d4_le D4); omega
       have hs := natDegree_sub_le_of_le ha' hb'
       have hd1s := natDegree_d1_le (16 * C c2 * D4 - 4 * d4 D4)
       omega
-    have htot := natDegree_sub_le_of_le (natDegree_add_le_of_le (by omega : (4 * C K1 * W).natDegree ≤ 2 * m + d - 1) (by omega)) (by omega)
+    have htot : (4 * C K1 * W + 6 * W ^ 2 * d1 D4 - d1 (16 * C c2 * D4 - 4 * d4 D4)).natDegree ≤
+        2 * m + d - 1 :=
+      natDegree_sub_le_of_le (natDegree_add_le_of_le h1 h2) h3
     omega
   have hc_MDI : (d1 (3 * D4 ^ 2) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4)).coeff (2 * d - 1) = 0 := by
     rw [hMDIeq, coeff_of_natDegree_lt hRHS_lt]
   have hc_D4sq : (d1 (3 * D4 ^ 2)).coeff (2 * d - 1) = 6 * (d : k) * D4.leadingCoeff ^ 2 := by
-    rw [d1, coeff_derivative, show 2 * d - 1 + 1 = 2 * d by omega, coeff_ofNat_mul 3,
-        coeff_pow_top D4 2 hD4ne]
-    norm_num; ring
+    rw [d1_mul, d1_3, zero_mul, zero_add, coeff_3_mul, coeff_d1_pow_top (by omega) (by omega)]
+    push_cast; ring
   have hc_uD4 : (8 * d1 (2 * u * d2 D4 + d1 u * d1 D4)).coeff (2 * d - 1) =
       48 * (d : k) ^ 3 * u.leadingCoeff * D4.leadingCoeff := by
     have hidx : 2 * d - 1 = a + d - 3 := by omega
-    rw [coeff_ofNat_mul 8, hidx, coeff_u_op (by omega) (by omega)]
+    rw [coeff_8_mul, hidx, coeff_u_op (by omega) (by omega)]
     have ha_eq : (a : k) = (d : k) + 2 := by
       have : a = d + 2 := by omega
       rw [this]; push_cast; ring
@@ -844,7 +904,7 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       have : a + d - 2 = 2 * d := by omega
       rw [this]; push_cast; ring
     rw [hsum_eq, hd_sub1, ha_eq]
-    norm_num; ring
+    ring
   rw [coeff_sub, hc_D4sq, hc_uD4] at hc_MDI
   have hrel2 : 3 * D4.leadingCoeff = 24 * (d : k) ^ 2 * u.leadingCoeff := by
     have hne : 2 * (d : k) * D4.leadingCoeff ≠ 0 :=
@@ -855,7 +915,7 @@ lemma not_u_deg_gt {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     have hsub : ((d - m : ℕ) : k) = (d : k) - (m : k) := Nat.cast_sub (by omega)
     rw [hsub]
     push_cast at hrel1 ⊢
-    linear_combination hrel2 - hrel1
+    linear_combination hrel1 - hrel2
   have hne_all : (4 : k) * ((d - m : ℕ) : k) * ((5 * d + 2 * m : ℕ) : k) * u.leadingCoeff ≠ 0 := by
     refine mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) ?_) ?_) hU
     · exact Nat.cast_ne_zero.mpr (by omega)
@@ -877,7 +937,7 @@ lemma D4_deg_le_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   rw [S.hD4]
   apply natDegree_add_le_of_le
   · rw [natDegree_pow W 2]
-  · have := natDegree_ofNat_mul_le 4 R
+  · have := natDegree_4_mul_le R
     omega
 
 lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
@@ -888,9 +948,9 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have hm : 1 ≤ m := deg_W_pos S
   have ha : u.natDegree = 2 * m + 2 := u_deg_eq S
   have hu0 : u ≠ 0 := u_ne_zero S
-  have hW0 : W ≠ 0 := by intro h; subst h; simp at hm
+  have hW0 : W ≠ 0 := by intro h; rw [h, natDegree_zero] at hm; omega
   have hW1 : d1 W ≠ 0 := d1_ne_zero_of_natDegree_pos hm
-  have hD4ne : D4 ≠ 0 := by intro h; subst h; simp at hd2m; omega
+  have hD4ne : D4 ≠ 0 := by intro h; rw [h, natDegree_zero] at hd2m; omega
   have hU : u.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hu0
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
   have hD4lc : D4.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hD4ne
@@ -900,34 +960,36 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     simp only [I2_4, J2_4] at h
     have hlin : d1 (8 * C c2 * W - W ^ 3 - 8 * u * d2 W - 4 * d1 u * d1 W - 2 * d4 W) =
         d1 (8 * C c2 * W - 2 * d4 W) - d1 (W ^ 3) - 4 * d1 (2 * u * d2 W + d1 u * d1 W) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow, d1_ofNat, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_4, d1_8, zero_mul, zero_add]
       ring
     linear_combination h - hlin
   have hI2_low : (C K1 - d1 (8 * C c2 * W - 2 * d4 W)).natDegree < 3 * m - 1 := by
     have h1 : (8 * C c2 * W).natDegree ≤ m := by
-      have : 8 * C c2 * W = C (8 * c2) * W := by simp [map_mul, mul_assoc]
-      rw [this]; exact natDegree_C_mul_le _ _
+      have h8c : 8 * C c2 * W = C (8 * c2) * W := by rw [← C_8, ← C_mul]
+      rw [h8c]; exact natDegree_C_mul_le _ _
     have h2 : (2 * d4 W).natDegree ≤ m := by
-      have := (natDegree_ofNat_mul_le 2 (d4 W)).trans (natDegree_d4_le W); omega
-    have hs := natDegree_d1_le (8 * C c2 * W - 2 * d4 W)
+      have := (natDegree_2_mul_le (d4 W)).trans (natDegree_d4_le W); omega
     have hsub := natDegree_sub_le_of_le h1 h2
-    have htot := natDegree_sub_le_of_le (show (C K1 : k[X]).natDegree ≤ m - 1 by simp) (by omega)
+    have hs : (d1 (8 * C c2 * W - 2 * d4 W)).natDegree ≤ m - 1 := by
+      have := natDegree_d1_le (8 * C c2 * W - 2 * d4 W); omega
+    have htot : (C K1 - d1 (8 * C c2 * W - 2 * d4 W)).natDegree ≤ m - 1 :=
+      natDegree_sub_le_of_le (by simp) hs
     omega
   have hc_I2 : (3 * D4 * d1 W - d1 (W ^ 3) - 4 * d1 (2 * u * d2 W + d1 u * d1 W)).coeff (3 * m - 1) = 0 := by
     rw [hI2eq, coeff_of_natDegree_lt hI2_low]
   have hc1 : (3 * D4 * d1 W).coeff (3 * m - 1) = 3 * (m : k) * D4.leadingCoeff * W.leadingCoeff := by
     have hdeg : D4.natDegree + (d1 W).natDegree = 3 * m - 1 := by
       rw [hd2m, natDegree_d1_eq hm]; omega
-    rw [mul_assoc, coeff_ofNat_mul 3, ← hdeg, coeff_mul_top hD4ne hW1, leadingCoeff_d1_eq hm]
-    norm_num; ring
+    rw [mul_assoc, coeff_3_mul, ← hdeg, coeff_mul_top hD4ne hW1, leadingCoeff_d1_eq hm]
+    ring
   have hc2 : (d1 (W ^ 3)).coeff (3 * m - 1) = 3 * (m : k) * W.leadingCoeff ^ 3 := by
-    rw [d1, coeff_derivative, show 3 * m - 1 + 1 = 3 * m by omega, coeff_pow_top W 3 hW0]
+    rw [coeff_d1_pow_top hm (by omega)]
     push_cast; ring
   have hc3 : (4 * d1 (2 * u * d2 W + d1 u * d1 W)).coeff (3 * m - 1) =
       48 * (m : k) ^ 3 * u.leadingCoeff * W.leadingCoeff := by
     have hidx : 3 * m - 1 = u.natDegree + W.natDegree - 3 := by omega
-    rw [coeff_ofNat_mul 4, hidx, coeff_u_op (by omega) hm, ha]
-    have hm1 : ((m - 1 : ℕ) : k) = (m : k) - 1 := Nat.cast_sub hm
+    rw [coeff_4_mul, hidx, coeff_u_op (by omega) hm, ha]
+    have hm1 : ((m - 1 : ℕ) : k) = (m : k) - 1 := by rw [Nat.cast_sub hm, Nat.cast_one]
     have hsum : ((2 * m + 2 + m - 2 : ℕ) : k) = 3 * (m : k) := by
       have : 2 * m + 2 + m - 2 = 3 * m := by omega
       rw [this]; push_cast; ring
@@ -945,35 +1007,39 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     unfold MDI_32 at h
     have hlin : d1 (16 * C c2 * D4 + 3 * D4 ^ 2 - 16 * u * d2 D4 - 8 * d1 u * d1 D4 - 4 * d4 D4) =
         d1 (3 * D4 ^ 2) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) + d1 (16 * C c2 * D4 - 4 * d4 D4) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow, d1_ofNat, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_3, d1_4, d1_8, d1_16, zero_mul, zero_add]
       ring
     linear_combination h - hlin
   have hMDI_low : (4 * C K1 * W - d1 (16 * C c2 * D4 - 4 * d4 D4)).natDegree < 4 * m - 1 := by
-    have h1 : (4 * C K1 * W).natDegree ≤ m := by
-      have : 4 * C K1 * W = C (4 * K1) * W := by simp [map_mul, mul_assoc]
-      rw [this]; exact natDegree_C_mul_le _ _
+    have h1 : (4 * C K1 * W).natDegree ≤ 2 * m := by
+      have h4k : 4 * C K1 * W = C (4 * K1) * W := by rw [← C_4, ← C_mul]
+      have : (4 * C K1 * W).natDegree ≤ m := by rw [h4k]; exact natDegree_C_mul_le _ _
+      omega
     have h2 : (16 * C c2 * D4).natDegree ≤ 2 * m := by
-      have : 16 * C c2 * D4 = C (16 * c2) * D4 := by simp [map_mul, mul_assoc]
-      rw [this]; exact (natDegree_C_mul_le _ _).trans (by omega)
+      have h16c : 16 * C c2 * D4 = C (16 * c2) * D4 := by rw [← C_16, ← C_mul]
+      rw [h16c]; exact (natDegree_C_mul_le _ _).trans (by omega)
     have h3 : (4 * d4 D4).natDegree ≤ 2 * m := by
-      have := (natDegree_ofNat_mul_le 4 (d4 D4)).trans (natDegree_d4_le D4); omega
-    have h4 := natDegree_d1_le (16 * C c2 * D4 - 4 * d4 D4)
+      have := (natDegree_4_mul_le (d4 D4)).trans (natDegree_d4_le D4); omega
     have h5 := natDegree_sub_le_of_le h2 h3
-    have htot := natDegree_sub_le_of_le (by omega : (4 * C K1 * W).natDegree ≤ 2 * m) (by omega)
+    have h4 : (d1 (16 * C c2 * D4 - 4 * d4 D4)).natDegree ≤ 2 * m := by
+      have := natDegree_d1_le (16 * C c2 * D4 - 4 * d4 D4); omega
+    have htot : (4 * C K1 * W - d1 (16 * C c2 * D4 - 4 * d4 D4)).natDegree ≤ 2 * m :=
+      natDegree_sub_le_of_le h1 h4
     omega
   have hc_MDI : (d1 (3 * D4 ^ 2) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) -
       6 * W ^ 2 * d1 D4).coeff (4 * m - 1) = 0 := by
     rw [hMDIeq, coeff_of_natDegree_lt hMDI_low]
   have hm1 : (d1 (3 * D4 ^ 2)).coeff (4 * m - 1) = 12 * (m : k) * D4.leadingCoeff ^ 2 := by
-    rw [d1, coeff_derivative, show 4 * m - 1 + 1 = 2 * D4.natDegree by omega,
-        coeff_ofNat_mul 3, coeff_pow_top D4 2 hD4ne, hd2m]
+    have hidx : 4 * m - 1 = 2 * D4.natDegree - 1 := by omega
+    rw [d1_mul, d1_3, zero_mul, zero_add, coeff_3_mul, hidx,
+        coeff_d1_pow_top (by omega) (by omega), hd2m]
     push_cast; ring
   have hm2 : (8 * d1 (2 * u * d2 D4 + d1 u * d1 D4)).coeff (4 * m - 1) =
       384 * (m : k) ^ 3 * u.leadingCoeff * D4.leadingCoeff := by
     have hidx : 4 * m - 1 = u.natDegree + D4.natDegree - 3 := by omega
-    rw [coeff_ofNat_mul 8, hidx, coeff_u_op (by omega) (by omega), ha, hd2m]
+    rw [coeff_8_mul, hidx, coeff_u_op (by omega) (by omega), ha, hd2m]
     have hsub1 : ((2 * m - 1 : ℕ) : k) = 2 * (m : k) - 1 := by
-      rw [Nat.cast_sub (by omega)]; push_cast; ring
+      rw [Nat.cast_sub (by omega), Nat.cast_one]; push_cast; ring
     have hsum : ((2 * m + 2 + 2 * m - 2 : ℕ) : k) = 4 * (m : k) := by
       have : 2 * m + 2 + 2 * m - 2 = 4 * m := by omega
       rw [this]; push_cast; ring
@@ -984,7 +1050,7 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     have hD41 : d1 D4 ≠ 0 := d1_ne_zero_of_natDegree_pos (by omega)
     have hdeg : (W ^ 2).natDegree + (d1 D4).natDegree = 4 * m - 1 := by
       rw [natDegree_pow W 2, natDegree_d1_eq (by omega), hd2m]; omega
-    rw [mul_assoc, coeff_ofNat_mul 6, ← hdeg, coeff_mul_top (pow_ne_zero 2 hW0) hD41,
+    rw [mul_assoc, coeff_6_mul, ← hdeg, coeff_mul_top (pow_ne_zero 2 hW0) hD41,
         leadingCoeff_pow, leadingCoeff_d1_eq (by omega), hd2m]
     push_cast; ring
   rw [coeff_sub, coeff_sub, hm1, hm2, hm3] at hc_MDI
@@ -993,7 +1059,7 @@ lemma not_D4_deg_eq_2m {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       mul_ne_zero (mul_ne_zero (by norm_num) (Nat.cast_ne_zero.mpr (by omega))) hD4lc
     apply mul_left_cancel₀ hne
     linear_combination hc_MDI
-  have hcontra : 16 * (m : k) ^ 2 * u.leadingCoeff = 0 := by linear_combination hrel2 - hrel1
+  have hcontra : 16 * (m : k) ^ 2 * u.leadingCoeff = 0 := by linear_combination hrel1 - hrel2
   have hne : 16 * (m : k) ^ 2 * u.leadingCoeff ≠ 0 :=
     mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero 2 (Nat.cast_ne_zero.mpr (by omega)))) hU
   exact hne hcontra
@@ -1010,8 +1076,8 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   have ha : u.natDegree = 2 * m + 2 := u_deg_eq S
   have hd_lt : d < 2 * m := lt_of_le_of_ne (D4_deg_le_2m S) (not_D4_deg_eq_2m S)
   have hu0 : u ≠ 0 := u_ne_zero S
-  have hW0 : W ≠ 0 := by intro h; subst h; simp at hm
-  have hD4ne : D4 ≠ 0 := by intro h; subst h; simp at hd
+  have hW0 : W ≠ 0 := by intro h; rw [h, natDegree_zero] at hm; omega
+  have hD4ne : D4 ≠ 0 := by intro h; rw [h, natDegree_zero] at hd; omega
   have hU : u.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hu0
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
   have hD4lc : D4.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hD4ne
@@ -1021,34 +1087,36 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     simp only [I2_4, J2_4] at h
     have hlin : d1 (8 * C c2 * W - W ^ 3 - 8 * u * d2 W - 4 * d1 u * d1 W - 2 * d4 W) =
         d1 (8 * C c2 * W - 2 * d4 W) - d1 (W ^ 3) - 4 * d1 (2 * u * d2 W + d1 u * d1 W) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow, d1_ofNat, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_4, d1_8, zero_mul, zero_add]
       ring
     linear_combination -h + hlin
   have hI2_low : (3 * D4 * d1 W - C K1 + d1 (8 * C c2 * W - 2 * d4 W)).natDegree < 3 * m - 1 := by
-    have h0 : (3 * D4 * d1 W).natDegree ≤ d + (m - 1) := by
-      rw [mul_assoc]
-      exact (natDegree_ofNat_mul_le 3 _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d1_le W))
+    have h0 : (3 * D4 * d1 W).natDegree ≤ d + m - 1 := by
+      have : (3 * D4 * d1 W).natDegree ≤ d + (m - 1) := by
+        rw [mul_assoc]
+        exact (natDegree_3_mul_le _).trans (natDegree_mul_le_of_le le_rfl (natDegree_d1_le W))
+      omega
     have h1 : (8 * C c2 * W).natDegree ≤ m := by
-      have : 8 * C c2 * W = C (8 * c2) * W := by simp [map_mul, mul_assoc]
-      rw [this]; exact natDegree_C_mul_le _ _
+      have h8c : 8 * C c2 * W = C (8 * c2) * W := by rw [← C_8, ← C_mul]
+      rw [h8c]; exact natDegree_C_mul_le _ _
     have h2 : (2 * d4 W).natDegree ≤ m := by
-      have := (natDegree_ofNat_mul_le 2 (d4 W)).trans (natDegree_d4_le W); omega
-    have hs := natDegree_d1_le (8 * C c2 * W - 2 * d4 W)
+      have := (natDegree_2_mul_le (d4 W)).trans (natDegree_d4_le W); omega
     have hsub := natDegree_sub_le_of_le h1 h2
-    have htot := natDegree_add_le_of_le
-      (natDegree_sub_le_of_le (by omega : (3 * D4 * d1 W).natDegree ≤ max (d + m - 1) (m - 1)) (by simp))
-      (by omega)
+    have hs : (d1 (8 * C c2 * W - 2 * d4 W)).natDegree ≤ d + m - 1 := by
+      have := natDegree_d1_le (8 * C c2 * W - 2 * d4 W); omega
+    have htot : (3 * D4 * d1 W - C K1 + d1 (8 * C c2 * W - 2 * d4 W)).natDegree ≤ d + m - 1 :=
+      natDegree_add_le_of_le (natDegree_sub_le_of_le h0 (by simp)) hs
     omega
   have hc_I2 : (d1 (W ^ 3) + 4 * d1 (2 * u * d2 W + d1 u * d1 W)).coeff (3 * m - 1) = 0 := by
     rw [hI2eq, coeff_of_natDegree_lt hI2_low]
   have hcW3 : (d1 (W ^ 3)).coeff (3 * m - 1) = 3 * (m : k) * W.leadingCoeff ^ 3 := by
-    rw [d1, coeff_derivative, show 3 * m - 1 + 1 = 3 * m by omega, coeff_pow_top W 3 hW0]
+    rw [coeff_d1_pow_top hm (by omega)]
     push_cast; ring
   have hcuW : (4 * d1 (2 * u * d2 W + d1 u * d1 W)).coeff (3 * m - 1) =
       48 * (m : k) ^ 3 * u.leadingCoeff * W.leadingCoeff := by
     have hidx : 3 * m - 1 = u.natDegree + W.natDegree - 3 := by omega
-    rw [coeff_ofNat_mul 4, hidx, coeff_u_op (by omega) hm, ha]
-    have hm1 : ((m - 1 : ℕ) : k) = (m : k) - 1 := Nat.cast_sub hm
+    rw [coeff_4_mul, hidx, coeff_u_op (by omega) hm, ha]
+    have hm1 : ((m - 1 : ℕ) : k) = (m : k) - 1 := by rw [Nat.cast_sub hm, Nat.cast_one]
     have hsum : ((2 * m + 2 + m - 2 : ℕ) : k) = 3 * (m : k) := by
       have : 2 * m + 2 + m - 2 = 3 * m := by omega
       rw [this]; push_cast; ring
@@ -1066,24 +1134,29 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     unfold MDI_32 at h
     have hlin : d1 (16 * C c2 * D4 + 3 * D4 ^ 2 - 16 * u * d2 D4 - 8 * d1 u * d1 D4 - 4 * d4 D4) =
         d1 (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4) - 8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) := by
-      simp only [d1_add, d1_sub, d1_mul, d1_neg, d1_C, d1_pow, d1_ofNat, zero_mul, zero_add]
+      simp only [d1_add, d1_sub, d1_mul, d1_C, d1_pow, d1_2, d1_3, d1_4, d1_8, d1_16, zero_mul, zero_add]
       ring
     linear_combination -h + hlin
   have hMDI_low : (d1 (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4) - 4 * C K1 * W).natDegree < 2 * m + d - 1 := by
     have h1 : (3 * D4 ^ 2).natDegree ≤ 2 * d := by
-      calc (3 * D4 ^ 2).natDegree ≤ (D4 ^ 2).natDegree := natDegree_ofNat_mul_le 3 _
+      calc (3 * D4 ^ 2).natDegree ≤ (D4 ^ 2).natDegree := natDegree_3_mul_le _
         _ = 2 * d := natDegree_pow D4 2
-    have h2 : (16 * C c2 * D4).natDegree ≤ d := by
-      have : 16 * C c2 * D4 = C (16 * c2) * D4 := by simp [map_mul, mul_assoc]
-      rw [this]; exact natDegree_C_mul_le _ _
-    have h3 : (4 * d4 D4).natDegree ≤ d := by
-      have := (natDegree_ofNat_mul_le 4 (d4 D4)).trans (natDegree_d4_le D4); omega
-    have h4 : (4 * C K1 * W).natDegree ≤ m := by
-      have : 4 * C K1 * W = C (4 * K1) * W := by simp [map_mul, mul_assoc]
-      rw [this]; exact natDegree_C_mul_le _ _
-    have hsum := natDegree_sub_le_of_le (natDegree_add_le_of_le h1 (by omega)) (by omega)
-    have hd1s := natDegree_d1_le (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4)
-    have htot := natDegree_sub_le_of_le (by omega : (d1 (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4)).natDegree ≤ max (2 * d - 1) m) (by omega)
+    have h2 : (16 * C c2 * D4).natDegree ≤ 2 * d := by
+      have h16c : 16 * C c2 * D4 = C (16 * c2) * D4 := by rw [← C_16, ← C_mul]
+      have : (16 * C c2 * D4).natDegree ≤ d := by rw [h16c]; exact natDegree_C_mul_le _ _
+      omega
+    have h3 : (4 * d4 D4).natDegree ≤ 2 * d := by
+      have := (natDegree_4_mul_le (d4 D4)).trans (natDegree_d4_le D4); omega
+    have hsum := natDegree_sub_le_of_le (natDegree_add_le_of_le h1 h2) h3
+    have hd1s : (d1 (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4)).natDegree ≤ max (2 * d - 1) m := by
+      have := natDegree_d1_le (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4); omega
+    have h4 : (4 * C K1 * W).natDegree ≤ max (2 * d - 1) m := by
+      have h4k : 4 * C K1 * W = C (4 * K1) * W := by rw [← C_4, ← C_mul]
+      have : (4 * C K1 * W).natDegree ≤ m := by rw [h4k]; exact natDegree_C_mul_le _ _
+      omega
+    have htot : (d1 (3 * D4 ^ 2 + 16 * C c2 * D4 - 4 * d4 D4) - 4 * C K1 * W).natDegree ≤
+        max (2 * d - 1) m :=
+      natDegree_sub_le_of_le hd1s h4
     omega
   have hc_MDI : (8 * d1 (2 * u * d2 D4 + d1 u * d1 D4) + 6 * W ^ 2 * d1 D4).coeff (2 * m + d - 1) = 0 := by
     rw [hMDIeq, coeff_of_natDegree_lt hMDI_low]
@@ -1091,8 +1164,8 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
       8 * (2 * (m : k) + (d : k)) * (d : k) * (2 * (d : k) + 2 * (m : k)) *
       u.leadingCoeff * D4.leadingCoeff := by
     have hidx : 2 * m + d - 1 = u.natDegree + D4.natDegree - 3 := by omega
-    rw [coeff_ofNat_mul 8, hidx, coeff_u_op (by omega) hd, ha]
-    have hd1 : ((d - 1 : ℕ) : k) = (d : k) - 1 := Nat.cast_sub hd
+    rw [coeff_8_mul, hidx, coeff_u_op (by omega) hd, ha]
+    have hd1 : ((d - 1 : ℕ) : k) = (d : k) - 1 := by rw [Nat.cast_sub hd, Nat.cast_one]
     have hsum : ((2 * m + 2 + d - 2 : ℕ) : k) = 2 * (m : k) + (d : k) := by
       have : 2 * m + 2 + d - 2 = 2 * m + d := by omega
       rw [this]; push_cast; ring
@@ -1103,9 +1176,9 @@ theorem deg_D4_eq_deg_W {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
     have hD41 : d1 D4 ≠ 0 := d1_ne_zero_of_natDegree_pos hd
     have hdeg : (W ^ 2).natDegree + (d1 D4).natDegree = 2 * m + d - 1 := by
       rw [natDegree_pow W 2, natDegree_d1_eq hd]; omega
-    rw [mul_assoc, coeff_ofNat_mul 6, ← hdeg, coeff_mul_top (pow_ne_zero 2 hW0) hD41,
+    rw [mul_assoc, coeff_6_mul, ← hdeg, coeff_mul_top (pow_ne_zero 2 hW0) hD41,
         leadingCoeff_pow, leadingCoeff_d1_eq hd]
-    norm_num; ring
+    ring
   rw [coeff_add, hm1, hm2, hWsq] at hc_MDI
   have hind : 16 * (d : k) * u.leadingCoeff * D4.leadingCoeff *
       ((d : k) - (m : k)) * ((d : k) + 4 * (m : k)) = 0 := by
@@ -1131,18 +1204,18 @@ theorem no_case2_system {u W D4 R : k[X]} {c2 K1 K2 K3 : k}
   set m := W.natDegree
   have hm : 1 ≤ m := deg_W_pos S
   have hdm : D4.natDegree = m := deg_D4_eq_deg_W S
-  have hW0 : W ≠ 0 := by intro h; subst h; simp at hm
+  have hW0 : W ≠ 0 := by intro h; rw [h, natDegree_zero] at hm; omega
   have hWlc : W.leadingCoeff ≠ 0 := leadingCoeff_ne_zero.mpr hW0
   set α : k := -(D4.leadingCoeff) / (2 * W.leadingCoeff)
   have S' := S.shift α
-  have hW'deg : (W + C α).natDegree = m := by
-    rw [natDegree_add_C]
+  have hW'deg : (W + C α).natDegree = m :=
+    natDegree_add_eq_left_of_natDegree_lt (by simp; omega)
   have hD4'eq : (W + C α) ^ 2 + 4 * R = D4 + C (2 * α) * W + C (α ^ 2) := by
-    rw [S.hD4, map_mul, map_ofNat, map_pow]; ring
+    rw [S.hD4, map_mul, C_2, map_pow]; ring
   have hD4'coeff : ((W + C α) ^ 2 + 4 * R).coeff m = 0 := by
     rw [hD4'eq, coeff_add, coeff_add, coeff_C_mul, coeff_C]
     have hm0 : m ≠ 0 := by omega
-    rw [if_neg hm0, add_zero]
+    rw [ite_eq_right_iff.mpr (fun h => absurd h hm0), add_zero]
     change D4.coeff m + (2 * α) * W.coeff m = 0
     have hcD : D4.coeff m = D4.leadingCoeff := by rw [← hdm, leadingCoeff]
     have hcW : W.coeff m = W.leadingCoeff := rfl
@@ -1180,7 +1253,9 @@ theorem no_monic_4_6_case2_cleared (u w V : k[X]) (c2 : k)
     have hQ : Q8_WR u W R c2 = Q8_46 u w V c2 := by
       funext i; rw [Q8_WR_eq, hW, ← hV]
     rw [hQ, hP, pdoComm_scale_right, hcomm j]
-    split_ifs <;> simp <;> ring
+    split_ifs
+    · rw [C_2]; norm_num
+    · rw [mul_zero]
   have hdI2 : d1 (I2_4 u W D4 c2) = 0 := by
     have h2 := comm_Q8_P2_2 u W R c2
     rw [hcomm2 2] at h2
@@ -1207,7 +1282,7 @@ theorem no_monic_4_6_case2_cleared (u w V : k[X]) (c2 : k)
     simp only [↓reduceIte, one_ne_zero, OfNat.ofNat_ne_zero, d1_zero, d2, mul_zero, sub_zero, add_zero] at h0
     rw [show W ^ 2 + 4 * R = D4 from rfl, hI2] at h0
     have hdiff : 8 * d1 (I0_8 W D4 - (8 * X + C K1 * u)) = 0 := by
-      simp only [d1_sub, d1_add, d1_mul, d1_ofNat, d1_X, d1_C, zero_mul, zero_add, mul_one]
+      simp only [d1_sub, d1_add, d1_mul, d1_8, d1_X, d1_C, zero_mul, zero_add, mul_one]
       linear_combination -h0
     have h8 : (8 : k[X]) ≠ 0 := by norm_num
     exact (mul_eq_zero.mp hdiff).resolve_left h8
@@ -1231,7 +1306,9 @@ theorem no_monic_4_6_case2 (u w V : k[X]) (c2 : k)
     funext i
     simp only [Q_46, ← mul_assoc, h8, one_mul]
   rw [hQ, pdoComm_scale_left, hcomm j]
-  split_ifs <;> simp
+  split_ifs
+  · rw [mul_one, C_8]
+  · rw [mul_zero]
 
 #print axioms no_monic_4_6_case2
 
