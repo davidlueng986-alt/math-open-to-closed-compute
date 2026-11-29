@@ -60,6 +60,7 @@ lemma ball_nonempty (G : SimpleGraph V) (r : ℕ) {S : Finset V} (hS : S.Nonempt
   hS.mono (ball_mono G (Nat.zero_le r) S)
 
 /-- `w.toPath` has length at most `w.length` (elementary proof via `toFinset` cardinality). -/
+omit [Fintype V] in
 lemma walk_toPath_length_le {G : SimpleGraph V} {a b : V} (w : G.Walk a b) :
     w.toPath.1.length ≤ w.length := by
   have hnodup : w.toPath.1.support.Nodup := w.toPath.2.support_nodup
@@ -492,9 +493,9 @@ lemma ballAvoid_mem_exists_walk (G : SimpleGraph V) (W S : Finset V) (hSW : Disj
         · exact hdisj x hx
         · simp only [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
             List.mem_cons, List.not_mem_nil, or_false] at hx
-          rcases hx with rfl | rfl
-          · exact hdisj u (SimpleGraph.Walk.end_mem_support w)
-          · exact hvW
+          rcases hx with hxu | hxv
+          · rw [hxu]; exact hdisj u (SimpleGraph.Walk.end_mem_support w)
+          · rw [hxv]; exact hvW
 
 /-- Robust Expander Path Connector avoiding a forbidden vertex set `W` (unbounded `n`). -/
 theorem expander_robust_short_path_avoiding (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -679,7 +680,7 @@ theorem brown_even_subset_sum_complete (d : List ℕ)
         simp only [List.length_cons, Nat.succ.injEq] at hlen
         simp only [List.map_cons, List.zipWith_cons_cons, List.sum_cons]
         rw [ih xs hlen]
-        cases b <;> simp <;> omega
+        cases b <;> (simp; omega)
   rw [hzip, hval]
   omega
 
@@ -839,6 +840,7 @@ theorem cubic_expander_linear_bfs_peak_collision (G : SimpleGraph V) [DecidableR
     have hcard1 : (({v0} : Finset V).card : ℝ) = 1 := by simp
     rw [hcard1]
     have hpos : (0 : ℝ) < ((3 : ℝ) + c) ^ r := by positivity
+    norm_num
     nlinarith
   let r0 := Nat.find hex
   have hr0_gt : Fintype.card V < 2 * (ball G r0 {v0}).card := Nat.find_spec hex
