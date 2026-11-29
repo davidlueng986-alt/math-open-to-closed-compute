@@ -3,8 +3,8 @@ import Mathlib.Tactic
 /-!
 # Hadamard Closure DAG — Wave 3 Formal Audit (Lean 4.36.0)
 
-Machine-checked algebraic theorems from Wave 3 of the JSP-000013
-(Hadamard Matrix Conjecture) Closure DAG investigation.
+Machine-checked algebraic theorems covering all 10 Wave 3 agents of the
+JSP-000013 (Hadamard Matrix Conjecture) Closure DAG investigation.
 All proofs use exact integer/natural arithmetic and standard axioms only.
 -/
 
@@ -23,16 +23,13 @@ theorem u12_neg_mod676_obstruction (c0 c1 c2 c3 : ℤ)
   have hc0_hi : c0 ≤ 48 := by nlinarith
   have hmod : (c0 ^ 2) % 676 = 2396 % 676 := by
     have hlin : c0 ^ 2 + 676 * (k1 ^ 2 + k2 ^ 2 + k3 ^ 2) = 2396 := by linarith
-    generalize hu : k1 ^ 2 + k2 ^ 2 + k3 ^ 2 = u at hlin
-    generalize hv : c0 ^ 2 = v at hlin ⊢
+    generalize k1 ^ 2 + k2 ^ 2 + k3 ^ 2 = u at hlin
+    generalize c0 ^ 2 = v at hlin ⊢
     omega
-  set q := c0 / 26
-  have hq_eq : c0 = 26 * q + 2 := by
-    have := Int.ediv_add_emod c0 26
-    omega
+  have hq_ex : ∃ q : ℤ, c0 = 26 * q + 2 := ⟨c0 / 26, by omega⟩
+  rcases hq_ex with ⟨q, rfl⟩
   have hq_lo : -1 ≤ q := by omega
   have hq_hi : q ≤ 1 := by omega
-  rw [hq_eq] at hmod
   interval_cases q <;> norm_num at hmod
 
 /-- 2. Wave 3 Agent 5: Squarefree (q - 1) is a necessary condition for universal
@@ -41,7 +38,7 @@ In particular, q = 10 (q - 1 = 3^2) is obstructed. -/
 theorem prop8_squarefree_necessity (q r m : ℕ) (hr : 3 ≤ r)
     (hq : q = r ^ 2 * m + 1) : ¬ (2 * r ∣ 4 * q) := by
   intro ⟨k, hk⟩
-  have hr_dvd_2q : r ∣ 2 * q := ⟨k, by omega⟩
+  have hr_dvd_2q : r ∣ 2 * q := ⟨k, by linarith⟩
   have hr_dvd_mul : r ∣ r * (2 * r * m) := dvd_mul_right r (2 * r * m)
   have h2q : 2 * q = r * (2 * r * m) + 2 := by rw [hq]; ring
   rw [h2q] at hr_dvd_2q
@@ -113,34 +110,42 @@ theorem strong_induction_trace_and_p599_flip_floor (n d : ℤ) :
     (64 : ℤ) * 598 < (4 * 599 - 2200) ^ 2 := by
   refine ⟨by ring, by norm_num⟩
 
+private lemma mod7_sq_add_sq_zero (ra rb : ℤ)
+    (ha0 : 0 ≤ ra) (ha7 : ra < 7) (hb0 : 0 ≤ rb) (hb7 : rb < 7)
+    (h : (ra ^ 2 + rb ^ 2) % 7 = 0) : ra = 0 ∧ rb = 0 := by
+  interval_cases ra <;> interval_cases rb <;> norm_num at h ⊢
+
 /-- 10. Wave 3 Agent 8: Double Paley/Legendre obstruction for Szollosi BH(1198, 4)
 at p = 599: sigma_A^2 + sigma_B^2 = 2394 has no integer solution (mod 7 / 49). -/
 theorem szollosi_double_paley_599_obstruction (a b : ℤ) :
     a ^ 2 + b ^ 2 ≠ 2394 := by
   intro h
-  set qa := a / 7
-  set ra := a % 7
-  set qb := b / 7
-  set rb := b % 7
-  have ha : a = 7 * qa + ra := (Int.ediv_add_emod a 7).symm
-  have hb : b = 7 * qb + rb := (Int.ediv_add_emod b 7).symm
-  have hra0 : 0 ≤ ra := Int.emod_nonneg a (by decide)
-  have hra7 : ra < 7 := Int.emod_lt_of_pos a (by decide)
-  have hrb0 : 0 ≤ rb := Int.emod_nonneg b (by decide)
-  have hrb7 : rb < 7 := Int.emod_lt_of_pos b (by decide)
+  have ha_ex : ∃ qa ra : ℤ, a = 7 * qa + ra ∧ 0 ≤ ra ∧ ra < 7 :=
+    ⟨a / 7, a % 7, by omega, Int.emod_nonneg a (by decide), Int.emod_lt_of_pos a (by decide)⟩
+  have hb_ex : ∃ qb rb : ℤ, b = 7 * qb + rb ∧ 0 ≤ rb ∧ rb < 7 :=
+    ⟨b / 7, b % 7, by omega, Int.emod_nonneg b (by decide), Int.emod_lt_of_pos b (by decide)⟩
+  rcases ha_ex with ⟨qa, ra, rfl, ha0, ha7⟩
+  rcases hb_ex with ⟨qb, rb, rfl, hb0, hb7⟩
   have hmod : (ra ^ 2 + rb ^ 2) % 7 = 0 := by
-    have h1 : ra ^ 2 + rb ^ 2 = 2394 - 7 * (7 * qa ^ 2 + 2 * qa * ra + 7 * qb ^ 2 + 2 * qb * rb) := by
-      rw [ha, hb] at h; linarith
-    generalize hu : 7 * qa ^ 2 + 2 * qa * ra + 7 * qb ^ 2 + 2 * qb * rb = u at h1
-    generalize hv : ra ^ 2 + rb ^ 2 = v at h1 ⊢
+    have h1 : ra ^ 2 + rb ^ 2 + 7 * (7 * qa ^ 2 + 2 * qa * ra + 7 * qb ^ 2 + 2 * qb * rb) = 2394 := by
+      linarith
+    generalize 7 * qa ^ 2 + 2 * qa * ra + 7 * qb ^ 2 + 2 * qb * rb = u at h1
+    generalize ra ^ 2 + rb ^ 2 = v at h1 ⊢
     omega
-  have hr0 : ra = 0 ∧ rb = 0 := by
-    interval_cases ra <;> interval_cases rb <;> simp_all
-  rcases hr0 with ⟨hra_z, hrb_z⟩
-  rw [hra_z, hrb_z] at ha hb
-  rw [ha, hb] at h
+  rcases mod7_sq_add_sq_zero ra rb ha0 ha7 hb0 hb7 hmod with ⟨rfl, rfl⟩
   have h49 : 49 * (qa ^ 2 + qb ^ 2) = 2394 := by linarith
-  generalize hq : qa ^ 2 + qb ^ 2 = u at h49
+  generalize qa ^ 2 + qb ^ 2 = u at h49
+  omega
+
+/-- 11. Wave 3 Agent 3 (Route 1): No 4-row closed quadruple can exist in an
+m x n orthogonal +/-1 matrix with n == 4 (mod 8) and m >= 5, because orthogonality
+of a 5th row against the 4 odd-sized fields forces s_1 = 0, contradicting oddness. -/
+theorem route1_no_4row_closed_quad_mod8 (s1 s2 s3 s4 : ℤ)
+    (h1 : s1 + s2 + s3 + s4 = 0)
+    (h2 : s1 + s2 - s3 - s4 = 0)
+    (h3 : s1 - s2 + s3 - s4 = 0)
+    (h4 : s1 - s2 - s3 + s4 = 0)
+    (hodd : s1 % 2 = 1) : False := by
   omega
 
 #print axioms u12_neg_mod676_obstruction
@@ -153,5 +158,6 @@ theorem szollosi_double_paley_599_obstruction (a b : ℤ) :
 #print axioms bibd_j_perturbation_psd_obstruction
 #print axioms strong_induction_trace_and_p599_flip_floor
 #print axioms szollosi_double_paley_599_obstruction
+#print axioms route1_no_4row_closed_quad_mod8
 
 end HadamardWave3Audit

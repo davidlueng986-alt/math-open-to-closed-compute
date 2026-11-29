@@ -10,8 +10,15 @@ python3 "$DIR/audit.py" "$LEAN_FILE"
 echo "=== Step 2: Lean 4.36.0 compilation (-DwarningAsError=true) ==="
 cp "$LEAN_FILE" /opt/mathlib4/HadamardWave3Audit.lean
 cd /opt/mathlib4
+set +e
 OUT="$(lake env lean -DwarningAsError=true HadamardWave3Audit.lean 2>&1)"
+RC=$?
+set -e
 echo "$OUT"
+if [ "$RC" -ne 0 ]; then
+  echo "Lean compilation failed with exit code $RC"
+  exit "$RC"
+fi
 
 echo "=== Step 3: Axiom whitelist verification ==="
 python3 - "$OUT" <<'PY'
@@ -19,8 +26,8 @@ import re, sys
 text = sys.argv[1]
 allowed = {"propext", "Classical.choice", "Quot.sound"}
 lines = [ln for ln in text.splitlines() if "depends on axioms:" in ln or "does not depend on any axioms" in ln]
-if len(lines) < 10:
-    print(f"Expected >= 10 axiom lines, got {len(lines)}")
+if len(lines) < 11:
+    print(f"Expected >= 11 axiom lines, got {len(lines)}")
     sys.exit(1)
 for ln in lines:
     if "depends on axioms:" in ln:
@@ -33,5 +40,5 @@ for ln in lines:
         if bad:
             print(f"DISALLOWED AXIOMS {bad} in: {ln}")
             sys.exit(1)
-print(f"AXIOM AUDIT PASSED: {len(lines)}/10 theorems use only standard axioms.")
+print(f"AXIOM AUDIT PASSED: {len(lines)}/11 theorems use only standard axioms.")
 PY
