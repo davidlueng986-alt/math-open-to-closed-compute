@@ -375,7 +375,7 @@ mutual
               G.layer_transition i (by omega) edges' hext'
             rw [hrem_eq] at hsub
             dsimp only at hsub
-            rw [← hrem_at, ← hrem_e] at hsub
+            rw [← hrem_e, ← hrem_at] at hsub
             have hw_pos : 0 < w := by omega
             exact checkLayeredCert_sound w L bfs e0 G sub (i + 1) 0 (2 ^ w - 1) edges'
               (by omega) hw_pos (G.mask_le_max (i + 1) (by omega) 0 hw_pos) hext' hsub
