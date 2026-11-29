@@ -187,7 +187,7 @@ lemma hasSimplePathLen_complete (target : Fin 18) :
       p.Nodup →
       (∀ x ∈ p, x ∉ vis) →
       (∀ i (hi : i < p.length),
-        let prev := if h0 : i = 0 then cur else p[i - 1]
+        let prev := if _ : i = 0 then cur else p[i - 1]
         p[i] ∈ w18Nbrs prev) →
       hasSimplePathLen target k cur vis = true := by
   intro k
@@ -226,10 +226,10 @@ lemma hasSimplePathLen_complete (target : Fin 18) :
         · intro i hi
           cases i with
           | zero =>
-            have hs := hstep 1 (by simpa using Nat.succ_lt_succ hi)
+            have hs := hstep 1 (by simp; omega)
             simpa using hs
           | succ j =>
-            have hs := hstep (j + 2) (by simpa using Nat.succ_lt_succ hi)
+            have hs := hstep (j + 2) (by simp; omega)
             simpa using hs
 
 /-- Kernel-verified check that `W18` has no simple 3-cycle, 4-cycle, or 8-cycle. -/
@@ -273,7 +273,7 @@ theorem w18_control_system_separation_witness :
       p.Nodup →
       u ∉ p →
       (∀ i (hi : i < p.length),
-        let prev := if h0 : i = 0 then u else p[i - 1]
+        let prev := if _ : i = 0 then u else p[i - 1]
         W18.Adj prev p[i]) →
       False) ∧
     (w18C5.length = 5 ∧ isW18SimpleCycle w18C5 = true) ∧
@@ -288,7 +288,7 @@ theorem w18_control_system_separation_witness :
     have hcheck := List.all_eq_true.mp hall u hsu_mem
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at hcheck
     have hstep' : ∀ i (hi : i < p.length),
-        let prev := if h0 : i = 0 then u else p[i - 1]
+        let prev := if _ : i = 0 then u else p[i - 1]
         p[i] ∈ w18Nbrs prev := by
       intro i hi
       exact List.contains_iff_mem.mp (hstep i hi)
