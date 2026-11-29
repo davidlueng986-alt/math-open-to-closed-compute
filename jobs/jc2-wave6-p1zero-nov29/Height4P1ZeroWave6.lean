@@ -398,7 +398,8 @@ theorem control_system_M9_mod67 :
   have hXdP : X * derivative P = 3 * X ^ 3 + 390 * X ^ 6 + 306 * X ^ 9 := by
     dsimp only [P]
     simp only [derivative_add, derivative_one, derivative_mul, derivative_ofNat,
-      derivative_X_pow, map_natCast, Nat.cast_ofNat, zero_mul, zero_add]
+      derivative_X_pow, zero_mul, zero_add]
+    simp only [Nat.cast_ofNat, map_ofNat]
     ring
   have hP2' : 4 * X * derivative (P ^ 2) = 8 * P * (X * derivative P) := by
     rw [sq, derivative_mul]
