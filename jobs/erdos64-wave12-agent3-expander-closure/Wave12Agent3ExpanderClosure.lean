@@ -12,29 +12,6 @@ This module formalizes the uniform expander side (`h(S) ≥ c > 0`) and sparse-c
 bridge of Target II-A for **arbitrary unbounded `n = Fintype.card V → ∞`** on
 finite simple cubic (`d = 3`) and `d`-regular graphs, with zero custom axioms,
 zero `sorry`, and zero `native_decide`.
-
-## Main Theorems (all for arbitrary unbounded `n = Fintype.card V`)
-1. `expander_ball1_growth`: One-step ball expansion `(d + c)|S| ≤ d|B_1(S)|`.
-2. `expander_ball_growth_iter`: Iterated exponential ball growth `(d + c)^r |S| ≤ d^r |B_r(S)|`.
-3. `expander_ball_exceeds_half`: Threshold crossing `2(d+c)^r |S| > d^r n → |B_r(S)| > n/2`.
-4. `expander_short_path_between_sets`: Any two sets `A, B` crossing threshold have a
-   simple path of length `≤ rA + rB`.
-5. `expander_diameter_le`: Explicit `O(log n)` diameter bound for every uniform `c`-expander.
-6. `expander_robust_ball1_growth` & `expander_robust_short_path_avoiding`:
-   Robust forbidden-set path connector avoiding any `W` with `2d|W| ≤ c|A|, c|B|`.
-7. `exists_pow2_in_interval` & `exists_pow2_in_even_interval`:
-   Every interval `[L, 2L - 2]` (`L ≥ 3`, or even `L ≥ 4`) contains `2^k` (`k ≥ 2`).
-8. `brown_subset_sum_complete` & `brown_even_subset_sum_complete`:
-   Brown's completeness criterion for unit-step and even-step adjuster shifts.
-9. `hasPower_of_complete_adjuster_necklace` & `hasPower_of_dyadic_adjuster_necklace`:
-   Any graph with a complete (or `O(log L0)` dyadic-shift) adjuster necklace has a
-   simple `2^k`-cycle (`k ≥ 2`).
-10. `cubic_expander_linear_bfs_peak_collision`:
-    Every root `v0` in a cubic `c`-expander (`n ≥ 2`) has a BFS peak layer `r*` with
-    `|L_{r*+1}| ≤ |L_{r*}|` and linear collision excess `2|L_{r*}| - |L_{r*+1}| > (c/24) n`.
-11. `sparse_cut_induced_degree_sum` & `cubic_unbounded_n_expander_or_sparse_cut`:
-    Exact induced average-degree preservation under a single large sparse cut and the
-    unified unbounded-`n` expander-vs-sparse-cut dichotomy.
 -/
 
 /-- Erdős–Gyárfás property: existence of a simple cycle of length `2^k` (`k ≥ 2`). -/
@@ -82,6 +59,24 @@ lemma ball_nonempty (G : SimpleGraph V) (r : ℕ) {S : Finset V} (hS : S.Nonempt
     (ball G r S).Nonempty :=
   hS.mono (ball_mono G (Nat.zero_le r) S)
 
+/-- `w.toPath` has length at most `w.length` (elementary proof via `toFinset` cardinality). -/
+lemma walk_toPath_length_le {G : SimpleGraph V} {a b : V} (w : G.Walk a b) :
+    w.toPath.1.length ≤ w.length := by
+  have hnodup : w.toPath.1.support.Nodup := w.toPath.2.support_nodup
+  have hsub : w.toPath.1.support.toFinset ⊆ w.support.toFinset := by
+    intro x hx
+    rw [List.mem_toFinset] at hx ⊢
+    exact SimpleGraph.Walk.support_toPath_subset_support w hx
+  have h1 : w.toPath.1.support.length = w.toPath.1.support.toFinset.card :=
+    (List.toFinset_card_of_nodup hnodup).symm
+  have h2 : w.toPath.1.support.toFinset.card ≤ w.support.toFinset.card :=
+    Finset.card_le_card hsub
+  have h3 : w.support.toFinset.card ≤ w.support.length := List.toFinset_card_le _
+  have hlen1 : w.toPath.1.support.length = w.toPath.1.length + 1 :=
+    SimpleGraph.Walk.length_support _
+  have hlen2 : w.support.length = w.length + 1 := SimpleGraph.Walk.length_support _
+  omega
+
 /-- Boundary edge count is at most `d * |B_1(S) \ S|` when `Δ(G) ≤ d`. -/
 lemma edgeCut_le_deg_mul_shell (G : SimpleGraph V) [DecidableRel G.Adj]
     (d : ℕ) (hdeg : ∀ v : V, G.degree v ≤ d) (S : Finset V) :
@@ -122,9 +117,9 @@ lemma edgeCut_le_deg_mul_shell (G : SimpleGraph V) [DecidableRel G.Adj]
             refine Finset.card_le_card ?_
             intro u hu
             simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
-            exact G.symm hu.2
+            exact hu.2.symm
           have h2 : (Finset.univ.filter (fun u => G.Adj v u)).card = G.degree v := by
-            rw [SimpleGraph.card_neighborFinset_eq_degree.symm]
+            rw [← SimpleGraph.card_neighborFinset_eq_degree]
             congr 1
             ext u
             simp [SimpleGraph.mem_neighborFinset]
@@ -160,7 +155,7 @@ theorem expander_ball_growth_iter (G : SimpleGraph V) [DecidableRel G.Adj]
   induction r with
   | zero =>
     intro _
-    simp
+    simp [ball]
   | succ r ih =>
     intro hHalf
     have hprev : ((d : ℝ) + c) ^ r * (S.card : ℝ) ≤ (d : ℝ) ^ r * ((ball G r S).card : ℝ) :=
@@ -189,7 +184,7 @@ theorem expander_ball_exceeds_half (G : SimpleGraph V) [DecidableRel G.Adj]
     (hThresh : (d : ℝ) ^ r * (Fintype.card V : ℝ) < 2 * ((d : ℝ) + c) ^ r * (S.card : ℝ)) :
     Fintype.card V < 2 * (ball G r S).card := by
   by_contra hLe
-  push_neg at hLe
+  push Not at hLe
   have hAll : ∀ j < r, 2 * (ball G j S).card ≤ Fintype.card V := by
     intro j hj
     have hcard : (ball G j S).card ≤ (ball G r S).card :=
@@ -230,7 +225,7 @@ lemma ball_mem_exists_path (G : SimpleGraph V) (S : Finset V) (r : ℕ) {v : V}
     ∃ a ∈ S, ∃ p : G.Walk a v, p.IsPath ∧ p.length ≤ r := by
   rcases ball_mem_exists_walk G S r v hv with ⟨a, ha, w, hw⟩
   refine ⟨a, ha, w.toPath, w.toPath.2, ?_⟩
-  exact (SimpleGraph.Walk.length_toPath_le w).trans hw
+  exact (walk_toPath_length_le w).trans hw
 
 /-- Short Expander Path Connector: any two sets `A, B` crossing the half-volume threshold
 are joined by a simple path of length `≤ rA + rB`. -/
@@ -261,7 +256,7 @@ theorem expander_short_path_between_sets (G : SimpleGraph V) [DecidableRel G.Adj
   have hlen : w.length ≤ rA + rB := by
     simp only [w, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse]
     omega
-  exact (SimpleGraph.Walk.length_toPath_le w).trans hlen
+  exact (walk_toPath_length_le w).trans hlen
 
 /-- Explicit `O(log n)` diameter bound for every uniform `c`-expander (unbounded `n`). -/
 theorem expander_diameter_le (G : SimpleGraph V) [DecidableRel G.Adj]
@@ -356,6 +351,10 @@ theorem expander_robust_ball1_growth (G : SimpleGraph V) [DecidableRel G.Adj]
       by_cases hvW : v ∈ W
       · exact Finset.mem_union_left _ hvW
       · exact Finset.mem_union_right _ (Finset.mem_sdiff.mpr ⟨hv, hvW⟩)
+    have hdisjW : Disjoint W (Sᶜ \ W) := by
+      rw [Finset.disjoint_left]
+      intro v hvW hvDiff
+      exact (Finset.mem_sdiff.mp hvDiff).2 hvW
     have hle_union :
         ∑ v ∈ Sᶜ, (∑ u ∈ S, if G.Adj u v then 1 else 0) ≤
         ∑ v ∈ W, (∑ u ∈ S, if G.Adj u v then 1 else 0) +
@@ -364,7 +363,7 @@ theorem expander_robust_ball1_growth (G : SimpleGraph V) [DecidableRel G.Adj]
         ∑ v ∈ Sᶜ, (∑ u ∈ S, if G.Adj u v then 1 else 0)
             ≤ ∑ v ∈ W ∪ (Sᶜ \ W), (∑ u ∈ S, if G.Adj u v then 1 else 0) :=
               Finset.sum_le_sum_of_subset hsub
-        _ ≤ _ := Finset.sum_union_le _ _ _
+        _ = _ := Finset.sum_union hdisjW
     have hdeg_bound : ∀ v : V, (∑ u ∈ S, if G.Adj u v then 1 else 0) ≤ d := by
       intro v
       have h1 : (∑ u ∈ S, if G.Adj u v then 1 else 0) ≤
@@ -373,9 +372,9 @@ theorem expander_robust_ball1_growth (G : SimpleGraph V) [DecidableRel G.Adj]
         refine Finset.card_le_card ?_
         intro u hu
         simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu ⊢
-        exact G.symm hu.2
+        exact hu.2.symm
       have h2 : (Finset.univ.filter (fun u => G.Adj v u)).card = G.degree v := by
-        rw [SimpleGraph.card_neighborFinset_eq_degree.symm]
+        rw [← SimpleGraph.card_neighborFinset_eq_degree]
         congr 1; ext u; simp [SimpleGraph.mem_neighborFinset]
       have h3 := hdeg v
       omega
@@ -436,7 +435,7 @@ theorem expander_robust_ball_growth_iter (G : SimpleGraph V) [DecidableRel G.Adj
   induction r with
   | zero =>
     intro _
-    simp
+    simp [ballAvoid]
   | succ r ih =>
     intro hHalf
     have hprev := ih (fun j hj => hHalf j (Nat.lt_succ_of_lt hj))
@@ -492,7 +491,7 @@ lemma ballAvoid_mem_exists_walk (G : SimpleGraph V) (W S : Finset V) (hSW : Disj
         rcases hx with hx | hx
         · exact hdisj x hx
         · simp only [SimpleGraph.Walk.support_cons, SimpleGraph.Walk.support_nil,
-            List.mem_cons, List.mem_singleton] at hx
+            List.mem_cons, List.not_mem_nil, or_false] at hx
           rcases hx with rfl | rfl
           · exact hdisj u (SimpleGraph.Walk.end_mem_support w)
           · exact hvW
@@ -519,7 +518,7 @@ theorem expander_robust_short_path_avoiding (G : SimpleGraph V) [DecidableRel G.
       Fintype.card V < 2 * (ballAvoid G W r S).card := by
     intro S hS hSW hWS r hT
     by_contra hLe
-    push_neg at hLe
+    push Not at hLe
     have hAll : ∀ j < r, 2 * (ballAvoid G W j S).card ≤ Fintype.card V := by
       intro j hj
       have hcard := Finset.card_le_card (ballAvoid_mono G W (Nat.le_of_lt hj) S)
@@ -550,9 +549,9 @@ theorem expander_robust_short_path_avoiding (G : SimpleGraph V) [DecidableRel G.
   · have hlen : w.length ≤ rA + rB := by
       simp only [w, SimpleGraph.Walk.length_append, SimpleGraph.Walk.length_reverse]
       omega
-    exact (SimpleGraph.Walk.length_toPath_le w).trans hlen
+    exact (walk_toPath_length_le w).trans hlen
   · intro y hy
-    have hyw : y ∈ w.support := SimpleGraph.Walk.support_toPath_subset w hy
+    have hyw : y ∈ w.support := SimpleGraph.Walk.support_toPath_subset_support w hy
     rw [SimpleGraph.Walk.mem_support_append_iff] at hyw
     rcases hyw with hyA | hyB
     · exact hdisjA y hyA
@@ -647,6 +646,13 @@ theorem brown_subset_sum_complete :
         List.sum_cons, List.sum_nil, add_zero, hval]
       omega
 
+lemma list_map_two_mul_sum (d : List ℕ) : (d.map (2 * ·)).sum = 2 * d.sum := by
+  induction d with
+  | nil => simp
+  | cons x xs ih =>
+    simp only [List.map_cons, List.sum_cons]
+    omega
+
 /-- Brown's Completeness Criterion (even-step): if `Δ = d.map (2 * ·)` where `d` satisfies
 Brown's unit condition, then every even integer `2m ≤ Δ.sum` is a subset sum of `Δ`. -/
 theorem brown_even_subset_sum_complete (d : List ℕ)
@@ -656,10 +662,7 @@ theorem brown_even_subset_sum_complete (d : List ℕ)
       mask.length = d.length ∧
       (List.zipWith (fun b x => if b then x else 0) mask (d.map (2 * ·))).sum = s := by
   rcases hEven with ⟨m, hm⟩
-  have hsum_map : (d.map (2 * ·)).sum = 2 * d.sum := by
-    induction d with
-    | nil => simp
-    | cons x xs ih => simp [ih]; omega
+  have hsum_map := list_map_two_mul_sum d
   have hm_le : m ≤ d.sum := by omega
   rcases brown_subset_sum_complete d hBrown m hm_le with ⟨mask, hlen, hval⟩
   refine ⟨mask, hlen, ?_⟩
@@ -713,10 +716,7 @@ theorem hasPower_of_even_adjuster_necklace {V : Type*} (G : SimpleGraph V)
           (List.zipWith (fun b x => if b then x else 0) mask (d.map (2 * ·))).sum) :
     HasPower G := by
   rcases exists_pow2_in_even_interval L0 hL0 hEven with ⟨k, hk, hlo, hhi, hdiffEven⟩
-  have hsum_map : (d.map (2 * ·)).sum = 2 * d.sum := by
-    induction d with
-    | nil => simp
-    | cons x xs ih => simp [ih]; omega
+  have hsum_map := list_map_two_mul_sum d
   have hTarget : 2 ^ k - L0 ≤ (d.map (2 * ·)).sum := by omega
   rcases brown_even_subset_sum_complete d hBrown (2 ^ k - L0) hTarget hdiffEven with
     ⟨mask, hlen, hval⟩
@@ -755,7 +755,7 @@ theorem hasPower_of_dyadic_adjuster_necklace {V : Type*} (G : SimpleGraph V)
     have hs := hpow_sum i
     omega
   have hd_sum : 2 * d.sum = 2 ^ (s + 1) - 2 := by
-    have hs := hpow_sum s
+    have hs : d.sum + 1 = 2 ^ s := hpow_sum s
     rw [pow_succ']
     omega
   have hmap : d.map (2 * ·) = (List.range s).map (fun i => 2 * 2 ^ i) := by
@@ -797,7 +797,21 @@ lemma ball1_card_le_mul_succ (G : SimpleGraph V) [DecidableRel G.Adj]
           rw [SimpleGraph.card_neighborFinset_eq_degree]; exact hdeg u
       _ = d * S.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
   have hsdiff := Finset.card_sdiff_add_card_eq_card (subset_ball1 G S)
+  rw [Nat.add_mul, one_mul]
   omega
+
+/-- Elementary Bernoulli inequality `1 + r * x ≤ (1 + x) ^ r` for `0 ≤ x`. -/
+lemma bernoulli_ineq (x : ℝ) (hx : 0 ≤ x) : ∀ r : ℕ, 1 + (r : ℝ) * x ≤ (1 + x) ^ r := by
+  intro r
+  induction r with
+  | zero => simp
+  | succ r ih =>
+    push_cast
+    rw [pow_succ]
+    have h1 : (1 + (r : ℝ) * x) * (1 + x) ≤ (1 + x) ^ r * (1 + x) :=
+      mul_le_mul_of_nonneg_right ih (by linarith)
+    have h2 : 0 ≤ (r : ℝ) * x * x := by positivity
+    nlinarith
 
 /-- Linear-Size BFS Peak Layer & `Ω(n)` Collision Excess in Cubic Expanders (unbounded `n`):
 For every cubic `c`-expander (`c > 0`, `n ≥ 2`) and every root `v0 : V`, there exists a
@@ -811,14 +825,17 @@ theorem cubic_expander_linear_bfs_peak_collision (G : SimpleGraph V) [DecidableR
       c * (Fintype.card V : ℝ) <
         24 * ((2 * (bfsLayer G v0 r).card - (bfsLayer G v0 (r + 1)).card : ℕ) : ℝ) := by
   have hex : ∃ r : ℕ, Fintype.card V < 2 * (ball G r {v0}).card := by
-    have hratio : (1 : ℝ) < (3 + c) / 3 := by linarith
-    obtain ⟨r, hr⟩ := exists_pow_gt (show (0 : ℝ) < (Fintype.card V : ℝ) by exact_mod_cast (by omega : 0 < Fintype.card V)) hratio
+    obtain ⟨r, hr⟩ := exists_nat_gt (3 * (Fintype.card V : ℝ) / c)
     refine ⟨r, expander_ball_exceeds_half G 3 c (le_of_lt hc) hdeg hexp {v0}
       (Finset.singleton_nonempty v0) r ?_⟩
+    have hbern := bernoulli_ineq (c / 3) (by positivity) r
+    have h1 : 1 + c / 3 = ((3 : ℝ) + c) / 3 := by ring
+    rw [h1, div_pow] at hbern
+    have hrc : 3 * (Fintype.card V : ℝ) < (r : ℝ) * c := (div_lt_iff₀ hc).mp hr
+    have hgt : (Fintype.card V : ℝ) < ((3 : ℝ) + c) ^ r / (3 : ℝ) ^ r := by linarith
     have h3r : (0 : ℝ) < (3 : ℝ) ^ r := by positivity
-    rw [div_pow] at hr
-    have hmul : (Fintype.card V : ℝ) * (3 : ℝ) ^ r < ((3 : ℝ) + c) ^ r := by
-      rwa [lt_div_iff₀ h3r] at hr
+    have hmul : (Fintype.card V : ℝ) * (3 : ℝ) ^ r < ((3 : ℝ) + c) ^ r :=
+      (lt_div_iff₀ h3r).mp hgt
     have hcard1 : (({v0} : Finset V).card : ℝ) = 1 := by simp
     rw [hcard1]
     have hpos : (0 : ℝ) < ((3 : ℝ) + c) ^ r := by positivity
@@ -840,9 +857,9 @@ theorem cubic_expander_linear_bfs_peak_collision (G : SimpleGraph V) [DecidableR
     (ball_nonempty G (r0 - 1) (Finset.singleton_nonempty v0)) hr0_prev_le
   have hup := ball1_card_le_mul_succ G 3 hdeg (ball G (r0 - 1) {v0})
   have hball_eq : ball G r0 {v0} = ball1 G (ball G (r0 - 1) {v0}) := by
-    conv_lhs => rw [hr0_eq]; rfl
+    rw [hr0_eq]; rfl
   have hlayer_eq : bfsLayer G v0 r0 = ball1 G (ball G (r0 - 1) {v0}) \ ball G (r0 - 1) {v0} := by
-    conv_lhs => rw [hr0_eq]; rfl
+    rw [hr0_eq]; rfl
   have hsdiff_nat : (bfsLayer G v0 r0).card + (ball G (r0 - 1) {v0}).card =
       (ball1 G (ball G (r0 - 1) {v0})).card := by
     rw [hlayer_eq]
@@ -854,8 +871,13 @@ theorem cubic_expander_linear_bfs_peak_collision (G : SimpleGraph V) [DecidableR
     rw [hball_eq] at hr0_gt
     have h8 : Fintype.card V < 8 * (ball G (r0 - 1) {v0}).card := by omega
     exact_mod_cast h8
+  have hLr0_step : c * ((ball G (r0 - 1) {v0}).card : ℝ) ≤ 3 * ((bfsLayer G v0 r0).card : ℝ) := by
+    norm_num at hgrow
+    linarith
+  have hLr0_mul : c * (Fintype.card V : ℝ) < c * (8 * ((ball G (r0 - 1) {v0}).card : ℝ)) :=
+    mul_lt_mul_of_pos_left hgt_n hc
   have hLr0 : c * (Fintype.card V : ℝ) < 24 * ((bfsLayer G v0 r0).card : ℝ) := by
-    nlinarith
+    linarith
   have hstrict : ∀ j < r0, (ball G j {v0}).card < (ball G (j + 1) {v0}).card := by
     intro j hj
     have hj_le : 2 * (ball G j {v0}).card ≤ Fintype.card V := by
@@ -867,6 +889,7 @@ theorem cubic_expander_linear_bfs_peak_collision (G : SimpleGraph V) [DecidableR
       exact_mod_cast Finset.Nonempty.card_pos (ball_nonempty G j (Finset.singleton_nonempty v0))
     have hlt_r : ((ball G j {v0}).card : ℝ) < ((ball G (j + 1) {v0}).card : ℝ) := by
       simp only [ball]
+      norm_num at hgj
       nlinarith
     exact_mod_cast hlt_r
   have hcard_ge : ∀ j ≤ r0, j + 1 ≤ (ball G j {v0}).card := by
@@ -971,18 +994,14 @@ theorem sparse_cut_induced_degree_sum (G : SimpleGraph V) [DecidableRel G.Adj]
       simp only [Finset.mem_union, Finset.mem_inter, Finset.mem_compl]
       tauto
     rw [hunion, SimpleGraph.card_neighborFinset_eq_degree, hreg u]
-  unfold edgeCut
-  have hsum :
-      (∑ u ∈ S, (G.neighborFinset u ∩ S).card) +
-        (∑ u ∈ S, ∑ v ∈ Sᶜ, if G.Adj u v then 1 else 0) =
-      ∑ u ∈ S, ((G.neighborFinset u ∩ S).card + ∑ v ∈ Sᶜ, if G.Adj u v then 1 else 0) :=
-    (Finset.sum_add_distrib).symm
+  have hcut_eq : edgeCut G S = ∑ u ∈ S, ∑ v ∈ Sᶜ, if G.Adj u v then 1 else 0 := by
+    unfold edgeCut
+    refine Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => ?_
+    simp
+  rw [hcut_eq, ← Finset.sum_add_distrib]
   calc
-    (∑ u ∈ S, (G.neighborFinset u ∩ S).card) +
-        (∑ u ∈ S, ∑ v ∈ Sᶜ, by classical exact if G.Adj u v then 1 else 0)
-        = ∑ u ∈ S, ((G.neighborFinset u ∩ S).card + ∑ v ∈ Sᶜ, if G.Adj u v then 1 else 0) := by
-          convert hsum using 2
-    _ = ∑ _u ∈ S, d := Finset.sum_congr rfl h1
+    ∑ u ∈ S, ((G.neighborFinset u ∩ S).card + ∑ v ∈ Sᶜ, if G.Adj u v then 1 else 0)
+        = ∑ _u ∈ S, d := Finset.sum_congr rfl h1
     _ = d * S.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
 
 /-- Unified Unbounded-`n` Cubic Dichotomy: Every finite cubic graph `G` (`n ≥ 2`)
@@ -1012,7 +1031,7 @@ theorem cubic_unbounded_n_expander_or_sparse_cut (G : SimpleGraph V) [DecidableR
       exact cubic_expander_linear_bfs_peak_collision G c hc hdeg hexp hn v0
   · left
     unfold IsEdgeExpander at hexp
-    push_neg at hexp
+    push Not at hexp
     rcases hexp with ⟨S, hS, hHalf, hCut⟩
     refine ⟨S, hS, hHalf, hCut, ?_⟩
     have hid_nat := sparse_cut_induced_degree_sum G 3 hreg S
