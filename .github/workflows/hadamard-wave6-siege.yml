@@ -1,0 +1,34 @@
+name: Hadamard Wave 6 C++17 Siege (Sym84 H2396 + Singer Half-Line)
+
+on:
+  push:
+    paths:
+      - 'jobs/hadamard-all-orders/wave6-siege/**'
+      - '.github/workflows/hadamard-wave6-siege.yml'
+  workflow_dispatch:
+
+jobs:
+  u10-sym84-h2396:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile & Run H(2396) 84-Orbit Symmetric |U|=10 Solver
+        run: |
+          g++ -O3 -std=c++17 -fopenmp -march=native -Wall -Wextra \
+            -o solve_u10_sym84 jobs/hadamard-all-orders/wave6-siege/solve_u10_sym84.cpp
+          ./solve_u10_sym84 120.0
+
+  singer-halfline:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile & Run Half-Line Odd-Order Singer Subgroup Solver
+        run: |
+          g++ -O3 -std=c++17 -fopenmp -march=native -Wall -Wextra \
+            -o solve_singer_halfline jobs/hadamard-all-orders/wave6-siege/solve_singer_halfline.cpp
+          ./solve_singer_halfline 10.0 3
+          ./solve_singer_halfline 40.0 7
+          ./solve_singer_halfline 40.0 11
+          ./solve_singer_halfline 30.0 19
