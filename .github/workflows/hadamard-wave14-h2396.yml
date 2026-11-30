@@ -1,0 +1,53 @@
+name: Hadamard Wave 14 H(2396) 20-Shard CI Siege (Z_598 b=4)
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_ms:
+        description: 'Search duration per shard in milliseconds'
+        required: false
+        default: '300000'
+        type: string
+
+jobs:
+  h2396-z598-siege:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: u33-s01, gen: 3,  seed: 202614001 }
+          - { name: u33-s02, gen: 3,  seed: 202614002 }
+          - { name: u33-s03, gen: 3,  seed: 202614003 }
+          - { name: u33-s04, gen: 3,  seed: 202614004 }
+          - { name: u33-s05, gen: 3,  seed: 202614005 }
+          - { name: u33-s06, gen: 3,  seed: 202614006 }
+          - { name: u33-s07, gen: 3,  seed: 202614007 }
+          - { name: u33-s08, gen: 3,  seed: 202614008 }
+          - { name: u33-s09, gen: 3,  seed: 202614009 }
+          - { name: u33-s10, gen: 3,  seed: 202614010 }
+          - { name: u33-s11, gen: 3,  seed: 202614011 }
+          - { name: u33-s12, gen: 3,  seed: 202614012 }
+          - { name: u44-s01, gen: 31, seed: 202614101 }
+          - { name: u44-s02, gen: 31, seed: 202614102 }
+          - { name: u44-s03, gen: 31, seed: 202614103 }
+          - { name: u44-s04, gen: 31, seed: 202614104 }
+          - { name: u22-s01, gen: 25, seed: 202614201 }
+          - { name: u22-s02, gen: 25, seed: 202614202 }
+          - { name: u22-s03, gen: 25, seed: 202614203 }
+          - { name: u22-s04, gen: 25, seed: 202614204 }
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile exact zero-float C++17 H(2396) solver
+        run: |
+          g++ -O3 -march=native -std=c++17 -pthread scripts/wave14_h2396_z598.cpp -o wave14_h2396_z598
+          nproc
+
+      - name: Run H(2396) Z_598 b=4 ILS-Tabu (${{ matrix.name }})
+        run: |
+          NTH=$(nproc)
+          DUR="${{ github.event.inputs.duration_ms || '300000' }}"
+          ./wave14_h2396_z598 ${{ matrix.gen }} "$DUR" "$NTH" ${{ matrix.seed }}
