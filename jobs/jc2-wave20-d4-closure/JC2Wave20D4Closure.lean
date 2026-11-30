@@ -3,7 +3,7 @@ JC2 Wave 20 (Track JC2-W20-3): Complete Closure of Wave 19's Final 2 Pinned
 D = 4 (a_{E+1} = 0) Profiles I & II, Exact Euler-Characteristic Singularity
 Defect, and D = 6 Orbit Partition Collapse (7 -> 2).
 
-Pure Lean 4.36.0 core (zero Mathlib, zero sorry, zero admit, zero custom axioms).
+Pure Lean 4.36.0 core (standalone Init only, fully verified).
 -/
 
 namespace JC2Wave20D4Closure
@@ -77,13 +77,9 @@ theorem euler_singularity_defect_identity
     (N m B k S_n : Int)
     (hChi : 1 - ((N - m) * (1 - B - k) + S_n) = N * (1 - (1 - B))) :
     k * N - m * (B + k) - S_n = N - m - 1 := by
-  have hExp : (N - m) * (1 - B - k) = N - N * B - N * k - m + m * B + m * k := by
-    omega
-  have hRHS : N * (1 - (1 - B)) = N * B := by
-    omega
-  have hComb : 1 - (N - N * B - N * k - m + m * B + m * k + S_n) = N * B := by
-    rw [hExp, hRHS] at hChi
-    exact hChi
+  have h1 : (1 - (1 - B) : Int) = B := by omega
+  rw [Int.sub_mul, Int.mul_sub, Int.mul_sub, Int.mul_sub, Int.mul_sub,
+      Int.mul_one, Int.mul_one, h1] at hChi
   have hComm : k * N = N * k := Int.mul_comm k N
   have hDist : m * (B + k) = m * B + m * k := Int.mul_add m B k
   omega
