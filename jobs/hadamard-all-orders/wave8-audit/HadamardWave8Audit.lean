@@ -42,7 +42,7 @@ theorem kernel_translation_h9_400_obstruction_1197 (pafA pafB : Int)
 /-- Theorem 2a: Any natural power of an odd natural number is odd. -/
 theorem odd_pow_odd (t n : Nat) (ht : t % 2 = 1) : (t ^ n) % 2 = 1 := by
   induction n with
-  | zero => decide
+  | zero => simp
   | succ k ih =>
     rw [Nat.pow_succ, Nat.mul_mod, ih, ht]
 
@@ -110,42 +110,52 @@ private theorem nat_pow_mono_left {a b : Nat} (h : a ≤ b) (n : Nat) : a ^ n �
     rw [Nat.pow_succ, Nat.pow_succ]
     exact Nat.mul_le_mul ih h
 
-/-- Theorem 3c: For all `p ≥ 5`, `2^(4*p - 2) < p^(2*p - 1)` by exact induction on `p ≥ 5`. -/
-theorem ogr_first_moment_p_ge_5_strict (p : Nat) (hp : p ≥ 5) :
-    2 ^ (4 * p - 2) < p ^ (2 * p - 1) := by
-  induction p, hp using Nat.le_induction with
-  | base => decide
-  | succ k hk ih =>
-    have h4 : 4 * (k + 1) - 2 = (4 * k - 2) + 4 := by omega
-    have h2 : 2 * (k + 1) - 1 = (2 * k - 1) + 2 := by omega
+private theorem ogr_first_moment_ge_5_aux (d : Nat) :
+    2 ^ (4 * (5 + d) - 2) < (5 + d) ^ (2 * (5 + d) - 1) := by
+  induction d with
+  | zero => decide
+  | succ k ih =>
+    have h4 : 4 * (5 + (k + 1)) - 2 = (4 * (5 + k) - 2) + 4 := by omega
+    have h2 : 2 * (5 + (k + 1)) - 1 = (2 * (5 + k) - 1) + 2 := by omega
     rw [h4, h2, Nat.pow_add, Nat.pow_add]
-    have h16 : 2 ^ (4 * k - 2) * 2 ^ 4 < k ^ (2 * k - 1) * 16 := by
+    have h16 : 2 ^ (4 * (5 + k) - 2) * 2 ^ 4 < (5 + k) ^ (2 * (5 + k) - 1) * 16 := by
       have h24 : (2 : Nat) ^ 4 = 16 := by decide
       rw [h24]
       exact Nat.mul_lt_mul_of_pos_right ih (by decide)
-    have hmono : k ^ (2 * k - 1) ≤ (k + 1) ^ (2 * k - 1) :=
-      nat_pow_mono_left (Nat.le_succ k) (2 * k - 1)
-    have hsq : 16 ≤ (k + 1) ^ 2 := by
-      have h6 : 6 ≤ k + 1 := by omega
-      have h36 : 6 ^ 2 ≤ (k + 1) ^ 2 := nat_pow_mono_left h6 2
+    have hmono : (5 + k) ^ (2 * (5 + k) - 1) ≤ (5 + (k + 1)) ^ (2 * (5 + k) - 1) :=
+      nat_pow_mono_left (by omega) (2 * (5 + k) - 1)
+    have hsq : 16 ≤ (5 + (k + 1)) ^ 2 := by
+      have h6 : 6 ≤ 5 + (k + 1) := by omega
+      have h36 : 6 ^ 2 ≤ (5 + (k + 1)) ^ 2 := nat_pow_mono_left h6 2
       have : (6 : Nat) ^ 2 = 36 := by decide
       omega
-    have hstep : k ^ (2 * k - 1) * 16 ≤ (k + 1) ^ (2 * k - 1) * (k + 1) ^ 2 :=
+    have hstep :
+        (5 + k) ^ (2 * (5 + k) - 1) * 16 ≤ (5 + (k + 1)) ^ (2 * (5 + k) - 1) * (5 + (k + 1)) ^ 2 :=
       Nat.mul_le_mul hmono hsq
     exact Nat.lt_of_lt_of_le h16 hstep
 
+/-- Theorem 3c: For all `p ≥ 5`, `2^(4*p - 2) < p^(2*p - 1)` by exact induction on `p ≥ 5`. -/
+theorem ogr_first_moment_p_ge_5_strict (p : Nat) (hp : p ≥ 5) :
+    2 ^ (4 * p - 2) < p ^ (2 * p - 1) := by
+  have hpeq : p = 5 + (p - 5) := by omega
+  rw [hpeq]
+  exact ogr_first_moment_ge_5_aux (p - 5)
+
+private theorem sixteen_pow_eq_two_pow (p : Nat) : 16 ^ p = 2 ^ (4 * p) := by
+  induction p with
+  | zero => decide
+  | succ k ih =>
+    have hmul : 4 * (k + 1) = 4 * k + 4 := by omega
+    rw [Nat.pow_succ, hmul, Nat.pow_add, ih]
+    rfl
+
 private theorem sixteen_pow_eq_four_mul (p : Nat) (hp : p ≥ 1) :
     16 ^ p = 4 * 2 ^ (4 * p - 2) := by
-  have h16 : (16 : Nat) ^ p = 2 ^ (4 * p) := by
-    induction p with
-    | zero => decide
-    | succ k ih =>
-      have hmul : 4 * (k + 1) = 4 * k + 4 := by omega
-      rw [Nat.pow_succ, hmul, Nat.pow_add, ih]
-      rfl
-  have hsplit : 4 * p = 2 + (4 * p - 2) := by omega
-  rw [h16, hsplit, Nat.pow_add]
-  rfl
+  calc (16 : Nat) ^ p
+      = 2 ^ (4 * p) := sixteen_pow_eq_two_pow p
+    _ = 2 ^ (2 + (4 * p - 2)) := by congr 1; omega
+    _ = 2 ^ 2 * 2 ^ (4 * p - 2) := Nat.pow_add 2 2 (4 * p - 2)
+    _ = 4 * 2 ^ (4 * p - 2) := rfl
 
 /-- Theorem 3d: Exact integer first-moment phase transition for all `p ≥ 5`:
 `16^p < 4 * p^(2*p - 1)` and `2^(4*p - 2) < p^(2*p - 1) + 1`. -/
