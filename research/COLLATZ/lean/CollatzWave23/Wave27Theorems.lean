@@ -874,12 +874,16 @@ theorem unit_sublattice_cauchy_schwarz_bound (terms : List (Int × Int))
     | zero =>
       have hnil : tl = [] := List.eq_nil_of_length_eq_zero htl_len
       subst hnil
-      simp only [S, Q, n, signedSum, sqSum, List.length_nil, Int.add_zero, Int.zero_add,
-        Int.one_mul]
-      calc
-        e * w * (e * w) = (e * e) * (w * w) := by
-          rw [Int.mul_assoc, Int.mul_left_comm w e w, ← Int.mul_assoc]
-        _ = w * w := by rw [he2, Int.one_mul]
+      simp only [S, Q, n, signedSum, sqSum, List.length_nil, Int.add_zero, Int.zero_add]
+      have hew2 : (e * w) * (e * w) = w * w := by
+        calc
+          (e * w) * (e * w) = (e * e) * (w * w) := by
+            rw [Int.mul_assoc, Int.mul_left_comm w e w, ← Int.mul_assoc]
+          _ = w * w := by rw [he2, Int.one_mul]
+      rw [hew2]
+      have h01 : ((0 : Nat) : Int) + 1 = 1 := rfl
+      rw [h01, Int.one_mul]
+      exact Int.le_refl (w * w)
     | succ n' =>
       have hn_pos : n > 0 := by
         dsimp only [n]
@@ -913,7 +917,10 @@ theorem unit_sublattice_cauchy_schwarz_bound (terms : List (Int × Int))
           have hnw : n * w * (n * w) = n * n * (w * w) := by
             rw [Int.mul_assoc, Int.mul_left_comm w n w, ← Int.mul_assoc]
           have hcross1 : n * w * (e * S) = n * (e * w * S) := by
-            rw [Int.mul_assoc n w (e * S), Int.mul_left_comm w e S, ← Int.mul_assoc e w S]
+            calc
+              n * w * (e * S) = n * (w * (e * S)) := by rw [Int.mul_assoc]
+              _ = n * (e * (w * S)) := by rw [Int.mul_left_comm w e S]
+              _ = n * (e * w * S) := by rw [← Int.mul_assoc e w S]
           have hcross2 : e * S * (n * w) = n * (e * w * S) := by
             rw [Int.mul_comm (e * S) (n * w), hcross1]
           rw [hnw, hcross1, hcross2]; omega
@@ -1137,6 +1144,8 @@ theorem diffCarryU_coprime_2a (a : Nat) (e : Nat → Nat) (N d : Nat)
   | zero => omega
   | succ d' =>
     have hprev_nn : diffCarryU (a : Int) e N d' ≥ 0 := diffCarryU_nonneg (a : Int) e N d' (by omega)
+    have hprev_eq : diffCarryU (a : Int) e N d' = (Int.natAbs (diffCarryU (a : Int) e N d') : Int) := by
+      omega
     have hdef : diffCarryU (a : Int) e N (d' + 1) =
         (a : Int) * diffCarryU (a : Int) e N d' +
           (2 : Int) ^ (sumPrefix e (N + d') - sumPrefix e N) := rfl
@@ -1146,11 +1155,16 @@ theorem diffCarryU_coprime_2a (a : Nat) (e : Nat → Nat) (N d : Nat)
     have hU_eq : U = a * Int.natAbs (diffCarryU (a : Int) e N d') +
         2 ^ (sumPrefix e (N + d') - sumPrefix e N) := by
       dsimp only [U]
-      rw [hdef, hpow_cast]
-      omega
+      rw [hdef, hprev_eq, hpow_cast]
+      have hcast : ((a : Int) * (Int.natAbs (diffCarryU (a : Int) e N d') : Int) +
+          ((2 ^ (sumPrefix e (N + d') - sumPrefix e N) : Nat) : Int)) =
+          ((a * Int.natAbs (diffCarryU (a : Int) e N d') +
+            2 ^ (sumPrefix e (N + d') - sumPrefix e N) : Nat) : Int) := rfl
+      rw [hcast]
+      exact Int.natAbs_ofNat _
     have hga_mul : g ∣ a * Int.natAbs (diffCarryU (a : Int) e N d') := by
-      rcases hga with ⟨k, rfl⟩
-      exact ⟨k * Int.natAbs (diffCarryU (a : Int) e N d'), by rw [Nat.mul_assoc]⟩
+      rcases hga with ⟨k, hk⟩
+      exact ⟨k * Int.natAbs (diffCarryU (a : Int) e N d'), by rw [hk, Nat.mul_assoc]⟩
     have hg_pow2 : g ∣ 2 ^ (sumPrefix e (N + d') - sumPrefix e N) := by
       have hsub := nat_dvd_sub_of_dvd hgU hga_mul
       rw [hU_eq, Nat.add_sub_cancel_left] at hsub
@@ -1306,14 +1320,15 @@ def terrasDropsInAux (s rem A cur : Nat) : Bool :=
     let (A', cur') := if cur % 2 == 0 then (A, cur / 2) else (3 * A, (3 * cur + 1) / 2)
     if A' < 2 ^ s then true else terrasDropsInAux (s + 1) rem' A' cur'
 
-/-- Direct countdown sum of residues `r < n` in the Terras bounded-drop set `D_{≤ t}`. -/
-def terrasDropCountAux (t : Nat) : Nat → Nat
-  | 0 => 0
-  | n + 1 => (if terrasDropsInAux 1 t 1 n then 1 else 0) + terrasDropCountAux t n
+/-- Binary-tree divide-and-conquer sum of residues `r ∈ [base, base + 2^k)` in `D_{≤ t}`
+    (recursion depth `k`, avoiding deep linear kernel reduction). -/
+def terrasDropCountPow2 (t : Nat) : Nat → Nat → Nat
+  | 0, r => if terrasDropsInAux 1 t 1 r then 1 else 0
+  | k + 1, r => terrasDropCountPow2 t k r + terrasDropCountPow2 t k (r + 2 ^ k)
 
 /-- Exact count of residues `r ∈ {0, ..., 2^t - 1}` in the Terras bounded-drop set `D_{≤ t}`. -/
 def terrasDropCount (t : Nat) : Nat :=
-  terrasDropCountAux t (2 ^ t)
+  terrasDropCountPow2 t t 0
 
 /-- Theorem U8.3: Exact rational densities of Terras bounded-drop sets `D_{≤ t}` for `t = 1..7`:
     `1/2, 3/4, 3/4, 13/16, 7/8, 7/8, 115/128`. -/
