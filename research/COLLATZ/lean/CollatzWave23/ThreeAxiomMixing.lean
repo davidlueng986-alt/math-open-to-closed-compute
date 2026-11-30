@@ -14,32 +14,45 @@ private theorem dvd_of_add_eq {g a b c : Nat} (ha : g ∣ a) (hb : g ∣ b) (h :
   rw [Nat.mul_sub_left_distrib]
   omega
 
+private theorem dvd_mul_left_of_dvd {g a : Nat} (c : Nat) (h : g ∣ a) : g ∣ c * a := by
+  rcases h with ⟨k, rfl⟩
+  exact ⟨c * k, by rw [Nat.mul_left_comm]⟩
+
+private theorem eq_one_of_dvd_one {g : Nat} (h : g ∣ 1) : g = 1 := by
+  rcases h with ⟨k, hk⟩
+  cases g with
+  | zero => simp at hk
+  | succ g' =>
+    cases g' with
+    | zero => rfl
+    | succ g'' =>
+      cases k with
+      | zero => simp at hk
+      | succ k' =>
+        simp only [Nat.mul_succ, Nat.succ_mul] at hk
+        omega
+
+private theorem one_le_pow_pos (b k : Nat) (hb : b ≥ 1) : b ^ k ≥ 1 := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.pow_succ]
+    have := Nat.mul_le_mul ih hb
+    omega
+
 theorem gcd_consecutive_dvd_d (x_i x_next a d : Nat)
     (hstep : 2 ^ a * x_next = 3 * x_i + d) :
     Nat.gcd x_i x_next ∣ d := by
   have h1 : Nat.gcd x_i x_next ∣ x_i := Nat.gcd_dvd_left x_i x_next
   have h2 : Nat.gcd x_i x_next ∣ x_next := Nat.gcd_dvd_right x_i x_next
-  have h3x : Nat.gcd x_i x_next ∣ 3 * x_i := Nat.dvd_mul_of_dvd_right h1 3
-  have h2x : Nat.gcd x_i x_next ∣ 2 ^ a * x_next := Nat.dvd_mul_of_dvd_right h2 (2 ^ a)
+  have h3x : Nat.gcd x_i x_next ∣ 3 * x_i := dvd_mul_left_of_dvd 3 h1
+  have h2x : Nat.gcd x_i x_next ∣ 2 ^ a * x_next := dvd_mul_left_of_dvd (2 ^ a) h2
   exact dvd_of_add_eq h3x h2x hstep.symm
 
 theorem gcd_consecutive_eq_one_of_d_eq_one (x_i x_next a : Nat)
     (hstep : 2 ^ a * x_next = 3 * x_i + 1) :
-    Nat.gcd x_i x_next = 1 := by
-  have hdvd : Nat.gcd x_i x_next ∣ 1 := gcd_consecutive_dvd_d x_i x_next a 1 hstep
-  rcases hdvd with ⟨k, hk⟩
-  have hg : Nat.gcd x_i x_next ≥ 1 := by
-    cases h : Nat.gcd x_i x_next with
-    | zero => rw [h] at hk; simp at hk
-    | succ m => omega
-  cases k with
-  | zero => simp at hk
-  | succ k' =>
-    cases k' with
-    | zero => omega
-    | succ k'' =>
-      have hge := Nat.mul_le_mul_right (k'' + 2) hg
-      omega
+    Nat.gcd x_i x_next = 1 :=
+  eq_one_of_dvd_one (gcd_consecutive_dvd_d x_i x_next a 1 hstep)
 
 theorem dvd_of_dvd_two_mul {p x : Nat} (hp2 : p % 2 = 1) (h : p ∣ 2 * x) : p ∣ x := by
   rcases h with ⟨k, hk⟩
@@ -49,10 +62,11 @@ theorem dvd_of_dvd_two_mul {p x : Nat} (hp2 : p % 2 = 1) (h : p ∣ 2 * x) : p �
     omega
   refine ⟨k / 2, ?_⟩
   have hk2 : k = 2 * (k / 2) := by omega
+  have hpk : p * k = p * (2 * (k / 2)) := congrArg (p * ·) hk2
   have : 2 * x = 2 * (p * (k / 2)) := by
     calc
       2 * x = p * k := hk
-      _ = p * (2 * (k / 2)) := by rw [hk2]
+      _ = p * (2 * (k / 2)) := hpk
       _ = (p * 2) * (k / 2) := by rw [← Nat.mul_assoc]
       _ = (2 * p) * (k / 2) := by rw [Nat.mul_comm p 2]
       _ = 2 * (p * (k / 2)) := by rw [Nat.mul_assoc]
@@ -63,8 +77,7 @@ theorem dvd_of_dvd_pow2_mul {p a x : Nat} (hp2 : p % 2 = 1) (h : p ∣ 2 ^ a * x
   | zero => simpa using h
   | succ a ih =>
     have hrewrite : 2 ^ (a + 1) * x = 2 * (2 ^ a * x) := by
-      rw [Nat.pow_succ]
-      omega
+      rw [Nat.pow_succ, Nat.mul_comm (2 ^ a) 2, Nat.mul_assoc]
     rw [hrewrite] at h
     exact ih (dvd_of_dvd_two_mul hp2 h)
 
@@ -79,10 +92,11 @@ theorem dvd_of_dvd_three_mul {p x : Nat} (hp3 : p % 3 ≠ 0) (h : p ∣ 3 * x) :
     · rw [h2] at hmod; omega
   refine ⟨k / 3, ?_⟩
   have hk3 : k = 3 * (k / 3) := by omega
+  have hpk : p * k = p * (3 * (k / 3)) := congrArg (p * ·) hk3
   have : 3 * x = 3 * (p * (k / 3)) := by
     calc
       3 * x = p * k := hk
-      _ = p * (3 * (k / 3)) := by rw [hk3]
+      _ = p * (3 * (k / 3)) := hpk
       _ = (p * 3) * (k / 3) := by rw [← Nat.mul_assoc]
       _ = (3 * p) * (k / 3) := by rw [Nat.mul_comm p 3]
       _ = 3 * (p * (k / 3)) := by rw [Nat.mul_assoc]
@@ -188,7 +202,7 @@ theorem choose_le_pow2 (n k : Nat) : choose n k ≤ 2 ^ n := by
   | succ n ih =>
     cases k with
     | zero =>
-      have hp : 2 ^ (n + 1) ≥ 1 := Nat.one_le_pow (n + 1) 2 (by decide)
+      have hp : 2 ^ (n + 1) ≥ 1 := one_le_pow_pos 2 (n + 1) (by decide)
       simp [choose]
       exact hp
     | succ k =>
@@ -210,16 +224,14 @@ theorem sub_unity_above_double (k L : Nat) (hk : k ≥ 2) (hL : L ≥ 1)
     | succ m =>
       simp only [Nat.add_sub_cancel, Nat.pow_succ]
       omega
-  have hpos : 2 ^ (L - 1) ≥ 1 := Nat.one_le_pow (L - 1) 2 (by decide)
+  have hpos : 2 ^ (L - 1) ≥ 1 := one_le_pow_pos 2 (L - 1) (by decide)
   have hD : 2 ^ L - 3 ^ k ≥ 2 ^ (L - 1) := by omega
-  have hmul : k * (2 ^ L - 3 ^ k) ≥ 2 * 2 ^ (L - 1) := by
-    have h1 := Nat.mul_le_mul hk hD
-    exact h1
+  have hmul : k * (2 ^ L - 3 ^ k) ≥ 2 * 2 ^ (L - 1) := Nat.mul_le_mul hk hD
   omega
 
-theorem sub_unity_quotient_lt (N k D : Nat) (hk : k ≥ 1) (hsub : N < k * D) :
-    N / k < D := by
-  exact Nat.div_lt_of_lt_mul hsub
+theorem sub_unity_quotient_lt (N k D : Nat) (hsub : N < k * D) :
+    N / k < D :=
+  Nat.div_lt_of_lt_mul hsub
 
 theorem sub_unity_critical_max_5_8 : choose 7 4 < 5 * (2 ^ 8 - 3 ^ 5) := by decide
 theorem sub_unity_critical_2_4 : choose 3 1 < 2 * (2 ^ 4 - 3 ^ 2) := by decide

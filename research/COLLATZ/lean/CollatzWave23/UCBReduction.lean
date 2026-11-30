@@ -72,7 +72,19 @@ theorem collatz_two_steps_eq_compressed (n : Nat) (h : n % 2 = 1) :
 
 theorem collatz_cycle_1_4_2 : iterateN collatzStep 3 1 = 1 := by decide
 theorem compressed_cycle_1_2 : iterateN compressedStep 2 1 = 1 := by decide
-theorem syracuse_one : syracuse 1 = 1 := by decide
+
+theorem v2_four : v2 4 = 2 := by
+  unfold v2
+  simp only [show (4 : Nat) ≠ 0 by decide, ↓reduceDIte, show (4 : Nat) % 2 = 0 by decide, ↓reduceIte]
+  unfold v2
+  simp only [show (2 : Nat) ≠ 0 by decide, ↓reduceDIte, show (2 : Nat) % 2 = 0 by decide, ↓reduceIte]
+  unfold v2
+  simp
+
+theorem syracuse_one : syracuse 1 = 1 := by
+  unfold syracuse
+  have h4 : 3 * 1 + 1 = 4 := rfl
+  rw [h4, v2_four]
 
 /-- Exact divisibility and odd-quotient theorem for $v_2(n)$. -/
 theorem pow2_v2_mul_odd (n : Nat) (hn : n > 0) :
@@ -97,8 +109,10 @@ theorem pow2_v2_mul_odd (n : Nat) (hn : n > 0) :
         omega
       · exact hodd
     · rename_i hnot_even
-      simp only [Nat.pow_zero, Nat.div_one, Nat.mul_one]
-      exact ⟨rfl, by omega⟩
+      constructor
+      · simp [Nat.pow_zero]
+      · simp [Nat.pow_zero]
+        omega
 
 theorem syracuse_mul_pow2 (n : Nat) :
     syracuse n * 2 ^ v2 (3 * n + 1) = 3 * n + 1 := by
@@ -140,8 +154,7 @@ theorem reachesOne_of_pow2_mul (k n : Nat) (h : ReachesOne n) : ReachesOne (2 ^ 
   | zero => simpa using h
   | succ k ih =>
     have hrewrite : 2 ^ (k + 1) * n = 2 * (2 ^ k * n) := by
-      rw [Nat.pow_succ]
-      omega
+      rw [Nat.pow_succ, Nat.mul_comm (2 ^ k) 2, Nat.mul_assoc]
     rw [hrewrite]
     exact reachesOne_of_double (2 ^ k * n) ih
 
@@ -170,8 +183,7 @@ theorem badSet_mul_pow2 (k n : Nat) (hb : BadSet n) : BadSet (2 ^ k * n) := by
   | succ k ih =>
     rcases ih with ⟨hpos, hnr⟩
     have hrewrite : 2 ^ (k + 1) * n = 2 * (2 ^ k * n) := by
-      rw [Nat.pow_succ]
-      omega
+      rw [Nat.pow_succ, Nat.mul_comm (2 ^ k) 2, Nat.mul_assoc]
     rw [hrewrite]
     refine ⟨by omega, ?_⟩
     intro hreach
@@ -187,8 +199,7 @@ theorem badSet_mul_pow2 (k n : Nat) (hb : BadSet n) : BadSet (2 ^ k * n) := by
 def UCB (L : Nat) : Prop :=
   L ≥ 1 ∧ ∀ a : Nat, a ≥ 1 → ∃ j : Nat, j < L ∧ ReachesOne (a + j)
 
-/-- Quantitative upper Banach density bound $d^*(B_+) \le K / L < 1$ in pure integer form:
-    in every window of length $L$, $B_+$ misses at least one element (witnessing $K < L$). -/
+/-- Quantitative upper Banach density bound $d^*(B_+) \le K / L < 1$ in pure integer form. -/
 def UpperBanachDensityLtOne (L K : Nat) : Prop :=
   L ≥ 1 ∧ K < L ∧ ∀ a : Nat, a ≥ 1 → ∃ j : Nat, j < L ∧ ¬ BadSet (a + j)
 

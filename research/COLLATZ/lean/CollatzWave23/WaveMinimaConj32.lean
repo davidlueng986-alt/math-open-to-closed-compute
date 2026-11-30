@@ -1,10 +1,10 @@
+import CollatzWave23.UCBReduction
+
 /-!
 # CollatzWave23.WaveMinimaConj32
 
 Wave 23-6 Centralized Lean 4 Core Formalization (Zero `sorry`, Zero Mathlib, Standard Axioms Only).
 -/
-
-import CollatzWave23.UCBReduction
 
 namespace CollatzWave23.WaveMinimaConj32
 
@@ -18,23 +18,36 @@ private theorem dvd_of_add_eq {g a b c : Nat} (ha : g ∣ a) (hb : g ∣ b) (h :
   rw [Nat.mul_sub_left_distrib]
   omega
 
+private theorem dvd_mul_left_of_dvd {g a : Nat} (c : Nat) (h : g ∣ a) : g ∣ c * a := by
+  rcases h with ⟨k, rfl⟩
+  exact ⟨c * k, by rw [Nat.mul_left_comm]⟩
+
+private theorem eq_one_of_dvd_one {g : Nat} (h : g ∣ 1) : g = 1 := by
+  rcases h with ⟨k, hk⟩
+  cases g with
+  | zero => simp at hk
+  | succ g' =>
+    cases g' with
+    | zero => rfl
+    | succ g'' =>
+      cases k with
+      | zero => simp at hk
+      | succ k' =>
+        simp only [Nat.mul_succ, Nat.succ_mul] at hk
+        omega
+
+private theorem one_le_pow_pos (b k : Nat) (hb : b ≥ 1) : b ^ k ≥ 1 := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.pow_succ]
+    have := Nat.mul_le_mul ih hb
+    omega
+
 theorem gcd_succ_self (n : Nat) : Nat.gcd (n + 1) n = 1 := by
   have h1 : Nat.gcd (n + 1) n ∣ n + 1 := Nat.gcd_dvd_left (n + 1) n
   have h2 : Nat.gcd (n + 1) n ∣ n := Nat.gcd_dvd_right (n + 1) n
-  have h3 : Nat.gcd (n + 1) n ∣ 1 := dvd_of_add_eq h2 h1 (by omega)
-  rcases h3 with ⟨k, hk⟩
-  have hg : Nat.gcd (n + 1) n ≥ 1 := by
-    cases h : Nat.gcd (n + 1) n with
-    | zero => rw [h] at hk; simp at hk
-    | succ m => omega
-  cases k with
-  | zero => simp at hk
-  | succ k' =>
-    cases k' with
-    | zero => omega
-    | succ k'' =>
-      have hge := Nat.mul_le_mul_right (k'' + 2) hg
-      omega
+  exact eq_one_of_dvd_one (dvd_of_add_eq h2 h1 (by omega))
 
 theorem wave_min_identity_int (μ : Nat) (hodd : μ % 2 = 1) :
     2 * (compressedStep μ : Int) - 3 * (μ : Int) = 1 := by
@@ -111,22 +124,9 @@ theorem gcd_mu_compressedStep (μ : Nat) (hodd : μ % 2 = 1) :
   have hT : 2 * compressedStep μ = 3 * μ + 1 := compressedStep_odd_mul_two μ hodd
   have h1 : Nat.gcd μ (compressedStep μ) ∣ μ := Nat.gcd_dvd_left μ (compressedStep μ)
   have h2 : Nat.gcd μ (compressedStep μ) ∣ compressedStep μ := Nat.gcd_dvd_right μ (compressedStep μ)
-  have h3μ : Nat.gcd μ (compressedStep μ) ∣ 3 * μ := Nat.dvd_mul_of_dvd_right h1 3
-  have h2T : Nat.gcd μ (compressedStep μ) ∣ 2 * compressedStep μ := Nat.dvd_mul_of_dvd_right h2 2
-  have hdvd1 : Nat.gcd μ (compressedStep μ) ∣ 1 := dvd_of_add_eq h3μ h2T (by omega)
-  rcases hdvd1 with ⟨k, hk⟩
-  have hg : Nat.gcd μ (compressedStep μ) ≥ 1 := by
-    cases h : Nat.gcd μ (compressedStep μ) with
-    | zero => rw [h] at hk; simp at hk
-    | succ m => omega
-  cases k with
-  | zero => simp at hk
-  | succ k' =>
-    cases k' with
-    | zero => omega
-    | succ k'' =>
-      have hge := Nat.mul_le_mul_right (k'' + 2) hg
-      omega
+  have h3μ : Nat.gcd μ (compressedStep μ) ∣ 3 * μ := dvd_mul_left_of_dvd 3 h1
+  have h2T : Nat.gcd μ (compressedStep μ) ∣ 2 * compressedStep μ := dvd_mul_left_of_dvd 2 h2
+  exact eq_one_of_dvd_one (dvd_of_add_eq h3μ h2T (by omega))
 
 theorem compressed_wave_peak (k q : Nat) (hq : q ≥ 1) :
     iterateN compressedStep k (2 ^ k * q - 1) = 3 ^ k * q - 1 := by
@@ -136,12 +136,11 @@ theorem compressed_wave_peak (k q : Nat) (hq : q ≥ 1) :
   | succ k ih =>
     rw [iterateN_succ]
     have hpow2_pos : 2 ^ k * q ≥ 1 := by
-      have hp : 2 ^ k ≥ 1 := Nat.one_le_pow k 2 (by decide)
+      have hp : 2 ^ k ≥ 1 := one_le_pow_pos 2 k (by decide)
       have := Nat.mul_le_mul hp hq
       omega
     have h2 : 2 ^ (k + 1) * q = 2 * (2 ^ k * q) := by
-      rw [Nat.pow_succ]
-      omega
+      rw [Nat.pow_succ, Nat.mul_comm (2 ^ k) 2, Nat.mul_assoc]
     have hodd : (2 ^ (k + 1) * q - 1) % 2 = 1 := by omega
     rw [compressedStep_odd_eq _ hodd]
     have hstep : (3 * (2 ^ (k + 1) * q - 1) + 1) / 2 = 2 ^ k * (3 * q) - 1 := by
@@ -159,7 +158,7 @@ theorem wave_peak_coprime (r q : Nat) (hq : q ≥ 1) :
     Nat.gcd (3 ^ r * q) (iterateN compressedStep r (2 ^ r * q - 1)) = 1 := by
   rw [compressed_wave_peak r q hq]
   have hpos : 3 ^ r * q ≥ 1 := by
-    have hp : 3 ^ r ≥ 1 := Nat.one_le_pow r 3 (by decide)
+    have hp : 3 ^ r ≥ 1 := one_le_pow_pos 3 r (by decide)
     have := Nat.mul_le_mul hp hq
     omega
   have hsucc : 3 ^ r * q = (3 ^ r * q - 1) + 1 := by omega
@@ -186,12 +185,11 @@ theorem base3Weight_pow3_mul_sub_one (k q : Nat) (hq : q ≥ 1) :
   | zero => exact Nat.zero_le _
   | succ k ih =>
     have hpk : 3 ^ k * q ≥ 1 := by
-      have hp : 3 ^ k ≥ 1 := Nat.one_le_pow k 3 (by decide)
+      have hp : 3 ^ k ≥ 1 := one_le_pow_pos 3 k (by decide)
       have := Nat.mul_le_mul hp hq
       omega
     have hpow : 3 ^ (k + 1) * q = 3 * (3 ^ k * q) := by
-      rw [Nat.pow_succ]
-      omega
+      rw [Nat.pow_succ, Nat.mul_comm (3 ^ k) 3, Nat.mul_assoc]
     have hne : 3 ^ (k + 1) * q - 1 ≠ 0 := by omega
     have hmod : (3 ^ (k + 1) * q - 1) % 3 = 2 := by omega
     have hdiv : (3 ^ (k + 1) * q - 1) / 3 = 3 ^ k * q - 1 := by omega
@@ -205,12 +203,11 @@ theorem base3DigitSum_pow3_mul_sub_one (k q : Nat) (hq : q ≥ 1) :
   | zero => exact Nat.zero_le _
   | succ k ih =>
     have hpk : 3 ^ k * q ≥ 1 := by
-      have hp : 3 ^ k ≥ 1 := Nat.one_le_pow k 3 (by decide)
+      have hp : 3 ^ k ≥ 1 := one_le_pow_pos 3 k (by decide)
       have := Nat.mul_le_mul hp hq
       omega
     have hpow : 3 ^ (k + 1) * q = 3 * (3 ^ k * q) := by
-      rw [Nat.pow_succ]
-      omega
+      rw [Nat.pow_succ, Nat.mul_comm (3 ^ k) 3, Nat.mul_assoc]
     have hne : 3 ^ (k + 1) * q - 1 ≠ 0 := by omega
     have hmod : (3 ^ (k + 1) * q - 1) % 3 = 2 := by omega
     have hdiv : (3 ^ (k + 1) * q - 1) / 3 = 3 ^ k * q - 1 := by omega

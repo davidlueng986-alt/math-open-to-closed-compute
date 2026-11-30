@@ -23,6 +23,7 @@ jobs:
       - name: Build CollatzWave23 and verify axioms
         working-directory: research/COLLATZ/lean
         run: |
+          set -euo pipefail
           lean --version
           lake build 2>&1 | tee build_output.log
           if grep -i "sorry" build_output.log; then
