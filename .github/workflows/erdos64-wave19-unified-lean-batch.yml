@@ -1,0 +1,32 @@
+name: E64 Wave 19 — Unified 5-Module Lean 4.36.0 Batch Verification
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave19-batch/**'
+      - '.github/workflows/erdos64-wave19-unified-lean-batch.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-wave19-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - Wave19Agent1Branch2BClosure.lean
+          - Wave19Agent2RouteASparseQuotient.lean
+          - Wave19Agent3BondyVinceMacroMicro.lean
+          - Wave19Agent4RouteCExtraction.lean
+          - Erdos64GlobalDAGv5.lean
+    steps:
+      - name: Configure git safe.directory
+        run: git config --global --add safe.directory '*'
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile and Axiom-Audit ${{ matrix.file }}
+        run: |
+          python3 jobs/erdos64-wave19-batch/audit_batch.py "jobs/erdos64-wave19-batch/${{ matrix.file }}"
