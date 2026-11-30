@@ -77,7 +77,14 @@ def ensure_sat_tools(build_root: Path) -> dict:
 
     if not shutil.which("drat-trim") or not shutil.which("lrat-check"):
         ddir = _clone_at("drat-trim", DRAT_REPO, DRAT_COMMIT)
-        subprocess.run(["make", "-j2", "drat-trim", "lrat-check"], cwd=ddir, check=True)
+        # musl/TPU images may not provide getc_unlocked; map it to getc for portability.
+        subprocess.run([
+            "gcc", "drat-trim.c", "-std=c99", "-O2",
+            "-Dgetc_unlocked=getc", "-o", "drat-trim",
+        ], cwd=ddir, check=True)
+        subprocess.run([
+            "gcc", "lrat-check.c", "-std=c99", "-DLONGTYPE", "-O2", "-o", "lrat-check",
+        ], cwd=ddir, check=True)
         shutil.copy2(ddir / "drat-trim", bin_dir / "drat-trim")
         if (ddir / "lrat-check").exists():
             shutil.copy2(ddir / "lrat-check", bin_dir / "lrat-check")
