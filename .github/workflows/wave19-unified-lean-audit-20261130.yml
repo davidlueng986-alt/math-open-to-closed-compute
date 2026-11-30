@@ -1,0 +1,73 @@
+name: Wave 19 + 3 Free-Claim Unified 8-File Lean 4.36.0 Audit (2026-11-30)
+
+on:
+  push:
+    branches:
+      - ci/wave19-unified-lean-audit-20261130
+  workflow_dispatch:
+
+jobs:
+  unified-lean-audit:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout unified audit branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch all 8 Wave 19 Lean files and run non-aborting audit
+        shell: bash
+        run: |
+          set +e
+          git config --global --add safe.directory '*'
+          WORKDIR="$(pwd)"
+
+          declare -a ENTRIES=(
+            "ci/jc2-w19-qstar-reproot-20261130|research/JACOBIAN-C2/wave19-qstar-reproot/JC2QStarRepRootW19.lean"
+            "ci/jc2-w19-astar-a1pole-20261130|research/JACOBIAN-C2/wave19-astar-a1pole/JC2AStarA1PoleW19.lean"
+            "ci/jc2-w19-cstar-x0reg-20261130|research/JACOBIAN-C2/wave19-cstar-x0reg/JC2CStarX0RegW19.lean"
+            "ci/jc2-w19-pstar-lambda0-20261130|research/JACOBIAN-C2/wave19-pstar-lambda0/JC2PStarLambda0W19.lean"
+            "ci/jc2-w19-dstar-dicrit-20261130|research/JACOBIAN-C2/wave19-dstar-dicrit/JC2DStarDicritW19.lean"
+            "ci/jc2-w19-fc1-20261130|research/JACOBIAN-C2/wave19-fc1/JC2FreeClaim1W19.lean"
+            "ci/jc2-w19-fc2-20261130|research/JACOBIAN-C2/wave19-fc2/JC2FreeClaim2W19.lean"
+            "ci/jc2-w19-fc3-20261130|research/JACOBIAN-C2/wave19-fc3/JC2FreeClaim3W19.lean"
+          )
+
+          OVERALL_RC=0
+          echo "=== WAVE 19 + 3 FREE-CLAIM UNIFIED 8-FILE LEAN 4.36.0 AUDIT ==="
+
+          for entry in "${ENTRIES[@]}"; do
+            BRANCH="${entry%%|*}"
+            FILEPATH="${entry#*|}"
+            BASENAME="$(basename "$FILEPATH")"
+            echo ""
+            echo "------------------------------------------------------------"
+            echo "Auditing: $FILEPATH (branch: $BRANCH)"
+            git fetch origin "$BRANCH" --depth=1
+            git checkout "origin/$BRANCH" -- "$FILEPATH"
+            if [ ! -f "$WORKDIR/$FILEPATH" ]; then
+              echo "RESULT $BASENAME: MISSING_FILE"
+              OVERALL_RC=1
+              continue
+            fi
+
+            LOGFILE="/tmp/${BASENAME}.log"
+            (cd /opt/mathlib4 && lake env lean -DwarningAsError=true "$WORKDIR/$FILEPATH") > "$LOGFILE" 2>&1
+            RC=$?
+            cat "$LOGFILE"
+
+            SORRY_CNT=$(grep -cE 'sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler' "$LOGFILE")
+            if [ "$RC" -eq 0 ] && [ "$SORRY_CNT" -eq 0 ]; then
+              echo "RESULT $BASENAME: PASS (rc=0, axiom_bad=0)"
+            else
+              echo "RESULT $BASENAME: FAIL (rc=$RC, axiom_bad=$SORRY_CNT)"
+              OVERALL_RC=1
+            fi
+          done
+
+          echo ""
+          echo "============================================================"
+          echo "WAVE 19 AUDIT COMPLETE (OVERALL_RC=$OVERALL_RC)"
+          exit $OVERALL_RC
