@@ -131,7 +131,6 @@ theorem prime_5 : IsPrimeNat 5 := by
   refine ⟨by omega, fun k hk => ?_⟩
   have hle : k ≤ 5 := Nat.le_of_dvd (by decide) hk
   have hpos : 0 < k := Nat.pos_of_dvd_of_pos hk (by decide)
-  interval_cases : True := trivial
   have hcases : k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl
   · left; rfl
