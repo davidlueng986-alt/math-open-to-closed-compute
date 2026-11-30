@@ -1,0 +1,19 @@
+name: Hadamard Wave 7 Lean 4.36.0 Audit
+
+on:
+  push:
+    paths:
+      - 'jobs/hadamard-all-orders/wave7-audit/**'
+      - '.github/workflows/hadamard-wave7-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-audit:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Run Lean 4.36.0 Wave 7 verification & axiom audit
+        run: bash jobs/hadamard-all-orders/wave7-audit/verify.sh
