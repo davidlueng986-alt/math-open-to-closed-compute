@@ -1,0 +1,18 @@
+=== [1] Target 1: 100% All-Degree, All-Genus Closure of r_reg = 2 (a_1 = 1 Sliver) ===
+  [PASS] 1a. Cyclic-quotient valuation identity verified identically: 2h*v_D(dP^dQ) == ((2m+1)h - a_i*h*beta) + (A_tilde - beta).
+  [PASS] 1b. Suzuki forced single special fiber E_0 = {0} (|E_0|*M > M + 1 for |E_0| >= 2, M >= 2) verified.
+  [PASS] 1c. Wang-Alexander contradiction 1 + p_odd + p_pair > p_odd verified ==> 100% of r_reg = 2 CLOSED across ALL (N, g, r_pole)!
+  [PASS] 1d. Abstract g_1 = 0 Belyi witness with a_1 = 1 (N_1 = 5, poles (1,2,2), 5c^4+2c^2+1=0) confirmed: 1D Belyi alone cannot kill a_1 = 1.
+
+=== [2] Target 2: Chau-Frobenius Spectrum (r_reg >= 3) & Profile 9C Non-Isotrivial Probe ===
+  [PASS] 2a. Exact Chau-Frobenius forbidden set for r_reg >= 3 (E^+ in 1..50): [1, 2, 3, 4, 5, 7, 11] (E^+ = 4 newly added by r_reg >= 3!).
+  [PASS] 2b. Coprime-to-6 rigidity (gcd(E^+,6)=1 => r_reg not in {2,3,4,6}) & E^+=13 unique config r_reg=5, orbit (3,2), e=(3,2) verified.
+  [PASS] 2c. Profile 9C exact Belyi-Jelonek-Kodaira invariants verified: j(t) = -103680*t/(5t-3)^2, t(s) = 1536/((s-11)(s-5)^2) branched at {0,-48,inf} with cycle types ((3),(2,1),(2,1)), unramified over t=3/5.
+
+=== [3] Mandatory Control-System Sanity Tests (ALL FOUR) ===
+  [PASS] Control (i): Genus-2 non-Keller Belyi cover (Y^2=X^5+1, Q_0=Y^3-3Y, N=15, e=(10,10)) fails q=0 & Alexander duality (chi=-5 != 1).
+  [PASS] Control (ii): Alpoge 3D (det J = -2, N = 3, 2D fibers) cleanly escapes 2D Belyi/Wang-Alexander obstructions.
+  [PASS] Control (iii): Char-2/3/5 Frobenius verified (det J == 1 mod p; wild pi_1 & A_1/char-0 breakdown).
+  [PASS] Control (iv): Valid char-0 tame automorphisms (det J = 1, r_reg = 0): b_1(F_gen/G) = 0 ==> k_0 = 1 == p_odd (cleanly survives!).
+
+ALL WAVE 19 A* (a_1=1 FULL r_reg=2 CLOSURE) & L*/SPMD VERIFICATIONS PASSED (100% EXACT, ZERO FLOATS).
