@@ -531,7 +531,7 @@ theorem subshift_00_free_deficit_pos : 3 ^ 3 < 2 ^ 5 := by decide
 
 /-! ### Section 5: Wave 26-6 (Portal U7 Base-6 CA, Zero-Carry Radius-1, `gcd(2^L - 3^k, 6) = 1`, Stationary Chain) -/
 
-theorem base2a_mul_zero_carry (a d_i d_prev : Nat) (hi : d_i < 2 * a) (hprev : d_prev < 2 * a) :
+theorem base2a_mul_zero_carry (a d_i d_prev : Nat) (hprev : d_prev < 2 * a) :
     a * (d_i % 2) + d_prev / 2 < 2 * a := by
   have hmod : d_i % 2 = 0 ∨ d_i % 2 = 1 := by omega
   rcases hmod with h0 | h1
