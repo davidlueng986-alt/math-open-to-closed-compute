@@ -1,0 +1,34 @@
+name: JC2 Wave 20 Genus-3 A^2=1 Closure (Lean 4.36.0)
+
+on:
+  push:
+    paths:
+      - 'jobs/jc2-wave20-g3-sq1-closure/**'
+      - '.github/workflows/jc2-wave20-g3-sq1-closure.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Check zero sorry / admit / custom axioms
+        run: |
+          if grep -En '\b(sorry|admit|axiom)\b' jobs/jc2-wave20-g3-sq1-closure/JC2Wave20G3Sq1Closure.lean; then
+            echo "ERROR: Found sorry, admit, or custom axiom!"
+            exit 1
+          fi
+          echo "PASS: Zero sorry / admit / custom axioms."
+
+      - name: Compile JC2Wave20G3Sq1Closure.lean with Lean 4.36.0 (-DwarningAsError=true)
+        run: |
+          lean --version
+          lean -DwarningAsError=true jobs/jc2-wave20-g3-sq1-closure/JC2Wave20G3Sq1Closure.lean
+          echo "PASS: Pure Lean 4.36.0 core compilation succeeded with -DwarningAsError=true."
