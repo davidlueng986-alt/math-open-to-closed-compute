@@ -2,6 +2,7 @@ import CollatzWave23.UCBReduction
 import CollatzWave23.WaveMinimaConj32
 import CollatzWave23.ThreeAxiomMixing
 import CollatzWave23.Wave24Portals
+import CollatzWave23.Wave26Theorems
 
 -- 1. UCB_Reduction + Q_BT Skeleton & Coprime-Target Lift (9 theorems)
 #print axioms CollatzWave23.UCBReduction.syracuse_mul_pow2
@@ -67,3 +68,39 @@ import CollatzWave23.Wave24Portals
 #print axioms CollatzWave23.Wave24Portals.cuntz_S1_V0
 #print axioms CollatzWave23.Wave24Portals.cuntz_S1_V1
 #print axioms CollatzWave23.Wave24Portals.cuntz_S1_V2
+
+-- 5. Wave 26 Unconditional Theorems: 26-2 through 26-6 (34 theorems)
+#print axioms CollatzWave23.Wave26Theorems.collapse_unit_ge2_l1
+#print axioms CollatzWave23.Wave26Theorems.collapse_unit_ge2_l2
+#print axioms CollatzWave23.Wave26Theorems.collapse_unit_eq1_l1
+#print axioms CollatzWave23.Wave26Theorems.collapse_unit_eq1_l2
+#print axioms CollatzWave23.Wave26Theorems.collapsed_term_count_le_min
+#print axioms CollatzWave23.Wave26Theorems.collapsed_term_count_le_k
+#print axioms CollatzWave23.Wave26Theorems.log2_eight_fifths_bracket
+#print axioms CollatzWave23.Wave26Theorems.syracuse_adelic_carry_identity
+#print axioms CollatzWave23.Wave26Theorems.adelicCarry_pos
+#print axioms CollatzWave23.Wave26Theorems.tight_corridor_pos_c
+#print axioms CollatzWave23.Wave26Theorems.tight_corridor_neg_c
+#print axioms CollatzWave23.Wave26Theorems.msb_catastrophe_plus_annihilates
+#print axioms CollatzWave23.Wave26Theorems.msb_catastrophe_annihilates_to_one
+#print axioms CollatzWave23.Wave26Theorems.msb_catastrophe_minus_mersenne
+#print axioms CollatzWave23.Wave26Theorems.msb_catastrophe_mod_four
+#print axioms CollatzWave23.Wave26Theorems.walk_sandwich_lower
+#print axioms CollatzWave23.Wave26Theorems.forward_dual_ballot_from_xmax
+#print axioms CollatzWave23.Wave26Theorems.hump_term_le_pow4
+#print axioms CollatzWave23.Wave26Theorems.hump_tail_mass_bound
+#print axioms CollatzWave23.Wave26Theorems.universal_minimal_deficit_cap
+#print axioms CollatzWave23.Wave26Theorems.perron_poly_1free_M2_factor
+#print axioms CollatzWave23.Wave26Theorems.perron_poly_1free_M2_unique_root
+#print axioms CollatzWave23.Wave26Theorems.ber34_prob_k_ge_8
+#print axioms CollatzWave23.Wave26Theorems.ber34_wave_minima_density
+#print axioms CollatzWave23.Wave26Theorems.h2_three_quarters_lt_one
+#print axioms CollatzWave23.Wave26Theorems.h2_three_quarters_tight_bracket
+#print axioms CollatzWave23.Wave26Theorems.subshift_00_free_deficit_pos
+#print axioms CollatzWave23.Wave26Theorems.base2a_mul_zero_carry
+#print axioms CollatzWave23.Wave26Theorems.base2a_odd_boundary_zero_carry
+#print axioms CollatzWave23.Wave26Theorems.base2a_odd_step_zero_carry_bulk
+#print axioms CollatzWave23.Wave26Theorems.gcd_pow2_sub_pow3_six
+#print axioms CollatzWave23.Wave26Theorems.base6_boundary_markov_stationary
+#print axioms CollatzWave23.Wave26Theorems.base6_boundary_markov_p1_eq_p7
+#print axioms CollatzWave23.Wave26Theorems.base6_quiescent_vacua
