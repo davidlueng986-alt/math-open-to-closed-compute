@@ -72,8 +72,7 @@ theorem consecutive_lr_dh_identity
   have h1 : a0 * u = (q' + v * d) * u := by rw [hq]
   have h2 : (a0 + 1) * v = (p' + u * d) * v := by rw [hp]
   rw [h1, h2, Nat.add_mul, Nat.add_mul]
-  have h3 : v * d * u = u * d * v := by
-    rw [Nat.mul_assoc, Nat.mul_comm d u, ← Nat.mul_assoc, Nat.mul_comm v u, Nat.mul_assoc]
+  have h3 : v * d * u = u * d * v := by ac_rfl
   have h4 : q' * u = u * q' := Nat.mul_comm q' u
   have h5 : p' * v = v * p' := Nat.mul_comm p' v
   omega
@@ -129,21 +128,23 @@ theorem consecutive_lr_dh_eq_one_forces_p_eq_q
     have hcomm : a0 * v = v * a0 := Nat.mul_comm a0 v
     omega
   have hs_le_one : u - v = 1 := by
-    by_contra hne
-    have hs2 : 2 ≤ u - v := by omega
-    have hmul : a0 * 2 ≤ a0 * (u - v) := Nat.mul_le_mul_left a0 hs2
-    omega
+    by_cases h1 : u - v = 1
+    · exact h1
+    · have hs2 : 2 ≤ u - v := by omega
+      have hmul : a0 * 2 ≤ a0 * (u - v) := Nat.mul_le_mul_left a0 hs2
+      omega
   have hv_eq : v = a0 - 1 := by
     rw [hs_le_one, Nat.mul_one] at hs_eq
     omega
   have hu_eq : u = a0 := by omega
   have ha0_ge2 : 2 ≤ a0 := by omega
   have hd_eq : d = 1 := by
-    by_contra hne
-    have hd2 : 2 ≤ d := by omega
-    have hmul : a0 * 2 ≤ a0 * d := Nat.mul_le_mul_left a0 hd2
-    rw [hu_eq] at hp
-    omega
+    by_cases h1 : d = 1
+    · exact h1
+    · have hd2 : 2 ≤ d := by omega
+      have hmul : a0 * 2 ≤ a0 * d := Nat.mul_le_mul_left a0 hd2
+      rw [hu_eq] at hp
+      omega
   subst hd_eq
   rw [hu_eq, Nat.mul_one] at hp
   rw [hv_eq, Nat.mul_one] at hq
@@ -159,7 +160,7 @@ def cvNumerator (k q : Nat) : Nat → Nat
   | 0 => 1
   | n + 1 => (k * (n + 1) - q) * cvNumerator k q n
 
-theorem cvNumerator_pos (k q n : Nat) (hk : 2 ≤ k) (hq : q < k) :
+theorem cvNumerator_pos (k q n : Nat) (hq : q < k) :
     0 < cvNumerator k q n := by
   induction n with
   | zero =>
