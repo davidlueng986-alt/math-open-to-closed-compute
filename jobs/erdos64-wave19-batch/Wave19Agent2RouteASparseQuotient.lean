@@ -197,9 +197,8 @@ theorem genBrown_complete (d : Nat) (hd : 0 < d) :
               omega
             have hqle : q ≤ k := le_of_mul_lt_succ_mul hlt
             have hk_split : k = q + (k - q) := by omega
-            have hmul_split : k * d = q * d + (k - q) * d := by
-              conv_lhs => rw [hk_split]
-              exact Nat.add_mul q (k - q) d
+            have hmul_split : k * d = q * d + (k - q) * d :=
+              (congrArg (· * d) hk_split).trans (Nat.add_mul q (k - q) d)
             have hrem_le : (k - q) * d ≤ listSum xs := by omega
             have ih := genBrown_complete d hd xs hbxs (k - q) hrem_le
             have htarget : x + (k - q) * d = k * d := by omega
@@ -365,12 +364,32 @@ def cycDist (ell p q : Nat) : Nat :=
   let d := absDiff p q
   if d ≤ ell - d then d else ell - d
 
+private theorem cycDist_mod_two (t p q : Nat) (hp : p < 2 * t) (hq : q < 2 * t) :
+    cycDist (2 * t) p q % 2 = (p + q) % 2 := by
+  have hd : absDiff p q % 2 = (p + q) % 2 := by
+    unfold absDiff
+    by_cases h : p ≤ q
+    · simp only [if_pos h]; omega
+    · simp only [if_neg h]; omega
+  have hdle : absDiff p q ≤ 2 * t := by
+    unfold absDiff
+    by_cases h : p ≤ q
+    · simp only [if_pos h]; omega
+    · simp only [if_neg h]; omega
+  unfold cycDist
+  change (if absDiff p q ≤ 2 * t - absDiff p q then absDiff p q else 2 * t - absDiff p q) % 2 = (p + q) % 2
+  by_cases h : absDiff p q ≤ 2 * t - absDiff p q
+  · simp only [if_pos h]; exact hd
+  · simp only [if_neg h]; omega
+
 /-- On any even cycle of length `2 t`, the cyclic distances between any three ports
     `p1, p2, p3 < 2 t` sum to an even integer. -/
 theorem even_cycle_chord_triangle_parity (t p1 p2 p3 : Nat)
     (h1 : p1 < 2 * t) (h2 : p2 < 2 * t) (h3 : p3 < 2 * t) :
     (cycDist (2 * t) p1 p2 + cycDist (2 * t) p2 p3 + cycDist (2 * t) p3 p1) % 2 = 0 := by
-  unfold cycDist absDiff
+  have h12 := cycDist_mod_two t p1 p2 h1 h2
+  have h23 := cycDist_mod_two t p2 p3 h2 h3
+  have h31 := cycDist_mod_two t p3 p1 h3 h1
   omega
 
 /-- Theta-Parity Lemma:
@@ -432,8 +451,8 @@ theorem odd_prime_not_dvd_two_pow (p : Nat) (hp_odd : p % 2 = 1) (hp_gt : 1 < p)
               _ = 4 * (a * b) + 2 * b + 2 * a + 1 := by omega
           omega
       have hq_eq : q = (q / 2) * 2 := by omega
-      have hmul : 2 ^ k * 2 = (p * (q / 2)) * 2 := by
-        rw [hq, hq_eq, Nat.mul_assoc]
+      have hmul : 2 ^ k * 2 = (p * (q / 2)) * 2 :=
+        hq.trans ((congrArg (p * ·) hq_eq).trans (Nat.mul_assoc p (q / 2) 2).symm)
       have hk_eq : 2 ^ k = p * (q / 2) := by omega
       exact odd_prime_not_dvd_two_pow p hp_odd hp_gt k ⟨q / 2, hk_eq⟩
 

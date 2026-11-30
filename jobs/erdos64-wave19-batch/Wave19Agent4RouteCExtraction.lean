@@ -429,7 +429,7 @@ theorem full_zero_delta_span_eq_two_mul_half {m : Nat} (L : IrregularLadder m)
   induction len with
   | zero =>
     unfold spanCycle halfSpan
-    rw [rangeSum_zero, rangeSum_zero, Nat.add_zero]
+    simp only [rangeSum_zero, Nat.add_zero]
     omega
   | succ n ih =>
     have ih' := ih (fun k hk1 hk2 => hz k hk1 (by omega))
@@ -470,11 +470,10 @@ theorem even_zero_delta_odd_shift_dichotomy {m : Nat} (L : IrregularLadder m)
       rw [hk']
       exact hodd (k / 2) (by omega)
   · left
-    by_contra hnone
-    apply hodd
-    intro r hr
-    by_contra hnot
-    exact hnone ⟨r, hr, hnot⟩
+    exact Classical.byContradiction fun hnone =>
+      hodd fun r hr =>
+        Classical.byContradiction fun hnot =>
+          hnone ⟨r, hr, hnot⟩
 
 end IrregularLadder
 

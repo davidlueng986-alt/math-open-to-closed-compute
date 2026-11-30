@@ -301,16 +301,15 @@ theorem torus_b1_step1_bounds {L t : Nat} (hL : L ≥ 7) (hsafe : TriangleSafeFa
   by_cases h7 : L = 7
   · left
     have ht0 : t = 0 := by
-      by_contra hne
-      have h1 : 1 ≤ t := by omega
-      have hc := hno 1 h1
-      unfold isPow2UpTo32 at hc
-      omega
+      by_cases h1 : 1 ≤ t
+      · exfalso
+        exact hno 1 h1 (Or.inr (Or.inl (by omega)))
+      · omega
     refine ⟨h7, ht0, ?_⟩
     unfold ch1_15
     omega
   · by_cases h8 : L = 8
-    · exfalso; omega
+    · exact False.elim (hL0 (Or.inr (Or.inl (by omega))))
     · by_cases h9 : L = 9
       · right; left
         refine ⟨h9, by omega, ?_⟩
@@ -322,11 +321,10 @@ theorem torus_b1_step1_bounds {L t : Nat} (hL : L ≥ 7) (hsafe : TriangleSafeFa
         · by_cases h11 : L = 11
           · right; right; right; left
             have ht4 : t ≤ 4 := by
-              by_contra hgt
-              have h5 : 5 ≤ t := by omega
-              have hc := hno 5 h5
-              unfold isPow2UpTo32 at hc
-              omega
+              by_cases h5 : 5 ≤ t
+              · exfalso
+                exact hno 5 h5 (Or.inr (Or.inr (Or.inl (by omega))))
+              · omega
             refine ⟨h11, ht4, ?_⟩
             unfold ch1_15; omega
           · right; right; right; right
@@ -335,30 +333,34 @@ theorem torus_b1_step1_bounds {L t : Nat} (hL : L ≥ 7) (hsafe : TriangleSafeFa
             unfold ch1_15
             by_cases h12 : L = 12
             · have ht3 : t ≤ 3 := by
-                by_contra hgt
-                have hc := hno 4 (by omega)
-                unfold isPow2UpTo32 at hc; omega
+                by_cases h4 : 4 ≤ t
+                · exfalso
+                  exact hno 4 h4 (Or.inr (Or.inr (Or.inl (by omega))))
+                · omega
               omega
             · by_cases h13 : L = 13
               · have ht2 : t ≤ 2 := by
-                  by_contra hgt
-                  have hc := hno 3 (by omega)
-                  unfold isPow2UpTo32 at hc; omega
+                  by_cases h3 : 3 ≤ t
+                  · exfalso
+                    exact hno 3 h3 (Or.inr (Or.inr (Or.inl (by omega))))
+                  · omega
                 omega
               · by_cases h14 : L = 14
                 · have ht1 : t ≤ 1 := by
-                    by_contra hgt
-                    have hc := hno 2 (by omega)
-                    unfold isPow2UpTo32 at hc; omega
+                    by_cases h2 : 2 ≤ t
+                    · exfalso
+                      exact hno 2 h2 (Or.inr (Or.inr (Or.inl (by omega))))
+                    · omega
                   omega
                 · by_cases h15 : L = 15
                   · have ht0 : t = 0 := by
-                      by_contra hne
-                      have hc := hno 1 (by omega)
-                      unfold isPow2UpTo32 at hc; omega
+                      by_cases h1 : 1 ≤ t
+                      · exfalso
+                        exact hno 1 h1 (Or.inr (Or.inr (Or.inl (by omega))))
+                      · omega
                     omega
                   · by_cases h16 : L = 16
-                    · exfalso; omega
+                    · exact False.elim (hL0 (Or.inr (Or.inr (Or.inl (by omega)))))
                     · omega
 
 /-- **Theorem 8 (Target B1 — Pigeonhole Lower Bound on `k_sh = 2` Edges):**
@@ -433,43 +435,49 @@ theorem torus_b1_step2_strictly_negative_all_deficit_faces
   unfold ch1_15
   rcases hL with rfl | hge11
   · have ht0 : t = 0 := by
-      by_contra hne
-      have hc := hno 1 (by omega)
-      unfold isPow2UpTo32 at hc; omega
+      by_cases h1 : 1 ≤ t
+      · exfalso
+        exact hno 1 h1 (Or.inr (Or.inl (by omega)))
+      · omega
     omega
   · by_cases h11 : L = 11
     · have ⟨h9z, h10le⟩ := h11_no9 h11
       have ht4 : t ≤ 4 := by
-        by_contra hgt
-        have hc := hno 5 (by omega)
-        unfold isPow2UpTo32 at hc; omega
+        by_cases h5 : 5 ≤ t
+        · exfalso
+          exact hno 5 h5 (Or.inr (Or.inr (Or.inl (by omega))))
+        · omega
       omega
     · by_cases h12 : L = 12
       · have ht3 : t ≤ 3 := by
-          by_contra hgt
-          have hc := hno 4 (by omega)
-          unfold isPow2UpTo32 at hc; omega
+          by_cases h4 : 4 ≤ t
+          · exfalso
+            exact hno 4 h4 (Or.inr (Or.inr (Or.inl (by omega))))
+          · omega
         omega
       · by_cases h13 : L = 13
         · have ht2 : t ≤ 2 := by
-            by_contra hgt
-            have hc := hno 3 (by omega)
-            unfold isPow2UpTo32 at hc; omega
+            by_cases h3 : 3 ≤ t
+            · exfalso
+              exact hno 3 h3 (Or.inr (Or.inr (Or.inl (by omega))))
+            · omega
           omega
         · by_cases h14 : L = 14
           · have ht1 : t ≤ 1 := by
-              by_contra hgt
-              have hc := hno 2 (by omega)
-              unfold isPow2UpTo32 at hc; omega
+              by_cases h2 : 2 ≤ t
+              · exfalso
+                exact hno 2 h2 (Or.inr (Or.inr (Or.inl (by omega))))
+              · omega
             omega
           · by_cases h15 : L = 15
             · have ht0 : t = 0 := by
-                by_contra hne
-                have hc := hno 1 (by omega)
-                unfold isPow2UpTo32 at hc; omega
+                by_cases h1 : 1 ≤ t
+                · exfalso
+                  exact hno 1 h1 (Or.inr (Or.inr (Or.inl (by omega))))
+                · omega
               omega
             · by_cases h16 : L = 16
-              · exfalso; omega
+              · exact False.elim (hL0 (Or.inr (Or.inr (Or.inl (by omega)))))
               · by_cases h17 : L = 17
                 · omega
                 · by_cases h18 : L = 18
