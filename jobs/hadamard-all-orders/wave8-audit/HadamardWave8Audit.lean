@@ -147,7 +147,6 @@ private theorem sixteen_pow_eq_two_pow (p : Nat) : 16 ^ p = 2 ^ (4 * p) := by
   | succ k ih =>
     have hmul : 4 * (k + 1) = 4 * k + 4 := by omega
     rw [Nat.pow_succ, hmul, Nat.pow_add, ih]
-    rfl
 
 private theorem sixteen_pow_eq_four_mul (p : Nat) (hp : p ≥ 1) :
     16 ^ p = 4 * 2 ^ (4 * p - 2) := by
