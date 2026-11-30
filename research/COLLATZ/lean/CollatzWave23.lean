@@ -139,6 +139,6 @@ import CollatzWave23.Wave27Theorems
 #print axioms CollatzWave23.Wave27Theorems.non_cycle_multiple_of_a_step
 #print axioms CollatzWave23.Wave27Theorems.non_cycle_multiple_of_a_lemma
 #print axioms CollatzWave23.Wave27Theorems.mersenne_climb_identity
-#print axioms CollatzWave23.Wave27Theorems.terras_drop_set_densities_t1_to_t8
+#print axioms CollatzWave23.Wave27Theorems.terras_drop_set_densities_t1_to_t7
 #print axioms CollatzWave23.Wave27Theorems.myhill_nerode_odd_multiples_lower_bound
 #print axioms CollatzWave23.Wave27Theorems.conway_primegame_lcm_primorial

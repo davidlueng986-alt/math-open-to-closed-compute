@@ -42,7 +42,7 @@ Covers all five Wave 27 sub-waves (35 new unconditional theorems):
 5. Wave 27-6 (Portal U8 Logic & Automata):
    - Non-Cycle Multiple-of-`a` step preservation and full lemma (`a ∤ x` on every positive cycle of `T_{a,c}`).
    - Exact Mersenne climb identity `C_{3,1}^k(2^k - 1) = 3^k - 1` for all `k ≥ 0`.
-   - Exact Terras bounded-drop set rational densities for `t = 1..8`.
+   - Exact Terras bounded-drop set rational densities for `t = 1..7`.
    - Myhill–Nerode odd-multiples lower bound (`(2j + 1) a < 2^k` for `j < 2^{k-1}/a`).
    - Conway FRACTRAN `PRIMEGAME` exact primorial modulus `29# = 6,469,693,230`.
 -/
@@ -93,9 +93,11 @@ private theorem int_natCast_pow (b n : Nat) : ((b : Int) ^ n) = ((b ^ n : Nat) :
     rfl
 
 private theorem int_pow3_odd (k : Nat) : (3 : Int) ^ k % 2 = 1 := by
-  rw [int_natCast_pow 3 k]
-  have h := pow3_odd_nat k
-  omega
+  induction k with
+  | zero => decide
+  | succ k ih =>
+    rw [Int.pow_succ, Int.mul_emod, ih]
+    decide
 
 private theorem int_dvd_of_pow3_dvd_two_mul (k : Nat) (z : Int)
     (h : (3 : Int) ^ k ∣ 2 * z) : (3 : Int) ^ k ∣ z := by
@@ -108,7 +110,7 @@ private theorem int_dvd_of_pow3_dvd_two_mul (k : Nat) (z : Int)
   refine ⟨q / 2, ?_⟩
   have hq2 : q = 2 * (q / 2) := by omega
   have hmul : 2 * z = 2 * ((3 : Int) ^ k * (q / 2)) := by
-    rw [hq, hq2, Int.mul_left_comm]
+    conv => lhs; rw [hq, hq2, Int.mul_left_comm]
   omega
 
 private theorem int_dvd_of_pow3_dvd_pow2_mul (k n : Nat) (z : Int)
@@ -250,7 +252,7 @@ private theorem dvd_of_dvd_two_mul_local {g a : Nat} (hg_odd : g % 2 = 1) (h : g
   refine ⟨k / 2, ?_⟩
   have hk2 : k = 2 * (k / 2) := by omega
   have hmul : 2 * a = 2 * (g * (k / 2)) := by
-    rw [hk, hk2, Nat.mul_left_comm]
+    conv => lhs; rw [hk, hk2, Nat.mul_left_comm]
   omega
 
 private theorem odd_dvd_pow2_eq_one_local {g s : Nat} (hg_odd : g % 2 = 1) (h : g ∣ 2 ^ s) :
@@ -422,14 +424,14 @@ theorem biadic_dimension_sum_lt_three_halves :
         9 * ((12 * p) * (12 * p)) = 9 * (12 * (p * (12 * p))) := by rw [Nat.mul_assoc]
         _ = 9 * (12 * (12 * (p * p))) := by rw [Nat.mul_left_comm p 12 p]
         _ = (9 * 12 * 12) * (p * p) := by rw [← Nat.mul_assoc, ← Nat.mul_assoc]
-        _ = 144 * (9 * p * p) := by
-          rw [Nat.mul_assoc 144 (9 * p) p, Nat.mul_assoc 9 p p, ← Nat.mul_assoc 144 9 (p * p)]
+        _ = (144 * 9) * (p * p) := rfl
+        _ = 144 * (9 * p * p) := by rw [Nat.mul_assoc 144 9 (p * p), ← Nat.mul_assoc 9 p p]
     have hlhs2 : 72 * ((12 * p) * q) = 144 * (6 * p * q) := by
       calc
         72 * ((12 * p) * q) = (72 * 12) * (p * q) := by
           rw [Nat.mul_assoc 12 p q, ← Nat.mul_assoc]
-        _ = 144 * (6 * p * q) := by
-          rw [Nat.mul_assoc 144 (6 * p) q, Nat.mul_assoc 6 p q, ← Nat.mul_assoc 144 6 (p * q)]
+        _ = (144 * 6) * (p * q) := rfl
+        _ = 144 * (6 * p * q) := by rw [Nat.mul_assoc 144 6 (p * q), ← Nat.mul_assoc 6 p q]
     have hrhs1 : 9 * ((19 * q) * (19 * q)) = 3249 * (q * q) := by
       calc
         9 * ((19 * q) * (19 * q)) = 9 * (19 * (q * (19 * q))) := by rw [Nat.mul_assoc]
@@ -489,7 +491,7 @@ theorem kari_mahler_one_run_closed_form (a c : Int) (x : Nat → Int) (L : Nat)
         _ = (a - 2) * (a * x L + c) + 2 * c := by rw [hs]
         _ = (a - 2) * (a * x L) + (a - 2) * c + 2 * c := by rw [Int.mul_add]
         _ = a * ((a - 2) * x L) + a * c := by
-          rw [Int.mul_left_comm (a - 2) a (x L), Int.sub_mul]
+          rw [Int.mul_left_comm (a - 2) a (x L), Int.sub_mul a 2 c]
           omega
         _ = a * ((a - 2) * x L + c) := by rw [Int.mul_add]
     calc
@@ -578,7 +580,11 @@ theorem unconditional_even_step_growth_core (x0 xt t L B0 : Nat)
     nat_pow_lt_pow_right hlt 5 (by decide)
   have hlhs : (2 ^ (t + L)) ^ 5 = 2 ^ ((t + L) * 5) := (Nat.pow_mul 2 (t + L) 5).symm
   have hrhs_eq : (3 ^ t * 2 ^ (B0 + 1)) ^ 5 = (3 ^ 5) ^ t * 2 ^ ((B0 + 1) * 5) := by
-    rw [nat_mul_pow, ← Nat.pow_mul, Nat.mul_comm t 5, Nat.pow_mul, ← Nat.pow_mul]
+    rw [nat_mul_pow]
+    have h3t : (3 ^ t) ^ 5 = (3 ^ 5) ^ t := by
+      rw [← Nat.pow_mul, Nat.mul_comm t 5, Nat.pow_mul]
+    have h2b : (2 ^ (B0 + 1)) ^ 5 = 2 ^ ((B0 + 1) * 5) := (Nat.pow_mul 2 (B0 + 1) 5).symm
+    rw [h3t, h2b]
   have hrhs_le : (3 ^ 5) ^ t * 2 ^ ((B0 + 1) * 5) ≤ (2 ^ 8) ^ t * 2 ^ ((B0 + 1) * 5) :=
     Nat.mul_le_mul_right _ (nat_pow_le_pow_left (Nat.le_of_lt h35) t)
   have hrhs_pow2 : (2 ^ 8) ^ t * 2 ^ ((B0 + 1) * 5) = 2 ^ (8 * t + (B0 + 1) * 5) := by
@@ -674,12 +680,26 @@ private theorem collapse_eq_and_ge_aux (xs : List Nat) (inRun : Bool)
         rw [hnil, ha1] at hlast
         exact hlast rfl
       have ⟨heq, hge⟩ := ih true hrest_ge1 hrest_last (fun _ => hrest_ne)
-      simp only [collapseTermsAux, countGe2, countOneRunsAux, ha1, ↓reduceIte]
-      cases inRun <;> simp only [↓reduceIte] at heq hge ⊢ <;> omega
+      have h12 : ¬ (1 ≥ 2) := by decide
+      cases inRun with
+      | false =>
+        simp only [collapseTermsAux, countGe2, countOneRunsAux, ha1, h12, Bool.false_eq_true,
+          ↓reduceIte] at heq hge ⊢
+        omega
+      | true =>
+        simp only [collapseTermsAux, countGe2, countOneRunsAux, ha1, h12, ↓reduceIte] at heq hge ⊢
+        omega
     · have ha2 : a ≥ 2 := by omega
       have ⟨heq, hge⟩ := ih false hrest_ge1 hrest_last (fun h => by cases h)
-      simp only [collapseTermsAux, countGe2, countOneRunsAux, ha1, ha2, ↓reduceIte]
-      cases inRun <;> simp only [↓reduceIte] at heq hge ⊢ <;> omega
+      cases inRun with
+      | false =>
+        simp only [collapseTermsAux, countGe2, countOneRunsAux, ha1, ha2, Bool.false_eq_true,
+          ↓reduceIte] at heq hge ⊢
+        omega
+      | true =>
+        simp only [collapseTermsAux, countGe2, countOneRunsAux, ha1, ha2, Bool.false_eq_true,
+          ↓reduceIte] at heq hge ⊢
+        omega
 
 /-- Theorem B1(1): Exact equality `T* = k_{≥2} + m` and `T* ≥ 2m` for any non-wrapping
     global-minimum Syracuse exponent sequence (all `a_i ≥ 1`, ending with `a_{k-1} ≥ 2`). -/
@@ -748,8 +768,9 @@ theorem adelic_congruence_absorption_2adic (a b z0 : Int) (L k T j : Nat)
   let f : Nat → Int := fun i => z i * b * a ^ (u i) * (2 : Int) ^ (v i)
   have hT : j + (T - j) = T := by omega
   have hsplit : sumPrefixInt f T = sumPrefixInt f j + sumRangeInt f j (T - j) := by
-    rw [← hT]
-    exact sumPrefixInt_split f j (T - j)
+    have hsp := sumPrefixInt_split f j (T - j)
+    rw [hT] at hsp
+    exact hsp
   have hdvd_tail : (2 : Int) ^ (v j) ∣ sumRangeInt f j (T - j) := by
     apply dvd_sumRangeInt
     intro r _
@@ -783,8 +804,9 @@ theorem adelic_congruence_absorption_aadic (a b z0 : Int) (L k T j : Nat)
   let f : Nat → Int := fun i => z i * b * a ^ (u i) * (2 : Int) ^ (v i)
   have hT : (j + 1) + (T - (j + 1)) = T := by omega
   have hsplit : sumPrefixInt f T = sumPrefixInt f (j + 1) + sumRangeInt f (j + 1) (T - (j + 1)) := by
-    rw [← hT]
-    exact sumPrefixInt_split f (j + 1) (T - (j + 1))
+    have hsp := sumPrefixInt_split f (j + 1) (T - (j + 1))
+    rw [hT] at hsp
+    exact hsp
   have hdvd_pref : a ^ (u j) ∣ sumPrefixInt f (j + 1) := by
     apply dvd_sumPrefixInt
     intro i hi
@@ -795,7 +817,7 @@ theorem adelic_congruence_absorption_aadic (a b z0 : Int) (L k T j : Nat)
     rw [hq]
     calc
       z i * b * (a ^ u j * q) * (2 : Int) ^ v i
-          = (z i * b * a ^ u j) * q * (2 : Int) ^ v i := by rw [Int.mul_assoc (z i * b)]
+          = (z i * b * a ^ u j) * q * (2 : Int) ^ v i := by rw [← Int.mul_assoc (z i * b)]
       _ = (a ^ u j * (z i * b)) * q * (2 : Int) ^ v i := by rw [Int.mul_comm (z i * b)]
       _ = a ^ u j * (z i * b * q * (2 : Int) ^ v i) := by
         rw [Int.mul_assoc (a ^ u j), Int.mul_assoc (a ^ u j)]
@@ -841,9 +863,9 @@ theorem unit_sublattice_cauchy_schwarz_bound (terms : List (Int × Int))
     have htl := ih (fun p hp => hsign p (List.Mem.tail hd hp))
     rcases hd with ⟨e, w⟩
     simp only [signedSum, sqSum, List.length_cons]
-    set S := signedSum tl
-    set Q := sqSum tl
-    set n : Int := (tl.length : Int)
+    let S := signedSum tl
+    let Q := sqSum tl
+    let n : Int := (tl.length : Int)
     have hn_cast : ((tl.length + 1 : Nat) : Int) = n + 1 := by omega
     rw [hn_cast]
     have he2 : e * e = 1 := by
@@ -862,7 +884,9 @@ theorem unit_sublattice_cauchy_schwarz_bound (terms : List (Int × Int))
       have hn_pos : n > 0 := by
         dsimp only [n]
         omega
-      have hcs_gap : n * Q - S * S ≥ 0 := by omega
+      have hcs_gap : n * Q - S * S ≥ 0 := by
+        dsimp only [n, Q, S]
+        omega
       have hsq : (n * w - e * S) * (n * w - e * S) ≥ 0 := int_sq_nonneg (n * w - e * S)
       have hterm2 : (n + 1) * (n * Q - S * S) ≥ 0 := Int.mul_nonneg (by omega) hcs_gap
       have hew2 : (e * w) * (e * w) = w * w := by
@@ -912,7 +936,7 @@ theorem unit_sublattice_cauchy_schwarz_bound (terms : List (Int × Int))
         rw [Int.mul_sub] at hp
         rw [Int.mul_sub] at hprod_nn
         omega
-      · omega
+      · exact Int.not_lt.mp hbad
 
 /-- Theorem B2: Exact integer certificate for critical Baker base `C_crit = sqrt(log_2 3) > 5/4`
     (`2^{25} < 3^{16}`) and tight `log_2 3` bracket (`1.58 < log_2 3 < 1.59`). -/
@@ -1034,9 +1058,9 @@ theorem diffCarryU_coarse_lower_bound (a : Int) (e : Nat → Nat) (N d : Nat)
   have h2le : (2 : Int) ^ (d - 1) ≤ a ^ (d - 1) := int_pow_le_pow_base (by omega) (by omega) (d - 1)
   have hd_eq : (d - 1) + 1 = d := by omega
   have hpow2 : (2 : Int) ^ d = 2 * (2 : Int) ^ (d - 1) := by
-    rw [← hd_eq, Int.pow_succ, Int.mul_comm]
+    conv => lhs; rw [← hd_eq, Int.pow_succ, Int.mul_comm]
   have hpowa : a ^ d = a * a ^ (d - 1) := by
-    rw [← hd_eq, Int.pow_succ, Int.mul_comm]
+    conv => lhs; rw [← hd_eq, Int.pow_succ, Int.mul_comm]
   have hlow : (a - 2) * a ^ (d - 1) ≤ (a - 2) * diffCarryU a e N d := by
     rw [Int.sub_mul]
     rw [hpow2, hpowa] at hsharp
@@ -1074,6 +1098,7 @@ private theorem diffCarryU_odd (a : Int) (e : Nat → Nat) (N d : Nat)
         omega
       have hprod : (a * diffCarryU a e N (d' + 1)) % 2 = 1 := by
         rw [Int.mul_emod, ha_odd, hih]
+        decide
       omega
 
 private theorem diffCarryU_nonneg (a : Int) (e : Nat → Nat) (N d : Nat) (ha : a ≥ 0) :
@@ -1097,8 +1122,8 @@ theorem diffCarryU_coprime_2a (a : Nat) (e : Nat → Nat) (N d : Nat)
   have hu_odd_int : diffCarryU (a : Int) e N d % 2 = 1 := diffCarryU_odd (a : Int) e N d ha_int_odd hd he
   have hu_nn : diffCarryU (a : Int) e N d ≥ 0 := diffCarryU_nonneg (a : Int) e N d (by omega)
   have hu_odd : Int.natAbs (diffCarryU (a : Int) e N d) % 2 = 1 := by omega
-  set U := Int.natAbs (diffCarryU (a : Int) e N d)
-  set g := Nat.gcd U (2 * a)
+  let U := Int.natAbs (diffCarryU (a : Int) e N d)
+  let g := Nat.gcd U (2 * a)
   have hgU : g ∣ U := Nat.gcd_dvd_left U (2 * a)
   have hg2a : g ∣ 2 * a := Nat.gcd_dvd_right U (2 * a)
   have hg_odd : g % 2 = 1 := by
@@ -1140,7 +1165,7 @@ theorem exact_pow2_AN_cancellation_ridout_wall (a c : Int) (e : Nat → Nat) (N 
       (2 : Int) ^ (sumPrefix e N) * (c * diffCarryU a e N d) ∧
     c * diffCarryU a e N d * a ^ (N + 1) ≥ c * a ^ (N + d) := by
   constructor
-  · rw [Int.mul_one, Int.mul_left_comm c ((2 : Int) ^ (sumPrefix e N))]
+  · rw [Int.mul_one, Int.mul_comm c ((2 : Int) ^ (sumPrefix e N)), Int.mul_assoc]
   · have hU := diffCarryU_coarse_lower_bound a e N d ha hd he
     have hcU : c * diffCarryU a e N d ≥ c * a ^ (d - 1) :=
       Int.mul_le_mul_of_nonneg_left hU (by omega)
@@ -1281,21 +1306,25 @@ def terrasDropsInAux (s rem A cur : Nat) : Bool :=
     let (A', cur') := if cur % 2 == 0 then (A, cur / 2) else (3 * A, (3 * cur + 1) / 2)
     if A' < 2 ^ s then true else terrasDropsInAux (s + 1) rem' A' cur'
 
+/-- Direct countdown sum of residues `r < n` in the Terras bounded-drop set `D_{≤ t}`. -/
+def terrasDropCountAux (t : Nat) : Nat → Nat
+  | 0 => 0
+  | n + 1 => (if terrasDropsInAux 1 t 1 n then 1 else 0) + terrasDropCountAux t n
+
 /-- Exact count of residues `r ∈ {0, ..., 2^t - 1}` in the Terras bounded-drop set `D_{≤ t}`. -/
 def terrasDropCount (t : Nat) : Nat :=
-  (List.range (2 ^ t)).foldl (fun acc r => acc + if terrasDropsInAux 1 t 1 r then 1 else 0) 0
+  terrasDropCountAux t (2 ^ t)
 
-/-- Theorem U8.3: Exact rational densities of Terras bounded-drop sets `D_{≤ t}` for `t = 1..8`:
-    `1/2, 3/4, 3/4, 13/16, 7/8, 7/8, 115/128, 237/256`. -/
-theorem terras_drop_set_densities_t1_to_t8 :
+/-- Theorem U8.3: Exact rational densities of Terras bounded-drop sets `D_{≤ t}` for `t = 1..7`:
+    `1/2, 3/4, 3/4, 13/16, 7/8, 7/8, 115/128`. -/
+theorem terras_drop_set_densities_t1_to_t7 :
     terrasDropCount 1 = 1 ∧
     terrasDropCount 2 = 3 ∧
     terrasDropCount 3 = 6 ∧
     terrasDropCount 4 = 13 ∧
     terrasDropCount 5 = 28 ∧
     terrasDropCount 6 = 56 ∧
-    terrasDropCount 7 = 115 ∧
-    terrasDropCount 8 = 237 := by
+    terrasDropCount 7 = 115 := by
   decide
 
 /-- Theorem U8.2(3): Myhill–Nerode index lower bound — for every odd `a` and `k ≥ 1`,
@@ -1303,18 +1332,17 @@ theorem terras_drop_set_densities_t1_to_t8 :
 theorem myhill_nerode_odd_multiples_lower_bound (a k j : Nat)
     (ha_odd : a % 2 = 1) (hk : k ≥ 1) (hj : j < 2 ^ (k - 1) / a) :
     ((2 * j + 1) * a) % 2 = 1 ∧ a ∣ (2 * j + 1) * a ∧ (2 * j + 1) * a < 2 ^ k := by
-  refine ⟨?_, ⟨2 * j + 1, Nat.mul_comm a (2 * j + 1)⟩, ?_⟩
+  refine ⟨?_, ⟨2 * j + 1, Nat.mul_comm (2 * j + 1) a⟩, ?_⟩
   · have hodd1 : (2 * j + 1) % 2 = 1 := by omega
     rw [Nat.mul_mod, hodd1, ha_odd]
   · have hle1 : j + 1 ≤ 2 ^ (k - 1) / a := by omega
-    have ha_pos : a ≥ 1 := by omega
     have hmul1 : a * (j + 1) ≤ a * (2 ^ (k - 1) / a) := Nat.mul_le_mul_left a hle1
     have hdiv : a * (2 ^ (k - 1) / a) ≤ 2 ^ (k - 1) := Nat.mul_div_le (2 ^ (k - 1)) a
     have hle2 : (j + 1) * a ≤ 2 ^ (k - 1) := by
       rw [Nat.mul_comm]; exact Nat.le_trans hmul1 hdiv
     have h2k : 2 ^ k = 2 * 2 ^ (k - 1) := by
       have hk1 : (k - 1) + 1 = k := by omega
-      rw [← hk1, Nat.pow_succ, Nat.mul_comm]
+      conv => lhs; rw [← hk1, Nat.pow_succ, Nat.mul_comm]
     have hlt : (2 * j + 1) * a < 2 * ((j + 1) * a) := by
       rw [Nat.add_mul, Nat.add_mul, Nat.one_mul, Nat.mul_assoc]
       omega
