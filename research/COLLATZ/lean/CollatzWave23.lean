@@ -3,6 +3,7 @@ import CollatzWave23.WaveMinimaConj32
 import CollatzWave23.ThreeAxiomMixing
 import CollatzWave23.Wave24Portals
 import CollatzWave23.Wave26Theorems
+import CollatzWave23.Wave27Theorems
 
 -- 1. UCB_Reduction + Q_BT Skeleton & Coprime-Target Lift (9 theorems)
 #print axioms CollatzWave23.UCBReduction.syracuse_mul_pow2
@@ -104,3 +105,40 @@ import CollatzWave23.Wave26Theorems
 #print axioms CollatzWave23.Wave26Theorems.base6_boundary_markov_stationary
 #print axioms CollatzWave23.Wave26Theorems.base6_boundary_markov_p1_eq_p7
 #print axioms CollatzWave23.Wave26Theorems.base6_quiescent_vacua
+
+-- 6. Wave 27 Unconditional Theorems: 27-2 through 27-6 (35 theorems)
+#print axioms CollatzWave23.Wave27Theorems.three_adic_contraction_diff
+#print axioms CollatzWave23.Wave27Theorems.three_adic_contraction_mod
+#print axioms CollatzWave23.Wave27Theorems.three_adic_neg1_contraction_step
+#print axioms CollatzWave23.Wave27Theorems.pi_3_34_mod3_stationary
+#print axioms CollatzWave23.Wave27Theorems.pi_3_34_mod9_stationary
+#print axioms CollatzWave23.Wave27Theorems.affine_noncomm_mul3_obstruction
+#print axioms CollatzWave23.Wave27Theorems.biadic_cascade_01M0
+#print axioms CollatzWave23.Wave27Theorems.biadic_dimension_sum_lt_three_halves
+#print axioms CollatzWave23.Wave27Theorems.kari_mahler_drift_step_identity
+#print axioms CollatzWave23.Wave27Theorems.kari_mahler_one_run_closed_form
+#print axioms CollatzWave23.Wave27Theorems.no_pos_int_is_mahler_z_number
+#print axioms CollatzWave23.Wave27Theorems.mahler_z_11_free_rigidity
+#print axioms CollatzWave23.Wave27Theorems.tijdeman_phase_transition_threshold
+#print axioms CollatzWave23.Wave27Theorems.flp_escape_run_sweep_lower_bound
+#print axioms CollatzWave23.Wave27Theorems.unconditional_even_step_growth_core
+#print axioms CollatzWave23.Wave27Theorems.global_min_boundary_exponents
+#print axioms CollatzWave23.Wave27Theorems.collapsed_term_count_exact_global_min
+#print axioms CollatzWave23.Wave27Theorems.adelic_congruence_absorption_2adic
+#print axioms CollatzWave23.Wave27Theorems.adelic_congruence_absorption_aadic
+#print axioms CollatzWave23.Wave27Theorems.unit_sublattice_cauchy_schwarz_bound
+#print axioms CollatzWave23.Wave27Theorems.critical_baker_base_gt_five_fourths
+#print axioms CollatzWave23.Wave27Theorems.one_run_doubling_and_downstep_bound
+#print axioms CollatzWave23.Wave27Theorems.orbit_difference_residual_identity
+#print axioms CollatzWave23.Wave27Theorems.diffCarryU_sharp_lower_bound
+#print axioms CollatzWave23.Wave27Theorems.diffCarryU_sharp_tightness_all_ones
+#print axioms CollatzWave23.Wave27Theorems.diffCarryU_coarse_lower_bound
+#print axioms CollatzWave23.Wave27Theorems.diffCarryU_coprime_2a
+#print axioms CollatzWave23.Wave27Theorems.exact_pow2_AN_cancellation_ridout_wall
+#print axioms CollatzWave23.Wave27Theorems.sign_coupled_arch_excess_pos_c
+#print axioms CollatzWave23.Wave27Theorems.non_cycle_multiple_of_a_step
+#print axioms CollatzWave23.Wave27Theorems.non_cycle_multiple_of_a_lemma
+#print axioms CollatzWave23.Wave27Theorems.mersenne_climb_identity
+#print axioms CollatzWave23.Wave27Theorems.terras_drop_set_densities_t1_to_t8
+#print axioms CollatzWave23.Wave27Theorems.myhill_nerode_odd_multiples_lower_bound
+#print axioms CollatzWave23.Wave27Theorems.conway_primegame_lcm_primorial
