@@ -185,7 +185,7 @@ theorem quaternion_frame_2Qt_even_and_char_row_sums (a b c d t : Int)
     ((2 * c + 2 * d + 2 * a - 2 * b) % 4 = 2) ∧
     ((2 * d - 2 * c + 2 * b + 2 * a) % 4 = 2) := by
   have ha : (a * a) % 2 = a % 2 := by
-    have hq : a = 2 * (a / 2) + a % 2 := (Int.ediv_add_emod a 2).symm
+    have hq : a = 2 * (a / 2) + a % 2 := by omega
     have hsq : a * a = 4 * ((a / 2) * (a / 2)) + 4 * ((a / 2) * (a % 2)) + (a % 2) * (a % 2) := by
       conv => lhs; rw [hq]
       rw [Int.add_mul, Int.mul_add, Int.mul_add, two_mul_two_mul]
@@ -197,7 +197,7 @@ theorem quaternion_frame_2Qt_even_and_char_row_sums (a b c d t : Int)
     have hr : a % 2 = 0 ∨ a % 2 = 1 := by omega
     rcases hr with hr | hr <;> (rw [hr] at hsq; omega)
   have hb : (b * b) % 2 = b % 2 := by
-    have hq : b = 2 * (b / 2) + b % 2 := (Int.ediv_add_emod b 2).symm
+    have hq : b = 2 * (b / 2) + b % 2 := by omega
     have hsq : b * b = 4 * ((b / 2) * (b / 2)) + 4 * ((b / 2) * (b % 2)) + (b % 2) * (b % 2) := by
       conv => lhs; rw [hq]
       rw [Int.add_mul, Int.mul_add, Int.mul_add, two_mul_two_mul]
@@ -209,7 +209,7 @@ theorem quaternion_frame_2Qt_even_and_char_row_sums (a b c d t : Int)
     have hr : b % 2 = 0 ∨ b % 2 = 1 := by omega
     rcases hr with hr | hr <;> (rw [hr] at hsq; omega)
   have hc : (c * c) % 2 = c % 2 := by
-    have hq : c = 2 * (c / 2) + c % 2 := (Int.ediv_add_emod c 2).symm
+    have hq : c = 2 * (c / 2) + c % 2 := by omega
     have hsq : c * c = 4 * ((c / 2) * (c / 2)) + 4 * ((c / 2) * (c % 2)) + (c % 2) * (c % 2) := by
       conv => lhs; rw [hq]
       rw [Int.add_mul, Int.mul_add, Int.mul_add, two_mul_two_mul]
@@ -221,7 +221,7 @@ theorem quaternion_frame_2Qt_even_and_char_row_sums (a b c d t : Int)
     have hr : c % 2 = 0 ∨ c % 2 = 1 := by omega
     rcases hr with hr | hr <;> (rw [hr] at hsq; omega)
   have hd : (d * d) % 2 = d % 2 := by
-    have hq : d = 2 * (d / 2) + d % 2 := (Int.ediv_add_emod d 2).symm
+    have hq : d = 2 * (d / 2) + d % 2 := by omega
     have hsq : d * d = 4 * ((d / 2) * (d / 2)) + 4 * ((d / 2) * (d % 2)) + (d % 2) * (d % 2) := by
       conv => lhs; rw [hq]
       rw [Int.add_mul, Int.mul_add, Int.mul_add, two_mul_two_mul]
@@ -245,7 +245,7 @@ theorem control_4t_plus_2_not_div_4_alpha2_char_zero (t k : Int) :
 
 /-- Theorem 4a: Every integer square is congruent to `0` or `1` modulo `4`. -/
 theorem int_sq_mod4 (z : Int) : (z * z) % 4 = 0 ∨ (z * z) % 4 = 1 := by
-  have hq : z = 2 * (z / 2) + z % 2 := (Int.ediv_add_emod z 2).symm
+  have hq : z = 2 * (z / 2) + z % 2 := by omega
   have hsq : z * z = 4 * ((z / 2) * (z / 2)) + 4 * ((z / 2) * (z % 2)) + (z % 2) * (z % 2) := by
     conv => lhs; rw [hq]
     rw [Int.add_mul, Int.mul_add, Int.mul_add, two_mul_two_mul]
@@ -274,7 +274,7 @@ theorem four_p_not_sum_of_two_squares_mod4 (x y p : Int) (hp : p % 4 = 3) :
   have hx0 : (x * x) % 4 = 0 := by omega
   have hy0 : (y * y) % 4 = 0 := by omega
   have hx_even : x % 2 = 0 := by
-    have hq : x = 2 * (x / 2) + x % 2 := (Int.ediv_add_emod x 2).symm
+    have hq : x = 2 * (x / 2) + x % 2 := by omega
     have hsq : x * x = 4 * ((x / 2) * (x / 2)) + 4 * ((x / 2) * (x % 2)) + (x % 2) * (x % 2) := by
       conv => lhs; rw [hq]
       rw [Int.add_mul, Int.mul_add, Int.mul_add, two_mul_two_mul]
@@ -286,7 +286,7 @@ theorem four_p_not_sum_of_two_squares_mod4 (x y p : Int) (hp : p % 4 = 3) :
     have hr : x % 2 = 0 ∨ x % 2 = 1 := by omega
     rcases hr with hr | hr <;> (rw [hr] at hsq; omega)
   have hy_even : y % 2 = 0 := by
-    have hq : y = 2 * (y / 2) + y % 2 := (Int.ediv_add_emod y 2).symm
+    have hq : y = 2 * (y / 2) + y % 2 := by omega
     have hsq : y * y = 4 * ((y / 2) * (y / 2)) + 4 * ((y / 2) * (y % 2)) + (y % 2) * (y % 2) := by
       conv => lhs; rw [hq]
       rw [Int.add_mul, Int.mul_add, Int.mul_add, two_mul_two_mul]
