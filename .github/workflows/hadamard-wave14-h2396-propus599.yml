@@ -1,0 +1,83 @@
+name: Hadamard Wave 14 H(2396) GS-Propus-599 20-Shard Siege
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/wave14_h2396_propus599.cpp"
+      - ".github/workflows/hadamard-wave14-h2396-propus599.yml"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: "Search duration per shard in seconds"
+        required: false
+        default: "600"
+
+jobs:
+  propus599-siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include:
+          - { shard: 1,  sa: 43, sb: 3,  sd: 23, seed: 140001 }
+          - { shard: 2,  sa: 43, sb: 3,  sd: 23, seed: 140002 }
+          - { shard: 3,  sa: 43, sb: 3,  sd: 23, seed: 140003 }
+          - { shard: 4,  sa: 43, sb: 3,  sd: 23, seed: 140004 }
+          - { shard: 5,  sa: 47, sb: 3,  sd: 13, seed: 140005 }
+          - { shard: 6,  sa: 47, sb: 3,  sd: 13, seed: 140006 }
+          - { shard: 7,  sa: 47, sb: 3,  sd: 13, seed: 140007 }
+          - { shard: 8,  sa: 47, sb: 9,  sd: 5,  seed: 140008 }
+          - { shard: 9,  sa: 47, sb: 9,  sd: 5,  seed: 140009 }
+          - { shard: 10, sa: 47, sb: 9,  sd: 5,  seed: 140010 }
+          - { shard: 11, sa: 33, sb: 17, sd: 27, seed: 140011 }
+          - { shard: 12, sa: 33, sb: 17, sd: 27, seed: 140012 }
+          - { shard: 13, sa: 33, sb: 17, sd: 27, seed: 140013 }
+          - { shard: 14, sa: 33, sb: 17, sd: 27, seed: 140014 }
+          - { shard: 15, sa: 35, sb: 21, sd: 17, seed: 140015 }
+          - { shard: 16, sa: 35, sb: 21, sd: 17, seed: 140016 }
+          - { shard: 17, sa: 35, sb: 21, sd: 17, seed: 140017 }
+          - { shard: 18, sa: 13, sb: 33, sd: 7,  seed: 140018 }
+          - { shard: 19, sa: 13, sb: 33, sd: 7,  seed: 140019 }
+          - { shard: 20, sa: 13, sb: 33, sd: 7,  seed: 140020 }
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile zero-float C++17 GS-Propus solver (-Wall -Wextra -Werror -O3)
+        run: |
+          g++ --version
+          nproc
+          g++ -Wall -Wextra -Werror -O3 -march=native -std=c++17 -pthread \
+            scripts/wave14_h2396_propus599.cpp -o ./propus599
+
+      - name: Positive control sanity test (m=23 -> H(92), E == 0)
+        run: |
+          ./propus599 --m 23 --sa 7 --sb 3 --sd 5 --threads 4 --seconds 5 --seed 20261201 --out H92_CONTROL.txt
+          test -f H92_CONTROL.txt
+
+      - name: Run H(2396) GS-Propus-599 shard ${{ matrix.shard }} (4 threads)
+        run: |
+          SECS="${{ github.event.inputs.seconds || '600' }}"
+          ./propus599 \
+            --m 599 \
+            --sa ${{ matrix.sa }} \
+            --sb ${{ matrix.sb }} \
+            --sd ${{ matrix.sd }} \
+            --threads 4 \
+            --seconds "${SECS}" \
+            --seed ${{ matrix.seed }} \
+            --out "H2396_PROPUS_WITNESS_shard_${{ matrix.shard }}.txt" | tee "shard_${{ matrix.shard }}.log"
+
+      - name: Upload shard log and any H(2396) witness
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave14-h2396-propus599-shard-${{ matrix.shard }}
+          path: |
+            shard_${{ matrix.shard }}.log
+            H2396_PROPUS_WITNESS_shard_*.txt
+          if-no-files-found: warn
