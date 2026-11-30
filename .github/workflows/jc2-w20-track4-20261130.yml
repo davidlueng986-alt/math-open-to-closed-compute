@@ -1,0 +1,19 @@
+name: JC2 Wave 20 Track 4 (C* x P* Cross-Fusion & Q* Prime-m Immunity, Lean 4.36.0)
+
+on:
+  push:
+    branches: [ci/jc2-w20-track4-20261130]
+    paths:
+      - 'jobs/jc2-w20-track4/**'
+      - '.github/workflows/jc2-w20-track4-20261130.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Lean 4.36.0 verification
+        run: bash jobs/jc2-w20-track4/verify.sh
