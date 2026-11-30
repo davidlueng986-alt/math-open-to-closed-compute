@@ -1,0 +1,107 @@
+name: Hadamard Wave 12 u10-sym84 Un-Spiked 2+2 Cyclotomic MITM
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_min_cost:
+        description: "Maximum min_cost bound for un-spiked max|W|<=13 sector (default: 32)"
+        required: false
+        default: "32"
+
+jobs:
+  mitm-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile zero-float C++17 2+2 cyclotomic MITM solver
+        run: |
+          g++ -Wall -Wextra -Werror -O3 -std=c++17 -pthread \
+            scripts/wave12_u10_unspiked_mitm.cpp -o wave12_u10_unspiked_mitm
+
+      - name: Run shard ${{ matrix.shard }} / 20 (4 inequivalent Z_6 projections)
+        run: |
+          MAX_MC="${{ inputs.max_min_cost || '32' }}"
+          ./wave12_u10_unspiked_mitm \
+            --shard ${{ matrix.shard }} \
+            --num-shards 20 \
+            --max-min-cost "${MAX_MC}" \
+            --threads 0 | tee shard_${{ matrix.shard }}.log
+
+      - name: Upload shard summary, log, and any witnesses
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave12-u10-shard-${{ matrix.shard }}
+          path: |
+            shard_${{ matrix.shard }}_summary.json
+            shard_${{ matrix.shard }}.log
+            witness_*.txt
+          if-no-files-found: warn
+
+  aggregate:
+    needs: mitm-shard
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all shard artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: wave12-u10-shard-*
+          merge-multiple: true
+          path: results
+
+      - name: Aggregate exact zero-float decision across all 80 Z_6 projections
+        run: |
+          python3 - << 'EOF'
+          import glob, json, os
+
+          files = sorted(glob.glob("results/shard_*_summary.json"))
+          tot = {
+              "shards_completed": len(files),
+              "total_orbits": 0,
+              "unsat_cost": 0,
+              "unsat_psd": 0,
+              "unsat_mitm": 0,
+              "truncated": 0,
+              "stage1_hits": 0,
+              "stage2_hits": 0,
+              "max_shard_sec": 0.0,
+          }
+          for f in files:
+              d = json.load(open(f))
+              for k in ["total_orbits", "unsat_cost", "unsat_psd", "unsat_mitm", "truncated", "stage1_hits", "stage2_hits"]:
+                  tot[k] += d[k]
+              tot["max_shard_sec"] = max(tot["max_shard_sec"], float(d.get("elapsed_sec", 0.0)))
+
+          if tot["stage1_hits"] > 0:
+              verdict = "WITNESS_FOUND"
+          elif tot["shards_completed"] == 20 and tot["truncated"] == 0:
+              verdict = "REFUTED"
+          else:
+              verdict = "BLOCKED"
+          tot["global_verdict"] = verdict
+
+          with open("wave12_global_summary.json", "w") as out:
+              json.dump(tot, out, indent=2)
+
+          print(json.dumps(tot, indent=2))
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a") as sf:
+                  sf.write(f"## Wave 12 u10-sym84 Un-Spiked 2+2 Cyclotomic MITM — **{verdict}**\n\n")
+                  sf.write("```json\n" + json.dumps(tot, indent=2) + "\n```\n")
+          EOF
+
+      - name: Upload global summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave12-u10-global-summary
+          path: wave12_global_summary.json
