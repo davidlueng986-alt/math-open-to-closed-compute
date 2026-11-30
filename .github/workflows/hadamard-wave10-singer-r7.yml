@@ -1,0 +1,45 @@
+name: Hadamard Wave 10 Singer r=7 (H(796)) Multi-Core Solver
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_ms:
+        description: 'Search duration per matrix job in milliseconds'
+        required: false
+        default: '120000'
+        type: string
+
+jobs:
+  singer-r7-search:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: r7-u3333-z22
+            args: "7 3 3 3 3 1"
+          - name: r7-u3333-z4
+            args: "7 3 3 3 3 0"
+          - name: r7-u3-3-12-12-z4
+            args: "7 3 3 12 12 0"
+          - name: r7-u3-3-12-12-z22
+            args: "7 3 3 12 12 1"
+          - name: r7-u3-12-12-12-z4
+            args: "7 3 12 12 12 0"
+          - name: r7-u3-3-6-6-z4
+            args: "7 3 3 6 6 0"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile exact zero-float C++17 solver
+        run: |
+          g++ -O3 -march=native -std=c++17 -pthread scripts/wave10_singer_r7.cpp -o wave10_singer_r7
+          nproc
+
+      - name: Run multi-core Parseval ILS-Tabu (${{ matrix.name }})
+        run: |
+          NTH=$(nproc)
+          DUR="${{ github.event.inputs.duration_ms || '120000' }}"
+          ./wave10_singer_r7 ${{ matrix.args }} "$DUR" "$NTH"
