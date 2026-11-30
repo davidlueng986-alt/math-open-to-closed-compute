@@ -145,7 +145,7 @@ theorem sumInt_ge_mul_const (xs : List Int) (c : Int) (h : ∀ x ∈ xs, c ≤ x
   induction xs with
   | nil =>
     simp only [List.length_nil, sumInt, Int.ofNat_zero, Int.zero_mul]
-    omega
+    exact Int.le_refl 0
   | cons a as ih =>
     have ha : c ≤ a := h a (List.Mem.head as)
     have has : ∀ x ∈ as, c ≤ x := fun x hx => h x (List.Mem.tail a hx)
@@ -230,9 +230,7 @@ theorem edgeProdSum_le_edgeAddSum (edges : List (Nat × Nat))
     (hcap : ∀ p ∈ edges, p.1 ≤ 2 ∧ p.2 ≤ 2) :
     edgeProdSum edges ≤ edgeAddSum edges := by
   induction edges with
-  | nil =>
-    simp only [edgeProdSum, edgeAddSum]
-    omega
+  | nil => exact Nat.le_refl 0
   | cons p ps ih =>
     have hp := hcap p (List.Mem.head ps)
     have hps : ∀ q ∈ ps, q.1 ≤ 2 ∧ q.2 ≤ 2 := fun q hq => hcap q (List.Mem.tail p hq)
@@ -246,9 +244,7 @@ theorem edgeProdSum_eq_implies_mod4 (edges : List (Nat × Nat))
     (heq : edgeProdSum edges = edgeAddSum edges) :
     edgeAddSum edges % 4 = 0 := by
   induction edges with
-  | nil =>
-    simp only [edgeAddSum]
-    omega
+  | nil => rfl
   | cons p ps ih =>
     have hp := hcap p (List.Mem.head ps)
     have hps : ∀ q ∈ ps, q.1 ≤ 2 ∧ q.2 ≤ 2 := fun q hq => hcap q (List.Mem.tail p hq)
@@ -280,9 +276,7 @@ theorem n_barbell_le_160 (edges : List (Nat × Nat)) (nBarbell : Nat)
 theorem sumNat_le_mul_cap (xs : List Nat) (cap : Nat) (h : ∀ x ∈ xs, x ≤ cap) :
     sumNat xs ≤ xs.length * cap := by
   induction xs with
-  | nil =>
-    simp only [sumNat, List.length_nil, Nat.zero_mul]
-    omega
+  | nil => exact Nat.zero_le _
   | cons a as ih =>
     have ha : a ≤ cap := h a (List.Mem.head as)
     have has : ∀ x ∈ as, x ≤ cap := fun x hx => h x (List.Mem.tail a hx)
@@ -339,7 +333,7 @@ PART 2: TARGET 2 — ROUTE A SMALL-GIRTH MODULAR LOCK BREAKERS (`ell = 5, 6`)
 section RouteAModularLockBreakers
 
 private theorem pow_pos_of_pos (b : Nat) (hb : 0 < b) : ∀ k : Nat, 0 < b ^ k
-  | 0 => by decide
+  | 0 => by rw [Nat.pow_zero]; exact Nat.zero_lt_one
   | k + 1 => by
     have ih := pow_pos_of_pos b hb k
     rw [Nat.pow_succ]

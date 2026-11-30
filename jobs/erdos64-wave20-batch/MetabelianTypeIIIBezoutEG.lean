@@ -780,7 +780,10 @@ theorem degenerate_same_coset (S : SymGenSet G) (s t : G)
         | ⟨4, _⟩ => exact ⟨t, ht, h_v4_t⟩
         | ⟨5, _⟩ => exact ⟨ι s, S.symm s hs, mul_inv_cancel_right' b s⟩
         | ⟨6, _⟩ => exact ⟨ι t, S.symm t ht, h_v6_invt⟩
-        | ⟨7, _⟩ => exact ⟨s, hs, inv_mul' s⟩
+        | ⟨7, _⟩ =>
+          refine ⟨s, hs, ?_⟩
+          dsimp only [nextIdx]
+          exact inv_mul' s
     }⟩
 
 end MetabelianCayley

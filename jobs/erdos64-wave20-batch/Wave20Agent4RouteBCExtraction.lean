@@ -970,8 +970,7 @@ theorem return_closed_even_avoids_pow3 (m b q r k : Nat)
     (heven : (r + m * q) % 2 = 0) :
     ¬ IsPow3Cycle (r + m * q + 2 * (k + 1) * b) := by
   have h2 : r + m * q + 2 * (k + 1) * b = 2 * ((r + m * q) / 2 + (k + 1) * b) := by
-    rw [Nat.mul_add]
-    have hmul : 2 * ((k + 1) * b) = 2 * (k + 1) * b := (Nat.mul_assoc 2 (k + 1) b).symm
+    rw [Nat.mul_add, ← Nat.mul_assoc 2 (k + 1) b]
     omega
   rw [h2]
   exact even_never_pow3 ((r + m * q) / 2 + (k + 1) * b)
@@ -982,8 +981,7 @@ theorem shortcut_rung_even_avoids_pow3 (b q e k : Nat)
     (heven : (e + b) % 2 = 0) :
     ¬ IsPow3Cycle ((e + b) + 2 * k * (b + q)) := by
   have h2 : (e + b) + 2 * k * (b + q) = 2 * ((e + b) / 2 + k * (b + q)) := by
-    rw [Nat.mul_add]
-    have hmul : 2 * (k * (b + q)) = 2 * k * (b + q) := (Nat.mul_assoc 2 k (b + q)).symm
+    rw [Nat.mul_add, ← Nat.mul_assoc 2 k (b + q)]
     omega
   rw [h2]
   exact even_never_pow3 ((e + b) / 2 + k * (b + q))

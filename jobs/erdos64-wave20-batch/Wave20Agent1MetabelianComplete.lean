@@ -1471,7 +1471,9 @@ theorem commutator_power_of_two_cycle {k : Nat} (M : MetabelianModule k) (hk : 2
   | Or.inl hv0 =>
     left
     refine ⟨⟨by decide, rep4_red_1, ?_, ?_⟩, rfl⟩
-    · rw [evalWalk_rep4 M hk 1, nsmul_one, hv0, neg_zero]
+    · rw [evalWalk_rep4 M hk 1, nsmul_one]
+      change (M.neg v, 0) = (M.zero, 0)
+      rw [hv0, neg_zero]
     · intro i j hij hj hcoll
       have ⟨d, hd1, hdn, _⟩ := rep4_collision_implies_nsmul_zero M hk 1 i j hij hj hcoll
       omega
@@ -1480,7 +1482,9 @@ theorem commutator_power_of_two_cycle {k : Nat} (M : MetabelianModule k) (hk : 2
     | Or.inl h2v0 =>
       right; left
       refine ⟨⟨by decide, rep4_red_2, ?_, ?_⟩, rfl⟩
-      · rw [evalWalk_rep4 M hk 2, nsmul_neg_right, h2v0, neg_zero]
+      · rw [evalWalk_rep4 M hk 2, nsmul_neg_right]
+        change (M.neg (nsmul M 2 v), 0) = (M.zero, 0)
+        rw [h2v0, neg_zero]
       · intro i j hij hj hcoll
         have ⟨d, hd1, hdn, hdv⟩ := rep4_collision_implies_nsmul_zero M hk 2 i j hij hj hcoll
         have hd : d = 1 := by omega

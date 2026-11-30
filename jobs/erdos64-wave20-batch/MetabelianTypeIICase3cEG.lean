@@ -405,6 +405,7 @@ def countSameCoset (w : List Step) : Nat :=
       else acc2) acc) 0
   pairs
 
+set_option maxRecDepth 4096 in
 theorem same_coset_pair_counts :
     countSameCoset w16Minus = 5 ∧ countSameCoset w16Plus = 5 := by
   decide
