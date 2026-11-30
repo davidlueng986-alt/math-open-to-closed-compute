@@ -195,6 +195,8 @@ theorem base3Weight_pow3_mul_sub_one (k q : Nat) (hq : q ≥ 1) :
     have hdiv : (3 ^ (k + 1) * q - 1) / 3 = 3 ^ k * q - 1 := by omega
     unfold base3Weight
     simp only [hne, ↓reduceDIte, hmod, hdiv]
+    have hif : (if (2 : Nat) = 0 then 0 else 1) = 1 := rfl
+    rw [hif]
     omega
 
 theorem base3DigitSum_pow3_mul_sub_one (k q : Nat) (hq : q ≥ 1) :
