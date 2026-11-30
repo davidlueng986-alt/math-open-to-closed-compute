@@ -182,9 +182,10 @@ theorem listSqSum_le_length_mul_sq (xs : List Int) (E : Int)
     have hxsq : x * x ≤ E * E := int_sq_le_sq_of_abs_le hx.1 hx.2
     have htl : listSqSum tl ≤ (tl.length : Int) * (E * E) :=
       ih fun y hy => hbound y (by simp [hy])
+    have h1 : ((1 : Nat) : Int) = 1 := rfl
     have hlen : ((tl.length + 1 : Nat) : Int) * (E * E)
         = (tl.length : Int) * (E * E) + E * E := by
-      rw [Int.natCast_add, Int.add_mul, Int.one_mul]
+      rw [Int.natCast_add, h1, Int.add_mul, Int.one_mul]
     rw [hlen]
     omega
 
@@ -288,7 +289,8 @@ theorem cauchy_schwarz_int (xs : List (Int × Int)) :
                 _ = A * a * a * B := (Int.mul_assoc (A * a) a B).symm
             have e2 : a * a * (D * D) = a * a * D * D := (Int.mul_assoc (a * a) D D).symm
             have e3 : A * (A * B) = A * A * B := (Int.mul_assoc A A B).symm
-            rw [e1, e2, e3]
+            have e4 : A * (D * D) = A * D * D := (Int.mul_assoc A D D).symm
+            rw [e1, e2, e3, e4]
             omega
           rw [lhs1, lhs2, rhs1, rhs2]
           have distA :
@@ -496,14 +498,15 @@ theorem grh_exceptional_set_chebyshev_bound {L : DirichletLSystem}
         have hmul : 0 ≤ ((-min) - M_min) * ((-min) + M_min) := Int.mul_nonneg h1 h2
         have hfact : ((-min) - M_min) * ((-min) + M_min) = min * min - M_min * M_min := by
           rw [Int.sub_mul, Int.mul_add, Int.mul_add, Int.neg_mul, Int.mul_neg, Int.neg_neg]
-          rw [Int.mul_comm M_min (-min), Int.mul_neg]
+          rw [Int.mul_comm M_min (-min)]
           omega
         rw [hfact] at hmul
         omega
       have htl := ih fun q hq => hys q (by simp [hq])
+      have h1 : ((1 : Nat) : Int) = 1 := rfl
       have hlen : ((tl.length + 1 : Nat) : Int) * (M_min * M_min)
           = (tl.length : Int) * (M_min * M_min) + M_min * M_min := by
-        rw [Int.natCast_add, Int.add_mul, Int.one_mul]
+        rw [Int.natCast_add, h1, Int.add_mul, Int.one_mul]
       rw [hlen]
       omega
   exact Int.le_trans (hlower exc h_exc_zero) h_bessel_grh
