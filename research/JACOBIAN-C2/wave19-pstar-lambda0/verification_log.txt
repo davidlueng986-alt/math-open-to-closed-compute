@@ -1,0 +1,25 @@
+============================================================================
+WAVE 19 (JC2 P* WALL A & WALL B) EXACT SYMBOLIC VERIFICATION (ZERO FLOATS)
+============================================================================
+
+[1] WALL A (r = 1, Lambda = 0): PEELING ODE & SUB-LEADING CASCADE
+  PASS [1A]: Finite-x r=1 (Lambda=0) leading Jacobian J(t^(mK) p0, t^(-mK) h^m) = mK * d/du(h^m p0) exact.
+  PASS [1B]: General-nu Wall A sub-leading identity (mK+nu)p_hat(h^m)' + mK p_hat' h^m = (nu/(mK)) r_nu/h^m exact.
+  PASS [1C]: Theorem A2++ formal residue [H^(-1)](F'(H) * Q^(j/m)) = 0 verified across 34 (m, j) cases (m=2..5).
+  PASS [1D]: Theorem A3 (e_i=0 first-polar-term uniqueness & tau < mK) verified across 1100 configs (0 ties, 0 escapes).
+  PASS [1E]: Corollary A4+ (m=3, K=1, a_i=1, e_i=1, nu=1) zero ties & tau < 3 verified (closes y^3(ty-1)^3!).
+
+[2] WALL B (INFINITY MONIC ASYMMETRIC TWO-FACTOR y^a (y - lam x)^b, a != b)
+  PASS [2A]: Theorem B2 s^(-1) rank=(d-1), 1-dim cokernel, exact Pochhammer recursion & all r_k != 0 verified for 9 pairs (incl. (2,4)).
+  PASS [2B]: Theorem B3 Wall B pole-order gap deg(den(H0^(m-1)*p0)) = (a0-1)+(a1-1) >= 1 verified for all m=2..4.
+  PASS [2C]: Theorem B4 [eps^2] Q^(3/2) = (3/2)*H0*Q_{d-2} + (3/8)*Q_{d-1}^2/H0 exact (forces rad(H0) | Q_{d-1}).
+
+[3] MANDATORY CONTROL-SYSTEM SANITY TESTS
+  PASS [Control (i)]: Valid char-0 tame towers Q = y + (x+y^2)^m (m=2..6) satisfy J=1 & Wall A D_h=1 exemption holds.
+  PASS [Control (ii)]: Non-Keller proper powers (J=0) escape because C0 = 0 kills the linear numerator u/(mK).
+  PASS [Control (iii)]: Char-p Frobenius maps (p=2,3,5) satisfy J = 1 mod p (F'(H) = p*H^(p-1) = 0 mod p).
+  PASS [Control (iv)]: Alpoge 3D check passed: det J = 1 for 3D lifts of both Wall A & Wall B faces.
+
+============================================================================
+ALL WAVE 19 SYMBOLIC VERIFICATIONS & CONTROL TESTS PASSED (ZERO FLOATS)!
+============================================================================
