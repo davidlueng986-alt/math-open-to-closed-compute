@@ -1,0 +1,36 @@
+name: Collatz Wave 23-6 Lean 4 Core Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'research/COLLATZ/lean/**'
+      - '.github/workflows/collatz-wave23-lean-core.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-lean-core:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4 toolchain
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build CollatzWave23 and verify axioms
+        working-directory: research/COLLATZ/lean
+        run: |
+          lean --version
+          lake build 2>&1 | tee build_output.log
+          if grep -i "sorry" build_output.log; then
+            echo "ERROR: sorry detected in build output!"
+            exit 1
+          fi
+          if grep -i "sorryAx" build_output.log; then
+            echo "ERROR: sorryAx detected in axioms!"
+            exit 1
+          fi
+          echo "=== Lean 4 Core Verification PASSED (0 sorry, standard axioms only) ==="

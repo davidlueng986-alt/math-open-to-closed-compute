@@ -1,0 +1,6 @@
+name = "CollatzWave23"
+version = "0.1.0"
+defaultTargets = ["CollatzWave23"]
+
+[[lean_lib]]
+name = "CollatzWave23"
