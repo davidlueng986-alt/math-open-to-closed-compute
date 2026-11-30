@@ -70,14 +70,13 @@ theorem singer_diophantine_no_nonzero_solution
   have hn1 := int_sq_ge_neg z1
   have hn2 := int_sq_ge_neg z2
   have hn3 := int_sq_ge_neg z3
-  let S : Int := z0 * z0 + z1 * z1 + z2 * z2 + z3 * z3
-  have hS : S ≥ 1 := by
+  have hS : z0 * z0 + z1 * z1 + z2 * z2 + z3 * z3 ≥ 1 := by
     rcases h_nz with h0 | h1 | h2 | h3
     · have := int_sq_ge_one_of_ne_zero z0 h0; omega
     · have := int_sq_ge_one_of_ne_zero z1 h1; omega
     · have := int_sq_ge_one_of_ne_zero z2 h2; omega
     · have := int_sq_ge_one_of_ne_zero z3 h3; omega
-  have hprod : (4 * u - 4) * (S - 1) ≥ 0 :=
+  have hprod : (4 * u - 4) * ((z0 * z0 + z1 * z1 + z2 * z2 + z3 * z3) - 1) ≥ 0 :=
     Int.mul_nonneg (by omega) (by omega)
   rw [Int.mul_sub, Int.mul_one, Int.sub_mul] at hprod
   omega
