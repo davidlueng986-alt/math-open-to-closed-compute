@@ -1,0 +1,19 @@
+name: Goldbach Wave 10 GRH -> Nodes B1 & B2 Bridge (Lean 4.36.0)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/goldbach-wave10-grh-bridge/**'
+      - '.github/workflows/goldbach-wave10-grh-bridge.yml'
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run Lean 4.36.0 & exact Python verification
+        run: bash jobs/goldbach-wave10-grh-bridge/verify.sh
