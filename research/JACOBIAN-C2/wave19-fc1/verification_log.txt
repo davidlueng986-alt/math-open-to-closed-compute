@@ -1,0 +1,21 @@
+=== [T1] Theorem 1: Divided-Power Integrality & Wilson-Witt Mod-p^2 Law (Tame Char-0) ===
+  p=2: Wilson-Witt & Hochschild-Witt cocycle EXACT (Phi_p(x)=1, Phi_p(y)=0)
+  p=3: Wilson-Witt & Hochschild-Witt cocycle EXACT (Phi_p(x)=0, Phi_p(y)=x**2 + y)
+  p=5: Wilson-Witt & Hochschild-Witt cocycle EXACT (Phi_p(x)=0, Phi_p(y)=0)
+  [PASS] T1 verified on degree-(4,8) tame Keller automorphism.
+
+=== [T2 & T3] Kernel Smoothness, Cartier Cascade, Image-Kernel Duality & Unipotent p-Curvature ===
+  Laurent CE2 p=3: Delta^(2)(x) mod 3 = (-x**2*y + x)/y**4 (NONZERO, in ker D_P)
+  Laurent CE2 p=5: Delta^(4)(x) mod 5 = (-x**4*y**2 + x**3*y + x**2)/y**7 (NONZERO, in ker D_P)
+  Laurent CE2 p=3: Exact Cartier Cascade Delta^(5)(x) == (D_P(c_1))^3 * P mod 3 VERIFIED!
+  Tame p=3: Exact Taylor-slice reconstruction & Image-Kernel Duality VERIFIED for f=x**2*y**3 (r_top=x**4*y**3 - x**2*y**4 + x*y**3 + y**5)
+  Tame p=5: Exact Taylor-slice reconstruction & Image-Kernel Duality VERIFIED for f=x**2*y**3 (r_top=2*x**12 + 2*x**10*y - 2*x**9 - 2*x**7*y - 2*x**6 - 2*x**5*y**2 + 2*x**4*y - x**3*y**3 + 2*x**3 + 2*x**2*y**5 + x**2*y**2 + x*y**4 + 2*y**6)
+
+=== [T4] 4-Control-System Sanity Audit & Refutation Witnesses ===
+  Control (ii) Char-3 Frobenius mod-p^k lifts (k=2,3,4): J = 1 - (-p x^2)^k, N_p = 2, Phi_p = 0 [REFUTES fixed-k mod-p^k closure!]
+  Control (ii) Char-5 Frobenius mod-p^k lifts (k=2,3,4): J = 1 - (-p x^4)^k, N_p = 2, Phi_p = 0 [REFUTES fixed-k mod-p^k closure!]
+  Control (iii) Laurent CE2: 2-to-1 covering (x,y)->(-x,-y), J=1 in char 0, integral Delta^(k), yet Delta^(p-1)(x) != 0 mod p [PASS]
+  Control (iv) 3D Nagata wild automorphism: det(J_3D) = 1 EXACT; 3D surface fiber H^1_dR=0 does NOT imply A^2 (e.g. xy+z^2=1 has H^2_dR=C) [PASS]
+  Control (v) Danielewski P = x + x^2 y: nabla P != 0, D_P^p = 0 mod p, yet Delta^(p-1)(x) = x^p != 0 mod p for all p [PASS]
+
+ALL EXACT SYMPY VERIFICATIONS PASSED (ZERO FLOATS)!
