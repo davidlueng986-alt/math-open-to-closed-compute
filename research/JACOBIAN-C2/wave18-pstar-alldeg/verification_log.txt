@@ -1,0 +1,33 @@
+============================================================================
+WAVE 18 (JC2 P* + A1-S ALL-DEGREE SIEGE) EXACT SYMBOLIC VERIFICATION
+============================================================================
+
+[1] UNIFIED UNIVERSAL m-TH ROOT PEELING ODE IDENTITIES (FINITE x & x = oo)
+  PASS [1A]: Finite-x rational-slope Jacobian identity J_{t,y}(tau^a f, tau^b g) exact.
+  PASS [1B]: Infinity weighted Jacobian identity J_{x,y}(s^a f, s^b g) exact.
+  PASS [1C]: Universal integrating-factor identity d/du(h^{m - Lam/K} p) = (C0/K) h^{-Lam/K} exact.
+  PASS [1D]: Universal r=1 (Lam=0) exact rational solution p(u) = (u+C)/(m*K*h^m) verified for all m, K, h.
+  PASS [1E]: Infinity monic asymmetric 2-factor resonant ODE solution exact for all m, u_w, a0 != a1.
+
+[2] ALL-DEGREE INFINITY NON-MONIC & FINITE-x PROPER-POWER EXHAUSTIVE SWEEP
+  PASS [2A]: Checked 10836 infinity non-monic (c>=1) configurations: 0 ODE escapes (N_r>=2 or L<=1 or root-res).
+  PASS [2A-audit]: Crucial N_r = 1 audit! H = x^c*(y - lam*x^{v_w})^{a1} (u_w=1, s=1, a0=0, N_r=1)
+                   ADMITS exact rational ODE solution when c != a1 (only c = a1 hits Lam*a1 = K)!
+
+[3] COMPLETE deg_y(Q) = 6 PROPER-POWER AUDIT (FINITE x & x = oo)
+  Finite-x y^2*(t^r*y - 1)^4 [W17 closed]        : escaping slopes p/q = ['1/1', '3/1']
+  Finite-x y^4*(t^r*y - 1)^2                     : escaping slopes p/q = ['1/1']
+  Finite-x y^2*(t^r*y - l1)^2*(t^r*y - l2)^2     : escaping slopes p/q = ['1/1']
+  Finite-x y^3*(t^r*y - 1)^3                     : escaping slopes p/q = ['1/1']
+  Finite-x y^2*(t^r*y - 1)^2 [sub-edge d0=4]     : escaping slopes p/q = ['1/1']
+  Finite-x y^2*(t^p*y^2 - 1)^2 [frac q=2]        : escaping slopes p/q = ['1/2']
+
+[4] MANDATORY CONTROL-SYSTEM SANITY TESTS
+  PASS [Control (i)]: Non-Keller [y(t^r y - 1)^2]^m and [x(y^2 - x)]^m admit J=0 mates (m=2..5).
+  PASS [Control (ii)]: Char-p Frobenius (p|m for p=2,3,5; p=3|d=6 with 3 nmid m=2) satisfy J = 1 mod p.
+  PASS [Control (iii)]: Alpoge 3D check passed: det J(x, y, z + [x(y^2-x)]^m) = 1 (dimension-2 specific).
+  PASS [Control (iv)]: Valid char-0 tame Keller towers Q = y + (x + y^2)^m (m=2..6) pass with zero false contradictions.
+
+============================================================================
+ALL WAVE 18 SYMBOLIC VERIFICATIONS & CONTROL TESTS PASSED (ZERO FLOATS)!
+============================================================================
