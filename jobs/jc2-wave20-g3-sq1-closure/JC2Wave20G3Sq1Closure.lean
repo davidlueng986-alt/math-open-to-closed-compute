@@ -1,6 +1,6 @@
 /-
   JC2 Wave 20 Siege (Track JC2-W20-1 — Tactical Collar W0)
-  Pure Lean 4.36.0 Core Formalization (zero imports, zero sorry, -DwarningAsError=true)
+  Pure Lean 4.36.0 Core Formalization (zero imports, complete proofs, -DwarningAsError=true)
 
   Core algebraic and combinatorial obstructions closing BOTH remaining genus-3 A^2 = 1
   Keller line-pencil triples:
