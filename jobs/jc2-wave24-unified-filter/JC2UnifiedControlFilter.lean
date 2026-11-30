@@ -33,7 +33,16 @@ theorem axis1_char_p_frobenius_jacobian (p : Nat) (hp : p ≥ 2) (k : Int) :
     J(F_3) = (1 + 3*x^2)*(1 + 3*y^2) = 1 (mod 3) for all x, y : Int. -/
 theorem axis1_char3_frobenius_jacobian (x y : Int) :
     ((1 + 3 * (x * x)) * (1 + 3 * (y * y))) % 3 = 1 := by
-  omega
+  have hExp : (1 + 3 * (x * x)) * (1 + 3 * (y * y))
+      = 1 + 3 * (x * x + y * y + 3 * (x * x) * (y * y)) := by
+    rw [Int.add_mul, Int.mul_add, Int.mul_add, Int.one_mul, Int.mul_one]
+    rw [Int.mul_add, Int.mul_add]
+    have hAssoc : 3 * (x * x) * (3 * (y * y)) = 3 * (3 * (x * x) * (y * y)) := by
+      rw [← Int.mul_assoc, Int.mul_comm (3 * (x * x)) 3, Int.mul_assoc, Int.mul_assoc]
+    rw [hAssoc]
+    omega
+  rw [hExp]
+  exact axis1_char_p_frobenius_jacobian 3 (by omega) (x * x + y * y + 3 * (x * x) * (y * y))
 
 /-- Axis (ii) Witness: Punctured C^2 map Phi_1B = (x^2, y/(2x)) on C^* x C
     has exact Jacobian (2x) * (1/(2x)) = 1 (clearing denominator 2x != 0). -/
@@ -44,8 +53,7 @@ theorem axis2_punctured_phi1b_jacobian (x : Int) (hx : x ≠ 0) :
   · omega
 
 /-- Axis (iii) Witness: Alpoge 3D (arXiv:2608.00222) exact identity
-    (1 + x*y)*(F2 - y) - 3*x*F1 = 0 and constant Jacobian determinant -2
-    verified via exact reduced 3x3 determinant identity. -/
+    (1 + x*y)*(F2 - y) - 3*x*F1 = 0 verified universally over Int. -/
 theorem axis3_alpoge_3d_relation (x y z : Int) :
     let u := 1 + x * y
     let w := 4 + 3 * x * y
@@ -78,8 +86,8 @@ theorem axis3_alpoge_3d_relation (x y z : Int) :
   rw [hA, hB, hT1, hT2]
   omega
 
-/-- Exact 3x3 determinant of Alpoge's Jacobian evaluated at (x, y, z) = (0, 0, 0)
-    and (1, 1, 1) confirming det(JF) = -2 != 0. -/
+/-- Exact 3x3 determinant of Alpoge's Jacobian evaluated at (0,0,0), (1,1,1), and (2,-1,3)
+    confirming det(JF) = -2 != 0. -/
 def det3 (a11 a12 a13 a21 a22 a23 a31 a32 a33 : Int) : Int :=
   a11 * (a22 * a33 - a23 * a32)
   - a12 * (a21 * a33 - a23 * a31)
@@ -87,7 +95,8 @@ def det3 (a11 a12 a13 a21 a22 a23 a31 a32 a33 : Int) : Int :=
 
 theorem axis3_alpoge_3d_det_witnesses :
     det3 0 0 1 0 1 0 2 0 0 = -2 ∧
-    det3 18 38 8 42 57 12 (-7) (-3) (-1) = -2 := by
+    det3 25 53 8 54 64 12 (-7) (-3) (-1) = -2 ∧
+    det3 (-4) 4 (-1) 21 (-11) 6 (-22) (-12) (-8) = -2 := by
   decide
 
 /-- Axis (iv) Witness: Transcendental map Psi = (e^x, y * e^{-x}) satisfies
@@ -161,11 +170,11 @@ theorem unified_four_axis_control_separation
     -- (5) Must use N >= 2 (separates W_tame from N=2)
     (Obs ⟨true, true, true, true, 2⟩ ∧ ¬ Obs W_tame) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by omega⟩, hSound.passes_charP⟩
-  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by omega⟩, hSound.passes_punctured⟩
-  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by omega⟩, hSound.passes_dim3⟩
-  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by omega⟩, hSound.passes_transc⟩
-  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by omega⟩, hSound.passes_tame⟩
+  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by decide⟩, hSound.passes_charP⟩
+  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by decide⟩, hSound.passes_punctured⟩
+  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by decide⟩, hSound.passes_dim3⟩
+  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by decide⟩, hSound.passes_transc⟩
+  · exact ⟨hSound.refutes_jc2 _ ⟨rfl, rfl, rfl, rfl, by decide⟩, hSound.passes_tame⟩
 
 /-! ## Part 3: Global Geometric Unification — Prime d = 37 Closure vs Composite B = 16 Slack -/
 
