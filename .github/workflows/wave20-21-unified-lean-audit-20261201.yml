@@ -1,0 +1,75 @@
+name: Waves 20-21 Unified 10-File Lean 4.36.0 Audit (2026-12-01)
+
+on:
+  push:
+    branches:
+      - ci/wave20-21-unified-lean-audit-20261201
+  workflow_dispatch:
+
+jobs:
+  unified-lean-audit:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout unified audit branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch all 10 Waves 20-21 Lean files and run non-aborting audit
+        shell: bash
+        run: |
+          set +e
+          git config --global --add safe.directory '*'
+          WORKDIR="$(pwd)"
+
+          declare -a ENTRIES=(
+            "ci/jc2-w20-qstar-m3r2-20261130|research/JACOBIAN-C2/wave20-qstar-m3r2/JC2QStarM3R2W20.lean"
+            "ci/jc2-w20-qstar-m3allr-20261130|research/JACOBIAN-C2/wave20-qstar-m3allr/JC2QStarM3AllRW20.lean"
+            "ci/jc2-w20-qstar-genma-20261130|research/JACOBIAN-C2/wave20-qstar-genma/JC2QStarGenMAW20.lean"
+            "ci/jc2-w20-qstar-obs2-20261130|research/JACOBIAN-C2/wave20-qstar-obs2/JC2QStarObs2W20.lean"
+            "ci/jc2-w20-qstar-global-20261130|research/JACOBIAN-C2/wave20-qstar-global/JC2QStarGlobalW20.lean"
+            "ci/jc2-w21-qstar-m4r2-20261130|research/JACOBIAN-C2/wave21-qstar-m4r2/JC2QStarM4R2W21.lean"
+            "ci/jc2-w21-qstar-m4allr-20261130|research/JACOBIAN-C2/wave21-qstar-m4allr/JC2QStarM4AllRW21.lean"
+            "ci/jc2-w21-qstar-highmult-20261130|research/JACOBIAN-C2/wave21-qstar-highmult/JC2QStarHighMultW21.lean"
+            "ci/jc2-w21-qstar-univnorm-20261130|research/JACOBIAN-C2/wave21-qstar-univnorm/JC2QStarUnivNormW21.lean"
+            "ci/jc2-w21-qstar-obs2rec-20261130|research/JACOBIAN-C2/wave21-qstar-obs2rec/JC2QStarObs2RecW21.lean"
+          )
+
+          OVERALL_RC=0
+          echo "=== WAVES 20-21 UNIFIED 10-FILE LEAN 4.36.0 AUDIT ==="
+
+          for entry in "${ENTRIES[@]}"; do
+            BRANCH="${entry%%|*}"
+            FILEPATH="${entry#*|}"
+            BASENAME="$(basename "$FILEPATH")"
+            echo ""
+            echo "------------------------------------------------------------"
+            echo "Auditing: $FILEPATH (branch: $BRANCH)"
+            git fetch origin "$BRANCH" --depth=1
+            git checkout "origin/$BRANCH" -- "$FILEPATH"
+            if [ ! -f "$WORKDIR/$FILEPATH" ]; then
+              echo "RESULT $BASENAME: MISSING_FILE"
+              OVERALL_RC=1
+              continue
+            fi
+
+            LOGFILE="/tmp/${BASENAME}.log"
+            (cd /opt/mathlib4 && lake env lean -DwarningAsError=true "$WORKDIR/$FILEPATH") > "$LOGFILE" 2>&1
+            RC=$?
+            cat "$LOGFILE"
+
+            SORRY_CNT=$(grep -cE 'sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler' "$LOGFILE")
+            if [ "$RC" -eq 0 ] && [ "$SORRY_CNT" -eq 0 ]; then
+              echo "RESULT $BASENAME: PASS (rc=0, axiom_bad=0)"
+            else
+              echo "RESULT $BASENAME: FAIL (rc=$RC, axiom_bad=$SORRY_CNT)"
+              OVERALL_RC=1
+            fi
+          done
+
+          echo ""
+          echo "============================================================"
+          echo "WAVES 20-21 AUDIT COMPLETE (OVERALL_RC=$OVERALL_RC)"
+          exit $OVERALL_RC
