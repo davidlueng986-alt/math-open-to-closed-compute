@@ -1,0 +1,19 @@
+=== [1] Attack 1: Universal r_reg = 2 (ALL N, g, r_pole) Identities & Obstructions ===
+  [PASS] 1a. Smooth A_1-resolution chart (A, w1): du ^ ds = (1/2) dA ^ dw1 (crepant, order 0 on E_i & E_cent).
+  [PASS] 1b. Universal A_1-node bilinear identity verified identically for ALL m >= 0, k_i >= 1, ALL g >= 0.
+  [PASS] 1c. Free tau-orbit pole-pair identity: v_D(dP^dQ) >= ((2m+1)a - a_j*bp) + 2a - 1 >= 1.
+  [PASS] 1d. O-section survival rigidity identity: q_i*a - (a_j+1)*bp + (a+bp-1) == (q_i*a - a_j*bp) + (a-1).
+  [PASS] 1e. Suzuki obstruction M nmid (M + 1) verified for all M = 2g + r_pole in 2..49.
+
+=== [2] Attack 2: Chau-Frobenius Energy Gap (E^+ = 11 KILLED!) & Profile 9C Witness ===
+  [PASS] 2a. Universally forbidden E^+ (pure Chau Thm 4, ALL N,g,r_pole,r_reg): [1, 2, 3, 5, 7, 11].
+             ==> E^+(P) = 11 is 100% UNCONDITIONALLY IMPOSSIBLE (largest universally forbidden E^+)!
+  [PASS] 2b. E^+=9 survivors: [(5, 0, 6, 3, 3), (5, 1, 4, 1, 3), (6, 0, 5, 2, 3)]; E^+=10 newly killed: [(6, 1, 4, 2, 2), (7, 1, 3, 1, 2)]; E^+=11 survivors: [] (ZERO!); E^+=12 newly killed (incl. g=2!): [(7, 2, 3, 1, 2), (8, 1, 4, 2, 2), (9, 1, 3, 1, 2)].
+  [PASS] 2c. Profile 9C (N=5, g=1, r_pole=1, r_reg=3) exact 1-parameter family verified: j(t=1)=-25920 != j(t=2)=-207360/49 (NON-ISOTRIVIAL, dim M_{0,4}=1!).
+
+=== [3] Mandatory Control-System Sanity Tests ===
+  [PASS] Control (i): Genus-2 non-Keller isotrivial Belyi cover (Y^2 = X^5 + 1, Q_0 = Y^3 - 3Y, N=15, e=(10,10)) verified: fails q=0 & chi=1.
+  [PASS] Control (ii): Alpoge 3D (det J = -2, N = 3, 2D fibers) cleanly escapes 2D Belyi/Jelonek/Suzuki obstructions.
+  [PASS] Control (iii): Char-2/3/5 Frobenius verified (X^5+1 == (X+1)^5 mod 5, Q_g2 == Y^3 mod 3, A_1 fails mod 2).
+
+ALL WAVE 18 ALL-DEGREE A*/VTE + L*/SPMD VERIFICATIONS PASSED (100% EXACT, ZERO FLOATS).
