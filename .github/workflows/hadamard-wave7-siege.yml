@@ -1,0 +1,35 @@
+name: Hadamard Wave 7 C++17 Siege (Two-Stage Sym84 H2396 + Singer v2)
+
+on:
+  push:
+    paths:
+      - 'jobs/hadamard-all-orders/wave7-siege/**'
+      - '.github/workflows/hadamard-wave7-siege.yml'
+  workflow_dispatch:
+
+jobs:
+  u10-sym84-stage12:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile & Run Two-Stage H(2396) 84-Orbit Symmetric |U|=10 Solver
+        run: |
+          g++ -O3 -std=c++17 -fopenmp -march=native -Wall -Wextra \
+            -o solve_u10_sym84_stage12 jobs/hadamard-all-orders/wave7-siege/solve_u10_sym84_stage12.cpp
+          ./solve_u10_sym84_stage12 240.0 30.0
+
+  singer-halfline-v2:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile & Run Wave 7 Singer v2 Solver (r=3,7,11,19,23)
+        run: |
+          g++ -O3 -std=c++17 -fopenmp -march=native -Wall -Wextra \
+            -o solve_singer_halfline_v2 jobs/hadamard-all-orders/wave7-siege/solve_singer_halfline_v2.cpp
+          ./solve_singer_halfline_v2 15.0 3
+          ./solve_singer_halfline_v2 60.0 7
+          ./solve_singer_halfline_v2 60.0 11
+          ./solve_singer_halfline_v2 45.0 19
+          ./solve_singer_halfline_v2 45.0 23
