@@ -15,6 +15,7 @@
 #include <numeric>
 #include <random>
 #include <set>
+#include <sstream>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -24,10 +25,13 @@
 using namespace std;
 
 // ============================================================================
-// WAVE 12 AGENT 3: H(2396) u10-sym84 Exact Zero-Float 2+2 Cyclotomic MITM
+// WAVE 12/13 AGENT 3: H(2396) u10-sym84 Exact Zero-Float 2+2 Cyclotomic MITM
 // Un-Spiked Sector: max|W_f(e)| <= 13, W_f(e) != 5 (mod 10), min_cost <= 32
 // All 80 inequivalent Z_6 projections (160 valid Z_6 projections modulo a->a+3)
 // Exact zero-float integer arithmetic throughout Stage 1 & Stage-2 verification.
+// Wave 13 Upgrade: Exact extra-bucketed streaming 2+2 MITM (per-bucket smaller-
+// side hashing + precomputed integer embedding lower bounds) + --only-truncated
+// and --zi-list modes for 100% zero-truncation closure.
 // ============================================================================
 
 struct Orb54 {
@@ -193,23 +197,10 @@ static inline bool cyc_block_ok(int x, int y, int z) {
     return true;
 }
 
-static inline bool cyc_two_ok(int E1, int E2, int E3) {
-    if (E1 > 599) return false;
-    long long lo1 = 10000LL * E1 + (E2 >= 0 ? 15320LL * E2 : 15321LL * E2) +
-                    (E3 >= 0 ? 3472LL * E3 : 3473LL * E3);
-    if (lo1 > 5990000LL) return false;
-    long long lo2 = 10000LL * E1 + (E2 >= 0 ? 3472LL * E2 : 3473LL * E2) +
-                    (E3 >= 0 ? -18794LL * E3 : -18793LL * E3);
-    if (lo2 > 5990000LL) return false;
-    long long lo3 = 10000LL * E1 + (E2 >= 0 ? -18794LL * E2 : -18793LL * E2) +
-                    (E3 >= 0 ? 15320LL * E3 : 15321LL * E3);
-    if (lo3 > 5990000LL) return false;
-    return true;
-}
-
 struct BlockSig {
     int8_t extra;
     int16_t E1[6], E2[6], E3[6];
+    int32_t lo1[6], lo2[6], lo3[6];
     int8_t A[28];
     bool operator<(const BlockSig &o) const {
         if (extra != o.extra) return extra < o.extra;
@@ -355,9 +346,19 @@ static vector<BlockSig> enum_block(const int W_f[10], int slack, uint64_t allowe
             for (int j = 0; j < 6; j++) {
                 int x = X[j] / 2, y = Y[j] / 2, z = Z[j] / 2;
                 if (!cyc_block_ok(x, y, z)) return;
-                bs.E1[j] = static_cast<int16_t>(x * x + 2 * y * y + 2 * z * z - 2 * y * z);
-                bs.E2[j] = static_cast<int16_t>(2 * x * y + 2 * y * z - z * z);
-                bs.E3[j] = static_cast<int16_t>(y * y - z * z + 2 * x * z);
+                int e1 = x * x + 2 * y * y + 2 * z * z - 2 * y * z;
+                int e2 = 2 * x * y + 2 * y * z - z * z;
+                int e3 = y * y - z * z + 2 * x * z;
+                bs.E1[j] = static_cast<int16_t>(e1);
+                bs.E2[j] = static_cast<int16_t>(e2);
+                bs.E3[j] = static_cast<int16_t>(e3);
+                // Exact zero-float lower bounds on 10000 * emb_k(E1 + a1*E2 + a2*E3)
+                bs.lo1[j] = 10000 * e1 + (e2 >= 0 ? 15320 * e2 : 15321 * e2) +
+                            (e3 >= 0 ? 3472 * e3 : 3473 * e3);
+                bs.lo2[j] = 10000 * e1 + (e2 >= 0 ? 3472 * e2 : 3473 * e2) +
+                            (e3 >= 0 ? -18794 * e3 : -18793 * e3);
+                bs.lo3[j] = 10000 * e1 + (e2 >= 0 ? -18794 * e2 : -18793 * e2) +
+                            (e3 >= 0 ? 15320 * e3 : 15321 * e3);
             }
             memcpy(bs.A, curA, 28);
             res.push_back(bs);
@@ -407,9 +408,9 @@ static vector<BlockSig> enum_block(const int W_f[10], int slack, uint64_t allowe
     return uniq;
 }
 
-static inline uint64_t hash_sig(int extra, const int16_t E1[6], const int16_t E2[6],
-                                const int16_t E3[6]) {
-    uint64_t h = static_cast<uint64_t>(extra) * 0x9e3779b97f4a7c15ULL;
+static inline uint64_t hash_sig_noextra(const int16_t E1[6], const int16_t E2[6],
+                                        const int16_t E3[6]) {
+    uint64_t h = 0x9e3779b97f4a7c15ULL;
     for (int j = 0; j < 6; j++) {
         uint64_t v = (static_cast<uint64_t>(static_cast<uint16_t>(E1[j])) << 32) |
                      (static_cast<uint64_t>(static_cast<uint16_t>(E2[j])) << 16) |
@@ -431,7 +432,10 @@ struct LeftEntry {
 //  -1 = PROVED EXACT UNSAT (cost reachability)
 //  -2 = PROVED EXACT UNSAT (single-block cyclotomic PSD)
 //  -3 = TRUNCATED (exceeded node/table cap -> BLOCKED)
-static int solve_exact_mitm(const int W_all[4][10], int8_t witnessA[4][28]) {
+//  -4 = SKIPPED (in --only-truncated mode, already proved UNSAT in Wave 12)
+static int solve_exact_mitm(const int W_all[4][10], int8_t witnessA[4][28],
+                            bool only_truncated, bool &w12_raw_cap_hit) {
+    w12_raw_cap_hit = false;
     int min_tot = 0;
     for (int f = 0; f < 4; f++) {
         for (int e = 0; e < 10; e++) {
@@ -463,122 +467,197 @@ static int solve_exact_mitm(const int W_all[4][10], int8_t witnessA[4][28]) {
     if (allowed[0] == 0) return -1;
 
     vector<BlockSig> blk[4];
+    bool any_enum_trunc = false;
     for (int f = 0; f < 4; f++) {
         bool trunc = false;
         blk[f] = enum_block(W_all[f], slack, allowed[f], 80000000LL, trunc);
-        if (trunc) return -3;
+        if (trunc) {
+            any_enum_trunc = true;
+            if (!only_truncated) return -3;
+            trunc = false;
+            blk[f] = enum_block(W_all[f], slack, allowed[f], (1LL << 60), trunc);
+            if (trunc) return -3;
+        }
         if (blk[f].empty()) return -2;
     }
 
-    int best_p[4] = {0, 1, 2, 3};
-    long long best_cost = (1LL << 62);
+    // Check exact Wave 12 raw pairing cap condition
     const int pairings[3][4] = {{0, 1, 2, 3}, {0, 2, 1, 3}, {0, 3, 1, 2}};
+    long long w12_best_score = (1LL << 62);
+    long long w12_sL = 0, w12_sR = 0;
     for (int p = 0; p < 3; p++) {
         int a = pairings[p][0], b = pairings[p][1], c = pairings[p][2], d = pairings[p][3];
         long long sL = static_cast<long long>(blk[a].size()) * static_cast<long long>(blk[b].size());
         long long sR = static_cast<long long>(blk[c].size()) * static_cast<long long>(blk[d].size());
-        if (sL > sR) {
-            swap(a, c);
-            swap(b, d);
-            swap(sL, sR);
-        }
+        if (sL > sR) swap(sL, sR);
         long long score = sL * 4 + sR;
-        if (score < best_cost) {
-            best_cost = score;
+        if (score < w12_best_score) {
+            w12_best_score = score;
+            w12_sL = sL;
+            w12_sR = sR;
+        }
+    }
+    w12_raw_cap_hit = any_enum_trunc || (w12_sL > 80000000LL) || (w12_sR > 400000000LL);
+    if (only_truncated) {
+        // Any orbit with !any_enum_trunc && w12_sL <= 25M && w12_sR <= 400M could NEVER
+        // have truncated in Wave 12 (even under L.size() > 25M).
+        if (!any_enum_trunc && w12_sL <= 25000000LL && w12_sR <= 400000000LL) {
+            return -4;
+        }
+    }
+
+    // Build exact extra-buckets for each block (blk[f] is already sorted by extra)
+    vector<int> beg[4], end_idx[4];
+    for (int f = 0; f < 4; f++) {
+        beg[f].assign(slack + 1, 0);
+        end_idx[f].assign(slack + 1, 0);
+        int n = static_cast<int>(blk[f].size());
+        int pos = 0;
+        for (int e = 0; e <= slack; e++) {
+            beg[f][e] = pos;
+            while (pos < n && blk[f][pos].extra == e) pos++;
+            end_idx[f][e] = pos;
+        }
+    }
+
+    // Choose optimal pairing minimizing exact extra-bucketed work
+    int best_p[4] = {0, 1, 2, 3};
+    long long best_work = (1LL << 62);
+    for (int p = 0; p < 3; p++) {
+        int a = pairings[p][0], b = pairings[p][1], c = pairings[p][2], d = pairings[p][3];
+        long long work = 0;
+        for (int exL = 0; exL <= slack; exL++) {
+            int exR = slack - exL;
+            long long nL = 0, nR = 0;
+            for (int e0 = 0; e0 <= exL; e0++) {
+                nL += 1LL * (end_idx[a][e0] - beg[a][e0]) *
+                      (end_idx[b][exL - e0] - beg[b][exL - e0]);
+            }
+            for (int e2 = 0; e2 <= exR; e2++) {
+                nR += 1LL * (end_idx[c][e2] - beg[c][e2]) *
+                      (end_idx[d][exR - e2] - beg[d][exR - e2]);
+            }
+            if (nL == 0 || nR == 0) continue;
+            work += min(nL, nR) * 4 + max(nL, nR);
+        }
+        if (work < best_work) {
+            best_work = work;
             best_p[0] = a;
             best_p[1] = b;
             best_p[2] = c;
             best_p[3] = d;
         }
     }
-    int p0 = best_p[0], p1 = best_p[1], p2 = best_p[2], p3 = best_p[3];
-    if (static_cast<long long>(blk[p0].size()) * static_cast<long long>(blk[p1].size()) > 80000000LL) return -3;
-    if (static_cast<long long>(blk[p2].size()) * static_cast<long long>(blk[p3].size()) > 400000000LL) return -3;
 
-    uint64_t r_extra_mask = 0;
-    for (const auto &a : blk[p2]) {
-        for (const auto &b : blk[p3]) {
-            if (a.extra + b.extra <= slack) r_extra_mask |= (1ULL << (a.extra + b.extra));
+    const int p0 = best_p[0], p1 = best_p[1], p2 = best_p[2], p3 = best_p[3];
+    vector<LeftEntry> T;
+
+    // Exact streaming 2+2 MITM per exL bucket (hashing the smaller side each bucket!)
+    for (int exL = 0; exL <= slack; exL++) {
+        int exR = slack - exL;
+        long long nL = 0, nR = 0;
+        for (int e0 = 0; e0 <= exL; e0++) {
+            nL += 1LL * (end_idx[p0][e0] - beg[p0][e0]) *
+                  (end_idx[p1][exL - e0] - beg[p1][exL - e0]);
         }
-    }
-
-    vector<LeftEntry> L;
-    L.reserve(static_cast<size_t>(
-        min(8000000LL, static_cast<long long>(blk[p0].size()) * static_cast<long long>(blk[p1].size()))));
-    for (int i = 0; i < static_cast<int>(blk[p0].size()); i++) {
-        const auto &A = blk[p0][i];
-        for (int k = 0; k < static_cast<int>(blk[p1].size()); k++) {
-            const auto &B = blk[p1][k];
-            int ex = A.extra + B.extra;
-            if (ex > slack) continue;
-            if (!(r_extra_mask & (1ULL << (slack - ex)))) continue;
-            int16_t s1[6], s2[6], s3[6];
-            bool ok = true;
-            for (int j = 0; j < 6; j++) {
-                int e1 = A.E1[j] + B.E1[j];
-                int e2 = A.E2[j] + B.E2[j];
-                int e3 = A.E3[j] + B.E3[j];
-                if (!cyc_two_ok(e1, e2, e3)) {
-                    ok = false;
-                    break;
-                }
-                s1[j] = static_cast<int16_t>(e1);
-                s2[j] = static_cast<int16_t>(e2);
-                s3[j] = static_cast<int16_t>(e3);
-            }
-            if (!ok) continue;
-            L.push_back({hash_sig(ex, s1, s2, s3), i, k});
-            if (L.size() > 25000000) return -3;
+        for (int e2 = 0; e2 <= exR; e2++) {
+            nR += 1LL * (end_idx[p2][e2] - beg[p2][e2]) *
+                  (end_idx[p3][exR - e2] - beg[p3][exR - e2]);
         }
-    }
-    if (L.empty()) return 0;
-    sort(L.begin(), L.end());
+        if (nL == 0 || nR == 0) continue;
 
-    for (int i = 0; i < static_cast<int>(blk[p2].size()); i++) {
-        const auto &C = blk[p2][i];
-        for (int k = 0; k < static_cast<int>(blk[p3].size()); k++) {
-            const auto &D = blk[p3][k];
-            int exR = C.extra + D.extra;
-            if (exR > slack) continue;
-            int need_ex = slack - exR;
-            int16_t n1[6], n2[6], n3[6];
-            bool ok = true;
-            for (int j = 0; j < 6; j++) {
-                int e1 = C.E1[j] + D.E1[j];
-                int e2 = C.E2[j] + D.E2[j];
-                int e3 = C.E3[j] + D.E3[j];
-                if (!cyc_two_ok(e1, e2, e3)) {
-                    ok = false;
-                    break;
-                }
-                n1[j] = static_cast<int16_t>(599 - e1);
-                n2[j] = static_cast<int16_t>(-e2);
-                n3[j] = static_cast<int16_t>(-e3);
-            }
-            if (!ok) continue;
-            uint64_t nh = hash_sig(need_ex, n1, n2, n3);
-            auto it = lower_bound(L.begin(), L.end(), LeftEntry{nh, 0, 0});
-            while (it != L.end() && it->h == nh) {
-                const auto &A = blk[p0][it->i0];
-                const auto &B = blk[p1][it->i1];
-                if (A.extra + B.extra == need_ex) {
-                    bool exact = true;
+        int b0, b1, q0, q1, exB, exQ;
+        if (nL <= nR) {
+            b0 = p0; b1 = p1; exB = exL;
+            q0 = p2; q1 = p3; exQ = exR;
+        } else {
+            b0 = p2; b1 = p3; exB = exR;
+            q0 = p0; q1 = p1; exQ = exL;
+        }
+
+        T.clear();
+        for (int e0 = 0; e0 <= exB; e0++) {
+            int e1 = exB - e0;
+            int i_beg = beg[b0][e0], i_end = end_idx[b0][e0];
+            int k_beg = beg[b1][e1], k_end = end_idx[b1][e1];
+            if (i_beg == i_end || k_beg == k_end) continue;
+            for (int i = i_beg; i < i_end; i++) {
+                const auto &A = blk[b0][i];
+                for (int k = k_beg; k < k_end; k++) {
+                    const auto &B = blk[b1][k];
+                    int16_t s1[6], s2[6], s3[6];
+                    bool ok = true;
                     for (int j = 0; j < 6; j++) {
-                        if (A.E1[j] + B.E1[j] != n1[j] || A.E2[j] + B.E2[j] != n2[j] ||
-                            A.E3[j] + B.E3[j] != n3[j]) {
-                            exact = false;
+                        int e1v = A.E1[j] + B.E1[j];
+                        if (e1v > 599 ||
+                            A.lo1[j] + B.lo1[j] > 5990000 ||
+                            A.lo2[j] + B.lo2[j] > 5990000 ||
+                            A.lo3[j] + B.lo3[j] > 5990000) {
+                            ok = false;
                             break;
                         }
+                        s1[j] = static_cast<int16_t>(e1v);
+                        s2[j] = static_cast<int16_t>(A.E2[j] + B.E2[j]);
+                        s3[j] = static_cast<int16_t>(A.E3[j] + B.E3[j]);
                     }
-                    if (exact) {
-                        memcpy(witnessA[p0], A.A, 28);
-                        memcpy(witnessA[p1], B.A, 28);
-                        memcpy(witnessA[p2], C.A, 28);
-                        memcpy(witnessA[p3], D.A, 28);
-                        return 1;
+                    if (!ok) continue;
+                    T.push_back({hash_sig_noextra(s1, s2, s3), i, k});
+                    if (T.size() > 150000000ULL) return -3;
+                }
+            }
+        }
+        if (T.empty()) continue;
+        sort(T.begin(), T.end());
+
+        for (int e2 = 0; e2 <= exQ; e2++) {
+            int e3 = exQ - e2;
+            int i_beg = beg[q0][e2], i_end = end_idx[q0][e2];
+            int k_beg = beg[q1][e3], k_end = end_idx[q1][e3];
+            if (i_beg == i_end || k_beg == k_end) continue;
+            for (int i = i_beg; i < i_end; i++) {
+                const auto &C = blk[q0][i];
+                for (int k = k_beg; k < k_end; k++) {
+                    const auto &D = blk[q1][k];
+                    int16_t n1[6], n2[6], n3[6];
+                    bool ok = true;
+                    for (int j = 0; j < 6; j++) {
+                        int e1v = C.E1[j] + D.E1[j];
+                        if (e1v > 599 ||
+                            C.lo1[j] + D.lo1[j] > 5990000 ||
+                            C.lo2[j] + D.lo2[j] > 5990000 ||
+                            C.lo3[j] + D.lo3[j] > 5990000) {
+                            ok = false;
+                            break;
+                        }
+                        n1[j] = static_cast<int16_t>(599 - e1v);
+                        n2[j] = static_cast<int16_t>(-(C.E2[j] + D.E2[j]));
+                        n3[j] = static_cast<int16_t>(-(C.E3[j] + D.E3[j]));
+                    }
+                    if (!ok) continue;
+                    uint64_t nh = hash_sig_noextra(n1, n2, n3);
+                    auto it = lower_bound(T.begin(), T.end(), LeftEntry{nh, 0, 0});
+                    while (it != T.end() && it->h == nh) {
+                        const auto &A = blk[b0][it->i0];
+                        const auto &B = blk[b1][it->i1];
+                        bool exact = true;
+                        for (int j = 0; j < 6; j++) {
+                            if (A.E1[j] + B.E1[j] != n1[j] ||
+                                A.E2[j] + B.E2[j] != n2[j] ||
+                                A.E3[j] + B.E3[j] != n3[j]) {
+                                exact = false;
+                                break;
+                            }
+                        }
+                        if (exact) {
+                            memcpy(witnessA[b0], A.A, 28);
+                            memcpy(witnessA[b1], B.A, 28);
+                            memcpy(witnessA[q0], C.A, 28);
+                            memcpy(witnessA[q1], D.A, 28);
+                            return 1;
+                        }
+                        ++it;
                     }
                 }
-                ++it;
             }
         }
     }
@@ -743,6 +822,8 @@ int main(int argc, char **argv) {
     int max_min_cost = 32;
     int threads = 0;
     int limit_zi = -1;
+    bool only_truncated = false;
+    string zi_list_str;
 
     for (int i = 1; i < argc; i++) {
         string arg = argv[i];
@@ -751,6 +832,8 @@ int main(int argc, char **argv) {
         else if (arg == "--max-min-cost" && i + 1 < argc) max_min_cost = stoi(argv[++i]);
         else if (arg == "--threads" && i + 1 < argc) threads = stoi(argv[++i]);
         else if (arg == "--limit-zi" && i + 1 < argc) limit_zi = stoi(argv[++i]);
+        else if (arg == "--only-truncated") only_truncated = true;
+        else if (arg == "--zi-list" && i + 1 < argc) zi_list_str = argv[++i];
     }
     if (threads <= 0) {
         threads = static_cast<int>(thread::hardware_concurrency());
@@ -808,14 +891,24 @@ int main(int argc, char **argv) {
     }
 
     vector<int> my_zis;
-    for (int zi = shard; zi < 80; zi += num_shards) {
-        my_zis.push_back(zi);
-        if (limit_zi > 0 && static_cast<int>(my_zis.size()) >= limit_zi) break;
+    if (!zi_list_str.empty()) {
+        stringstream ss(zi_list_str);
+        string tok;
+        while (getline(ss, tok, ',')) {
+            if (!tok.empty()) my_zis.push_back(stoi(tok));
+        }
+    } else {
+        for (int zi = shard; zi < 80; zi += num_shards) {
+            my_zis.push_back(zi);
+            if (limit_zi > 0 && static_cast<int>(my_zis.size()) >= limit_zi) break;
+        }
     }
 
-    cout << "=== WAVE 12 u10-sym84 EXACT ZERO-FLOAT 2+2 CYCLOTOMIC MITM ===\n";
+    cout << "=== WAVE 12/13 u10-sym84 EXACT ZERO-FLOAT 2+2 CYCLOTOMIC MITM ===\n";
     cout << "Shard " << shard << "/" << num_shards << " | threads=" << threads
-         << " | max_min_cost=" << max_min_cost << " | z6_projections=" << my_zis.size() << " [";
+         << " | max_min_cost=" << max_min_cost
+         << " | only_truncated=" << (only_truncated ? "true" : "false")
+         << " | z6_projections=" << my_zis.size() << " [";
     for (size_t i = 0; i < my_zis.size(); i++) {
         cout << my_zis[i] << (i + 1 < my_zis.size() ? "," : "");
     }
@@ -823,7 +916,8 @@ int main(int argc, char **argv) {
 
     auto t_start = chrono::steady_clock::now();
     long long grand_orbits = 0, grand_cost = 0, grand_psd = 0, grand_mitm = 0;
-    long long grand_trunc = 0, grand_s1_hits = 0, grand_s2_hits = 0;
+    long long grand_trunc = 0, grand_skip = 0, grand_w12_cap = 0;
+    long long grand_s1_hits = 0, grand_s2_hits = 0;
 
     auto enum_half = [&](const Arr4 &d0, const Arr4 &d1, const vector<Arr4> &cands,
                          const map<Arr4, vector<int>> &by_m9, const int coeff[5][5],
@@ -939,7 +1033,8 @@ int main(int argc, char **argv) {
         }
 
         atomic<size_t> next_idx(0);
-        atomic<long long> c_cost(0), c_psd(0), c_mitm(0), c_trunc(0), c_s1(0), c_s2(0);
+        atomic<long long> c_cost(0), c_psd(0), c_mitm(0), c_trunc(0), c_skip(0), c_w12_cap(0);
+        atomic<long long> c_s1(0), c_s2(0);
         mutex mtx;
 
         auto worker = [&]() {
@@ -951,7 +1046,9 @@ int main(int argc, char **argv) {
                     for (int e = 0; e < 10; e++) W_all[f][e] = tasks[idx][f][e];
                 }
                 int8_t wit[4][28];
-                int r = solve_exact_mitm(W_all, wit);
+                bool w12_cap = false;
+                int r = solve_exact_mitm(W_all, wit, only_truncated, w12_cap);
+                if (w12_cap) c_w12_cap++;
                 if (r == 1) {
                     long long eA = verify_stage1_exact(wit);
                     assert(eA == 0);
@@ -978,6 +1075,7 @@ int main(int argc, char **argv) {
                 } else if (r == 0) c_mitm++;
                 else if (r == -1) c_cost++;
                 else if (r == -2) c_psd++;
+                else if (r == -4) c_skip++;
                 else c_trunc++;
             }
         };
@@ -988,8 +1086,10 @@ int main(int argc, char **argv) {
 
         double dt = chrono::duration<double>(chrono::steady_clock::now() - t_zi).count();
         cout << "[zi=" << setw(2) << zi << "] orbits=" << setw(4) << tasks.size()
+             << " | w12_cap=" << setw(2) << c_w12_cap.load()
              << " | unsat(cost=" << c_cost.load() << ", psd=" << c_psd.load()
-             << ", mitm=" << c_mitm.load() << ") | trunc=" << c_trunc.load()
+             << ", mitm=" << c_mitm.load() << ") | skip=" << c_skip.load()
+             << " | trunc=" << c_trunc.load()
              << " | s1_hits=" << c_s1.load() << " | s2_hits=" << c_s2.load()
              << " | " << fixed << setprecision(2) << dt << "s\n" << flush;
 
@@ -998,6 +1098,8 @@ int main(int argc, char **argv) {
         grand_psd += c_psd.load();
         grand_mitm += c_mitm.load();
         grand_trunc += c_trunc.load();
+        grand_skip += c_skip.load();
+        grand_w12_cap += c_w12_cap.load();
         grand_s1_hits += c_s1.load();
         grand_s2_hits += c_s2.load();
     }
@@ -1007,7 +1109,7 @@ int main(int argc, char **argv) {
 
     cout << "\n=== SHARD " << shard << " FINAL SUMMARY ===\n";
     cout << "Status:       " << status << "\n";
-    cout << "Total orbits: " << grand_orbits << "\n";
+    cout << "Total orbits: " << grand_orbits << " (w12_cap=" << grand_w12_cap << ", skipped=" << grand_skip << ")\n";
     cout << "Exact UNSAT:  cost=" << grand_cost << ", psd=" << grand_psd << ", mitm=" << grand_mitm << "\n";
     cout << "Truncated:    " << grand_trunc << "\n";
     cout << "Stage-1 hits: " << grand_s1_hits << "\n";
@@ -1019,8 +1121,11 @@ int main(int argc, char **argv) {
          << "  \"shard\": " << shard << ",\n"
          << "  \"num_shards\": " << num_shards << ",\n"
          << "  \"max_min_cost\": " << max_min_cost << ",\n"
+         << "  \"only_truncated\": " << (only_truncated ? "true" : "false") << ",\n"
          << "  \"status\": \"" << status << "\",\n"
          << "  \"total_orbits\": " << grand_orbits << ",\n"
+         << "  \"w12_cap_orbits\": " << grand_w12_cap << ",\n"
+         << "  \"skipped_orbits\": " << grand_skip << ",\n"
          << "  \"unsat_cost\": " << grand_cost << ",\n"
          << "  \"unsat_psd\": " << grand_psd << ",\n"
          << "  \"unsat_mitm\": " << grand_mitm << ",\n"

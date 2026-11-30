@@ -1,0 +1,110 @@
+name: Hadamard H(2396) Wave 13 u10-sym84 184-Orbit Zero-Truncation Closure
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_min_cost:
+        description: 'Maximum min_cost threshold (default 32)'
+        required: false
+        default: '32'
+
+jobs:
+  mitm-closure:
+    name: Close zi=${{ matrix.zi }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        zi: [22, 23, 28, 29, 32, 33, 40, 41, 42, 43, 46, 47]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile exact zero-float C++17 solver
+        run: |
+          g++ -Wall -Wextra -Werror -O3 -std=c++17 -pthread \
+            scripts/wave12_u10_unspiked_mitm.cpp -o wave13_mitm
+
+      - name: Run zero-truncation closure for zi=${{ matrix.zi }}
+        run: |
+          THREADS=$(nproc)
+          echo "Running zi=${{ matrix.zi }} on $THREADS threads (--only-truncated)"
+          ./wave13_mitm \
+            --shard ${{ matrix.zi }} \
+            --num-shards 80 \
+            --zi-list ${{ matrix.zi }} \
+            --only-truncated \
+            --max-min-cost ${{ github.event.inputs.max_min_cost || '32' }} \
+            --threads "$THREADS"
+
+      - name: Upload zi summary and any witnesses
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave13-zi-${{ matrix.zi }}
+          path: |
+            shard_${{ matrix.zi }}_summary.json
+            witness_eA0_*.txt
+          if-no-files-found: ignore
+
+  aggregate:
+    name: Aggregate 184-Orbit Closure Verdict
+    needs: mitm-closure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all zi artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: results
+          pattern: wave13-zi-*
+          merge-multiple: true
+
+      - name: Compute global Wave 13 zero-truncation verdict
+        run: |
+          python3 - << 'EOF'
+          import glob, json
+
+          files = sorted(glob.glob("results/shard_*_summary.json"))
+          assert len(files) == 12, f"Expected 12 zi summaries, got {len(files)}"
+
+          tot = {
+              "zi_count": len(files),
+              "total_orbits": 0,
+              "w12_cap_orbits": 0,
+              "skipped_orbits": 0,
+              "unsat_cost": 0,
+              "unsat_psd": 0,
+              "unsat_mitm": 0,
+              "truncated": 0,
+              "stage1_hits": 0,
+              "stage2_hits": 0,
+              "max_shard_sec": 0.0,
+          }
+          for f in files:
+              d = json.load(open(f))
+              for k in ["total_orbits", "w12_cap_orbits", "skipped_orbits",
+                        "unsat_cost", "unsat_psd", "unsat_mitm",
+                        "truncated", "stage1_hits", "stage2_hits"]:
+                  tot[k] += d[k]
+              tot["max_shard_sec"] = max(tot["max_shard_sec"], d["elapsed_sec"])
+
+          if tot["stage2_hits"] > 0:
+              verdict = "H2396_CLOSED"
+          elif tot["stage1_hits"] > 0:
+              verdict = "STAGE1_WITNESS_FOUND"
+          elif tot["truncated"] == 0:
+              verdict = "REFUTED_100PCT_ZERO_TRUNCATION"
+          else:
+              verdict = "BLOCKED"
+
+          tot["verdict"] = verdict
+          print("=== WAVE 13 184-ORBIT CLOSURE GLOBAL SUMMARY ===")
+          print(json.dumps(tot, indent=2))
+
+          wits = sorted(glob.glob("results/witness_eA0_*.txt"))
+          if wits:
+              print("\n=== STAGE-1 / STAGE-2 WITNESS FILES ===")
+              for w in wits:
+                  print(f"--- {w} ---")
+                  print(open(w).read())
+          EOF
