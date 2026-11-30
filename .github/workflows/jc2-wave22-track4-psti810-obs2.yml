@@ -1,0 +1,25 @@
+name: JC2 Wave 22 Track 4 (PSTI-SL7 (8,10) & Obs II All-k Annihilator)
+
+on:
+  push:
+    branches:
+      - ci/jc2-w22-track4-20261130
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check zero proof holes
+        run: |
+          if grep -En '\b(sorry|admit|axiom)\b' JC2Wave22PSTI810Obs2.lean; then
+            echo "Forbidden token found!"
+            exit 1
+          fi
+      - name: Compile Lean 4.36.0 core with warningAsError
+        run: |
+          lean --version
+          lean -DwarningAsError=true JC2Wave22PSTI810Obs2.lean
