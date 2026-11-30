@@ -46,13 +46,13 @@ private theorem pow_lt_pow_left {a b s : Nat} (hab : a < b) (hs : s ≥ 1) : a ^
     | zero => simpa using hab
     | succ s' =>
       have hih : a ^ (s' + 1) < b ^ (s' + 1) := ih (by omega)
-      rw [Nat.pow_succ, Nat.pow_succ]
+      rw [Nat.pow_succ a (s' + 1), Nat.pow_succ b (s' + 1)]
       have h1 : a ^ (s' + 1) * a ≤ b ^ (s' + 1) * a :=
         Nat.mul_le_mul_right a (Nat.le_of_lt hih)
       have hpos : b ^ (s' + 1) ≥ 1 := one_le_pow_pos b (s' + 1) (by omega)
       have h2 : b ^ (s' + 1) * a < b ^ (s' + 1) * b :=
         Nat.mul_lt_mul_of_pos_left hab (by omega)
-      omega
+      exact Nat.lt_of_le_of_lt h1 h2
 
 private theorem eq_one_of_dvd_one {g : Nat} (h : g ∣ 1) : g = 1 := by
   rcases h with ⟨k, hk⟩
@@ -70,7 +70,7 @@ private theorem eq_one_of_dvd_one {g : Nat} (h : g ∣ 1) : g = 1 := by
 
 private theorem dvd_of_gcd_one_dvd_mul_right {a b c : Nat}
     (hcop : Nat.gcd b a = 1) (h : a ∣ c * b) : a ∣ c := by
-  have h2 : a ∣ c * a := ⟨c, Nat.mul_comm a c⟩
+  have h2 : a ∣ c * a := ⟨c, Nat.mul_comm c a⟩
   have h3 : a ∣ Nat.gcd (c * b) (c * a) := Nat.dvd_gcd h h2
   rw [Nat.gcd_mul_left, hcop, Nat.mul_one] at h3
   exact h3
@@ -88,6 +88,18 @@ private theorem dvd_sub_of_dvd {g a b : Nat} (ha : g ∣ a) (hb : g ∣ b) : g �
   rcases ha with ⟨ka, rfl⟩
   rcases hb with ⟨kb, rfl⟩
   exact ⟨ka - kb, (Nat.mul_sub_left_distrib g ka kb).symm⟩
+
+private theorem int_pow_add (a : Int) (m n : Nat) : a ^ (m + n) = a ^ m * a ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Nat.add_succ, Int.pow_succ, Int.pow_succ, ih, Int.mul_assoc]
+
+private theorem int_mul_four (u v w z : Int) : (u * w) * (v * z) = (u * v) * (w * z) := by
+  calc
+    (u * w) * (v * z) = u * (w * (v * z)) := by rw [Int.mul_assoc]
+    _ = u * (v * (w * z)) := by rw [Int.mul_left_comm w v z]
+    _ = (u * v) * (w * z) := by rw [← Int.mul_assoc]
 
 /-! ### Section 1: Wave 24-1 (Chiral Monotonicity, Mod-p Ideal Invariance, 313-bit 6^s A(s) > 2/5 Core) -/
 
@@ -235,6 +247,15 @@ private theorem prodPrefixInt_cycle_eq (x : Nat → Int) (k : Nat) (h0 : x 0 > 0
   rw [hcyc, Int.mul_comm (prodPrefixInt x k) (x 0)] at h
   exact int_eq_of_mul_eq_mul_left h0 h
 
+private theorem int_pow_pos (a : Int) (ha : a > 0) (n : Nat) : a ^ n > 0 := by
+  induction n with
+  | zero =>
+    simp only [Int.pow_zero]
+    omega
+  | succ n ih =>
+    rw [Int.pow_succ]
+    exact Int.mul_pos ih ha
+
 private theorem cycle_prod_lt_pos_b (a b : Int) (x : Nat → Int) (e : Nat → Nat)
     (ha : a > 0) (hb : b > 0) :
     ∀ r : Nat, r ≥ 1 →
@@ -250,19 +271,16 @@ private theorem cycle_prod_lt_pos_b (a b : Int) (x : Nat → Int) (e : Nat → N
     | zero =>
       simp only [sumPrefix, prodPrefixInt, Nat.zero_add, Int.pow_succ, Int.pow_zero,
         Int.one_mul, Int.mul_one]
-      have hs0 := hstep 0 (by omega)
+      have hs0 : (2 : Int) ^ (e 0) * x 1 = a * x 0 + b := hstep 0 (by omega)
       omega
     | succ r' =>
       have hih := ih (by omega) (fun i hi => hpos i (by omega)) (fun i hi => hstep i (by omega))
       have hpx_pos : prodPrefixInt x (r' + 1) > 0 :=
         prodPrefixInt_pos x (r' + 1) (fun i hi => hpos i (by omega))
       have hxr_pos : x (r' + 1) > 0 := hpos (r' + 1) (by omega)
-      have ha_pow_pos : a ^ (r' + 1) > 0 := by
-        clear hih hpx_pos hxr_pos hstep hpos
-        induction (r' + 1) with
-        | zero => simp
-        | succ m ihm => rw [Int.pow_succ]; exact Int.mul_pos ihm ha
-      have hstep_r := hstep (r' + 1) (by omega)
+      have ha_pow_pos : a ^ (r' + 1) > 0 := int_pow_pos a ha (r' + 1)
+      have hstep_r : (2 : Int) ^ (e (r' + 1)) * x (r' + 2) = a * x (r' + 1) + b :=
+        hstep (r' + 1) (by omega)
       have hstrict : a * x (r' + 1) < (2 : Int) ^ (e (r' + 1)) * x (r' + 2) := by omega
       have h1 : (a ^ (r' + 1) * prodPrefixInt x (r' + 1)) * (a * x (r' + 1)) <
           (a ^ (r' + 1) * prodPrefixInt x (r' + 1)) * ((2 : Int) ^ (e (r' + 1)) * x (r' + 2)) :=
@@ -276,16 +294,19 @@ private theorem cycle_prod_lt_pos_b (a b : Int) (x : Nat → Int) (e : Nat → N
         Int.mul_lt_mul_of_pos_right hih hfac_pos
       have hlhs : a ^ (r' + 2) * prodPrefixInt x (r' + 2) =
           (a ^ (r' + 1) * prodPrefixInt x (r' + 1)) * (a * x (r' + 1)) := by
-        simp only [prodPrefixInt, Int.pow_succ]
-        rw [Int.mul_assoc (a ^ (r' + 1)) a, Int.mul_left_comm a (prodPrefixInt x (r' + 1)),
-            Int.mul_assoc (a ^ (r' + 1)), Int.mul_assoc]
+        have hp : a ^ (r' + 2) = a ^ (r' + 1) * a := Int.pow_succ a (r' + 1)
+        have hpr : prodPrefixInt x (r' + 2) = prodPrefixInt x (r' + 1) * x (r' + 1) := rfl
+        rw [hp, hpr, int_mul_four]
       have hrhs : (2 : Int) ^ (sumPrefix e (r' + 2)) * prodPrefixInt (fun i => x (i + 1)) (r' + 2) =
           ((2 : Int) ^ (sumPrefix e (r' + 1)) * prodPrefixInt (fun i => x (i + 1)) (r' + 1)) *
             ((2 : Int) ^ (e (r' + 1)) * x (r' + 2)) := by
-        simp only [sumPrefix, prodPrefixInt, Int.pow_add]
-        rw [Int.mul_assoc ((2 : Int) ^ (sumPrefix e (r' + 1))) ((2 : Int) ^ (e (r' + 1))),
-            Int.mul_left_comm ((2 : Int) ^ (e (r' + 1))) (prodPrefixInt (fun i => x (i + 1)) (r' + 1)),
-            Int.mul_assoc ((2 : Int) ^ (sumPrefix e (r' + 1))), Int.mul_assoc]
+        have hs : sumPrefix e (r' + 2) = sumPrefix e (r' + 1) + e (r' + 1) := rfl
+        have hp : (2 : Int) ^ (sumPrefix e (r' + 2)) =
+            (2 : Int) ^ (sumPrefix e (r' + 1)) * (2 : Int) ^ (e (r' + 1)) := by
+          rw [hs, int_pow_add]
+        have hpr : prodPrefixInt (fun i => x (i + 1)) (r' + 2) =
+            prodPrefixInt (fun i => x (i + 1)) (r' + 1) * x (r' + 2) := rfl
+        rw [hp, hpr, int_mul_four]
       rw [hlhs, hrhs]
       omega
 
@@ -305,19 +326,17 @@ private theorem cycle_prod_gt_neg_b (a b : Int) (x : Nat → Int) (e : Nat → N
     | zero =>
       simp only [sumPrefix, prodPrefixInt, Nat.zero_add, Int.pow_succ, Int.pow_zero,
         Int.one_mul, Int.mul_one]
-      have hs0 := hstep 0 (by omega)
+      have hs0 : (2 : Int) ^ (e 0) * x 1 = a * x 0 + b := hstep 0 (by omega)
       omega
     | succ r' =>
       have hih := ih (by omega) (fun i hi => hpos i (by omega))
         (fun i hi => hpos_next i (by omega)) (fun i hi => hstep i (by omega))
       have hpx_next_pos : prodPrefixInt (fun i => x (i + 1)) (r' + 1) > 0 :=
         prodPrefixInt_pos (fun i => x (i + 1)) (r' + 1) (fun i hi => hpos_next i (by omega))
-      have h2_pow_pos : (2 : Int) ^ (sumPrefix e (r' + 1)) > 0 := by
-        clear hih hpx_next_pos hstep hpos hpos_next
-        induction (sumPrefix e (r' + 1)) with
-        | zero => simp
-        | succ m ihm => rw [Int.pow_succ]; omega
-      have hstep_r := hstep (r' + 1) (by omega)
+      have h2_pow_pos : (2 : Int) ^ (sumPrefix e (r' + 1)) > 0 :=
+        int_pow_pos 2 (by omega) (sumPrefix e (r' + 1))
+      have hstep_r : (2 : Int) ^ (e (r' + 1)) * x (r' + 2) = a * x (r' + 1) + b :=
+        hstep (r' + 1) (by omega)
       have hstrict : (2 : Int) ^ (e (r' + 1)) * x (r' + 2) < a * x (r' + 1) := by omega
       have h1 : ((2 : Int) ^ (sumPrefix e (r' + 1)) * prodPrefixInt (fun i => x (i + 1)) (r' + 1)) *
             ((2 : Int) ^ (e (r' + 1)) * x (r' + 2)) <
@@ -332,15 +351,18 @@ private theorem cycle_prod_gt_neg_b (a b : Int) (x : Nat → Int) (e : Nat → N
       have hlhs : (2 : Int) ^ (sumPrefix e (r' + 2)) * prodPrefixInt (fun i => x (i + 1)) (r' + 2) =
           ((2 : Int) ^ (sumPrefix e (r' + 1)) * prodPrefixInt (fun i => x (i + 1)) (r' + 1)) *
             ((2 : Int) ^ (e (r' + 1)) * x (r' + 2)) := by
-        simp only [sumPrefix, prodPrefixInt, Int.pow_add]
-        rw [Int.mul_assoc ((2 : Int) ^ (sumPrefix e (r' + 1))) ((2 : Int) ^ (e (r' + 1))),
-            Int.mul_left_comm ((2 : Int) ^ (e (r' + 1))) (prodPrefixInt (fun i => x (i + 1)) (r' + 1)),
-            Int.mul_assoc ((2 : Int) ^ (sumPrefix e (r' + 1))), Int.mul_assoc]
+        have hs : sumPrefix e (r' + 2) = sumPrefix e (r' + 1) + e (r' + 1) := rfl
+        have hp : (2 : Int) ^ (sumPrefix e (r' + 2)) =
+            (2 : Int) ^ (sumPrefix e (r' + 1)) * (2 : Int) ^ (e (r' + 1)) := by
+          rw [hs, int_pow_add]
+        have hpr : prodPrefixInt (fun i => x (i + 1)) (r' + 2) =
+            prodPrefixInt (fun i => x (i + 1)) (r' + 1) * x (r' + 2) := rfl
+        rw [hp, hpr, int_mul_four]
       have hrhs : a ^ (r' + 2) * prodPrefixInt x (r' + 2) =
           (a ^ (r' + 1) * prodPrefixInt x (r' + 1)) * (a * x (r' + 1)) := by
-        simp only [prodPrefixInt, Int.pow_succ]
-        rw [Int.mul_assoc (a ^ (r' + 1)) a, Int.mul_left_comm a (prodPrefixInt x (r' + 1)),
-            Int.mul_assoc (a ^ (r' + 1)), Int.mul_assoc]
+        have hp : a ^ (r' + 2) = a ^ (r' + 1) * a := Int.pow_succ a (r' + 1)
+        have hpr : prodPrefixInt x (r' + 2) = prodPrefixInt x (r' + 1) * x (r' + 1) := rfl
+        rw [hp, hpr, int_mul_four]
       rw [hlhs, hrhs]
       omega
 
@@ -517,7 +539,7 @@ private theorem pow2_mod_3 (S : Nat) : 2 ^ S % 3 = if S % 2 = 0 then 1 else 2 :=
   | zero => decide
   | succ S ih =>
     rw [Nat.pow_succ, Nat.mul_mod, ih]
-    split <;> omega
+    split <;> split <;> omega
 
 private theorem pow3_mod_3 (k : Nat) (hk : k ≥ 1) : 3 ^ k % 3 = 0 := by
   cases k with
@@ -531,7 +553,7 @@ private theorem pow3_mod_4 (k : Nat) : 3 ^ k % 4 = if k % 2 = 0 then 1 else 3 :=
   | zero => decide
   | succ k ih =>
     rw [Nat.pow_succ, Nat.mul_mod, ih]
-    split <;> omega
+    split <;> split <;> omega
 
 private theorem gcd_eq_one_of_mod_three_ne_zero {u : Nat} (hu : u % 3 ≠ 0) : Nat.gcd 3 u = 1 := by
   have hd3 : Nat.gcd 3 u ∣ 3 := Nat.gcd_dvd_left 3 u
@@ -598,7 +620,7 @@ private theorem odd_dvd_pow2_eq_one {u S : Nat} (hodd : u % 2 = 1) (h : u ∣ 2 
   exact eq_one_of_dvd_one h1
 
 private theorem sq_sub_one_factor (a : Nat) (ha : a ≥ 1) : (a - 1) * (a + 1) + 1 = a * a := by
-  rw [Nat.mul_add, Nat.mul_one, Nat.sub_mul, Nat.one_mul]
+  rw [Nat.mul_add, Nat.mul_one, Nat.mul_sub_right_distrib, Nat.one_mul]
   have h1 : a * a ≥ a := by
     have := Nat.mul_le_mul_left a ha
     omega
@@ -615,8 +637,7 @@ theorem catalan_2_sub_3_eq_one (S k : Nat) (hS : S ≥ 1) (hk : k ≥ 1) :
       have hp := pow2_mod_3 S
       rw [hmod3] at hp
       split at hp <;> omega
-    set m := S / 2 with hm_def
-    have hS_eq : S = m + m := by omega
+    have ⟨m, hS_eq⟩ : ∃ m, S = m + m := ⟨S / 2, by omega⟩
     have hm_pos : m ≥ 1 := by omega
     have hpow2 : 2 ^ S = 2 ^ m * 2 ^ m := by
       rw [hS_eq, Nat.pow_add]
@@ -742,8 +763,7 @@ theorem catalan_3_sub_2_eq_one (k S : Nat) (hk : k ≥ 1) (hS : S ≥ 1) :
           have hp := pow3_mod_4 k
           rw [h3_mod4] at hp
           split at hp <;> omega
-        set m := k / 2 with hm_def
-        have hk_eq : k = m + m := by omega
+        have ⟨m, hk_eq⟩ : ∃ m, k = m + m := ⟨k / 2, by omega⟩
         have hm_pos : m ≥ 1 := by omega
         have hpow3 : 3 ^ k = 3 ^ m * 3 ^ m := by rw [hk_eq, Nat.pow_add]
         have h3m_ge3 : 3 ^ m ≥ 3 := by
@@ -787,10 +807,10 @@ theorem catalan_3_sub_2_eq_one (k S : Nat) (hk : k ≥ 1) (hS : S ≥ 1) :
               induction (m'' + 2) with
               | zero => decide
               | succ t iht => rw [Nat.pow_succ, Nat.mul_mod, iht]
-            set u := (3 ^ (m'' + 2) - 1) / 2
-            set v := (3 ^ (m'' + 2) + 1) / 2
-            have hu_eq : 3 ^ (m'' + 2) - 1 = 2 * u := by omega
-            have hv_eq : 3 ^ (m'' + 2) + 1 = 2 * v := by omega
+            have ⟨u, hu_eq⟩ : ∃ u, 3 ^ (m'' + 2) - 1 = 2 * u :=
+              ⟨(3 ^ (m'' + 2) - 1) / 2, by omega⟩
+            have ⟨v, hv_eq⟩ : ∃ v, 3 ^ (m'' + 2) + 1 = 2 * v :=
+              ⟨(3 ^ (m'' + 2) + 1) / 2, by omega⟩
             have huv : v = u + 1 := by omega
             have hu_ge4 : u ≥ 4 := by omega
             have hudvd : u ∣ 2 ^ (S'' + 2) := by
@@ -817,7 +837,7 @@ theorem catalan_3_sub_2_eq_one (k S : Nat) (hk : k ≥ 1) (hS : S ≥ 1) :
 /-! ### Section 5: Wave 24-5 (2-Adic Ultrametric Expansion & 3,216-bit LZ78 Entropy Bracket) -/
 
 private theorem v2_two_mul (n : Nat) (hn : n > 0) : v2 (2 * n) = 1 + v2 n := by
-  unfold v2
+  conv => lhs; unfold v2
   have hne : 2 * n ≠ 0 := by omega
   have hev : (2 * n) % 2 = 0 := by omega
   have hdiv : (2 * n) / 2 = n := by omega
@@ -868,8 +888,13 @@ theorem ultrametric_2adic_expansion (x k : Nat) (hk : k ≥ 1) :
 
 theorem lz78_pow3_lt_pow2_17_27 : 3 ^ 17 < 2 ^ 27 := by decide
 
+private theorem lz78_entropy_lt_24_25_factored :
+    (2 ^ 27) ^ 24 * (17 ^ 17) ^ 25 * (10 ^ 10) ^ 25 > (27 ^ 27) ^ 25 := by decide
+
 theorem lz78_entropy_lt_24_25 :
-    2 ^ (27 * 24) * 17 ^ (17 * 25) * 10 ^ (10 * 25) > 27 ^ (27 * 25) := by decide
+    2 ^ (27 * 24) * 17 ^ (17 * 25) * 10 ^ (10 * 25) > 27 ^ (27 * 25) := by
+  rw [Nat.pow_mul, Nat.pow_mul, Nat.pow_mul, Nat.pow_mul]
+  exact lz78_entropy_lt_24_25_factored
 
 /-! ### Section 6: Wave 24-6 (3-Divisibility Escape & Cuntz O2 * O3 Commutation Identities) -/
 
@@ -897,10 +922,10 @@ private theorem iterateN_compressedStep_pow2_mul (v m : Nat) :
 theorem three_div_escape_iter (n : Nat) (hn : n > 0) :
     iterateN compressedStep (v2 n + 1) n % 3 = 2 := by
   have hpow := pow2_v2_mul_odd n hn
-  rw [iterateN_add, iterateN_succ, iterateN_zero]
-  conv => lhs; arg 1; arg 1; rw [← hpow.1]
-  rw [iterateN_compressedStep_pow2_mul (v2 n) (n / 2 ^ v2 n)]
-  rw [compressedStep_odd_eq _ hpow.2]
+  have hiter : iterateN compressedStep (v2 n) (n / 2 ^ v2 n * 2 ^ v2 n) = n / 2 ^ v2 n :=
+    iterateN_compressedStep_pow2_mul (v2 n) (n / 2 ^ v2 n)
+  rw [hpow.1] at hiter
+  rw [iterateN_add, iterateN_succ, iterateN_zero, hiter, compressedStep_odd_eq _ hpow.2]
   exact three_div_escape n hn
 
 def cuntzS0 (k : Nat) : Nat := 2 * k
