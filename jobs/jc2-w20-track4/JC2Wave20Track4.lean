@@ -8,7 +8,7 @@
      deg_x = 15, gcd = 5).
   3. Exact Obstruction I nilpotent weight-drop localization at m = 7, r = 2, e = 3.
 
-  Pure Lean 4.36.0 core (zero Mathlib, zero sorry, zero custom axioms, -DwarningAsError=true).
+  Pure Lean 4.36.0 core (zero Mathlib, zero proof holes, standard kernel foundations only, -DwarningAsError=true).
 -/
 
 namespace JC2Wave20Track4
