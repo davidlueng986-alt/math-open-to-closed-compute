@@ -10,6 +10,28 @@ import tempfile
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 
 
+def extract_decls(no_line: str) -> list[str]:
+    ns_stack: list[str] = []
+    decls: list[str] = []
+    for line in no_line.splitlines():
+        m_ns = re.match(r"^\s*namespace\s+([A-Za-z0-9_'.]+)", line)
+        if m_ns:
+            ns_stack.extend(m_ns.group(1).split("."))
+            continue
+        m_end = re.match(r"^\s*end\s+([A-Za-z0-9_'.]+)", line)
+        if m_end:
+            parts = m_end.group(1).split(".")
+            if len(parts) <= len(ns_stack) and ns_stack[-len(parts):] == parts:
+                del ns_stack[-len(parts):]
+            continue
+        m_decl = re.match(r"^\s*(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)", line)
+        if m_decl:
+            name = m_decl.group(1)
+            full = ".".join(ns_stack + [name]) if ns_stack else name
+            decls.append(full)
+    return decls
+
+
 def main() -> int:
     if len(sys.argv) != 2:
         print("Usage: audit_batch.py <path/to/File.lean>", file=sys.stderr)
@@ -20,7 +42,7 @@ def main() -> int:
 
     sha256 = hashlib.sha256(src.encode("utf-8")).hexdigest()
     # Strip comments before scanning for forbidden tokens
-    no_block = re.sub(r"/-.*?-/", "", src, flags=re.S)
+    no_block = re.sub(r"/-.*?-\/", "", src, flags=re.S)
     no_line = re.sub(r"--[^\n]*", "", no_block)
     for bad in ("sorry", "admit", "native_decide"):
         if re.search(rf"\b{bad}\b", no_line):
@@ -30,10 +52,8 @@ def main() -> int:
         print(f"FAIL: custom 'axiom' declaration found in {lean_path}", file=sys.stderr)
         return 1
 
-    # Extract namespace and all public theorem/lemma names (supporting dotted names like Struct.thm)
-    ns_match = re.search(r"^\s*namespace\s+([A-Za-z0-9_'.]+)", no_line, flags=re.M)
-    ns = ns_match.group(1) if ns_match else ""
-    decls = re.findall(r"^\s*(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)", no_line, flags=re.M)
+    # Extract all public theorem/lemma names with full nested namespace stack
+    decls = extract_decls(no_line)
     if not decls:
         print(f"FAIL: no theorem/lemma declarations found in {lean_path}", file=sys.stderr)
         return 1
@@ -55,8 +75,7 @@ def main() -> int:
 
     # Step 2: Print axioms for all declarations
     axiom_lines = [src, "", "-- === AUTO AXIOM AUDIT ==="]
-    for d in decls:
-        full = f"{ns}.{d}" if ns else d
+    for full in decls:
         axiom_lines.append(f"#print axioms {full}")
     with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, encoding="utf-8") as tf:
         tf.write("\n".join(axiom_lines) + "\n")

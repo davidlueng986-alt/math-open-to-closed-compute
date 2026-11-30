@@ -368,19 +368,15 @@ private theorem cycDist_mod_two (t p q : Nat) (hp : p < 2 * t) (hq : q < 2 * t) 
     cycDist (2 * t) p q % 2 = (p + q) % 2 := by
   have hd : absDiff p q % 2 = (p + q) % 2 := by
     unfold absDiff
-    by_cases h : p ≤ q
-    · simp only [if_pos h]; omega
-    · simp only [if_neg h]; omega
+    split <;> omega
   have hdle : absDiff p q ≤ 2 * t := by
     unfold absDiff
-    by_cases h : p ≤ q
-    · simp only [if_pos h]; omega
-    · simp only [if_neg h]; omega
+    split <;> omega
   unfold cycDist
   change (if absDiff p q ≤ 2 * t - absDiff p q then absDiff p q else 2 * t - absDiff p q) % 2 = (p + q) % 2
-  by_cases h : absDiff p q ≤ 2 * t - absDiff p q
-  · simp only [if_pos h]; exact hd
-  · simp only [if_neg h]; omega
+  split
+  · exact hd
+  · omega
 
 /-- On any even cycle of length `2 t`, the cyclic distances between any three ports
     `p1, p2, p3 < 2 t` sum to an even integer. -/
