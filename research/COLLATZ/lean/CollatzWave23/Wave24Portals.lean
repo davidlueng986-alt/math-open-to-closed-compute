@@ -91,7 +91,8 @@ private theorem dvd_sub_of_dvd {g a b : Nat} (ha : g ∣ a) (hb : g ∣ b) : g �
 
 private theorem int_pow_add (a : Int) (m n : Nat) : a ^ (m + n) = a ^ m * a ^ n := by
   induction n with
-  | zero => simp
+  | zero =>
+    simp only [Nat.add_zero, Int.pow_zero, Int.mul_one]
   | succ n ih =>
     rw [Nat.add_succ, Int.pow_succ, Int.pow_succ, ih, Int.mul_assoc]
 
@@ -773,6 +774,9 @@ theorem catalan_3_sub_2_eq_one (k S : Nat) (hk : k ≥ 1) (hS : S ≥ 1) :
             have hp := one_le_pow_pos 3 m' (by decide)
             rw [Nat.pow_succ]
             omega
+        have heq' : 3 ^ m * 3 ^ m = 2 ^ (S'' + 2) + 1 := by
+          rw [← hpow3]
+          exact heq
         have hfac : (3 ^ m - 1) * (3 ^ m + 1) = 2 ^ (S'' + 2) := by
           have hsq := sq_sub_one_factor (3 ^ m) (by omega)
           omega
@@ -803,7 +807,7 @@ theorem catalan_3_sub_2_eq_one (k S : Nat) (hk : k ≥ 1) (hS : S ≥ 1) :
               rw [Nat.pow_succ, Nat.pow_succ]
               omega
             have h3m_odd : 3 ^ (m'' + 2) % 2 = 1 := by
-              clear heq h2_mod4 h3_mod4 hk_even hk_eq hm_pos hpow3 h3m_ge3 hfac h3m_ge9 hk
+              clear heq heq' h2_mod4 h3_mod4 hk_even hk_eq hm_pos hpow3 h3m_ge3 hfac h3m_ge9 hk
               induction (m'' + 2) with
               | zero => decide
               | succ t iht => rw [Nat.pow_succ, Nat.mul_mod, iht]
@@ -891,6 +895,7 @@ theorem lz78_pow3_lt_pow2_17_27 : 3 ^ 17 < 2 ^ 27 := by decide
 private theorem lz78_entropy_lt_24_25_factored :
     (2 ^ 27) ^ 24 * (17 ^ 17) ^ 25 * (10 ^ 10) ^ 25 > (27 ^ 27) ^ 25 := by decide
 
+set_option exponentiation.threshold 1000 in
 theorem lz78_entropy_lt_24_25 :
     2 ^ (27 * 24) * 17 ^ (17 * 25) * 10 ^ (10 * 25) > 27 ^ (27 * 25) := by
   rw [Nat.pow_mul, Nat.pow_mul, Nat.pow_mul, Nat.pow_mul]
