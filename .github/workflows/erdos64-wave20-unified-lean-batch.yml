@@ -1,0 +1,36 @@
+name: E64 Wave 20 — Unified 9-Module Lean 4.36.0 Batch Verification
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave20-batch/**'
+      - '.github/workflows/erdos64-wave20-unified-lean-batch.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-wave20-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - Wave20Agent1MetabelianComplete.lean
+          - Wave20Agent2Branch2BLinkage.lean
+          - Wave20Agent3TorusComplete.lean
+          - Wave20Agent4RouteBCExtraction.lean
+          - Wave20Agent5RouteAAndN82Analytic.lean
+          - Torus567FaceEG.lean
+          - MetabelianTypeIIIBezoutEG.lean
+          - MetabelianTypeIICase3cEG.lean
+          - TorusFarkasZeroChargeEG.lean
+    steps:
+      - name: Configure git safe.directory
+        run: git config --global --add safe.directory '*'
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile and Axiom-Audit ${{ matrix.file }}
+        run: |
+          python3 jobs/erdos64-wave20-batch/audit_batch.py "jobs/erdos64-wave20-batch/${{ matrix.file }}"
