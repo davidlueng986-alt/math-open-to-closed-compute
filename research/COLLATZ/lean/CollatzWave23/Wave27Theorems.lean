@@ -910,7 +910,7 @@ theorem unit_sublattice_cauchy_schwarz_bound (terms : List (Int × Int))
           have hc : S * (e * w) = e * w * S := Int.mul_comm S (e * w)
           rw [hc]; omega
         have hL2 : (n + 1) * (w * w + Q) = n * (w * w) + w * w + (n + 1) * Q := by
-          rw [Int.mul_add, Int.add_mul n 1 (w * w), Int.one_mul]; omega
+          rw [Int.mul_add, Int.add_mul n 1 (w * w), Int.one_mul]
         have hR1 : (n * w - e * S) * (n * w - e * S) =
             n * n * (w * w) - 2 * (n * (e * w * S)) + S * S := by
           rw [Int.sub_mul, Int.mul_sub, Int.mul_sub, heS2]
