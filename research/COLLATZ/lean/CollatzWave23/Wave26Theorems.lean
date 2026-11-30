@@ -27,7 +27,7 @@ Covers all five Wave 26 sub-waves (34 new unconditional theorems):
    - Exact `Ber(3/4)` critical moments (`P(k_j ≥ 8) = 2187/16384`, wave-minima density `9/64`).
    - Exact integer brackets for `H_2(3/4) < 1`, `4/5 < H_2(3/4) < 13/16`, and `00`-free deficit `> 0`.
 5. Wave 26-6 (Portal U7 Base-6 CA):
-   - Exact Base-`2a` zero-carry radius-1 multiplication, boundary, and bulk independence theorems (`|c| ≤ a`).
+   - Exact Base-`2a` zero-carry radius-1 multiplication, boundary, and bulk independence theorems (`-a ≤ c < a`).
    - Universal `Z_6` periodic-orbit saturation `gcd(|2^L - 3^k|, 6) = 1` for all `L, k ≥ 1`.
    - Exact Base-6 boundary Markov chain stationary distribution `(1/6, 1/3, 1/6, 1/3)` on `{1, 2, 4, 5}`,
      boundary-Markov identicality `P_{3,+1} = P_{3,+7}`, and quiescent vacua classification `{0, 5}`.
@@ -222,7 +222,11 @@ theorem collapsed_term_count_le_min (cs : List (Nat × Nat))
       have hhd := hvalid hd (List.Mem.head _)
       have htl := ih (fun c hc => hvalid c (List.Mem.tail _ hc))
       have hge := circuitK_le_circuitL (hd2 :: tl2)
-      simp only [circuitTStar, circuitL, circuitK]
+      have hT : circuitTStar (hd :: hd2 :: tl2) =
+          (if hd.1 ≥ 2 ∧ hd.2 ≥ 3 then 2 else 1) + circuitTStar (hd2 :: tl2) := rfl
+      have hL : circuitL (hd :: hd2 :: tl2) = (hd.1 + hd.2) + circuitL (hd2 :: tl2) := rfl
+      have hK : circuitK (hd :: hd2 :: tl2) = hd.1 + circuitK (hd2 :: tl2) := rfl
+      rw [hT, hL, hK]
       split <;> omega
 
 theorem collapsed_term_count_le_k (cs : List (Nat × Nat))
@@ -239,7 +243,10 @@ theorem collapsed_term_count_le_k (cs : List (Nat × Nat))
     | cons hd2 tl2 =>
       have hhd := hvalid hd (List.Mem.head _)
       have htl := ih (fun c hc => hvalid c (List.Mem.tail _ hc))
-      simp only [circuitTStar, circuitK]
+      have hT : circuitTStar (hd :: hd2 :: tl2) =
+          (if hd.1 ≥ 2 ∧ hd.2 ≥ 3 then 2 else 1) + circuitTStar (hd2 :: tl2) := rfl
+      have hK : circuitK (hd :: hd2 :: tl2) = hd.1 + circuitK (hd2 :: tl2) := rfl
+      rw [hT, hK]
       split <;> omega
 
 /-- Exact integer rational bracket `40/59 < log_2(8/5) < 99/146` (`0.677966 < log_2(8/5) < 0.678082`),
@@ -258,7 +265,7 @@ theorem syracuse_adelic_carry_identity (a c : Int) (x : Nat → Int) (e : Nat �
     (2 : Int) ^ (sumPrefix e k) * x k = a ^ k * x 0 + c * adelicCarry a e k := by
   induction k with
   | zero =>
-    simp [sumPrefix, adelicCarry]
+    simp [sumPrefix, adelicCarry, Int.pow_zero, Int.one_mul]
   | succ k ih =>
     have hih := ih (fun i hi => hstep i (by omega))
     have hs := hstep k (by omega)
@@ -296,7 +303,9 @@ theorem adelicCarry_pos (a : Int) (e : Nat → Nat) (ha : a > 0) (k : Nat) (hk :
       simp only [adelicCarry, sumPrefix, Int.mul_zero, Int.zero_add, Int.pow_zero]
       omega
     | succ k' =>
-      simp only [adelicCarry]
+      have hdef : adelicCarry a e (k' + 2) =
+          a * adelicCarry a e (k' + 1) + (2 : Int) ^ (sumPrefix e (k' + 1)) := rfl
+      rw [hdef]
       have hih : adelicCarry a e (k' + 1) > 0 := ih (by omega)
       have h1 : a * adelicCarry a e (k' + 1) > 0 := Int.mul_pos ha hih
       have h2 : (2 : Int) ^ (sumPrefix e (k' + 1)) > 0 := int_pow_pos 2 (by omega) _
@@ -425,10 +434,11 @@ theorem universal_minimal_deficit_cap (K r x0 F : Nat) (hr : r ≥ 1)
     rw [Nat.mul_add, Nat.mul_one, Nat.mul_add, Nat.add_mul, Nat.one_mul,
       Nat.mul_comm (2 ^ (K + r) - 3 ^ K) x0, ← Nat.mul_assoc]
     omega
-  have hrhs : (r - 1) * 3 ^ K + 2 ^ (K + r) = r * 3 ^ K + (2 ^ (K + r) - 3 ^ K) := by
+  have hr_mul : r * 3 ^ K = (r - 1) * 3 ^ K + 3 ^ K := by
     have hr1 : r = (r - 1) + 1 := by omega
-    conv => rhs; rw [hr1, Nat.add_mul, Nat.one_mul]
-    omega
+    calc
+      r * 3 ^ K = ((r - 1) + 1) * 3 ^ K := congrArg (· * 3 ^ K) hr1
+      _ = (r - 1) * 3 ^ K + 3 ^ K := by rw [Nat.add_mul, Nat.one_mul]
   omega
 
 /-! ### Section 4: Wave 26-5 (Half II Solenoid Critical Zero & Proper-Subshift Perron Gap) -/
@@ -440,9 +450,10 @@ theorem perron_poly_1free_M2_factor (L : Int) :
   have h2 : L ^ 2 = L * L := by
     simp only [Int.pow_succ, Int.pow_zero, Int.one_mul]
   rw [h3, h2, Int.sub_mul, Int.mul_add, Int.mul_add, Int.mul_add, Int.mul_add]
+  have hlll : L * (L * L) = L * L * L := by rw [Int.mul_assoc]
   have h2l : L * (2 * L) = 2 * (L * L) := by rw [Int.mul_left_comm]
   have h3l : 3 * (2 * L) = 6 * L := by omega
-  rw [h2l, h3l]
+  rw [hlll, h2l, h3l]
   omega
 
 theorem perron_poly_1free_M2_unique_root (L : Int) :
@@ -469,8 +480,11 @@ theorem perron_poly_1free_M2_unique_root (L : Int) :
       have p3b : 6 * L * (L * L) = 6 * (L * L * L) := by
         rw [Int.mul_assoc 6 L (L * L), ← Int.mul_assoc L L L]
       have p2b : 6 * L * (2 * L) = 12 * (L * L) := by
-        rw [Int.mul_left_comm (6 * L) 2 L, ← Int.mul_assoc 2 6 L, Int.mul_assoc (2 * 6) L L]
-        omega
+        calc
+          6 * L * (2 * L) = 2 * (6 * L * L) := by rw [Int.mul_left_comm (6 * L) 2 L]
+          _ = 2 * (6 * (L * L)) := by rw [Int.mul_assoc 6 L L]
+          _ = (2 * 6) * (L * L) := by rw [← Int.mul_assoc 2 6 (L * L)]
+          _ = 12 * (L * L) := rfl
       rw [p4, p3a, p3b, p2b]
       omega
     have hzero : (L - 3) * (L - 3) * ((L + 1) * (L + 1) + 2) = 0 := by
@@ -519,16 +533,19 @@ theorem subshift_00_free_deficit_pos : 3 ^ 3 < 2 ^ 5 := by decide
 
 theorem base2a_mul_zero_carry (a d_i d_prev : Nat) (hi : d_i < 2 * a) (hprev : d_prev < 2 * a) :
     a * (d_i % 2) + d_prev / 2 < 2 * a := by
-  omega
+  have hmod : d_i % 2 = 0 ∨ d_i % 2 = 1 := by omega
+  rcases hmod with h0 | h1
+  · rw [h0]; omega
+  · rw [h1]; omega
 
 theorem base2a_odd_boundary_zero_carry (a : Nat) (c : Int)
-    (ha_odd : a % 2 = 1) (hc_odd : c % 2 = 1) (hbound : -(a : Int) ≤ c ∧ c ≤ (a : Int)) :
+    (ha_odd : a % 2 = 1) (hc_odd : c % 2 = 1) (hbound : -(a : Int) ≤ c ∧ c < (a : Int)) :
     0 ≤ (a : Int) + c ∧ (a : Int) + c < 2 * (a : Int) ∧ ((a : Int) + c) % 2 = 0 := by
   omega
 
 theorem base2a_odd_step_zero_carry_bulk (a : Nat) (c q d0 : Int)
     (ha_odd : a % 2 = 1) (hc_odd : c % 2 = 1)
-    (hbound : -(a : Int) ≤ c ∧ c ≤ (a : Int))
+    (hbound : -(a : Int) ≤ c ∧ c < (a : Int))
     (hd0_odd : d0 % 2 = 1) :
     let B : Int := 2 * (a : Int)
     let x : Int := B * q + d0
@@ -536,11 +553,16 @@ theorem base2a_odd_step_zero_carry_bulk (a : Nat) (c q d0 : Int)
     let d0' : Int := ((a : Int) + c) / 2 + (a : Int) * (m % 2)
     ((a : Int) * x + c) / 2 = d0' + B * (m / 2) ∧ 0 ≤ d0' ∧ d0' < B := by
   dsimp only
-  have ha_pos : (a : Int) ≥ 1 := by omega
-  have hmod_ac : ((a : Int) + c) % 2 = 0 := by omega
   have hdiv_ac : 2 * (((a : Int) + c) / 2) = (a : Int) + c := by omega
   have hd0 : d0 = 2 * (d0 / 2) + 1 := by omega
-  have hm : (a : Int) * q + d0 / 2 = 2 * (((a : Int) * q + d0 / 2) / 2) + (((a : Int) * q + d0 / 2) % 2) := by
+  have hm : (a : Int) * q + d0 / 2 =
+      2 * (((a : Int) * q + d0 / 2) / 2) + (((a : Int) * q + d0 / 2) % 2) := by
+    omega
+  have hstep1 : (a : Int) * (2 * (a : Int) * q + (2 * (d0 / 2) + 1)) + c =
+      (a : Int) * (2 * ((a : Int) * q + d0 / 2)) + ((a : Int) + c) := by
+    rw [Int.mul_add (a : Int), Int.mul_add (a : Int), Int.mul_one,
+      Int.mul_add 2 ((a : Int) * q) (d0 / 2), Int.mul_add (a : Int),
+      Int.mul_assoc 2 (a : Int) q]
     omega
   have hnum : (a : Int) * (2 * (a : Int) * q + d0) + c =
       2 * ((((a : Int) + c) / 2 + (a : Int) * (((a : Int) * q + d0 / 2) % 2)) +
@@ -548,14 +570,10 @@ theorem base2a_odd_step_zero_carry_bulk (a : Nat) (c q d0 : Int)
     calc
       (a : Int) * (2 * (a : Int) * q + d0) + c
           = (a : Int) * (2 * (a : Int) * q + (2 * (d0 / 2) + 1)) + c := by rw [← hd0]
-      _ = (a : Int) * (2 * ((a : Int) * q + d0 / 2)) + ((a : Int) + c) := by
-        rw [Int.mul_add, Int.mul_add, Int.mul_add, Int.mul_one]
-        have h1 : (a : Int) * (2 * (a : Int) * q) = (a : Int) * (2 * ((a : Int) * q)) := by
-          rw [Int.mul_assoc 2 (a : Int) q]
-        rw [h1]
-        omega
+      _ = (a : Int) * (2 * ((a : Int) * q + d0 / 2)) + ((a : Int) + c) := hstep1
       _ = 2 * ((a : Int) * ((a : Int) * q + d0 / 2)) + 2 * (((a : Int) + c) / 2) := by
-        rw [← hdiv_ac, Int.mul_left_comm (a : Int) 2 ((a : Int) * q + d0 / 2)]
+        rw [Int.mul_left_comm (a : Int) 2 ((a : Int) * q + d0 / 2)]
+        conv => lhs; rhs; rw [← hdiv_ac]
       _ = 2 * (((a : Int) + c) / 2 + (a : Int) * ((a : Int) * q + d0 / 2)) := by
         rw [Int.mul_add]; omega
       _ = 2 * (((a : Int) + c) / 2 +
@@ -596,27 +614,26 @@ theorem gcd_pow2_sub_pow3_six (L k : Nat) (hL : L ≥ 1) (hk : k ≥ 1) :
         omega
       rw [hval]
       omega
-  set n := Int.natAbs ((2 : Int) ^ L - (3 : Int) ^ k)
-  set g := Nat.gcd n 6
-  have hg6 : g ∣ 6 := Nat.gcd_dvd_right n 6
-  have hgn : g ∣ n := Nat.gcd_dvd_left n 6
-  have hgle : g ≤ 6 := Nat.le_of_dvd (by decide) hg6
-  have hgpos : g ≥ 1 := by
-    cases hg : g with
+  generalize Int.natAbs ((2 : Int) ^ L - (3 : Int) ^ k) = n at hn_props ⊢
+  have hg6 : Nat.gcd n 6 ∣ 6 := Nat.gcd_dvd_right n 6
+  have hgn : Nat.gcd n 6 ∣ n := Nat.gcd_dvd_left n 6
+  have hgle : Nat.gcd n 6 ≤ 6 := Nat.le_of_dvd (by decide) hg6
+  have hgpos : Nat.gcd n 6 ≥ 1 := by
+    cases hg : Nat.gcd n 6 with
     | zero =>
       rw [hg] at hg6
       rcases hg6 with ⟨q, hq⟩
       simp at hq
     | succ _ => omega
-  have hne2 : g ≠ 2 := by
+  have hne2 : Nat.gcd n 6 ≠ 2 := by
     intro h2; rw [h2] at hgn; rcases hgn with ⟨q, hq⟩; omega
-  have hne3 : g ≠ 3 := by
+  have hne3 : Nat.gcd n 6 ≠ 3 := by
     intro h3; rw [h3] at hgn; rcases hgn with ⟨q, hq⟩; omega
-  have hne4 : g ≠ 4 := by
+  have hne4 : Nat.gcd n 6 ≠ 4 := by
     intro h4; rw [h4] at hg6; rcases hg6 with ⟨q, hq⟩; omega
-  have hne5 : g ≠ 5 := by
+  have hne5 : Nat.gcd n 6 ≠ 5 := by
     intro h5; rw [h5] at hg6; rcases hg6 with ⟨q, hq⟩; omega
-  have hne6 : g ≠ 6 := by
+  have hne6 : Nat.gcd n 6 ≠ 6 := by
     intro h6; rw [h6] at hgn; rcases hgn with ⟨q, hq⟩; omega
   omega
 
