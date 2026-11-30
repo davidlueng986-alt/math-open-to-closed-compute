@@ -1,0 +1,70 @@
+name: Wave 22 Unified 5-File Lean 4.36.0 Audit (2026-12-01)
+
+on:
+  push:
+    branches:
+      - ci/wave22-unified-lean-audit-20261201
+  workflow_dispatch:
+
+jobs:
+  unified-lean-audit:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout unified audit branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch all 5 Wave 22 Lean files and run non-aborting audit
+        shell: bash
+        run: |
+          set +e
+          git config --global --add safe.directory '*'
+          WORKDIR="$(pwd)"
+
+          declare -a ENTRIES=(
+            "ci/jc2-w22-qstar-m5all-20261201|research/JACOBIAN-C2/wave22-qstar-m5all/JC2QStarM5AllW22.lean"
+            "ci/jc2-w22-qstar-allm-obs1-20261201|research/JACOBIAN-C2/wave22-qstar-allm-obs1/JC2QStarAllMObs1W22.lean"
+            "ci/jc2-w22-qstar-allk-obs2-20261201|research/JACOBIAN-C2/wave22-qstar-allk-obs2/JC2QStarAllKObs2W22.lean"
+            "ci/jc2-w22-qstar-seams-20261201|research/JACOBIAN-C2/wave22-qstar-seams/JC2QStarSeamsW22.lean"
+            "ci/jc2-w22-qstar-master-20261201|research/JACOBIAN-C2/wave22-qstar-master/JC2QStarMasterW22.lean"
+          )
+
+          OVERALL_RC=0
+          echo "=== WAVE 22 UNIFIED 5-FILE LEAN 4.36.0 AUDIT ==="
+
+          for entry in "${ENTRIES[@]}"; do
+            BRANCH="${entry%%|*}"
+            FILEPATH="${entry#*|}"
+            BASENAME="$(basename "$FILEPATH")"
+            echo ""
+            echo "------------------------------------------------------------"
+            echo "Auditing: $FILEPATH (branch: $BRANCH)"
+            git fetch origin "$BRANCH" --depth=1
+            git checkout "origin/$BRANCH" -- "$FILEPATH"
+            if [ ! -f "$WORKDIR/$FILEPATH" ]; then
+              echo "RESULT $BASENAME: MISSING_FILE"
+              OVERALL_RC=1
+              continue
+            fi
+
+            LOGFILE="/tmp/${BASENAME}.log"
+            (cd /opt/mathlib4 && lake env lean -DwarningAsError=true "$WORKDIR/$FILEPATH") > "$LOGFILE" 2>&1
+            RC=$?
+            cat "$LOGFILE"
+
+            SORRY_CNT=$(grep -cE 'sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler' "$LOGFILE")
+            if [ "$RC" -eq 0 ] && [ "$SORRY_CNT" -eq 0 ]; then
+              echo "RESULT $BASENAME: PASS (rc=0, axiom_bad=0)"
+            else
+              echo "RESULT $BASENAME: FAIL (rc=$RC, axiom_bad=$SORRY_CNT)"
+              OVERALL_RC=1
+            fi
+          done
+
+          echo ""
+          echo "============================================================"
+          echo "WAVE 22 AUDIT COMPLETE (OVERALL_RC=$OVERALL_RC)"
+          exit $OVERALL_RC
