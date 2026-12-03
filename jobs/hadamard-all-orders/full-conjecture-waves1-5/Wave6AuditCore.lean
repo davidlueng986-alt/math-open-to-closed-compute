@@ -24,12 +24,22 @@ def tailProd (a : Nat) : Nat → Nat
 private theorem pow2_pos (n : Nat) : 0 < 2 ^ n := by
   induction n with
   | zero => decide
-  | succ k ih =>
+  | succ k _ =>
     have h : 2 ^ (k + 1) = 2 ^ k * 2 := Nat.pow_succ 2 k
     omega
 
 private theorem pow2_add_exp (x y : Nat) : 2 ^ (x + y) = 2 ^ x * 2 ^ y :=
   Nat.pow_add 2 x y
+
+private theorem core_ineq (X Y : Nat) (hY : 2 ≤ Y) :
+    (X + 1) * (X + Y - 2) ≥ X * (X + Y - 1) := by
+  have h1 : (X + 1) * (X + Y - 2) = X * (X + Y - 2) + (X + Y - 2) := by
+    rw [Nat.add_mul, Nat.one_mul]
+  have hs : X + Y - 1 = (X + Y - 2) + 1 := by omega
+  have h2 : X * (X + Y - 1) = X * (X + Y - 2) + X := by
+    rw [hs, Nat.mul_add, Nat.mul_one]
+  rw [h1, h2]
+  omega
 
 theorem kakeya_tail_product_bound (a k : Nat) (hk : 1 ≤ k) :
     2 ^ (a + k) * tailProd a k ≥
@@ -53,7 +63,6 @@ theorem kakeya_tail_product_bound (a k : Nat) (hk : 1 ≤ k) :
       have h_2m : 2 ≤ 2 ^ (m' + 1 + 1) := by
         have hp : 0 < 2 ^ (m' + 1) := pow2_pos (m' + 1)
         omega
-      have h_X_pos : 0 < 2 ^ (a + (m' + 1 + 1)) := pow2_pos (a + (m' + 1 + 1))
       have h_lhs :
           2 ^ (a + (m' + 1 + 1)) * tailProd a (m' + 1 + 1) =
           (2 ^ (a + (m' + 1 + 1)) + 1) * (2 * (2 ^ (a + (m' + 1)) * tailProd a (m' + 1))) := by
@@ -85,14 +94,7 @@ theorem kakeya_tail_product_bound (a k : Nat) (hk : 1 ≤ k) :
         rw [h2sub]
       let X := 2 ^ (a + (m' + 1 + 1))
       let Y := 2 ^ (m' + 1 + 1)
-      have hXY : 2 ≤ X + Y := by simp only [X, Y]; omega
-      have h_core : (X + 1) * (X + Y - 2) ≥ X * (X + Y - 1) := by
-        have h1 : (X + 1) * (X + Y - 2) = X * (X + Y - 2) + (X + Y - 2) := by
-          rw [Nat.add_mul, Nat.one_mul]
-        have h2 : X * (X + Y - 1) = X * (X + Y - 2) + X := by
-          have hs : X + Y - 1 = (X + Y - 2) + 1 := by omega
-          rw [hs, Nat.mul_add, Nat.mul_one]
-        omega
+      have h_core : (X + 1) * (X + Y - 2) ≥ X * (X + Y - 1) := core_ineq X Y h_2m
       have h_exp : 2 ^ (tailExpSum a (m' + 1 + 1)) = 2 ^ (tailExpSum a (m' + 1)) * X := by
         have hts : tailExpSum a (m' + 1 + 1) = tailExpSum a (m' + 1) + (a + (m' + 1 + 1)) := by
           simp only [tailExpSum]
