@@ -68,13 +68,12 @@ private theorem sq_mul_eq (a b : Int) :
 private theorem int_mul_pos {a b : Int} (ha : 0 < a) (hb : 0 < b) : 0 < a * b := by
   match a, b with
   | Int.ofNat (m + 1), Int.ofNat (n + 1) =>
-    have hmul : Int.ofNat (m + 1) * Int.ofNat (n + 1) = Int.ofNat ((m + 1) * (n + 1)) := rfl
-    have hpos : 0 < (m + 1) * (n + 1) := by
-      have h1 : (m + 1) * (n + 1) = m * n + m + n + 1 := by
-        rw [Nat.add_mul, Nat.mul_add, Nat.one_mul, Nat.mul_one]
-        omega
+    change (0 : Int) < ((m + 1 : Nat) : Int) * ((n + 1 : Nat) : Int)
+    have hmul : ((m + 1 : Nat) : Int) * ((n + 1 : Nat) : Int) = (((m + 1) * (n + 1) : Nat) : Int) := rfl
+    have h1 : (m + 1) * (n + 1) = m * n + m + n + 1 := by
+      rw [Nat.add_mul, Nat.mul_add, Nat.one_mul, Nat.mul_one]
       omega
-    rw [hmul]
+    rw [hmul, h1]
     omega
   | Int.ofNat 0, _ => exact absurd ha (by decide)
   | Int.negSucc _, _ => omega
@@ -237,21 +236,18 @@ def listVarSum (target : Int) : List Int → Int
 
 private theorem listSum_le_mul (rs : List Int) (target : Int)
     (hle : ∀ r ∈ rs, r ≤ target) :
-    listSum rs ≤ Int.ofNat rs.length * target := by
+    listSum rs ≤ (rs.length : Int) * target := by
   induction rs with
   | nil =>
     simp [listSum]
   | cons x xs ih =>
     have hx : x ≤ target := hle x (by simp)
-    have hxs : listSum xs ≤ Int.ofNat xs.length * target :=
+    have hxs : listSum xs ≤ (xs.length : Int) * target :=
       ih (fun r hr => hle r (by simp [hr]))
     simp only [listSum, List.length_cons]
-    have hlen : Int.ofNat (xs.length + 1) * target = target + Int.ofNat xs.length * target := by
-      have hof : Int.ofNat (xs.length + 1) = Int.ofNat xs.length + Int.ofNat 1 :=
-        Int.ofNat_add xs.length 1
-      rw [hof, Int.add_mul]
-      have h1 : Int.ofNat 1 * target = target := Int.one_mul target
-      rw [h1]
+    have hlen : ((xs.length + 1 : Nat) : Int) * target = target + (xs.length : Int) * target := by
+      have hof : ((xs.length + 1 : Nat) : Int) = (xs.length : Int) + 1 := by omega
+      rw [hof, Int.add_mul, Int.one_mul]
       omega
     omega
 
@@ -313,7 +309,7 @@ theorem mss_zero_slack_variance_obstruction_4 (r1 r2 r3 r4 target : Int)
     If every element is <= target and the sum equals n*target, then every element equals target. -/
 theorem mss_zero_slack_list_all_le_eq_target (rs : List Int) (target : Int)
     (hle : ∀ r ∈ rs, r ≤ target)
-    (hsum : listSum rs = Int.ofNat rs.length * target) :
+    (hsum : listSum rs = (rs.length : Int) * target) :
     ∀ r ∈ rs, r = target := by
   induction rs with
   | nil =>
@@ -321,18 +317,15 @@ theorem mss_zero_slack_list_all_le_eq_target (rs : List Int) (target : Int)
     cases hr
   | cons x xs ih =>
     have hx : x ≤ target := hle x (by simp)
-    have hxs_le : listSum xs ≤ Int.ofNat xs.length * target :=
+    have hxs_le : listSum xs ≤ (xs.length : Int) * target :=
       listSum_le_mul xs target (fun r hr => hle r (by simp [hr]))
     simp only [listSum, List.length_cons] at hsum
-    have hlen : Int.ofNat (xs.length + 1) * target = target + Int.ofNat xs.length * target := by
-      have hof : Int.ofNat (xs.length + 1) = Int.ofNat xs.length + Int.ofNat 1 :=
-        Int.ofNat_add xs.length 1
-      rw [hof, Int.add_mul]
-      have h1 : Int.ofNat 1 * target = target := Int.one_mul target
-      rw [h1]
+    have hlen : ((xs.length + 1 : Nat) : Int) * target = target + (xs.length : Int) * target := by
+      have hof : ((xs.length + 1 : Nat) : Int) = (xs.length : Int) + 1 := by omega
+      rw [hof, Int.add_mul, Int.one_mul]
       omega
     have hxeq : x = target := by omega
-    have hxs_eq : listSum xs = Int.ofNat xs.length * target := by omega
+    have hxs_eq : listSum xs = (xs.length : Int) * target := by omega
     intro r hr
     simp only [List.mem_cons] at hr
     rcases hr with rfl | hr
@@ -342,7 +335,7 @@ theorem mss_zero_slack_list_all_le_eq_target (rs : List Int) (target : Int)
 /-- 12. General List Int MSS universal zero-slack variance obstruction:
     If listSum rs = n*target and listVarSum target rs > 0, then there exists r in rs with r > target. -/
 theorem mss_zero_slack_variance_obstruction_general (rs : List Int) (target : Int)
-    (hsum : listSum rs = Int.ofNat rs.length * target)
+    (hsum : listSum rs = (rs.length : Int) * target)
     (hvar : listVarSum target rs > 0) :
     ∃ r ∈ rs, r > target := by
   apply exists_gt_of_not_all_le rs target
