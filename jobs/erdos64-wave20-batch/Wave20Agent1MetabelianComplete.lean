@@ -64,7 +64,7 @@ theorem neg_neg {k : Nat} (M : MetabelianModule k) (a : M.Carrier) : M.neg (M.ne
   have h1 : M.add (M.neg (M.neg a)) (M.add (M.neg a) a) = M.add (M.neg (M.neg a)) M.zero := by
     rw [M.add_left_neg]
   rw [M.add_zero, ← M.add_assoc, M.add_left_neg, M.zero_add] at h1
-  exact h1
+  exact h1.symm
 
 theorem add_left_cancel {k : Nat} (M : MetabelianModule k) {a b c : M.Carrier}
     (h : M.add a b = M.add a c) : b = c := by
@@ -302,11 +302,11 @@ theorem zsmul_neg_left {k : Nat} (M : MetabelianModule k) (c : Int) (a : M.Carri
       change M.zero = M.neg M.zero
       exact (neg_zero M).symm
     | succ n' =>
-      have h : -(Int.ofNat (n' + 1)) = Int.negSucc n' := by omega
+      have h : -(Int.ofNat (n' + 1)) = Int.negSucc n' := rfl
       rw [h]
       rfl
   | negSucc n =>
-    have h : -(Int.negSucc n) = Int.ofNat (n + 1) := by omega
+    have h : -(Int.negSucc n) = Int.ofNat (n + 1) := rfl
     rw [h]
     change nsmul M (n + 1) a = M.neg (M.neg (nsmul M (n + 1) a))
     exact (neg_neg M _).symm
@@ -323,13 +323,13 @@ theorem zsmul_succ {k : Nat} (M : MetabelianModule k) (c : Int) (a : M.Carrier) 
     zsmul M (c + 1) a = M.add (zsmul M c a) a := by
   cases c with
   | ofNat n =>
-    have h : Int.ofNat n + 1 = Int.ofNat (n + 1) := by omega
+    have h : Int.ofNat n + 1 = Int.ofNat (n + 1) := rfl
     rw [h]
     rfl
   | negSucc n =>
     cases n with
     | zero =>
-      have h : Int.negSucc 0 + 1 = Int.ofNat 0 := by omega
+      have h : Int.negSucc 0 + 1 = Int.ofNat 0 := by decide
       rw [h]
       change M.zero = M.add (M.neg (M.add M.zero a)) a
       rw [M.zero_add, M.add_left_neg]
@@ -354,11 +354,13 @@ theorem zsmul_add_left {k : Nat} (M : MetabelianModule k) (c d : Int) (a : M.Car
   | ofNat n =>
     induction n with
     | zero =>
-      have h : c + Int.ofNat 0 = c := by omega
+      have h : c + Int.ofNat 0 = c := Int.add_zero c
       rw [h]
       exact (M.add_zero _).symm
     | succ n' ih =>
-      have h1 : c + Int.ofNat (n' + 1) = (c + Int.ofNat n') + 1 := by omega
+      have h1 : c + Int.ofNat (n' + 1) = (c + Int.ofNat n') + 1 := by
+        change c + ((n' + 1 : Nat) : Int) = (c + (n' : Int)) + 1
+        omega
       rw [h1, zsmul_succ, ih]
       change M.add (M.add (zsmul M c a) (nsmul M n' a)) a =
         M.add (zsmul M c a) (M.add (nsmul M n' a) a)
@@ -381,11 +383,11 @@ theorem zsmul_ofNat_mul {k : Nat} (M : MetabelianModule k) (n : Nat) (d : Int) (
     zsmul M (Int.ofNat n * d) a = zsmul M (Int.ofNat n) (zsmul M d a) := by
   induction n with
   | zero =>
-    have h : Int.ofNat 0 * d = 0 := by omega
+    have h : Int.ofNat 0 * d = 0 := Int.zero_mul d
     rw [h]
     rfl
   | succ n' ih =>
-    have h1 : Int.ofNat (n' + 1) = Int.ofNat n' + 1 := by omega
+    have h1 : Int.ofNat (n' + 1) = Int.ofNat n' + 1 := rfl
     rw [h1, Int.add_mul, Int.one_mul, zsmul_add_left, ih, zsmul_succ]
 
 theorem zsmul_mul {k : Nat} (M : MetabelianModule k) (c d : Int) (a : M.Carrier) :
@@ -393,7 +395,7 @@ theorem zsmul_mul {k : Nat} (M : MetabelianModule k) (c d : Int) (a : M.Carrier)
   cases c with
   | ofNat n => exact zsmul_ofNat_mul M n d a
   | negSucc n =>
-    have h1 : Int.negSucc n = -(Int.ofNat (n + 1)) := by omega
+    have h1 : Int.negSucc n = -(Int.ofNat (n + 1)) := rfl
     rw [h1, Int.neg_mul, zsmul_neg_left, zsmul_neg_left, zsmul_ofNat_mul]
 
 /-! ## Section 2: Kernel-Verified Z[x] Polynomial Algebra over M -/
@@ -644,10 +646,10 @@ theorem evalWalkAux_append {k : Nat} (M : MetabelianModule k) (acc : M.Carrier �
 theorem list_take_append {α : Type} (l1 l2 : List α) (n : Nat) :
     (l1 ++ l2).take n = l1.take n ++ l2.take (n - l1.length) := by
   induction l1 generalizing n with
-  | nil => simp [List.take]
+  | nil => simp
   | cons a t ih =>
     cases n with
-    | zero => rfl
+    | zero => simp
     | succ n' =>
       change a :: (t ++ l2).take n' = a :: (t.take n' ++ l2.take (n' + 1 - (t.length + 1)))
       have hsub : n' + 1 - (t.length + 1) = n' - t.length := by omega
@@ -656,7 +658,7 @@ theorem list_take_append {α : Type} (l1 l2 : List α) (n : Nat) :
 theorem list_take_of_le {α : Type} (l : List α) (n : Nat) (h : l.length ≤ n) :
     l.take n = l := by
   induction l generalizing n with
-  | nil => simp [List.take]
+  | nil => simp
   | cons a t ih =>
     cases n with
     | zero => simp at h
@@ -702,7 +704,7 @@ theorem validTeAux_take (st : SymState) (w : List Letter) (i : Nat)
     (h : validTeAux st w = true) : validTeAux st (w.take i) = true := by
   induction w generalizing st i with
   | nil =>
-    simp [List.take]
+    simp
     exact h
   | cons ch rest ih =>
     cases i with
@@ -712,17 +714,19 @@ theorem validTeAux_take (st : SymState) (w : List Letter) (i : Nat)
       have h2 := bool_and_true h1.1
       exact h2.1
     | succ i' =>
-      unfold validTeAux at h
+      simp only [validTeAux] at h
       have h1 := bool_and_true h
-      change (decide (st.te ≤ 6) && decide (st.rp < 2) &&
-        (match ch with | Letter.T => decide (1 ≤ st.te) | _ => true)) &&
-        validTeAux (symStep st ch) (rest.take i') = true
+      simp only [List.take, validTeAux]
       rw [h1.1]
       exact ih (symStep st ch) i' h1.2
 
+def teCond (st : SymState) : Letter → Prop
+  | Letter.T => 1 ≤ st.te
+  | _ => True
+
 theorem sym_step_sound {k : Nat} (M : MetabelianModule k) (hk : 1 ≤ k)
     (st : SymState) (ch : Letter) (hrp : st.rp < 2)
-    (hte : match ch with | Letter.T => 1 ≤ st.te | _ => True) :
+    (hte : teCond st ch) :
     gMul M (evalPoly M st.poly M.u, (st.rp * k + st.te) % (2 * k)) (letterElem M ch) =
       (evalPoly M (symStep st ch).poly M.u,
         ((symStep st ch).rp * k + (symStep st ch).te) % (2 * k)) := by
@@ -765,7 +769,6 @@ theorem sym_step_sound {k : Nat} (M : MetabelianModule k) (hk : 1 ≤ k)
     rw [hmod]
     cases h0 : st.rp with
     | zero =>
-      dsimp only
       have h1 : evalPoly M [1] M.u = M.u := by
         change M.add (zsmul M 1 M.u) M.zero = M.u
         rw [zsmul_one, M.add_zero]
@@ -773,7 +776,6 @@ theorem sym_step_sound {k : Nat} (M : MetabelianModule k) (hk : 1 ≤ k)
     | succ r' =>
       have hr' : r' = 0 := by omega
       rw [hr']
-      dsimp only
       have h1 : evalPoly M [-1] M.u = M.neg M.u := by
         change M.add (zsmul M (-1) M.u) M.zero = M.neg M.u
         rw [M.add_zero, zsmul_neg_left, zsmul_one]
@@ -794,7 +796,7 @@ theorem evalWalkAux_sym {k : Nat} (M : MetabelianModule k) (hk : 1 ≤ k)
     have h2 := bool_and_true h1.1
     have h3 := bool_and_true h2.1
     have hrp : st.rp < 2 := of_decide_eq_true h3.2
-    have hte : match ch with | Letter.T => 1 ≤ st.te | _ => True := by
+    have hte : teCond st ch := by
       cases ch with
       | r => trivial
       | t => trivial
@@ -831,10 +833,39 @@ theorem coset_eq_iff_for_k_ge_7 {k rp1 rp2 te1 te2 : Nat}
     (hk : 7 ≤ k) (hr1 : rp1 < 2) (hr2 : rp2 < 2) (ht1 : te1 ≤ 6) (ht2 : te2 ≤ 6)
     (h : (rp1 * k + te1) % (2 * k) = (rp2 * k + te2) % (2 * k)) :
     rp1 = rp2 ∧ te1 = te2 := by
-  have hlt1 : rp1 * k + te1 < 2 * k := by omega
-  have hlt2 : rp2 * k + te2 < 2 * k := by omega
-  rw [Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at h
-  omega
+  have hr1' : rp1 = 0 ∨ rp1 = 1 := by omega
+  have hr2' : rp2 = 0 ∨ rp2 = 1 := by omega
+  cases hr1' with
+  | inl h1 =>
+    subst h1
+    cases hr2' with
+    | inl h2 =>
+      subst h2
+      have hlt1 : 0 * k + te1 < 2 * k := by omega
+      have hlt2 : 0 * k + te2 < 2 * k := by omega
+      rw [Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at h
+      omega
+    | inr h2 =>
+      subst h2
+      have hlt1 : 0 * k + te1 < 2 * k := by omega
+      have hlt2 : 1 * k + te2 < 2 * k := by omega
+      rw [Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at h
+      omega
+  | inr h1 =>
+    subst h1
+    cases hr2' with
+    | inl h2 =>
+      subst h2
+      have hlt1 : 1 * k + te1 < 2 * k := by omega
+      have hlt2 : 0 * k + te2 < 2 * k := by omega
+      rw [Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at h
+      omega
+    | inr h2 =>
+      subst h2
+      have hlt1 : 1 * k + te1 < 2 * k := by omega
+      have hlt2 : 1 * k + te2 < 2 * k := by omega
+      rw [Nat.mod_eq_of_lt hlt1, Nat.mod_eq_of_lt hlt2] at h
+      omega
 
 /-! ## Section 5: Explicit Length-32 Words `w1`, `w2` and Collision Checker -/
 
@@ -985,27 +1016,28 @@ theorem collision_implies_triple {k : Nat} (M : MetabelianModule k) (hk : 7 ≤ 
   have hstep1 := of_allNat hchk i hi_lt
   have hstep2 := of_allNat hstep1 j hj
   dsimp only at hstep2
-  rw [if_pos hij] at hstep2
-  dsimp only at hstep2
-  have hcond : ((evalSym (w.take i)).rp == (evalSym (w.take j)).rp &&
-      (evalSym (w.take i)).te == (evalSym (w.take j)).te) = true := by
-    rw [hcoset.1, hcoset.2, beq_self_eq_true, beq_self_eq_true]
-    rfl
-  rw [if_pos hcond] at hstep2
-  have hdiff0 : evalPoly M (polyAdd (evalSym (w.take j)).poly (polyNeg (evalSym (w.take i)).poly)) M.u =
-      M.zero := by
-    rw [evalPoly_polyAdd, evalPoly_polyNeg]
-    exact add_neg_eq_zero_of_eq M hpair.1.symm
-  unfold matchesTriple at hstep2
-  match bool_or_true hstep2 with
-  | Or.inr h2 =>
-    exact Or.inr (Or.inr (evalPoly_target_zero_of_matchesShifted M hk1 h2 hdiff0))
-  | Or.inl h01 =>
-    match bool_or_true h01 with
-    | Or.inl h0 =>
-      exact Or.inl (evalPoly_target_zero_of_matchesShifted M hk1 h0 hdiff0)
-    | Or.inr h1 =>
-      exact Or.inr (Or.inl (evalPoly_target_zero_of_matchesShifted M hk1 h1 hdiff0))
+  split at hstep2
+  · have hcond : ((evalSym (w.take i)).rp == (evalSym (w.take j)).rp &&
+        (evalSym (w.take i)).te == (evalSym (w.take j)).te) = true := by
+      rw [hcoset.1, hcoset.2, beq_self_eq_true, beq_self_eq_true]
+      rfl
+    split at hstep2
+    · have hdiff0 : evalPoly M (polyAdd (evalSym (w.take j)).poly (polyNeg (evalSym (w.take i)).poly)) M.u =
+          M.zero := by
+        rw [evalPoly_polyAdd, evalPoly_polyNeg]
+        exact add_neg_eq_zero_of_eq M hpair.1.symm
+      unfold matchesTriple at hstep2
+      match bool_or_true hstep2 with
+      | Or.inr h2 =>
+        exact Or.inr (Or.inr (evalPoly_target_zero_of_matchesShifted M hk1 h2 hdiff0))
+      | Or.inl h01 =>
+        match bool_or_true h01 with
+        | Or.inl h0 =>
+          exact Or.inl (evalPoly_target_zero_of_matchesShifted M hk1 h0 hdiff0)
+        | Or.inr h1 =>
+          exact Or.inr (Or.inl (evalPoly_target_zero_of_matchesShifted M hk1 h1 hdiff0))
+    · next hnc => exact absurd hcond hnc
+  · next hnij => exact absurd hij hnij
 
 /-! ## Section 6: Exact Z[x] Bezout Certificates & Even-k Torsion Collapse (4v = 0) -/
 
@@ -1089,6 +1121,7 @@ theorem four_v_zero_of_xm1_v_zero {k : Nat} (M : MetabelianModule k)
 theorem four_v_zero_of_xp1_v_zero {k m : Nat} (M : MetabelianModule k) (heven : k = 2 * m)
     (h : evalPoly M [1, 1] (evalPoly M xm1 M.u) = M.zero) :
     nsmul M 4 (evalPoly M xm1 M.u) = M.zero := by
+  subst heven
   let v := evalPoly M xm1 M.u
   have hTv : M.act v = M.neg v := by
     change M.add (zsmul M 1 v) (M.add (zsmul M 1 (M.act v)) M.zero) = M.zero at h
@@ -1105,8 +1138,8 @@ theorem four_v_zero_of_xp1_v_zero {k m : Nat} (M : MetabelianModule k) (heven : 
     | succ q' ih =>
       rw [Nat.mul_succ, Nat.add_comm, iterAct_add, ih]
       exact hT2v
-  have hk1 : iterAct M k v = v := by rw [heven]; exact hiter m
-  have hk2 : iterAct M k v = M.neg v := iterAct_k_v M
+  have hk1 : iterAct M (2 * m) v = v := hiter m
+  have hk2 : iterAct M (2 * m) v = M.neg v := iterAct_k_v M
   have h2v : M.add v v = M.zero :=
     (congrArg (M.add v) (hk1.symm.trans hk2)).trans (M.add_right_neg v)
   have h2 : nsmul M 2 v = M.zero := by
@@ -1119,6 +1152,7 @@ theorem four_v_zero_of_xp1_v_zero {k m : Nat} (M : MetabelianModule k) (heven : 
 theorem four_v_zero_of_xp1_sq_v_zero {k m : Nat} (M : MetabelianModule k) (heven : k = 2 * m)
     (h : evalPoly M [1, 2, 1] (evalPoly M xm1 M.u) = M.zero) :
     nsmul M 4 (evalPoly M xm1 M.u) = M.zero := by
+  subst heven
   let v := evalPoly M xm1 M.u
   let e := M.add (M.act v) v
   have hTe : M.act e = M.neg e := by
@@ -1138,7 +1172,7 @@ theorem four_v_zero_of_xp1_sq_v_zero {k m : Nat} (M : MetabelianModule k) (heven
     rw [M.add_comm (M.act v) v, ← M.add_assoc, M.add_left_neg, M.zero_add]
   have hT2v : iterAct M 2 v = M.add v (M.neg (nsmul M 2 e)) := by
     change M.act (M.act v) = _
-    rw [hTv, M.act_add, M.act_neg, hTv, hTe, neg_add, neg_neg, M.add_assoc]
+    rw [hTv, M.act_add, M.act_neg, hTv, hTe, neg_add M (M.neg v) e, neg_neg, M.add_assoc]
     have h2e : M.add (M.neg e) (M.neg e) = M.neg (nsmul M 2 e) := by
       change M.add (M.neg e) (M.neg e) = M.neg (M.add (M.add M.zero e) e)
       rw [M.zero_add, neg_add]
@@ -1153,45 +1187,43 @@ theorem four_v_zero_of_xp1_sq_v_zero {k m : Nat} (M : MetabelianModule k) (heven
       change v = M.add v (M.neg M.zero)
       rw [neg_zero, M.add_zero]
     | succ q' ih =>
-      rw [Nat.mul_succ, Nat.add_comm, iterAct_add, ih, iterAct_add_elem, iterAct_neg_elem,
-          hT2v, nsmul_iterAct, hT2e]
-      change M.add (M.add v (M.neg (nsmul M 2 e))) (M.neg (nsmul M (2 * q') e)) =
-        M.add v (M.neg (nsmul M (2 * q' + 2) e))
-      rw [M.add_assoc, ← neg_add, M.add_comm (nsmul M 2 e), ← nsmul_add_left]
-  have hk1 : iterAct M k v = M.add v (M.neg (nsmul M k e)) := by
-    rw [heven]; exact hiter m
-  have hk2 : iterAct M k v = M.neg v := iterAct_k_v M
-  have h2v_eq : M.add v v = nsmul M k e := by
-    have heq : M.add v (M.neg (nsmul M k e)) = M.neg v := hk1.symm.trans hk2
-    have h1 : M.add (M.add v (M.neg (nsmul M k e))) (M.add v (nsmul M k e)) =
-        M.add (M.neg v) (M.add v (nsmul M k e)) := by rw [heq]
-    have hL : M.add (M.add v (M.neg (nsmul M k e))) (M.add v (nsmul M k e)) = M.add v v := by
-      rw [add_four_swap M v (M.neg (nsmul M k e)) v (nsmul M k e), M.add_left_neg, M.add_zero]
-    have hR : M.add (M.neg v) (M.add v (nsmul M k e)) = nsmul M k e := by
+      have hmul : 2 * (q' + 1) = 2 + 2 * q' := by omega
+      rw [hmul, iterAct_add, ih, iterAct_add_elem, iterAct_neg_elem,
+          hT2v, nsmul_iterAct, hT2e, M.add_assoc, ← neg_add, ← nsmul_add_left]
+  have hk1 : iterAct M (2 * m) v = M.add v (M.neg (nsmul M (2 * m) e)) := hiter m
+  have hk2 : iterAct M (2 * m) v = M.neg v := iterAct_k_v M
+  have h2v_eq : M.add v v = nsmul M (2 * m) e := by
+    have heq : M.add v (M.neg (nsmul M (2 * m) e)) = M.neg v := hk1.symm.trans hk2
+    have h1 : M.add (M.add v (M.neg (nsmul M (2 * m) e))) (M.add v (nsmul M (2 * m) e)) =
+        M.add (M.neg v) (M.add v (nsmul M (2 * m) e)) := by rw [heq]
+    have hL : M.add (M.add v (M.neg (nsmul M (2 * m) e))) (M.add v (nsmul M (2 * m) e)) = M.add v v := by
+      rw [add_four_swap M v (M.neg (nsmul M (2 * m) e)) v (nsmul M (2 * m) e), M.add_left_neg, M.add_zero]
+    have hR : M.add (M.neg v) (M.add v (nsmul M (2 * m) e)) = nsmul M (2 * m) e := by
       rw [← M.add_assoc, M.add_left_neg, M.zero_add]
     rw [hL, hR] at h1
     exact h1
   have h2e_zero : nsmul M 2 e = M.zero := by
     have hact2v : M.add (M.act (M.add v v)) (M.add v v) =
-        M.add (M.act (nsmul M k e)) (nsmul M k e) := by rw [h2v_eq]
+        M.add (M.act (nsmul M (2 * m) e)) (nsmul M (2 * m) e) := by rw [h2v_eq]
     have hL : M.add (M.act (M.add v v)) (M.add v v) = nsmul M 2 e := by
       rw [M.act_add]
       change M.add (M.add (M.act v) (M.act v)) (M.add v v) = M.add (M.add M.zero e) e
       rw [M.zero_add]
       exact add_four_swap M (M.act v) (M.act v) v v
-    have hR : M.add (M.act (nsmul M k e)) (nsmul M k e) = M.zero := by
+    have hR : M.add (M.act (nsmul M (2 * m) e)) (nsmul M (2 * m) e) = M.zero := by
       rw [← nsmul_act, hTe, nsmul_neg_right, M.add_left_neg]
     rw [hL, hR] at hact2v
     exact hact2v
-  have hke_zero : nsmul M (2 * m) e = M.zero := by
-    induction m with
+  have hke_zero : ∀ q, nsmul M (2 * q) e = M.zero := by
+    intro q
+    induction q with
     | zero => rfl
-    | succ m' ih =>
+    | succ q' ih =>
       rw [Nat.mul_succ, nsmul_add_left, ih, h2e_zero, M.zero_add]
   have h2v_zero : nsmul M 2 v = M.zero := by
     change M.add (M.add M.zero v) v = M.zero
-    rw [M.zero_add, h2v_eq, heven]
-    exact hke_zero
+    rw [M.zero_add, h2v_eq]
+    exact hke_zero m
   have h4 : nsmul M 4 v = M.add (nsmul M 2 v) (nsmul M 2 v) := nsmul_add_left M 2 2 v
   rw [h4, h2v_zero, M.zero_add]
 
@@ -1248,7 +1280,8 @@ theorem evalWalkAux_block4 {k : Nat} (M : MetabelianModule k) (hk : 2 ≤ k) (a 
   have h2 : (k + 1) % (2 * k) = k + 1 := Nat.mod_eq_of_lt (by omega)
   have h3 : (k + 1 + k) % (2 * k) = 1 := by
     have hs : k + 1 + k = 1 + 2 * k := by omega
-    rw [hs, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+    have h1lt : 1 < 2 * k := by omega
+    rw [hs, Nat.add_mod_right, Nat.mod_eq_of_lt h1lt]
   have h4 : (1 + (2 * k - 1)) % (2 * k) = 0 := by
     have hs : 1 + (2 * k - 1) = 2 * k := by omega
     rw [hs, Nat.mod_self]
@@ -1279,59 +1312,62 @@ theorem take_rep4_decomp (n q r : Nat) (hr : r < 4) (hq : q < n) :
   induction n with
   | zero => omega
   | succ n' ih =>
-    unfold rep4
+    change (rep4 n' ++ block4).take (4 * q + r) = rep4 q ++ block4.take r
     match Nat.lt_or_eq_of_le (Nat.le_of_lt_succ hq) with
     | Or.inl hlt =>
       rw [list_take_append, rep4_len]
       have h0 : 4 * q + r - 4 * n' = 0 := by omega
-      rw [h0]
-      change (rep4 n').take (4 * q + r) ++ [] = rep4 q ++ block4.take r
-      rw [List.append_nil]
+      rw [h0, List.take_zero, List.append_nil]
       exact ih hlt
     | Or.inr heq =>
-      rw [heq, list_take_append, rep4_len]
+      subst heq
+      rw [list_take_append, rep4_len]
       have h1 : (rep4 q).take (4 * q + r) = rep4 q :=
         list_take_of_le (rep4 q) (4 * q + r) (by rw [rep4_len]; omega)
       have h2 : 4 * q + r - 4 * q = r := by omega
       rw [h1, h2]
 
+def rep4Vert {k : Nat} (M : MetabelianModule k) (q r : Nat) : M.Carrier × Nat :=
+  let c := M.neg (evalPoly M xm1 M.u)
+  match r with
+  | 0 => (nsmul M q c, 0)
+  | 1 => (M.add (nsmul M q c) M.u, k)
+  | 2 => (M.add (nsmul M q c) M.u, k + 1)
+  | _ => (nsmul M (q + 1) c, 1)
+
 theorem walkPrefix_rep4 {k : Nat} (M : MetabelianModule k) (hk : 2 ≤ k) (n q r : Nat)
     (hr : r < 4) (hq : q < n) :
-    let c := M.neg (evalPoly M xm1 M.u)
-    walkPrefix M (rep4 n) (4 * q + r) =
-      match r with
-      | 0 => (nsmul M q c, 0)
-      | 1 => (M.add (nsmul M q c) M.u, k)
-      | 2 => (M.add (nsmul M q c) M.u, k + 1)
-      | _ => (nsmul M (q + 1) c, 1) := by
-  dsimp only
+    walkPrefix M (rep4 n) (4 * q + r) = rep4Vert M q r := by
   unfold walkPrefix evalWalk
   rw [take_rep4_decomp n q r hr hq, evalWalkAux_append]
-  change evalWalkAux M (evalWalk M (rep4 q)) (block4.take r) = _
+  change evalWalkAux M (evalWalk M (rep4 q)) (block4.take r) = rep4Vert M q r
   rw [evalWalk_rep4 M hk q]
+  have hklt : k < 2 * k := by omega
+  have hk1lt : k + 1 < 2 * k := by omega
+  have h1lt : 1 < 2 * k := by omega
   let c := M.neg (evalPoly M xm1 M.u)
   cases r with
   | zero => rfl
   | succ r1 =>
     cases r1 with
     | zero =>
-      dsimp only [block4, List.take, evalWalkAux, gMul, letterElem]
-      rw [iterAct_zero, Nat.zero_add, Nat.mod_eq_of_lt (by omega)]
+      dsimp only [rep4Vert, block4, List.take, evalWalkAux, gMul, letterElem]
+      rw [iterAct_zero, Nat.zero_add, Nat.mod_eq_of_lt hklt]
     | succ r2 =>
       cases r2 with
       | zero =>
-        dsimp only [block4, List.take, evalWalkAux, gMul, letterElem]
-        rw [iterAct_zero, Nat.zero_add, Nat.mod_eq_of_lt (by omega),
-            iterAct_zero_elem, M.add_zero, Nat.mod_eq_of_lt (by omega)]
+        dsimp only [rep4Vert, block4, List.take, evalWalkAux, gMul, letterElem]
+        rw [iterAct_zero, Nat.zero_add, Nat.mod_eq_of_lt hklt,
+            iterAct_zero_elem, M.add_zero, Nat.mod_eq_of_lt hk1lt]
       | succ r3 =>
         have hr3 : r3 = 0 := by omega
-        rw [hr3]
-        dsimp only [block4, List.take, evalWalkAux, gMul, letterElem]
-        rw [iterAct_zero, Nat.zero_add, Nat.mod_eq_of_lt (by omega),
-            iterAct_zero_elem, M.add_zero, Nat.mod_eq_of_lt (by omega)]
+        subst hr3
+        dsimp only [rep4Vert, block4, List.take, evalWalkAux, gMul, letterElem]
+        rw [iterAct_zero, Nat.zero_add, Nat.mod_eq_of_lt hklt,
+            iterAct_zero_elem, M.add_zero, Nat.mod_eq_of_lt hk1lt]
         have h3 : (k + 1 + k) % (2 * k) = 1 := by
           have hs : k + 1 + k = 1 + 2 * k := by omega
-          rw [hs, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+          rw [hs, Nat.add_mod_right, Nat.mod_eq_of_lt h1lt]
         rw [h3]
         have hk1 : iterAct M (k + 1) M.u = M.neg (M.act M.u) := by
           rw [Nat.add_comm, iterAct_add, iterAct_succ, iterAct_zero]
@@ -1367,82 +1403,82 @@ theorem rep4_collision_implies_nsmul_zero {k : Nat} (M : MetabelianModule k) (hk
     | zero =>
       cases hrj0 : rj with
       | zero =>
-        rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+        rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
         exact ⟨rfl, (Prod.mk.inj hcoll).1⟩
       | succ rj1 =>
         cases rj1 with
         | zero =>
-          rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+          rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
           have hc2 := (Prod.mk.inj hcoll).2; omega
         | succ rj2 =>
           cases rj2 with
           | zero =>
-            rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+            rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
             have hc2 := (Prod.mk.inj hcoll).2; omega
           | succ _ =>
-            rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+            rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
             have hc2 := (Prod.mk.inj hcoll).2; omega
     | succ ri1 =>
       cases ri1 with
       | zero =>
         cases hrj0 : rj with
         | zero =>
-          rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+          rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
           have hc2 := (Prod.mk.inj hcoll).2; omega
         | succ rj1 =>
           cases rj1 with
           | zero =>
-            rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+            rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
             exact ⟨rfl, add_right_cancel M (Prod.mk.inj hcoll).1⟩
           | succ rj2 =>
             cases rj2 with
             | zero =>
-              rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+              rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
               have hc2 := (Prod.mk.inj hcoll).2; omega
             | succ _ =>
-              rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+              rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
               have hc2 := (Prod.mk.inj hcoll).2; omega
       | succ ri2 =>
         cases ri2 with
         | zero =>
           cases hrj0 : rj with
           | zero =>
-            rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+            rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
             have hc2 := (Prod.mk.inj hcoll).2; omega
           | succ rj1 =>
             cases rj1 with
             | zero =>
-              rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+              rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
               have hc2 := (Prod.mk.inj hcoll).2; omega
             | succ rj2 =>
               cases rj2 with
               | zero =>
-                rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+                rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
                 exact ⟨rfl, add_right_cancel M (Prod.mk.inj hcoll).1⟩
               | succ _ =>
-                rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+                rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
                 have hc2 := (Prod.mk.inj hcoll).2; omega
         | succ ri3 =>
           have hri3 : ri3 = 0 := by omega
-          rw [hri3] at hri0
+          subst hri3
           cases hrj0 : rj with
           | zero =>
-            rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+            rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
             have hc2 := (Prod.mk.inj hcoll).2; omega
           | succ rj1 =>
             cases rj1 with
             | zero =>
-              rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+              rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
               have hc2 := (Prod.mk.inj hcoll).2; omega
             | succ rj2 =>
               cases rj2 with
               | zero =>
-                rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+                rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
                 have hc2 := (Prod.mk.inj hcoll).2; omega
               | succ rj3 =>
                 have hrj3 : rj3 = 0 := by omega
-                rw [hrj3] at hrj0
-                rw [hri0, hrj0] at hcoll; dsimp only at hcoll
+                subst hrj3
+                rw [hri0, hrj0] at hcoll; dsimp only [rep4Vert] at hcoll
                 have hc1 := (Prod.mk.inj hcoll).1
                 change M.add (nsmul M qi c) c = M.add (nsmul M qj c) c at hc1
                 exact ⟨rfl, add_right_cancel M hc1⟩

@@ -134,10 +134,13 @@ theorem zmul_add_ofNat (m : Int) (n : Nat) (x : A) :
     zmul (m + Int.ofNat n) x = zmul m x + nmul n x := by
   induction n with
   | zero =>
+    change zmul (m + 0) x = zmul m x + (0 : A)
     rw [Int.add_zero]
     exact (add_zero' (zmul m x)).symm
   | succ k ih =>
-    have hstep : m + Int.ofNat (k + 1) = (m + Int.ofNat k) + 1 := rfl
+    have hstep : m + Int.ofNat (k + 1) = (m + Int.ofNat k) + 1 := by
+      change m + ((k + 1 : Nat) : Int) = (m + (k : Int)) + 1
+      omega
     rw [hstep, zmul_succ, ih]
     exact add_assoc' (zmul m x) (nmul k x) x
 
@@ -145,7 +148,9 @@ theorem zmul_add (m n : Int) (x : A) : zmul (m + n) x = zmul m x + zmul n x := b
   cases n with
   | ofNat k => exact zmul_add_ofNat m k x
   | negSucc k =>
-    have h1 : m + Int.negSucc k = -((-m) + Int.ofNat (k + 1)) := by omega
+    have h1 : m + Int.negSucc k = -((-m) + Int.ofNat (k + 1)) := by
+      change m + Int.negSucc k = -((-m) + ((k + 1 : Nat) : Int))
+      omega
     rw [h1, zmul_neg, zmul_add_ofNat, zmul_neg, neg_add_distrib, neg_neg']
     rfl
 
@@ -213,8 +218,7 @@ theorem evalPoly5_eq_evalPoly4_minus (σ : XAction A) (z : A) (c : Fin 5 → Int
 theorem evalPoly5_eq_evalPoly4_plus (σ : XAction A) (z : A) (c : Fin 5 → Int)
     (hrel : σ.pow 4 z = -z) :
     evalPoly5 σ z c = evalPoly4 σ z (redMod4 (-1) c) := by
-  unfold evalPoly5 evalPoly4 redMod4
-  dsimp only
+  simp only [evalPoly5, evalPoly4, redMod4]
   rw [hrel]
   have hneg : zmul (c ⟨4, by decide⟩) (-z) = zmul (-1 * c ⟨4, by decide⟩) z := by
     have hmul : -1 * c ⟨4, by decide⟩ = -(c ⟨4, by decide⟩) := by omega

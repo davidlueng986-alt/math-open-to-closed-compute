@@ -101,7 +101,7 @@ theorem c5_bezout_killer (σ : C5Action A) (c : A)
   -- Step 1: Apply σ^4 to (σ c + σ^2 c = 0) using σ^5 = id to get c + σ c = 0, hence σ c = -c
   have h_apply4 : σ.act (σ.act (σ.act (σ.act (σ.act c + σ.act (σ.act c))))) = (0 : A) := by
     rw [h1, σ.map_zero, σ.map_zero, σ.map_zero, σ.map_zero]
-  rw [σ.map_add, σ.map_add, σ.map_add, σ.map_add, σ.act_five, σ.act_five] at h_apply4
+  rw [σ.map_add, σ.map_add, σ.map_add, σ.map_add, σ.act_five] at h_apply4
   have hsc : σ.act c = -c := eq_neg_of_add_eq_zero h_apply4
   -- Step 2: Iterate σ c = -c three times to obtain σ^4 c = c
   have hs2 : σ.act (σ.act c) = c := by
@@ -204,7 +204,7 @@ theorem A_conj_inv (g : G) {a : G} (ha : MetabelianGrp.inA a) :
 /-- Symmetric generating subset `S ⊆ G \ {1}`. -/
 structure SymGenSet (G : Type u) [MetabelianGrp G] where
   mem : G → Prop
-  no_one : ¬ mem e
+  no_one : ¬ mem (@MetabelianGrp.one G _)
   symm : ∀ s, mem s → mem (ι s)
 
 /-- Adjacency in `Cay(G, S)`. -/
@@ -275,7 +275,10 @@ def cycle4_commuting (S : SymGenSet G) (s t : G)
       refine ⟨ι s, S.symm s hs, ?_⟩
       change (s ⋆ t) ⋆ (ι s) = t
       rw [hcomm, mul_inv_cancel_right']
-    | ⟨3, _⟩ => exact ⟨ι t, S.symm t ht, mul_inv' t⟩
+    | ⟨3, _⟩ =>
+      refine ⟨ι t, S.symm t ht, ?_⟩
+      dsimp only [nextIdx]
+      exact mul_inv' t
 
 /-- Helper `C_4` when `s ⋆ (t ⋆ s ⋆ ι t) = e` (i.e. `s ⋆ t ⋆ s = t`). -/
 def cycle4_of_sts_eq_t (S : SymGenSet G) (s t : G)
@@ -323,7 +326,10 @@ def cycle4_of_sts_eq_t (S : SymGenSet G) (s t : G)
     | ⟨0, _⟩ => exact ⟨s, hs, one_mul' s⟩
     | ⟨1, _⟩ => exact ⟨t, ht, rfl⟩
     | ⟨2, _⟩ => exact ⟨s, hs, hsts⟩
-    | ⟨3, _⟩ => exact ⟨ι t, S.symm t ht, mul_inv' t⟩
+    | ⟨3, _⟩ =>
+      refine ⟨ι t, S.symm t ht, ?_⟩
+      dsimp only [nextIdx]
+      exact mul_inv' t
 
 /-! ### Degenerate Case 2: `s ∈ A` (Normal Abelian Generator ⟹ Explicit `C_4 ∨ C_8`) -/
 
@@ -396,7 +402,7 @@ theorem degenerate_in_A (S : SymGenSet G) (s t : G)
         rw [mul_assoc', h_ut, ← mul_assoc']
       have h_distinct4 :
           e ≠ s ∧ e ≠ s ⋆ u ∧ e ≠ u ∧ s ≠ s ⋆ u ∧ s ≠ u ∧ s ⋆ u ≠ u := by
-        refine ⟨hs1.symm, hsu_ne1.symm, hu1.symm, ?_, hsu_ne, ?_⟩
+        refine ⟨hs1.symm, Ne.symm hsu_ne1, hu1.symm, ?_, hsu_ne, ?_⟩
         · intro h
           have h1 : s ⋆ e = s ⋆ u := by rw [mul_one']; exact h
           exact hu1 (mul_left_cancel' h1).symm
@@ -500,7 +506,10 @@ theorem degenerate_in_A (S : SymGenSet G) (s t : G)
             refine ⟨ι s, S.symm s hs, ?_⟩
             change (u ⋆ t) ⋆ (ι s) = t
             rw [h_ut, mul_inv_cancel_right']
-          | ⟨7, _⟩ => exact ⟨ι t, S.symm t ht, mul_inv' t⟩
+          | ⟨7, _⟩ =>
+            refine ⟨ι t, S.symm t ht, ?_⟩
+            dsimp only [nextIdx]
+            exact mul_inv' t
       }⟩
 
 /-! ### Degenerate Case 3: `s A = t A` (Same Coset, `s² ≠ 1, t² ≠ 1` ⟹ Explicit `C_4 ∨ C_8`) -/
@@ -551,7 +560,10 @@ def cycle4_of_sq_eq (S : SymGenSet G) (s t : G)
       refine ⟨ι t, S.symm t ht, ?_⟩
       change (s ⋆ s) ⋆ (ι t) = t
       rw [hsq, mul_inv_cancel_right']
-    | ⟨3, _⟩ => exact ⟨ι t, S.symm t ht, mul_inv' t⟩
+    | ⟨3, _⟩ =>
+      refine ⟨ι t, S.symm t ht, ?_⟩
+      dsimp only [nextIdx]
+      exact mul_inv' t
 
 /-- Degenerate Case 3: If `s A = t A` (i.e. `s ⋆ ι t ∈ A`), with `s, t ∈ S`,
     `s ≠ t`, `s ⋆ t ≠ e`, `s² ≠ e`, `t² ≠ e`, then `Cay(G, S)` contains `C_4 ∨ C_8`. -/
@@ -577,8 +589,8 @@ theorem degenerate_same_coset (S : SymGenSet G) (s t : G)
     have hbA : MetabelianGrp.inA b := by
       have hconj : ((ι s) ⋆ (ι a)) ⋆ s = b := by
         show ((ι s) ⋆ (ι (s ⋆ (ι t)))) ⋆ s = (ι s) ⋆ t
-        rw [inv_mul_rev', inv_inv', ← mul_assoc', mul_assoc' (ι s) t (ι s),
-            mul_assoc' ((ι s) ⋆ t) (ι s) s, inv_mul', mul_one']
+        rw [inv_mul_rev', inv_inv', mul_assoc' (ι s) (t ⋆ ι s) s,
+            mul_assoc' t (ι s) s, inv_mul', mul_one']
       rw [← hconj]
       exact A_conj_inv s (MetabelianGrp.A_inv haA)
     have habA : MetabelianGrp.inA (a ⋆ b) := MetabelianGrp.A_mul haA hbA

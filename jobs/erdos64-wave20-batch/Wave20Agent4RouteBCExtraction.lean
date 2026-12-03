@@ -269,10 +269,10 @@ theorem deltaNu_pos (B : TutteBridge) : B.deltaNu ≥ 1 := by
   omega
 
 /-- Deep-Bridge Fan-vs-Core Dichotomy:
-    Any bridge with `Delta_nu(B) > M` has either `> T` attachments on `C_0`
+    Any bridge with `Delta_nu(B) > M` (for `T ≤ M + 1`) has either `> T` attachments on `C_0`
     (High-Attachment Fan) OR internal cyclomatic number `> M - T` (Deep Core). -/
 theorem deep_bridge_fan_or_core_dichotomy (B : TutteBridge) (M T : Nat)
-    (hdeep : B.deltaNu > M) :
+    (hT : T ≤ M + 1) (hdeep : B.deltaNu > M) :
     B.tAttach > T ∨ B.nuInt > M - T := by
   have h := B.deltaNu_eq
   have ht := B.ht
@@ -500,31 +500,26 @@ def bridgeConcat {m1 m2 : Nat} (L1 : IrregularLadder m1) (L2 : IrregularLadder m
   q := fun k => if k < m1 then L1.q k else if k = m1 then h else L2.q (k - (m1 + 1))
   b := fun k => if k ≤ m1 then L1.b k else L2.b (k - (m1 + 1))
   hp := fun k hk => by
-    by_cases h1 : k < m1
-    · rw [if_pos h1]
-      exact L1.hp k h1
-    · rw [if_neg h1]
-      by_cases h2 : k = m1
-      · rw [if_pos h2]
-        exact hg
-      · rw [if_neg h2]
-        exact L2.hp (k - (m1 + 1)) (by omega)
+    dsimp only
+    split
+    · next h1 => exact L1.hp k h1
+    · next h1 =>
+      split
+      · exact hg
+      · next h2 => exact L2.hp (k - (m1 + 1)) (by omega)
   hq := fun k hk => by
-    by_cases h1 : k < m1
-    · rw [if_pos h1]
-      exact L1.hq k h1
-    · rw [if_neg h1]
-      by_cases h2 : k = m1
-      · rw [if_pos h2]
-        exact hh
-      · rw [if_neg h2]
-        exact L2.hq (k - (m1 + 1)) (by omega)
+    dsimp only
+    split
+    · next h1 => exact L1.hq k h1
+    · next h1 =>
+      split
+      · exact hh
+      · next h2 => exact L2.hq (k - (m1 + 1)) (by omega)
   hb := fun k hk => by
-    by_cases h1 : k ≤ m1
-    · rw [if_pos h1]
-      exact L1.hb k h1
-    · rw [if_neg h1]
-      exact L2.hb (k - (m1 + 1)) (by omega)
+    dsimp only
+    split
+    · next h1 => exact L1.hb k h1
+    · next h1 => exact L2.hb (k - (m1 + 1)) (by omega)
 
 /-- Left-region cell preservation under `bridgeConcat`. -/
 theorem bridgeConcat_cellCycle_left {m1 m2 : Nat} (L1 : IrregularLadder m1)
@@ -532,23 +527,22 @@ theorem bridgeConcat_cellCycle_left {m1 m2 : Nat} (L1 : IrregularLadder m1)
     (k : Nat) (hk : k < m1) :
     (L1.bridgeConcat L2 g h hg hh).cellCycle k = L1.cellCycle k := by
   unfold cellCycle bridgeConcat
-  dsimp
+  dsimp only
   have h2 : k ≤ m1 := by omega
   have h3 : k + 1 ≤ m1 := by omega
-  rw [if_pos hk, if_pos h2, if_pos h3]
+  simp only [eq_true hk, eq_true h2, eq_true h3, ↓reduceIte]
 
 /-- Bridge-cell cycle identity under `bridgeConcat`. -/
 theorem bridgeConcat_cellCycle_bridge {m1 m2 : Nat} (L1 : IrregularLadder m1)
     (L2 : IrregularLadder m2) (g h : Nat) (hg : g ≥ 1) (hh : h ≥ 1) :
     (L1.bridgeConcat L2 g h hg hh).cellCycle m1 = g + L1.b m1 + h + L2.b 0 := by
   unfold cellCycle bridgeConcat
-  dsimp
+  dsimp only
   have hlt : ¬ (m1 < m1) := by omega
-  have heq : m1 = m1 := rfl
   have hle : m1 ≤ m1 := Nat.le_refl m1
   have hgt : ¬ (m1 + 1 ≤ m1) := by omega
   have hsub : m1 + 1 - (m1 + 1) = 0 := by omega
-  rw [if_neg hlt, if_pos heq, if_pos hle, if_neg hgt, hsub]
+  simp only [eq_false hlt, eq_true (rfl : m1 = m1), eq_true hle, eq_false hgt, hsub, ↓reduceIte]
 
 /-- Right-region cell preservation under `bridgeConcat`. -/
 theorem bridgeConcat_cellCycle_right {m1 m2 : Nat} (L1 : IrregularLadder m1)
@@ -556,14 +550,14 @@ theorem bridgeConcat_cellCycle_right {m1 m2 : Nat} (L1 : IrregularLadder m1)
     (j : Nat) :
     (L1.bridgeConcat L2 g h hg hh).cellCycle (m1 + 1 + j) = L2.cellCycle j := by
   unfold cellCycle bridgeConcat
-  dsimp
+  dsimp only
   have h1 : ¬ (m1 + 1 + j < m1) := by omega
   have h2 : ¬ (m1 + 1 + j = m1) := by omega
   have h3 : ¬ (m1 + 1 + j ≤ m1) := by omega
   have h4 : ¬ (m1 + 1 + j + 1 ≤ m1) := by omega
   have hs1 : m1 + 1 + j - (m1 + 1) = j := by omega
   have hs2 : m1 + 1 + j + 1 - (m1 + 1) = j + 1 := by omega
-  rw [if_neg h1, if_neg h2, if_neg h3, if_neg h4, hs1, hs2]
+  simp only [eq_false h1, eq_false h2, eq_false h3, eq_false h4, hs1, hs2, ↓reduceIte]
 
 /-- Exact Full-Span Gluing Identity for `bridgeConcat`:
     `span(L1) + bridgeCell + span(L2) = span(L1 ||_bridge L2) + 2*L1.b(m1) + 2*L2.b(0)`. -/
@@ -585,8 +579,7 @@ theorem bridgeConcat_full_span_gluing_identity {m1 m2 : Nat} (L1 : IrregularLadd
     intro i hi
     have hi0 : 0 + i < m1 := by omega
     show L.p (0 + i) + L.q (0 + i) = L1.p (0 + i) + L1.q (0 + i)
-    dsimp [L, bridgeConcat]
-    rw [if_pos hi0]
+    simp only [L, bridgeConcat, eq_true hi0, ↓reduceIte]
   have hsum_mid :
       rangeSum (fun k => L.p k + L.q k) 0 (m1 + 1) =
         rangeSum (fun k => L1.p k + L1.q k) 0 m1 + (g + h) := by
@@ -594,14 +587,12 @@ theorem bridgeConcat_full_span_gluing_identity {m1 m2 : Nat} (L1 : IrregularLadd
     rw [hsum_left]
     have hlt : ¬ (0 + m1 < m1) := by omega
     have heq : 0 + m1 = m1 := by omega
-    dsimp [L, bridgeConcat]
-    rw [if_neg hlt, if_pos heq]
-  have hsum_right :
-      rangeSum (fun k => L.p k + L.q k) (0 + (m1 + 1)) m2 =
-        rangeSum (fun k => L2.p k + L2.q k) 0 m2 := by
-    have hstart : 0 + (m1 + 1) = m1 + 1 := by omega
-    rw [hstart]
-    induction m2 with
+    simp only [L, bridgeConcat, eq_false hlt, eq_true heq, ↓reduceIte]
+  have hsum_right_aux : ∀ len,
+      rangeSum (fun k => L.p k + L.q k) (m1 + 1) len =
+        rangeSum (fun k => L2.p k + L2.q k) 0 len := by
+    intro len
+    induction len with
     | zero => rfl
     | succ k ih =>
       simp only [rangeSum]
@@ -609,17 +600,20 @@ theorem bridgeConcat_full_span_gluing_identity {m1 m2 : Nat} (L1 : IrregularLadd
       have h1 : ¬ (m1 + 1 + k < m1) := by omega
       have h2 : ¬ (m1 + 1 + k = m1) := by omega
       have hs : m1 + 1 + k - (m1 + 1) = 0 + k := by omega
-      dsimp [L, bridgeConcat]
-      rw [if_neg h1, if_neg h2, hs]
+      simp only [L, bridgeConcat, eq_false h1, eq_false h2, hs, ↓reduceIte]
+  have hsum_right :
+      rangeSum (fun k => L.p k + L.q k) (0 + (m1 + 1)) m2 =
+        rangeSum (fun k => L2.p k + L2.q k) 0 m2 := by
+    have hstart : 0 + (m1 + 1) = m1 + 1 := by omega
+    rw [hstart]
+    exact hsum_right_aux m2
   have hb0 : L.b 0 = L1.b 0 := by
-    dsimp [L, bridgeConcat]
     have h0 : 0 ≤ m1 := by omega
-    rw [if_pos h0]
+    simp only [L, bridgeConcat, eq_true h0, ↓reduceIte]
   have hbend : L.b (0 + (m1 + 1 + m2)) = L2.b (0 + m2) := by
-    dsimp [L, bridgeConcat]
     have hgt : ¬ (0 + (m1 + 1 + m2) ≤ m1) := by omega
     have hs : 0 + (m1 + 1 + m2) - (m1 + 1) = 0 + m2 := by omega
-    rw [if_neg hgt, hs]
+    simp only [L, bridgeConcat, eq_false hgt, hs, ↓reduceIte]
   unfold spanCycle
   change L1.b 0 + L1.b (0 + m1) + rangeSum (fun k => L1.p k + L1.q k) 0 m1 +
       (g + L1.b m1 + h + L2.b 0) +
@@ -749,7 +743,7 @@ theorem break_v2_parity_trap_by_return (a m q r m0 : Nat)
   refine ⟨a + t + 2, by omega, ?_⟩
   have h2b : 2 * ((2 ^ (t + 1) - (m0 + 1)) + 1) * 2 ^ a =
       2 ^ (a + 1) * ((2 ^ (t + 1) - (m0 + 1)) + 1) := by
-    rw [pow2_succ]
+    rw [pow2_succ a]
     rw [Nat.mul_assoc 2, Nat.mul_comm ((2 ^ (t + 1) - (m0 + 1)) + 1) (2 ^ a), ← Nat.mul_assoc 2]
   rw [h2b, ← Nat.mul_add]
   have hsum : m0 + (2 ^ (t + 1) - (m0 + 1) + 1) = 2 ^ (t + 1) := by omega
@@ -783,7 +777,7 @@ theorem break_v2_parity_trap_by_shortcut_rung (b e c m0 : Nat)
     (`1 < i < j`), forming three cycles `C12 = 1 + i`, `C13 = 2 + (j - i)`, `C23 = 1 + j`
     with `C12 + C13 = C23 + 2`. No odd `d ≥ 3` can divide all three cycles! -/
 theorem delta_ge3_longest_path_theta_breaks_odd_gcd (d i j : Nat)
-    (hd : d ≥ 3) (hodd : d % 2 = 1) (hi : 1 < i) (hij : i < j) :
+    (hd : d ≥ 3) (hodd : d % 2 = 1) (_hi : 1 < i) (hij : i < j) :
     ¬ (d ∣ (1 + i) ∧ d ∣ (2 + (j - i)) ∧ d ∣ (1 + j)) := by
   intro ⟨h1, h2, h3⟩
   let ⟨x1, hx1⟩ := h1
@@ -970,7 +964,7 @@ theorem return_closed_even_avoids_pow3 (m b q r k : Nat)
     (heven : (r + m * q) % 2 = 0) :
     ¬ IsPow3Cycle (r + m * q + 2 * (k + 1) * b) := by
   have h2 : r + m * q + 2 * (k + 1) * b = 2 * ((r + m * q) / 2 + (k + 1) * b) := by
-    rw [Nat.mul_add, ← Nat.mul_assoc 2 (k + 1) b]
+    rw [Nat.mul_add 2 ((r + m * q) / 2) ((k + 1) * b), ← Nat.mul_assoc 2 (k + 1) b]
     omega
   rw [h2]
   exact even_never_pow3 ((r + m * q) / 2 + (k + 1) * b)
@@ -981,7 +975,7 @@ theorem shortcut_rung_even_avoids_pow3 (b q e k : Nat)
     (heven : (e + b) % 2 = 0) :
     ¬ IsPow3Cycle ((e + b) + 2 * k * (b + q)) := by
   have h2 : (e + b) + 2 * k * (b + q) = 2 * ((e + b) / 2 + k * (b + q)) := by
-    rw [Nat.mul_add, ← Nat.mul_assoc 2 k (b + q)]
+    rw [Nat.mul_add 2 ((e + b) / 2) (k * (b + q)), ← Nat.mul_assoc 2 k (b + q)]
     omega
   rw [h2]
   exact even_never_pow3 ((e + b) / 2 + k * (b + q))
