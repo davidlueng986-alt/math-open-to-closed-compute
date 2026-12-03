@@ -47,7 +47,7 @@ theorem sparse_flip_trace_neg (es : List (Int × Int))
       simp only [show ((0 : Int) = -1) ↔ False by decide, ite_false]
       omega
     · rw [hm1, hrest]
-      simp only [show ((-1 : Int) = -1) ↔ True by decide, ite_true]
+      simp only [ite_true]
       omega
 
 /-! ### 2. Exact Submatrix Deletion Spectral Bound Core -/
