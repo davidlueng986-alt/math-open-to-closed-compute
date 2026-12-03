@@ -1,0 +1,33 @@
+name: GOLDBACH-BINARY Wave 15 — Unified 6-Module Lean 4.36.0 Batch Verification
+
+on:
+  push:
+    paths:
+      - 'jobs/goldbach-wave15-lean-batch/**'
+      - '.github/workflows/goldbach-wave15-lean-batch.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-goldbach-wave15-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - GoldbachExplicit4e18Budget.lean
+          - GoldbachT0AOrBridge.lean
+          - GoldbachShortIntervalRHBridge.lean
+          - GoldbachMasterClosureReduction.lean
+          - Goldbach10MScanCert.lean
+          - GoldbachShortIntervalC2Audit.lean
+    steps:
+      - name: Configure git safe.directory
+        run: git config --global --add safe.directory '*'
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile and Axiom-Audit ${{ matrix.file }}
+        run: |
+          python3 jobs/goldbach-wave15-lean-batch/audit_batch.py "jobs/goldbach-wave15-lean-batch/${{ matrix.file }}"
