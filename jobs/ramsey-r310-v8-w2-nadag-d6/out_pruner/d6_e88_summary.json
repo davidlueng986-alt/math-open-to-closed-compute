@@ -1,0 +1,11 @@
+{
+  "layer": "D6 r=5 e(T)=88",
+  "items": 47660,
+  "unique_item_ids": 47660,
+  "counts": {
+    "CERTIFIED_UNSAT|lrat=True": 47660
+  },
+  "g6_source": "McKay r38_27.g6.gz (477142 graphs)",
+  "manifest": "out_pruner/d6_e88_certificates.jsonl.gz",
+  "manifest_sha256": "bbd8c9a9a38434be4e8c8e66e570893f691339d534d7906877d058c9d694ff96"
+}

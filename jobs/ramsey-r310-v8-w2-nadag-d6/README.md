@@ -63,3 +63,13 @@ Measured on a 4-vCPU container, Kissat 4.0.4, drat-trim/lrat-check at upstream H
 Override with `RAMSEY_KISSAT_OPTS` (empty string = stock Kissat).
 
 Same-machine A/B, all 368 e(T)=86 work items, 4 shards: wall 312 s -> 127 s, CPU 1132 s -> 426 s, 368/368 CERTIFIED_UNSAT, 368/368 LRAT-verified (previously 0 recorded). D78 e(T)=85 PoC with 240 s cap: 12 -> 13 certified of ~22; hard cores (D88-C5, D89-C6, D99-C7) still time out and remain OPEN.
+
+## 6. e(T)=88 layer, r=5 branches Q6..Q9 (2026-12-03)
+
+All 47,660 work items (4 branches x 11,915 cores of McKay's r38_27 census with e(T)=88) were run with the
+optimized pipeline (`--factor=false --probe=false`, proof-first Kissat -> drat-trim -L -> lrat-check):
+**47,660 CERTIFIED_UNSAT, all LRAT-verified; 0 witnesses, 0 timeouts, 0 failures.**
+Per-item cnf/drat/lrat SHA-256 are in `out_pruner/d6_e88_certificates.jsonl.gz`; totals in
+`out_pruner/d6_e88_summary.json`. The proof files themselves were not committed (size).
+This closes only the e(T)=88 layer of the r=5 branch. e(T)=89..92 and the r=6/7 branches (no census) remain OPEN,
+so the D6/NA-T1 node and R(3,10) itself stay OPEN. Not yet merged into closure_ledger_v8.json.
