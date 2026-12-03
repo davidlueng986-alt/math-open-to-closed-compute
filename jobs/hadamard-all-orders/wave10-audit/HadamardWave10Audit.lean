@@ -117,6 +117,7 @@ theorem dihedral_2block_orthog_two_square_obstruction (s1 t1 s2 t2 p : Int)
     (hsum : s1 * s1 + t1 * t1 + s2 * s2 + t2 * t2 = 4 * p)
     (horth : s1 * t1 + s2 * t2 = 0) :
     p % 4 = 1 ∧ p % 4 ≠ 3 := by
+  have _ := ht1
   have hst : s2 * t2 = -(s1 * t1) := by omega
   have hsq : (s2 * s2) * (t2 * t2) = (s1 * s1) * (t1 * t1) := by
     calc (s2 * s2) * (t2 * t2)
