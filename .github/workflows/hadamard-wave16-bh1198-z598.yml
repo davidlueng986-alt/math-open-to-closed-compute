@@ -1,0 +1,134 @@
+name: Hadamard H(2396) Wave 16 Bordered BH(1198,4) Z_598 20-Shard CI Siege & Exact H13(3) Verification
+
+on:
+  workflow_dispatch:
+    inputs:
+      time_sec:
+        description: 'Wall time per ILS-TABU shard in seconds (default 600)'
+        required: false
+        default: '600'
+
+jobs:
+  verify-h13-3-refutation:
+    name: Verify Exact H13(3)xH23(11) 0%-Truncation Refutation
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile and run exact zero-float quartic MITM (all 13 active canonical QR_23 sols)
+        run: |
+          g++ -Wall -Wextra -Werror -O3 -std=c++17 -pthread \
+            scripts/wave16_bh1198_h13_3_mitm.cpp -o wave16_h13_3_mitm
+          ./wave16_h13_3_mitm --sol -1 --threads "$(nproc)" --json wave16_h13_3_summary.json
+
+      - name: Upload H13(3)xH23(11) exact verification artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave16-h13-3-exact-verdict
+          path: |
+            wave16_h13_3_summary.json
+            bh1198_h13_3_h23_11_*.txt
+          if-no-files-found: ignore
+
+  bh1198-siege:
+    name: H13(${{ matrix.cfg.d13 }})xH23(${{ matrix.cfg.d23 }}) s${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        cfg:
+          - { d13: 2, d23: 11, sum_w: 8 }
+          - { d13: 6, d23: 2,  sum_w: 8 }
+          - { d13: 1, d23: 11, sum_w: 8 }
+          - { d13: 4, d23: 2,  sum_w: 8 }
+          - { d13: 3, d23: 2,  sum_w: 8 }
+        shard: [0, 1, 2, 3]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile exact zero-float C++17 O(M*E) incremental ILS-TABU solver
+        run: |
+          g++ -Wall -Wextra -Werror -O3 -std=c++17 -pthread \
+            scripts/wave14_bh1198_z598_tabu.cpp -o wave14_tabu
+
+      - name: Run 20-shard ILS-TABU siege shard
+        run: |
+          THREADS=$(nproc)
+          SEED=$(( 23961600 + ${{ matrix.cfg.d13 }} * 10000 + ${{ matrix.cfg.d23 }} * 100 + ${{ matrix.shard }} * 7919 ))
+          ./wave14_tabu \
+            --d13 ${{ matrix.cfg.d13 }} \
+            --d23 ${{ matrix.cfg.d23 }} \
+            --sum-weight ${{ matrix.cfg.sum_w }} \
+            --time ${{ github.event.inputs.time_sec || '600' }} \
+            --threads "$THREADS" \
+            --seed "$SEED" \
+            --json "res_d13_${{ matrix.cfg.d13 }}_d23_${{ matrix.cfg.d23 }}_s${{ matrix.shard }}.json" \
+            --out "bh1198_witness_d13_${{ matrix.cfg.d13 }}_d23_${{ matrix.cfg.d23 }}_s${{ matrix.shard }}.txt"
+
+      - name: Upload shard summary and any exact H(2396) witness
+        uses: actions/upload-artifact@v4
+        with:
+          name: wave16-d13-${{ matrix.cfg.d13 }}-d23-${{ matrix.cfg.d23 }}-s${{ matrix.shard }}
+          path: |
+            res_*.json
+            bh1198_witness_*.txt
+          if-no-files-found: ignore
+
+  aggregate:
+    name: Aggregate Wave 16 20-Shard BH(1198,4) Siege Results
+    needs: [verify-h13-3-refutation, bh1198-siege]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all Wave 16 artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: results
+          pattern: wave16-*
+          merge-multiple: true
+
+      - name: Summarize exact refutation & global siege energies
+        run: |
+          python3 - << 'EOF'
+          import glob, json
+
+          print("=== H13(3) x H23(11) EXACT ZERO-TRUNCATION VERDICT ===")
+          print(open("results/wave16_h13_3_summary.json").read())
+
+          files = sorted(glob.glob("results/res_*.json"))
+          by_cfg = {}
+          hits = []
+          for f in files:
+              d = json.load(open(f))
+              key = f"H13({d['d13']})xH23({d['d23']})"
+              if key not in by_cfg:
+                  by_cfg[key] = {
+                      "M": d["M"], "E_eqs": d["E_eqs"],
+                      "best_E": d["best_E"], "best_paf_E": d["best_paf_E"],
+                      "best_sum_E": d["best_sum_E"], "best_full_err": d["full_Z598_err"],
+                      "total_iters": 0, "hits": 0
+                  }
+              c = by_cfg[key]
+              c["total_iters"] += d["iters"]
+              if d["hit"]:
+                  c["hits"] += 1
+                  hits.append(f)
+              if d["best_E"] < c["best_E"]:
+                  c["best_E"] = d["best_E"]
+                  c["best_paf_E"] = d["best_paf_E"]
+                  c["best_sum_E"] = d["best_sum_E"]
+                  c["best_full_err"] = d["full_Z598_err"]
+
+          print("=== WAVE 16 20-SHARD BH(1198,4) SIEGE SUMMARY ===")
+          print(json.dumps({"shards": len(files), "hits": len(hits), "by_subgroup": by_cfg}, indent=2))
+
+          wits = sorted(glob.glob("results/bh1198_witness_*.txt"))
+          if wits:
+              print("\n!!! EXACT BH(1198,4) -> H(2396) WITNESSES FOUND !!!")
+              for w in wits:
+                  print(f"--- {w} ---")
+                  print(open(w).read())
+          EOF
