@@ -85,6 +85,7 @@ theorem kakeya_tail_product_bound (a k : Nat) (hk : 1 ≤ k) :
         rw [h2sub]
       let X := 2 ^ (a + (m' + 1 + 1))
       let Y := 2 ^ (m' + 1 + 1)
+      have hXY : 2 ≤ X + Y := by simp only [X, Y]; omega
       have h_core : (X + 1) * (X + Y - 2) ≥ X * (X + Y - 1) := by
         have h1 : (X + 1) * (X + Y - 2) = X * (X + Y - 2) + (X + Y - 2) := by
           rw [Nat.add_mul, Nat.one_mul]
@@ -104,8 +105,8 @@ theorem kakeya_tail_product_bound (a k : Nat) (hk : 1 ≤ k) :
         _ ≤ 2 ^ (tailExpSum a (m' + 1)) * ((X + 1) * (X + Y - 2)) :=
             Nat.mul_le_mul_left _ h_core
         _ = (X + 1) * (2 ^ (tailExpSum a (m' + 1)) * (X + Y - 2)) := by
-            rw [Nat.mul_comm (X + 1) _, ← Nat.mul_assoc,
-                Nat.mul_comm (2 ^ (tailExpSum a (m' + 1))) (X + 1), Nat.mul_assoc]
+            rw [Nat.mul_comm (X + 1) (X + Y - 2), ← Nat.mul_assoc,
+                Nat.mul_comm (2 ^ (tailExpSum a (m' + 1)) * (X + Y - 2)) (X + 1)]
         _ = (X + 1) * (2 * (2 ^ (tailExpSum a (m' + 1)) * (2 ^ (a + (m' + 1)) + 2 ^ (m' + 1) - 1))) := by
             rw [← h_mid]
         _ ≤ (X + 1) * (2 * (2 ^ (a + (m' + 1)) * tailProd a (m' + 1))) := h_mul_ih
@@ -133,7 +134,7 @@ theorem dyadic_step_budget_M_ge_one (N L r sum_j : Nat)
 /-! ### 3. Exact Quadratic Step Drop Identity: k^2 <= 2*N -/
 
 theorem quadratic_step_drop_identity (k N N' L : Int)
-    (hk : 1 ≤ k) (hL : 1 ≤ L)
+    (_hk : 1 ≤ k) (_hL : 1 ≤ L)
     (hdrop : N' ≤ N - (L - 1))
     (h_ih : (k - 1) * (k - 1) ≤ 2 * N') :
     k * k - 2 * N ≤ 2 * (k - L) + 1 ∧ (k ≤ L → k * k ≤ 2 * N + 1) := by
