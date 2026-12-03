@@ -52,7 +52,8 @@ theorem kakeya_tail_product_bound (a k : Nat) (hk : 1 ≤ k) :
       simp only [tailProd, tailExpSum, Nat.add_zero, Nat.zero_add, Nat.one_mul]
       have hp : 2 ^ 1 = 2 := by decide
       rw [hp]
-      have h21 : 2 ^ (a + 1) + 2 - 1 = 2 ^ (a + 1) + 1 := by omega
+      have h21 : 2 ^ (a + 1) + 2 - 1 = 2 ^ (a + 1) + 1 :=
+        Nat.add_sub_cancel (2 ^ (a + 1) + 1) 1
       rw [h21]
       exact Nat.le_refl _
     | succ m' =>
