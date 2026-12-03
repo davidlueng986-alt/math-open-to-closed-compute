@@ -41,6 +41,7 @@ def main() -> int:
         src = f.read()
 
     sha256 = hashlib.sha256(src.encode("utf-8")).hexdigest()
+    # Strip comments before scanning for forbidden tokens
     no_block = re.sub(r"/-.*?-/", "", src, flags=re.S)
     no_line = re.sub(r"--[^\n]*", "", no_block)
     for bad in ("sorry", "admit", "native_decide"):
@@ -51,11 +52,13 @@ def main() -> int:
         print(f"FAIL: custom 'axiom' declaration found in {lean_path}", file=sys.stderr)
         return 1
 
+    # Extract all public theorem/lemma names with full nested namespace stack
     decls = extract_decls(no_line)
     if not decls:
         print(f"FAIL: no theorem/lemma declarations found in {lean_path}", file=sys.stderr)
         return 1
 
+    # Step 1: Compile with -DwarningAsError=true
     print(f"=== Compiling {os.path.basename(lean_path)} ({len(decls)} declarations) ===", flush=True)
     cproc = subprocess.run(
         ["lake", "env", "lean", "-DwarningAsError=true", lean_path],
@@ -70,6 +73,7 @@ def main() -> int:
         return cproc.returncode
     print("COMPILE PASS (zero warnings, zero errors)", flush=True)
 
+    # Step 2: Print axioms for all declarations
     axiom_lines = [src, "", "-- === AUTO AXIOM AUDIT ==="]
     for full in decls:
         axiom_lines.append(f"#print axioms {full}")
@@ -94,7 +98,7 @@ def main() -> int:
         return aproc.returncode
 
     axioms_found = {}
-    for m1 in re.finditer(r"^'([^\n]+)' depends on axioms:\s*\[([^\]]*)\]", aproc.stdout, flags=re.M | re.S):
+    for m1 in re.finditer(r"'([^\s]+)' depends on axioms:\s*\[([^\]]*)\]", aproc.stdout, flags=re.S):
         name = m1.group(1)
         axs = [a.strip() for a in m1.group(2).split(",") if a.strip()]
         axioms_found[name] = axs
@@ -102,7 +106,7 @@ def main() -> int:
         if bad_axs:
             print(f"FAIL: {name} uses disallowed axioms: {bad_axs}", file=sys.stderr)
             return 1
-    for m2 in re.finditer(r"^'([^\n]+)' does not depend on any axioms", aproc.stdout, flags=re.M):
+    for m2 in re.finditer(r"'([^\s]+)' does not depend on any axioms", aproc.stdout):
         axioms_found[m2.group(1)] = []
 
     if len(axioms_found) != len(decls):

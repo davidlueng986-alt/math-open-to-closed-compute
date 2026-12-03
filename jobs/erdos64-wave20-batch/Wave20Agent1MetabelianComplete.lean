@@ -1175,7 +1175,7 @@ theorem four_v_zero_of_xp1_sq_v_zero {k m : Nat} (M : MetabelianModule k) (heven
     rw [hTv, M.act_add, M.act_neg, hTv, hTe, neg_add M (M.neg v) e, neg_neg, M.add_assoc]
     have h2e : M.add (M.neg e) (M.neg e) = M.neg (nsmul M 2 e) := by
       change M.add (M.neg e) (M.neg e) = M.neg (M.add (M.add M.zero e) e)
-      rw [M.zero_add, neg_add]
+      rw [M.zero_add, neg_add M e e]
     rw [h2e]
   have hT2e : iterAct M 2 e = e := by
     change M.act (M.act e) = e
@@ -1276,7 +1276,9 @@ theorem evalWalkAux_block4 {k : Nat} (M : MetabelianModule k) (hk : 2 ≤ k) (a 
     evalWalkAux M (a, 0) block4 = (M.add a (M.neg (evalPoly M xm1 M.u)), 0) := by
   dsimp only [block4, evalWalkAux, gMul, letterElem]
   rw [iterAct_zero, iterAct_zero_elem, M.add_zero, iterAct_zero_elem, M.add_zero]
-  have h1 : (0 + k) % (2 * k) = k := Nat.mod_eq_of_lt (by omega)
+  have h1 : (0 + k) % (2 * k) = k := by
+    rw [Nat.zero_add]
+    exact Nat.mod_eq_of_lt (by omega)
   have h2 : (k + 1) % (2 * k) = k + 1 := Nat.mod_eq_of_lt (by omega)
   have h3 : (k + 1 + k) % (2 * k) = 1 := by
     have hs : k + 1 + k = 1 + 2 * k := by omega
@@ -1353,12 +1355,14 @@ theorem walkPrefix_rep4 {k : Nat} (M : MetabelianModule k) (hk : 2 ≤ k) (n q r
     | zero =>
       dsimp only [rep4Vert, block4, List.take, evalWalkAux, gMul, letterElem]
       rw [iterAct_zero, Nat.zero_add, Nat.mod_eq_of_lt hklt]
+      rfl
     | succ r2 =>
       cases r2 with
       | zero =>
         dsimp only [rep4Vert, block4, List.take, evalWalkAux, gMul, letterElem]
         rw [iterAct_zero, Nat.zero_add, Nat.mod_eq_of_lt hklt,
             iterAct_zero_elem, M.add_zero, Nat.mod_eq_of_lt hk1lt]
+        rfl
       | succ r3 =>
         have hr3 : r3 = 0 := by omega
         subst hr3
