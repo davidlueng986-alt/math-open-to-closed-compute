@@ -19,6 +19,7 @@ import d6_nadag_pruner as pruner
 
 MAX_SHARDS = 10
 MAX_BUDGET_SECONDS = 19800  # 5.5 hours
+CKPT_INTERVAL_S = 30
 
 
 def write_atomic_json(path: Path, obj: dict) -> None:
@@ -133,6 +134,23 @@ def run_shard(
         failed=0,
     )
 
+    last_ckpt = time.monotonic()
+
+    def _ckpt_obj():
+        return dict(
+            schema=1,
+            mode=mode,
+            shard_id=shard_id,
+            num_shards=num_shards,
+            total_scanned_g6=total_scanned,
+            total_work_items=len(all_items),
+            shard_work_items=len(shard_items),
+            completed_items=len(results),
+            counts=counts,
+            elapsed_seconds=round(time.monotonic() - t0, 3),
+            results=results,
+        )
+
     for item in shard_items:
         if item["item_id"] in done_ids:
             continue
@@ -168,24 +186,17 @@ def run_shard(
         elif st != "DRY_RUN":
             counts["failed"] += 1
 
-        write_atomic_json(
-            ckpt_path,
-            dict(
-                schema=1,
-                mode=mode,
-                shard_id=shard_id,
-                num_shards=num_shards,
-                total_scanned_g6=total_scanned,
-                total_work_items=len(all_items),
-                shard_work_items=len(shard_items),
-                completed_items=len(results),
-                counts=counts,
-                elapsed_seconds=round(time.monotonic() - t0, 3),
-                results=results,
-            ),
-        )
+        # Rewriting + fsyncing the whole results list after every item is O(n^2) I/O; with
+        # >10^4 items per shard it dominates runtime. Flush at most every CKPT_INTERVAL_S seconds
+        # (and always on a witness / at the end); resume re-solves at most the last interval.
+        now = time.monotonic()
+        if st == "VERIFIED_WITNESS" or now - last_ckpt >= CKPT_INTERVAL_S:
+            last_ckpt = now
+            write_atomic_json(ckpt_path, _ckpt_obj())
         if st == "VERIFIED_WITNESS":
             break
+
+    write_atomic_json(ckpt_path, _ckpt_obj())
 
     summary = dict(
         schema=1,

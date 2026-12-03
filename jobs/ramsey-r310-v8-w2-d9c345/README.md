@@ -35,3 +35,9 @@ Per Brendan McKay's [Ramsey Graphs catalog](https://users.cecs.anu.edu.au/~bdm/d
 - `selftest_d9c345.py` — 6-suite local unit & soundness verification suite.
 - `certificates/d9c345_pruning_summary.json` & `certificates/d9c345_farkas_sparse.json` — Verified pruning summary and all 353 exact integer Farkas certificates.
 - `.github/workflows/ramsey-r310-v8-w2-d9c345.yml` — Manual `workflow_dispatch` workflow (`case` $\in \{\text{C5}, \text{C4}, \text{C3}, \text{ALL}\}$, max 10 parallel jobs, $\le 6$h/job).
+
+## 4. Incremental CEGAR experiment (2026-12-03) — negative result
+
+`d9_incremental_cegar.py` keeps one CaDiCaL instance alive across CEGAR iterations (instead of rewriting the CNF and restarting Kissat each round) and, on incremental UNSAT, runs **one** proof-first Kissat + `drat-trim -L` + `lrat-check` on the standalone `base + cuts` CNF (every cut is a clause valid for the original problem; no proof is concatenated across incremental calls).
+
+Measured on D9-C6 orbit S11 (rows 7,7,7; e(T)=81), 4-vCPU box: stock loop 345 iterations / 170k cuts in 600 s; incremental 527 iterations / 253k cuts in 480 s (~1.9x iteration rate) — **neither converges**. Cut count grows ~480 per iteration, i.e. the explicit independent-10-set enumeration, not solver speed, is the bottleneck. Treat this module as a tool for resuming/inspecting cut sets, not as a closure result; D9-C6 remains OPEN. A symmetry-aware / SMS-style encoding is the likely next step.
