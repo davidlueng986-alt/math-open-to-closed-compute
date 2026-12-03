@@ -109,7 +109,10 @@ theorem control_Hp_modular_lock_misses_pow2 :
         have : 16 ≤ 2 ^ (t' + 4) := by
           induction t' with
           | zero => decide
-          | succ _ ih => rw [pow2_succ]; omega
+          | succ k ih =>
+            have hadd : k + 1 + 4 = (k + 4) + 1 := by omega
+            rw [hadd, pow2_succ]
+            omega
         omega
   · match t with
     | 0 | 1 | 2 | 3 => exact absurd ht (by decide)
@@ -117,7 +120,10 @@ theorem control_Hp_modular_lock_misses_pow2 :
         have : 16 ≤ 2 ^ (t' + 4) := by
           induction t' with
           | zero => decide
-          | succ _ ih => rw [pow2_succ]; omega
+          | succ k ih =>
+            have hadd : k + 1 + 4 = (k + 4) + 1 := by omega
+            rw [hadd, pow2_succ]
+            omega
         omega
   · match t with
     | 0 | 1 | 2 | 3 => exact absurd ht (by decide)
@@ -125,7 +131,10 @@ theorem control_Hp_modular_lock_misses_pow2 :
         have : 16 ≤ 2 ^ (t' + 4) := by
           induction t' with
           | zero => decide
-          | succ _ ih => rw [pow2_succ]; omega
+          | succ k ih =>
+            have hadd : k + 1 + 4 = (k + 4) + 1 := by omega
+            rw [hadd, pow2_succ]
+            omega
         omega
   · match t with
     | 0 | 1 | 2 | 3 | 4 => exact absurd ht (by decide)
@@ -133,7 +142,10 @@ theorem control_Hp_modular_lock_misses_pow2 :
         have : 32 ≤ 2 ^ (t' + 5) := by
           induction t' with
           | zero => decide
-          | succ _ ih => rw [pow2_succ]; omega
+          | succ k ih =>
+            have hadd : k + 1 + 5 = (k + 5) + 1 := by omega
+            rw [hadd, pow2_succ]
+            omega
         omega
 
 /-! ## Section 2: Port-Gap Pigeonhole & Self-Paying Giant Cycle -/
