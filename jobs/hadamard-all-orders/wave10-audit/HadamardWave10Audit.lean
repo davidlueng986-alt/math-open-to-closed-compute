@@ -13,6 +13,34 @@ namespace HadamardWave10Audit
 
 /-! ### Private Arithmetic Helpers -/
 
+private theorem sq_4q_plus_1 (q : Int) :
+    (4 * q + 1) * (4 * q + 1) = 8 * (2 * (q * q) + q) + 1 := by
+  have h1 : (4 * q) * (4 * q) = 16 * (q * q) := by
+    calc (4 * q) * (4 * q)
+        = 4 * (q * (4 * q)) := Int.mul_assoc 4 q (4 * q)
+      _ = 4 * ((q * 4) * q) := by rw [Int.mul_assoc]
+      _ = 4 * ((4 * q) * q) := by rw [Int.mul_comm q 4]
+      _ = 4 * (4 * (q * q)) := by rw [Int.mul_assoc]
+      _ = (4 * 4) * (q * q) := (Int.mul_assoc 4 4 (q * q)).symm
+      _ = 16 * (q * q) := rfl
+  rw [Int.add_mul, Int.mul_add, Int.mul_add, Int.one_mul, Int.mul_one, h1]
+  omega
+
+private theorem sq_4q_plus_3 (q : Int) :
+    (4 * q + 3) * (4 * q + 3) = 8 * (2 * (q * q) + 3 * q + 1) + 1 := by
+  have h1 : (4 * q) * (4 * q) = 16 * (q * q) := by
+    calc (4 * q) * (4 * q)
+        = 4 * (q * (4 * q)) := Int.mul_assoc 4 q (4 * q)
+      _ = 4 * ((q * 4) * q) := by rw [Int.mul_assoc]
+      _ = 4 * ((4 * q) * q) := by rw [Int.mul_comm q 4]
+      _ = 4 * (4 * (q * q)) := by rw [Int.mul_assoc]
+      _ = (4 * 4) * (q * q) := (Int.mul_assoc 4 4 (q * q)).symm
+      _ = 16 * (q * q) := rfl
+  have h2 : (4 * q) * 3 = 12 * q := by omega
+  have h3 : 3 * (4 * q) = 12 * q := by omega
+  rw [Int.add_mul, Int.mul_add, Int.mul_add, h1, h2, h3]
+  omega
+
 private theorem mul_8k_plus_2 (K1 K2 : Int) :
     (8 * K1 + 2) * (8 * K2 + 2) = 64 * (K1 * K2) + 16 * K1 + 16 * K2 + 4 := by
   have hm1 : (8 * K1) * (8 * K2) = 64 * (K1 * K2) := by
@@ -48,9 +76,9 @@ private theorem int_mul_pos {a b : Int} (ha : 0 < a) (hb : 0 < b) : 0 < a * b :=
       omega
     rw [hmul]
     omega
-  | Int.ofNat 0, _ => omega
+  | Int.ofNat 0, _ => exact absurd ha (by decide)
   | Int.negSucc _, _ => omega
-  | _, Int.ofNat 0 => omega
+  | _, Int.ofNat 0 => exact absurd hb (by decide)
   | _, Int.negSucc _ => omega
 
 private theorem sq_ne_four (x : Int) (h1 : x ≠ 2) (h2 : x ≠ -2) : x * x ≠ 4 := by
@@ -73,25 +101,16 @@ private theorem sq_ne_four (x : Int) (h1 : x ≠ 2) (h2 : x ≠ -2) : x * x ≠ 
 /-- 1. Every odd integer square satisfies x^2 = 8*k + 1 for some integer k. -/
 theorem odd_sq_mod_eight_form (x : Int) (hx : x % 2 = 1) :
     ∃ k : Int, x * x = 8 * k + 1 := by
-  have hq : x = 4 * (x / 4) + x % 4 := by omega
   have hr : x % 4 = 1 ∨ x % 4 = 3 := by omega
-  have h1 : (4 * (x / 4)) * (4 * (x / 4)) = 16 * ((x / 4) * (x / 4)) := by
-    calc (4 * (x / 4)) * (4 * (x / 4))
-        = 4 * ((x / 4) * (4 * (x / 4))) := Int.mul_assoc 4 (x / 4) (4 * (x / 4))
-      _ = 4 * (((x / 4) * 4) * (x / 4)) := by rw [Int.mul_assoc]
-      _ = 4 * ((4 * (x / 4)) * (x / 4)) := by rw [Int.mul_comm (x / 4) 4]
-      _ = 4 * (4 * ((x / 4) * (x / 4))) := by rw [Int.mul_assoc]
-      _ = (4 * 4) * ((x / 4) * (x / 4)) := (Int.mul_assoc 4 4 ((x / 4) * (x / 4))).symm
-      _ = 16 * ((x / 4) * (x / 4)) := rfl
   rcases hr with hr | hr
   · refine ⟨2 * ((x / 4) * (x / 4)) + (x / 4), ?_⟩
-    rw [hq, hr, Int.add_mul, Int.mul_add, Int.mul_add, Int.one_mul, Int.mul_one, h1]
-    omega
+    have hxe : x = 4 * (x / 4) + 1 := by omega
+    conv => lhs; rw [hxe]
+    exact sq_4q_plus_1 (x / 4)
   · refine ⟨2 * ((x / 4) * (x / 4)) + 3 * (x / 4) + 1, ?_⟩
-    have h2 : (4 * (x / 4)) * 3 = 12 * (x / 4) := by omega
-    have h3 : 3 * (4 * (x / 4)) = 12 * (x / 4) := by omega
-    rw [hq, hr, Int.add_mul, Int.mul_add, Int.mul_add, h1, h2, h3]
-    omega
+    have hxe : x = 4 * (x / 4) + 3 := by omega
+    conv => lhs; rw [hxe]
+    exact sq_4q_plus_3 (x / 4)
 
 /-- 2. Factored Dihedral D_{2p} two-square obstruction:
     If (u^2 + v^2)*(a^2 + b^2) = 4*p with u, v, a, b odd, then p = 1 (mod 4) (so p != 3 mod 4). -/
@@ -135,7 +154,6 @@ theorem dihedral_2block_orthog_two_square_obstruction (s1 t1 s2 t2 p : Int)
         (s1 * s1) * (s1 * s1) + (s1 * s1) * (t1 * t1) +
         (s1 * s1) * (s2 * s2) + (s1 * s1) * (t2 * t2) := by
       rw [Int.mul_add, Int.mul_add, Int.mul_add]
-      omega
     have hcomm : (s2 * s2) * (s1 * s1) = (s1 * s1) * (s2 * s2) :=
       Int.mul_comm (s2 * s2) (s1 * s1)
     have h4 : (s1 * s1) * (4 * p) = 4 * ((s1 * s1) * p) := by
@@ -229,8 +247,11 @@ private theorem listSum_le_mul (rs : List Int) (target : Int)
       ih (fun r hr => hle r (by simp [hr]))
     simp only [listSum, List.length_cons]
     have hlen : Int.ofNat (xs.length + 1) * target = target + Int.ofNat xs.length * target := by
-      have hof : Int.ofNat (xs.length + 1) = Int.ofNat xs.length + 1 := by omega
-      rw [hof, Int.add_mul, Int.one_mul]
+      have hof : Int.ofNat (xs.length + 1) = Int.ofNat xs.length + Int.ofNat 1 :=
+        Int.ofNat_add xs.length 1
+      rw [hof, Int.add_mul]
+      have h1 : Int.ofNat 1 * target = target := Int.one_mul target
+      rw [h1]
       omega
     omega
 
@@ -304,8 +325,11 @@ theorem mss_zero_slack_list_all_le_eq_target (rs : List Int) (target : Int)
       listSum_le_mul xs target (fun r hr => hle r (by simp [hr]))
     simp only [listSum, List.length_cons] at hsum
     have hlen : Int.ofNat (xs.length + 1) * target = target + Int.ofNat xs.length * target := by
-      have hof : Int.ofNat (xs.length + 1) = Int.ofNat xs.length + 1 := by omega
-      rw [hof, Int.add_mul, Int.one_mul]
+      have hof : Int.ofNat (xs.length + 1) = Int.ofNat xs.length + Int.ofNat 1 :=
+        Int.ofNat_add xs.length 1
+      rw [hof, Int.add_mul]
+      have h1 : Int.ofNat 1 * target = target := Int.one_mul target
+      rw [h1]
       omega
     have hxeq : x = target := by omega
     have hxs_eq : listSum xs = Int.ofNat xs.length * target := by omega
