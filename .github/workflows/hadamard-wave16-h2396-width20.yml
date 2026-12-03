@@ -1,0 +1,79 @@
+name: Hadamard Wave16 H(2396) Width-20 Coset-Bordered GS Siege
+
+on:
+  workflow_dispatch:
+    inputs:
+      seconds_per_shard:
+        description: "Wall-clock seconds per 4-core shard"
+        required: false
+        default: "1200"
+
+jobs:
+  width20-siege:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: 1
+            mode: NC40_A
+          - shard: 2
+            mode: NC40_A
+          - shard: 3
+            mode: NC40_A
+          - shard: 4
+            mode: NC40_A
+          - shard: 5
+            mode: NC40_A
+          - shard: 6
+            mode: NC40_C
+          - shard: 7
+            mode: NC40_C
+          - shard: 8
+            mode: NC40_C
+          - shard: 9
+            mode: NC40_C
+          - shard: 10
+            mode: NC40_C
+          - shard: 11
+            mode: NC20_A
+          - shard: 12
+            mode: NC20_A
+          - shard: 13
+            mode: NC20_A
+          - shard: 14
+            mode: NC20_A
+          - shard: 15
+            mode: H594_2
+          - shard: 16
+            mode: H594_2
+          - shard: 17
+            mode: H594_2
+          - shard: 18
+            mode: H594_2
+          - shard: 19
+            mode: H594_3
+          - shard: 20
+            mode: H594_3
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile zero-float C++17 solver strictly
+        run: |
+          g++ -Wall -Wextra -Werror -O3 -std=c++17 -pthread \
+            jobs/hadamard/h2396_width20_siege.cpp -o h2396_width20_siege
+
+      - name: Run 4-core zero-float ILS-Tabu + 2-opt shard
+        run: |
+          SEC="${{ github.event.inputs.seconds_per_shard || '1200' }}"
+          SEED=$((2026120300 + ${{ matrix.shard }} * 7919))
+          echo "Shard ${{ matrix.shard }} | mode=${{ matrix.mode }} | sec=${SEC} | seed=${SEED}"
+          ./h2396_width20_siege --mode "${{ matrix.mode }}" --threads 4 --seconds "${SEC}" --seed "${SEED}" | tee "shard_${{ matrix.shard }}_${{ matrix.mode }}.log"
+
+      - name: Upload shard log
+        uses: actions/upload-artifact@v4
+        with:
+          name: h2396-width20-shard-${{ matrix.shard }}-${{ matrix.mode }}
+          path: "shard_${{ matrix.shard }}_${{ matrix.mode }}.log"
