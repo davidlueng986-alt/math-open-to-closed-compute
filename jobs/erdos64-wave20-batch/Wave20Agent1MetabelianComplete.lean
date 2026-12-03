@@ -769,19 +769,23 @@ theorem sym_step_sound {k : Nat} (M : MetabelianModule k) (hk : 1 ≤ k)
     rw [hmod]
     cases h0 : st.rp with
     | zero =>
-      have h1 : evalPoly M [1] M.u = M.u := by
-        change M.add (zsmul M 1 M.u) M.zero = M.u
-        rw [zsmul_one, M.add_zero]
-      rw [h1, Nat.zero_mul, Nat.zero_add]
+      split
+      · have h1 : evalPoly M [1] M.u = M.u := by
+          change M.add (zsmul M 1 M.u) M.zero = M.u
+          rw [zsmul_one, M.add_zero]
+        rw [h1, Nat.zero_mul, Nat.zero_add]
+      · next h => exact absurd rfl h
     | succ r' =>
       have hr' : r' = 0 := by omega
       rw [hr']
-      have h1 : evalPoly M [-1] M.u = M.neg M.u := by
-        change M.add (zsmul M (-1) M.u) M.zero = M.neg M.u
-        rw [M.add_zero, zsmul_neg_left, zsmul_one]
-      rw [h1, Nat.one_mul, Nat.add_comm k st.te, iterAct_add]
-      have hku : iterAct M k M.u = M.neg M.u := M.iterAct_k_u
-      rw [hku]
+      split
+      · next h => exact absurd h (by decide)
+      · have h1 : evalPoly M [-1] M.u = M.neg M.u := by
+          change M.add (zsmul M (-1) M.u) M.zero = M.neg M.u
+          rw [M.add_zero, zsmul_neg_left, zsmul_one]
+        rw [h1, Nat.one_mul, Nat.add_comm k st.te, iterAct_add]
+        have hku : iterAct M k M.u = M.neg M.u := M.iterAct_k_u
+        rw [hku]
 
 theorem evalWalkAux_sym {k : Nat} (M : MetabelianModule k) (hk : 1 ≤ k)
     (st : SymState) (w : List Letter) (hv : validTeAux st w = true) :
@@ -800,7 +804,9 @@ theorem evalWalkAux_sym {k : Nat} (M : MetabelianModule k) (hk : 1 ≤ k)
       cases ch with
       | r => trivial
       | t => trivial
-      | T => exact of_decide_eq_true h2.2
+      | T =>
+        change 1 ≤ st.te
+        exact of_decide_eq_true h2.2
     change evalWalkAux M (gMul M _ (letterElem M ch)) rest = _
     rw [sym_step_sound M hk st ch hrp hte]
     exact ih (symStep st ch) h1.2
@@ -1015,7 +1021,6 @@ theorem collision_implies_triple {k : Nat} (M : MetabelianModule k) (hk : 7 ≤ 
   dsimp only at hchk
   have hstep1 := of_allNat hchk i hi_lt
   have hstep2 := of_allNat hstep1 j hj
-  dsimp only at hstep2
   split at hstep2
   · have hcond : ((evalSym (w.take i)).rp == (evalSym (w.take j)).rp &&
         (evalSym (w.take i)).te == (evalSym (w.take j)).te) = true := by
