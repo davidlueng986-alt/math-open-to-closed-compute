@@ -1,0 +1,100 @@
+name: Wave 26 Unified Lean 4.36.0 Audit (7 W26 + 7 W25 + 9 Repaired W23-W24)
+
+on:
+  push:
+    branches:
+      - ci/wave26-unified-lean-audit-20261203
+  workflow_dispatch:
+
+jobs:
+  unified-lean-audit:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run non-aborting Lean 4.36.0 audit across all 23 files
+        shell: bash
+        run: |
+          set +e
+          git config --global --add safe.directory '*'
+          lean --version
+
+          FILES=(
+            "ci/jc2-w26-wallA1-global-trunc-20261203|research/JACOBIAN-C2/wave26-wallA1-global-trunc/JC2WallA1GlobalTruncW26.lean"
+            "ci/jc2-w26-wallA2-global-geom-20261203|research/JACOBIAN-C2/wave26-wallA2-global-geom/JC2W26WallA2GlobalGeom.lean"
+            "ci/jc2-w26-wallA3-seam23-20261203|research/JACOBIAN-C2/wave26-wallA3-seam23/JC2W26WallA3Seam23.lean"
+            "ci/jc2-w26-wallA4-weyl-bezout-20261203|research/JACOBIAN-C2/wave26-wallA4-weyl-bezout/JC2WallA4WeylBezoutW26.lean"
+            "ci/jc2-w26-wallB1-seam1-m689-20261203|research/JACOBIAN-C2/wave26-wallB1-seam1-m689/JC2W26WallB1Seam1.lean"
+            "ci/jc2-w26-wallB3-mixed-edge-20261203|research/JACOBIAN-C2/wave26-wallB3-mixed-edge/JC2W26WallB3MixedEdge.lean"
+            "ci/jc2-w26-wallB4-k6-probe-20261203|research/JACOBIAN-C2/wave26-wallB4-k6-probe/JC2WallB4K6ProbeW26.lean"
+            "ci/jc2-w25-qstar-w1-omega-20261203|research/JACOBIAN-C2/wave25-qstar-w1-omega-shell/JC2QStarW1OmegaW25.lean"
+            "ci/jc2-w25-qstar-w1-negw-20261203|research/JACOBIAN-C2/wave25-qstar-w1-negweight/JC2QStarW1NegWeightW25.lean"
+            "ci/jc2-w25-qstar-w2-e2-20261203|research/JACOBIAN-C2/wave25-qstar-w2-e2-shifted/JC2QStarW2E2W25.lean"
+            "ci/jc2-w25-qstar-w2-f2-20261203|research/JACOBIAN-C2/wave25-qstar-w2-f2-carry/JC2QStarW2F2CarryW25.lean"
+            "ci/jc2-w25-qstar-w2-c1s-20261203|research/JACOBIAN-C2/wave25-qstar-w2-c1-stitch/JC2QStarW25W2C1Stitch.lean"
+            "ci/jc2-w25-qstar-bal-20261203|research/JACOBIAN-C2/wave25-qstar-balanced-band/JC2QStarBalancedW25.lean"
+            "ci/jc2-w25-qstar-seam-20261203|research/JACOBIAN-C2/wave25-qstar-seam-audit/QStarMasterSeamSkeleton.lean"
+            "ci/jc2-w25-lean-greenfix-20261203|research/JACOBIAN-C2/wave25-lean-greenfix/JC2QStarWall1AW23.lean"
+            "ci/jc2-w25-lean-greenfix-20261203|research/JACOBIAN-C2/wave25-lean-greenfix/JC2QStarWall1BW23.lean"
+            "ci/jc2-w25-lean-greenfix-20261203|research/JACOBIAN-C2/wave25-lean-greenfix/JC2QStarWall2W23.lean"
+            "ci/jc2-w25-lean-greenfix-20261203|research/JACOBIAN-C2/wave25-lean-greenfix/JC2QStarWall3W23.lean"
+            "ci/jc2-w25-lean-greenfix-20261203|research/JACOBIAN-C2/wave25-lean-greenfix/JC2QStarBarAW24.lean"
+            "ci/jc2-w25-lean-greenfix-20261203|research/JACOBIAN-C2/wave25-lean-greenfix/JC2QStarBarB1W24.lean"
+            "ci/jc2-w25-lean-greenfix-20261203|research/JACOBIAN-C2/wave25-lean-greenfix/JC2QStarBarB2W24.lean"
+            "ci/jc2-w25-lean-greenfix-20261203|research/JACOBIAN-C2/wave25-lean-greenfix/JC2QStarBarC1W24.lean"
+            "ci/jc2-w25-lean-greenfix-20261203|research/JACOBIAN-C2/wave25-lean-greenfix/JC2QStarBarC2W24.lean"
+          )
+
+          git fetch origin --prune
+          mkdir -p /tmp/w26_audit
+          PASS=0
+          FAIL=0
+          SUMMARY=""
+
+          for entry in "${FILES[@]}"; do
+            BRANCH="${entry%%|*}"
+            FILEPATH="${entry#*|}"
+            BASENAME="$(basename "$FILEPATH")"
+            OUTFILE="/tmp/w26_audit/${BASENAME}"
+            LOGFILE="/tmp/w26_audit/${BASENAME}.log"
+
+            echo "================================================================"
+            echo "AUDITING: ${BRANCH} :: ${FILEPATH}"
+            git show "origin/${BRANCH}:${FILEPATH}" > "$OUTFILE"
+            SHOW_RC=$?
+            if [ $SHOW_RC -ne 0 ]; then
+              echo "ERROR: Could not fetch ${FILEPATH} from origin/${BRANCH}"
+              FAIL=$((FAIL + 1))
+              SUMMARY="${SUMMARY}\nFAIL (fetch) | ${BASENAME}"
+              continue
+            fi
+
+            lean -DwarningAsError=true "$OUTFILE" > "$LOGFILE" 2>&1
+            RC=$?
+            cat "$LOGFILE"
+
+            AXIOM_BAD=0
+            if grep -E "sorryAx|unknown|error:" "$LOGFILE" > /dev/null 2>&1; then
+              AXIOM_BAD=1
+            fi
+
+            if [ $RC -eq 0 ] && [ $AXIOM_BAD -eq 0 ]; then
+              PASS=$((PASS + 1))
+              SUMMARY="${SUMMARY}\nPASS (rc=0, axiom_bad=0) | ${BASENAME}"
+            else
+              FAIL=$((FAIL + 1))
+              SUMMARY="${SUMMARY}\nFAIL (rc=${RC}, axiom_bad=${AXIOM_BAD}) | ${BASENAME}"
+            fi
+          done
+
+          echo "================================================================"
+          echo "WAVE 26 UNIFIED LEAN 4.36.0 AUDIT SUMMARY: ${PASS}/23 PASSED, ${FAIL}/23 FAILED"
+          echo -e "$SUMMARY"
+          if [ $FAIL -ne 0 ]; then
+            exit 1
+          fi
