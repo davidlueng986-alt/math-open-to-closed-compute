@@ -99,7 +99,9 @@ theorem control_Hp_modular_lock_misses_pow2 :
     ∀ e1 e2 : Bool,
       let L := 10 + (if e1 then 5 else 0) + (if e2 then 5 else 0)
       ¬ ∃ t : Nat, L = 2 ^ t := by
-  intro e1 e2 ⟨t, ht⟩
+  intro e1 e2
+  dsimp only
+  intro ⟨t, ht⟩
   cases e1 <;> cases e2 <;> simp at ht
   · match t with
     | 0 | 1 | 2 | 3 => exact absurd ht (by decide)

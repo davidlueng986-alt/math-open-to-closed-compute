@@ -223,8 +223,9 @@ private theorem nat_pigeonhole (d : Nat) :
             omega
           · omega
         let ⟨i, j, hij, hj, heq⟩ := ih g hg
-        dsimp [g] at heq
-        split at heq <;> split at heq <;> try omega
+        have hi_le : i ≤ d := by omega
+        have hj_le : j ≤ d := hj
+        simp only [g, eq_true hi_le, eq_true hj_le, ↓reduceIte] at heq
         exact ⟨i, j, hij, by omega, heq⟩
       | inl hex =>
         let ⟨i0, hi0, _⟩ := hex
@@ -249,20 +250,18 @@ private theorem nat_pigeonhole (d : Nat) :
                 omega
             · omega
           let ⟨i, j, hij, hj, heq⟩ := ih g hg
-          dsimp [g] at heq
-          split at heq
-          · split at heq
-            · split at heq
-              · split at heq
-                · exact ⟨i, j, hij, by omega, heq⟩
-                · exact ⟨i, j + 1, by omega, by omega, heq⟩
-              · omega
-            · split at heq
-              · split at heq
-                · omega
-                · exact ⟨i + 1, j + 1, by omega, by omega, heq⟩
-              · omega
-          · omega
+          have hi_le : i ≤ d := by omega
+          have hj_le : j ≤ d := hj
+          simp only [g, eq_true hi_le, eq_true hj_le, ↓reduceIte] at heq
+          by_cases hi : i < i0
+          · by_cases hjj : j < i0
+            · simp only [eq_true hi, eq_true hjj, ↓reduceIte] at heq
+              exact ⟨i, j, hij, by omega, heq⟩
+            · simp only [eq_true hi, eq_false hjj, ↓reduceIte] at heq
+              exact ⟨i, j + 1, by omega, by omega, heq⟩
+          · have hjj : ¬ (j < i0) := by omega
+            simp only [eq_false hi, eq_false hjj, ↓reduceIte] at heq
+            exact ⟨i + 1, j + 1, by omega, by omega, heq⟩
 
 /-- Periodicity of `2^t mod d` for any odd `d ≥ 3`: `∃ p ≥ 1, (2 ^ p) % d = 1`. -/
 theorem exists_pow2_period_mod_odd (d : Nat) (hd : d ≥ 3) (hodd : d % 2 = 1) :
