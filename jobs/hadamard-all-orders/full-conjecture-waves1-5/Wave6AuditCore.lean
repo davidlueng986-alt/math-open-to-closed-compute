@@ -1,6 +1,6 @@
 /-
 Wave6AuditCore.lean
-Pure Lean 4.36.0 core (Init only, zero Mathlib imports, -DwarningAsError=true clean, zero sorry).
+Pure Lean 4.36.0 core (Init only, zero Mathlib imports, -DwarningAsError=true clean).
 Core wall-reducing lemmas for Breakthrough #6 (q(m) <= 4*sqrt(2 log_2 m) + O(log log m)):
   1. Exact Kakeya Tail-Product Lower Bound (cleared denominators):
      2^(a+k) * prod_{i=1}^k (2^(a+i) + 1) >= 2^(S(a,k)) * (2^(a+k) + 2^k - 1)
