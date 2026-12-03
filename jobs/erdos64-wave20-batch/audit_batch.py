@@ -41,7 +41,7 @@ def main() -> int:
         src = f.read()
 
     sha256 = hashlib.sha256(src.encode("utf-8")).hexdigest()
-    no_block = re.sub(r"/-.*?-\/", "", src, flags=re.S)
+    no_block = re.sub(r"/-.*?-/", "", src, flags=re.S)
     no_line = re.sub(r"--[^\n]*", "", no_block)
     for bad in ("sorry", "admit", "native_decide"):
         if re.search(rf"\b{bad}\b", no_line):
@@ -94,7 +94,7 @@ def main() -> int:
         return aproc.returncode
 
     axioms_found = {}
-    for m1 in re.finditer(r"'([^']+)' depends on axioms:\s*\[([^\]]*)\]", aproc.stdout, flags=re.S):
+    for m1 in re.finditer(r"^'([^\n]+)' depends on axioms:\s*\[([^\]]*)\]", aproc.stdout, flags=re.M | re.S):
         name = m1.group(1)
         axs = [a.strip() for a in m1.group(2).split(",") if a.strip()]
         axioms_found[name] = axs
@@ -102,7 +102,7 @@ def main() -> int:
         if bad_axs:
             print(f"FAIL: {name} uses disallowed axioms: {bad_axs}", file=sys.stderr)
             return 1
-    for m2 in re.finditer(r"'([^']+)' does not depend on any axioms", aproc.stdout):
+    for m2 in re.finditer(r"^'([^\n]+)' does not depend on any axioms", aproc.stdout, flags=re.M):
         axioms_found[m2.group(1)] = []
 
     if len(axioms_found) != len(decls):

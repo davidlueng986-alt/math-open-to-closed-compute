@@ -500,7 +500,6 @@ def bridgeConcat {m1 m2 : Nat} (L1 : IrregularLadder m1) (L2 : IrregularLadder m
   q := fun k => if k < m1 then L1.q k else if k = m1 then h else L2.q (k - (m1 + 1))
   b := fun k => if k ≤ m1 then L1.b k else L2.b (k - (m1 + 1))
   hp := fun k hk => by
-    dsimp only
     split
     · next h1 => exact L1.hp k h1
     · next h1 =>
@@ -508,7 +507,6 @@ def bridgeConcat {m1 m2 : Nat} (L1 : IrregularLadder m1) (L2 : IrregularLadder m
       · exact hg
       · next h2 => exact L2.hp (k - (m1 + 1)) (by omega)
   hq := fun k hk => by
-    dsimp only
     split
     · next h1 => exact L1.hq k h1
     · next h1 =>
@@ -516,7 +514,6 @@ def bridgeConcat {m1 m2 : Nat} (L1 : IrregularLadder m1) (L2 : IrregularLadder m
       · exact hh
       · next h2 => exact L2.hq (k - (m1 + 1)) (by omega)
   hb := fun k hk => by
-    dsimp only
     split
     · next h1 => exact L1.hb k h1
     · next h1 => exact L2.hb (k - (m1 + 1)) (by omega)
@@ -542,7 +539,7 @@ theorem bridgeConcat_cellCycle_bridge {m1 m2 : Nat} (L1 : IrregularLadder m1)
   have hle : m1 ≤ m1 := Nat.le_refl m1
   have hgt : ¬ (m1 + 1 ≤ m1) := by omega
   have hsub : m1 + 1 - (m1 + 1) = 0 := by omega
-  simp only [eq_false hlt, eq_true (rfl : m1 = m1), eq_true hle, eq_false hgt, hsub, ↓reduceIte]
+  simp only [eq_false hlt, eq_true hle, eq_false hgt, hsub, ↓reduceIte]
 
 /-- Right-region cell preservation under `bridgeConcat`. -/
 theorem bridgeConcat_cellCycle_right {m1 m2 : Nat} (L1 : IrregularLadder m1)

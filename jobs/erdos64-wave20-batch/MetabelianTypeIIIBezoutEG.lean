@@ -108,8 +108,8 @@ theorem c5_bezout_killer (σ : C5Action A) (c : A)
     rw [hsc, σ.map_neg, hsc, neg_neg']
   have hs4 : σ.act (σ.act (σ.act (σ.act c))) = c := by
     rw [hs2, hs2]
-  -- Step 3: Substitute σ c = -c and σ^4 c = c into (c - σ c) - σ^4 c = 0
-  rw [hsc, hs4] at h2
+  -- Step 3: Substitute σ^4 c = c then σ c = -c into (c - σ c) - σ^4 c = 0
+  rw [hs4, hsc] at h2
   change (c + -(-c)) + (-c) = (0 : A) at h2
   rw [neg_neg', add_assoc', add_neg', add_zero'] at h2
   exact h2
