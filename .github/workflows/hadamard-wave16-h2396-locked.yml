@@ -1,0 +1,53 @@
+name: Hadamard Wave 16 H(2396) 20-Shard Hard-Locked CI Siege (Z_598 b=4)
+
+on:
+  workflow_dispatch:
+    inputs:
+      duration_ms:
+        description: 'Search duration per shard in milliseconds'
+        required: false
+        default: '300000'
+        type: string
+
+jobs:
+  h2396-z598-locked-siege:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: m11-11-33-33-s01, args: "11 11 33 33", seed: 202616001 }
+          - { name: m11-11-33-33-s02, args: "11 11 33 33", seed: 202616002 }
+          - { name: m11-11-33-33-s03, args: "11 11 33 33", seed: 202616003 }
+          - { name: m11-11-33-33-s04, args: "11 11 33 33", seed: 202616004 }
+          - { name: m11-11-33-33-s05, args: "11 11 33 33", seed: 202616005 }
+          - { name: m11-11-33-33-s06, args: "11 11 33 33", seed: 202616006 }
+          - { name: m11-11-33-33-s07, args: "11 11 33 33", seed: 202616007 }
+          - { name: m11-11-33-33-s08, args: "11 11 33 33", seed: 202616008 }
+          - { name: m33-33-11-11-s01, args: "33 33 11 11", seed: 202616101 }
+          - { name: m33-33-11-11-s02, args: "33 33 11 11", seed: 202616102 }
+          - { name: m33-33-11-11-s03, args: "33 33 11 11", seed: 202616103 }
+          - { name: m33-33-11-11-s04, args: "33 33 11 11", seed: 202616104 }
+          - { name: m33-33-11-11-s05, args: "33 33 11 11", seed: 202616105 }
+          - { name: m33-33-11-11-s06, args: "33 33 11 11", seed: 202616106 }
+          - { name: m11-33-33-33-s01, args: "11 33 33 33", seed: 202616201 }
+          - { name: m11-33-33-33-s02, args: "11 33 33 33", seed: 202616202 }
+          - { name: m33-33-33-11-s01, args: "33 33 33 11", seed: 202616203 }
+          - { name: m33-33-33-11-s02, args: "33 33 33 11", seed: 202616204 }
+          - { name: u22-22-22-22-s01, args: "22 22 22 22", seed: 202616301 }
+          - { name: u22-22-22-22-s02, args: "22 22 22 22", seed: 202616302 }
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile exact zero-float C++17 hard-locked H(2396) solver
+        run: |
+          g++ -O3 -march=native -std=c++17 -pthread scripts/wave16_h2396_locked.cpp -o wave16_h2396_locked
+          nproc
+
+      - name: Run Hard-Locked (2,0,0,0) + mod-46 ILS-Tabu (${{ matrix.name }})
+        run: |
+          NTH=$(nproc)
+          DUR="${{ github.event.inputs.duration_ms || '300000' }}"
+          ./wave16_h2396_locked ${{ matrix.args }} "$DUR" "$NTH" ${{ matrix.seed }}
