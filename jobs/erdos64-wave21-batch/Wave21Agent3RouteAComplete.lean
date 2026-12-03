@@ -55,7 +55,7 @@ theorem le_pow2 : ∀ L : Nat, L ≤ 2 ^ L
   | 1 => by decide
   | k + 2 => by
       have ih := le_pow2 (k + 1)
-      have hsucc := pow2_succ (k + 1)
+      rw [pow2_succ (k + 1)]
       omega
 
 theorem exists_pow2_in_octave_aux :
@@ -99,8 +99,8 @@ theorem control_Hp_modular_lock_misses_pow2 :
     ∀ e1 e2 : Bool,
       let L := 10 + (if e1 then 5 else 0) + (if e2 then 5 else 0)
       ¬ ∃ t : Nat, L = 2 ^ t := by
-  intro e1 e2
-  cases e1 <;> cases e2 <;> simp <;> intro ⟨t, ht⟩
+  intro e1 e2 ⟨t, ht⟩
+  cases e1 <;> cases e2 <;> simp at ht
   · match t with
     | 0 | 1 | 2 | 3 => exact absurd ht (by decide)
     | t' + 4 =>
@@ -205,11 +205,13 @@ theorem giant_cycle_self_paying (L_s a_s r : Nat) (hr : 3 ≤ r)
 
 /-- Closing-Vertex Deficit Resolution:
     If the rest of the necklace has base length `L_rest` and jump sum `S_rest`,
-    and `C_s` has `r ≥ 3` ports with `a_s * r ≤ L_s` and `r * (L_rest - S_rest) ≤ (r - 3) * L_s`,
-    then `C_s` absorbs the entire deficit and restores the octave span `S_total ≥ L_base`. -/
+    and `C_s` has `r ≥ 3` ports with `a_s * r ≤ L_s`, `r * (L_rest - S_rest) ≤ (r - 3) * L_s`,
+    and `0 < L_rest + a_s`, then `C_s` absorbs the entire deficit and restores the octave
+    span `S_total ≥ L_base`, hitting `2^t`. -/
 theorem closing_vertex_deficit_broken (L_rest S_rest L_s a_s r : Nat)
     (hr : 3 ≤ r) (ha : a_s * r ≤ L_s)
-    (hD : r * (L_rest - S_rest) ≤ (r - 3) * L_s) :
+    (hD : r * (L_rest - S_rest) ≤ (r - 3) * L_s)
+    (hpos : 0 < L_rest + a_s) :
     let L_base := L_rest + a_s
     let S_total := S_rest + (L_s - 2 * a_s)
     L_base ≤ S_total ∧ ∃ t : Nat, L_base ≤ 2 ^ t ∧ 2 ^ t ≤ L_base + S_total := by
@@ -220,12 +222,8 @@ theorem closing_vertex_deficit_broken (L_rest S_rest L_s a_s r : Nat)
   have hdef : L_rest - S_rest ≤ L_s - 3 * a_s :=
     Nat.le_of_mul_le_mul_left hmul hr_pos
   have hspan : L_rest + a_s ≤ S_rest + (L_s - 2 * a_s) := by omega
-  by_cases hpos : 0 < L_rest + a_s
-  · obtain ⟨t, ht1, ht2⟩ := exists_pow2_in_octave (L_rest + a_s) hpos
-    exact ⟨hspan, ⟨t, ht1, by omega⟩⟩
-  · have hz : L_rest + a_s = 0 := by omega
-    rw [hz]
-    exact ⟨hspan, ⟨0, by decide, by omega⟩⟩
+  obtain ⟨t, ht1, ht2⟩ := exists_pow2_in_octave (L_rest + a_s) hpos
+  exact ⟨hspan, ⟨t, ht1, by omega⟩⟩
 
 /-! ## Section 3: Quotient Degree-Preservation under Giant-Cycle Removal -/
 
@@ -302,6 +300,12 @@ def lastArc (default : Nat) : List Nat → Nat
   | [x] => x
   | _ :: y :: rest => lastArc default (y :: rest)
 
+theorem lastArc_default_irrel (d1 d2 : Nat) :
+    ∀ (l : List Nat), l ≠ [] → lastArc d1 l = lastArc d2 l
+  | [], h => absurd rfl h
+  | [_], _ => rfl
+  | _ :: y :: rest, _ => lastArc_default_irrel d1 d2 (y :: rest) (by intro h; cases h)
+
 theorem intervalUnion_covers_range (L_rest W : Nat) :
     ∀ (rest : List Nat) (a : Nat), stepBounded W (a :: rest) →
       ∀ x : Nat, L_rest + a ≤ x → x ≤ L_rest + lastArc a (a :: rest) + W →
@@ -311,7 +315,8 @@ theorem intervalUnion_covers_range (L_rest W : Nat) :
   | b :: rs, a, ⟨_, hgap, hrest⟩, x, hlo, hhi => by
       by_cases hx : x ≤ L_rest + a + W
       · exact Or.inl ⟨hlo, hx⟩
-      · have hlast : lastArc a (a :: b :: rs) = lastArc b (b :: rs) := rfl
+      · have hlast : lastArc a (a :: b :: rs) = lastArc b (b :: rs) :=
+          lastArc_default_irrel a b (b :: rs) (by intro h; cases h)
         rw [hlast] at hhi
         exact Or.inr (intervalUnion_covers_range L_rest W rs b hrest x (by omega) hhi)
 
@@ -347,7 +352,7 @@ theorem route_a_giant_cycle_closure_dichotomy
     L_rest + a_s ≤ S_rest + (L_s - 2 * a_s) ∧
     ∃ t : Nat, L_rest + a_s ≤ 2 ^ t ∧ intervalUnionCovers L_rest W (a_s :: rest) (2 ^ t) := by
   have hdeg4 := single_giant_bypass_min_deg_4 deg_Q g loss hg hdeg hloss
-  obtain ⟨hoct, _⟩ := closing_vertex_deficit_broken L_rest S_rest L_s a_s r hr ha hD
+  obtain ⟨hoct, _⟩ := closing_vertex_deficit_broken L_rest S_rest L_s a_s r hr ha hD hpos
   obtain ⟨t, ht1, ht2⟩ := multi_port_stepping_hits_pow2 L_rest W a_s rest hpos hstep hspan_mp
   exact ⟨hdeg4, hoct, ⟨t, ht1, ht2⟩⟩
 

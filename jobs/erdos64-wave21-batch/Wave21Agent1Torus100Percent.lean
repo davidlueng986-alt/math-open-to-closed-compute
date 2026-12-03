@@ -84,9 +84,9 @@ def allNonneg : List Int → Bool
   | x :: xs => decide (0 ≤ x) && allNonneg xs
 
 def listAllLe : List Int → List Int → Bool
-  | [], _ => true
-  | _, [] => true
+  | [], [] => true
   | a :: as, b :: bs => decide (a ≤ b) && listAllLe as bs
+  | _, _ => false
 
 def listGetD : List Int → Nat → Int
   | [], _ => 0
@@ -168,10 +168,13 @@ theorem dot_nonneg_comb (lams : List Int) (mat : List (List Int)) (rhs x : List 
   | nil => simp [dot]
   | cons l ls ih =>
     cases mat with
-    | nil => simp [dot]
-    | cons r rs =>
+    | nil =>
       cases rhs with
       | nil => simp [dot]
+      | cons _ _ => simp [listAllLe] at hmat
+    | cons r rs =>
+      cases rhs with
+      | nil => simp [listAllLe] at hmat
       | cons b bs =>
         simp only [allNonneg, Bool.and_eq_true, decide_eq_true_eq] at hl
         simp only [List.map_cons, listAllLe, Bool.and_eq_true, decide_eq_true_eq] at hmat

@@ -42,7 +42,7 @@ theorem metabelian_case2b_4v_torsion_exhausts_order (ordV : Nat)
   rcases hdvd with ⟨q, hq⟩
   have hle : ordV ≤ 4 := by
     cases q with
-    | zero => simp at hq; omega
+    | zero => simp at hq
     | succ q' =>
       have h1 : ordV ≤ ordV * (q' + 1) := Nat.le_mul_of_pos_right ordV (Nat.succ_pos q')
       omega
@@ -166,7 +166,9 @@ theorem routec_return_closure_step_shift (r m q b k : Nat) :
     r + (m - k) * q + k * q + 2 * (k + 1) * b := by
   have h1 : k * (2 * b + q) = 2 * k * b + k * q := by
     rw [Nat.mul_add, ← Nat.mul_assoc, Nat.mul_comm k 2, Nat.mul_assoc]
-  rw [h1]
+  have h2 : 2 * (k + 1) * b = 2 * k * b + 2 * b := by
+    rw [Nat.mul_add, Nat.add_mul, Nat.mul_one]
+  rw [h1, h2]
   omega
 
 /-! ============================================================================

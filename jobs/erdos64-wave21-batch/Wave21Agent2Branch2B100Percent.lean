@@ -14,7 +14,7 @@ This self-contained Lean 4.36.0 module closes the two remaining micro-gaps from 
      in a cubic graph has `|∂({w, a3})| = 4` (cannot lie in a triangle, even at girth 3).
    - `cubic_layer_growth_le_two_mul` & `cubic_ball_card_le`: Without any girth assumption,
      the `r`-ball around `{w, a3}` in any cubic graph has size `≤ 4 * 2^r`, so for
-     `16 * 2^r ≤ |V|`, `V_far = V(H) \ B_r` has size `> |V|/2`, forcing Menger-4 paths
+     `16 * 2^r < |V|`, `V_far = V(H) \ B_r` has size `> |V|/2`, forcing Menger-4 paths
      of length `≥ r + 1 = Ω(log n)` that escape all constant-size 3-cut pockets (`≤ 6/c`).
    - `stalled_component_expander_forcing`: Any connected subgraph `T_i` cannot stall
      against `F` while `2 * q_c * |F| ≤ p_c * |T_i|`.
@@ -130,14 +130,16 @@ theorem cubic_layer_growth_le_two_mul
       · exfalso
         apply hv_not_BS
         apply Finset.mem_union_right B
-        rw [vbdry, Finset.mem_filter]
+        dsimp only [S, vbdry]
+        rw [Finset.mem_filter]
         exact ⟨Finset.mem_univ v, hvB, u, huB, hadj⟩
       · exact huS
     rw [Finset.mem_biUnion]
     refine ⟨u, huS, Finset.mem_sdiff.mpr ⟨Finset.mem_filter.mpr ⟨Finset.mem_univ v, hadj⟩, hvB⟩⟩
   have hcard_each : ∀ u ∈ S, (nbrs adj u \ B).card ≤ 2 := by
     intro u huS
-    rw [vbdry, Finset.mem_filter] at huS
+    dsimp only [S, vbdry] at huS
+    rw [Finset.mem_filter] at huS
     rcases huS with ⟨_, _, b, hbB, hadj_bu⟩
     have hb_nbr : b ∈ nbrs adj u := Finset.mem_filter.mpr ⟨Finset.mem_univ b, hsym b u hadj_bu⟩
     have hne : (nbrs adj u ∩ B).Nonempty := ⟨b, Finset.mem_inter.mpr ⟨hb_nbr, hbB⟩⟩
@@ -209,17 +211,16 @@ theorem cubic_ball_card_le
     omega
 
 /-- **Theorem 5 (`menger4_far_target_exceeds_half_n`)**:
-If `16 * 2^r ≤ n` and `4 * pu_card ≤ n`, then the far target
+If `16 * 2^r < n` and `4 * pu_card ≤ n`, then the far target
 `V_far = V \ (P ∪ U ∪ ball adj {w, a3} r)` has `n < 2 * V_far.card`,
 forcing Menger-4 paths of length `≥ r + 1 = Ω(log n)` that escape all
 constant-size 3-cut pockets. -/
 theorem menger4_far_target_exceeds_half_n
     {n r pu_card ball_card : ℕ}
     (hball : ball_card ≤ 4 * 2 ^ r)
-    (hr : 16 * 2 ^ r ≤ n)
+    (hr : 16 * 2 ^ r < n)
     (hpu : 4 * pu_card ≤ n) :
     n < 2 * (n - (pu_card + ball_card)) := by
-  have hpow : 1 ≤ 2 ^ r := Nat.one_le_pow r 2 (by omega)
   omega
 
 /-- **Theorem 6 (`stalled_component_expander_forcing`)**:

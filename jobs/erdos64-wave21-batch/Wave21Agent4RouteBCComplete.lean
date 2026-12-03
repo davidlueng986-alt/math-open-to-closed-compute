@@ -217,16 +217,14 @@ private theorem nat_pigeonhole (d : Nat) :
         have hg : ∀ k, g k < d := by
           intro k
           dsimp [g]
-          by_cases hk : k ≤ d
-          · rw [if_pos hk]
-            have hfk := hf k
+          split
+          · have hfk := hf k
             have hne := hno k (by omega)
             omega
-          · rw [if_neg hk]
-            omega
+          · omega
         let ⟨i, j, hij, hj, heq⟩ := ih g hg
         dsimp [g] at heq
-        rw [if_pos (by omega), if_pos hj] at heq
+        split at heq <;> split at heq <;> try omega
         exact ⟨i, j, hij, by omega, heq⟩
       | inl hex =>
         let ⟨i0, hi0, _⟩ := hex
@@ -241,31 +239,30 @@ private theorem nat_pigeonhole (d : Nat) :
           have hg : ∀ k, g k < d := by
             intro k
             dsimp [g]
-            by_cases hk : k ≤ d
-            · rw [if_pos hk]
-              by_cases hki : k < i0
-              · rw [if_pos hki]
-                have hfk := hf k
+            split
+            · split
+              · have hfk := hf k
                 have hne : ¬ (k ≠ i0 ∧ f k = d) := hno2 k (by omega)
                 omega
-              · rw [if_neg hki]
-                have hfk1 := hf (k + 1)
+              · have hfk1 := hf (k + 1)
                 have hne : ¬ (k + 1 ≠ i0 ∧ f (k + 1) = d) := hno2 (k + 1) (by omega)
                 omega
-            · rw [if_neg hk]
-              omega
+            · omega
           let ⟨i, j, hij, hj, heq⟩ := ih g hg
           dsimp [g] at heq
-          rw [if_pos (by omega), if_pos hj] at heq
-          by_cases hi : i < i0
-          · by_cases hjj : j < i0
-            · rw [if_pos hi, if_pos hjj] at heq
-              exact ⟨i, j, hij, by omega, heq⟩
-            · rw [if_pos hi, if_neg hjj] at heq
-              exact ⟨i, j + 1, by omega, by omega, heq⟩
-          · have hjj : ¬ (j < i0) := by omega
-            rw [if_neg hi, if_neg hjj] at heq
-            exact ⟨i + 1, j + 1, by omega, by omega, heq⟩
+          split at heq
+          · split at heq
+            · split at heq
+              · split at heq
+                · exact ⟨i, j, hij, by omega, heq⟩
+                · exact ⟨i, j + 1, by omega, by omega, heq⟩
+              · omega
+            · split at heq
+              · split at heq
+                · omega
+                · exact ⟨i + 1, j + 1, by omega, by omega, heq⟩
+              · omega
+          · omega
 
 /-- Periodicity of `2^t mod d` for any odd `d ≥ 3`: `∃ p ≥ 1, (2 ^ p) % d = 1`. -/
 theorem exists_pow2_period_mod_odd (d : Nat) (hd : d ≥ 3) (hodd : d % 2 = 1) :
@@ -284,7 +281,10 @@ theorem exists_pow2_period_mod_odd (d : Nat) (hd : d ≥ 3) (hodd : d % 2 = 1) :
     exact hmul
   have hsub_dvd : d ∣ (2 ^ j - 2 ^ i) := by
     have hmod_eq : (2 ^ i) % d = (2 ^ j) % d := heq
-    refine ⟨(2 ^ j - 2 ^ i) / d, ?_⟩
+    have hi_dm := Nat.div_add_mod (2 ^ i) d
+    have hj_dm := Nat.div_add_mod (2 ^ j) d
+    refine ⟨2 ^ j / d - 2 ^ i / d, ?_⟩
+    rw [Nat.mul_sub_left_distrib]
     omega
   have hp_pos : 1 ≤ 2 ^ p := pow2_pos p
   have hsub1 : (2 ^ p - 1) + 1 = 2 ^ p := by omega
@@ -297,14 +297,15 @@ theorem exists_pow2_period_mod_odd (d : Nat) (hd : d ≥ 3) (hodd : d % 2 = 1) :
   have hfact : 2 ^ j - 2 ^ i = 2 ^ i * (2 ^ p - 1) := by omega
   rw [hfact] at hsub_dvd
   have hdvd : d ∣ (2 ^ p - 1) := odd_dvd_of_dvd_pow2_mul hodd hsub_dvd
-  let ⟨_, hq⟩ := hdvd
+  let ⟨w, hq⟩ := hdvd
   have hp2 : 2 ^ p ≥ 2 := by
     have hpm : p = (p - 1) + 1 := by omega
     rw [hpm, pow2_succ]
     have hpos := pow2_pos (p - 1)
     omega
   refine ⟨p, hp, ?_⟩
-  omega
+  have h2p : 2 ^ p = 1 + d * w := by omega
+  rw [h2p, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt (by omega)]
 
 private theorem pow2_add_period_mod (d p t0 n : Nat) (hd : d ≥ 3) (hp_mod : (2 ^ p) % d = 1) :
     (2 ^ (t0 + n * p)) % d = (2 ^ t0) % d := by
@@ -582,7 +583,10 @@ theorem break_odd_gcd_trap_general_by_return (d m q r t0 : Nat)
   have hx0 : 2 * x0 = r + m * q := by omega
   let ⟨t, ht, hgt, hmod⟩ := exists_pow2_in_mod_d_coset d x0 t0 hd hodd hcoset
   have hdvd : d ∣ (2 ^ t - x0) := by
-    refine ⟨(2 ^ t - x0) / d, ?_⟩
+    have hx_dm := Nat.div_add_mod x0 d
+    have ht_dm := Nat.div_add_mod (2 ^ t) d
+    refine ⟨2 ^ t / d - x0 / d, ?_⟩
+    rw [Nat.mul_sub_left_distrib]
     omega
   let ⟨qdiff, hqdiff⟩ := hdvd
   have hq_ge2 : qdiff ≥ 2 := by
@@ -613,7 +617,10 @@ theorem break_odd_gcd_trap_general_by_shortcut_rung (b s e t0 : Nat)
   have hy0 : 2 * y0 = e + b := by omega
   let ⟨t, ht, hgt, hmod⟩ := exists_pow2_in_mod_d_coset s y0 t0 hs hsodd hcoset
   have hdvd : s ∣ (2 ^ t - y0) := by
-    refine ⟨(2 ^ t - y0) / s, ?_⟩
+    have hy_dm := Nat.div_add_mod y0 s
+    have ht_dm := Nat.div_add_mod (2 ^ t) s
+    refine ⟨2 ^ t / s - y0 / s, ?_⟩
+    rw [Nat.mul_sub_left_distrib]
     omega
   let ⟨k, hk⟩ := hdvd
   have hk_ge1 : k ≥ 1 := by
@@ -706,8 +713,7 @@ theorem general_return_closed_even_avoids_pow3 (d m q r k : Nat)
     (heven : (r + m * q) % 2 = 0) :
     ¬ IsPow3Cycle (r + m * q + 2 * (k + 1) * d) := by
   have h2 : r + m * q + 2 * (k + 1) * d = 2 * ((r + m * q) / 2 + (k + 1) * d) := by
-    rw [Nat.mul_add]
-    have hmul : 2 * ((k + 1) * d) = 2 * (k + 1) * d := (Nat.mul_assoc 2 (k + 1) d).symm
+    rw [Nat.mul_add 2 ((r + m * q) / 2) ((k + 1) * d), ← Nat.mul_assoc 2 (k + 1) d]
     omega
   rw [h2]
   exact even_never_pow3 ((r + m * q) / 2 + (k + 1) * d)
@@ -724,7 +730,7 @@ theorem hp_subdivision_eliminates_return_surplus (p r0 m b q k : Nat)
   · have hmul : p * r0 ≥ 3 * r0 := Nat.mul_le_mul_right r0 hp
     omega
   · refine ⟨r0 + m * q + 2 * (k + 1) * b, ?_⟩
-    rw [Nat.mul_add, Nat.mul_add]
+    rw [Nat.mul_add p (r0 + m * q) (2 * (k + 1) * b), Nat.mul_add p r0 (m * q)]
     have h1 : m * (p * q) = p * (m * q) := by
       rw [← Nat.mul_assoc, Nat.mul_comm m p, Nat.mul_assoc]
     have h2 : 2 * (k + 1) * (p * b) = p * (2 * (k + 1) * b) := by
