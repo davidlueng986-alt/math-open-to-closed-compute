@@ -21,10 +21,10 @@ theorem odd_ceil_mul_pow2_gap (n q : Nat) :
   have hmod : (n + p2 - 1) % p2 < p2 := Nat.mod_lt (n + p2 - 1) hp2
   have hcomm : k * p2 = p2 * k := Nat.mul_comm k p2
   by_cases hodd : k % 2 = 1
-  · have hm : m = k := if_pos hodd
+  · have hm : m = k := by simp [m, hodd]
     rw [hm, hcomm]
     omega
-  · have hm : m = k + 1 := if_neg hodd
+  · have hm : m = k + 1 := by simp [m, hodd]
     rw [hm]
     have hmul : (k + 1) * p2 = p2 * k + p2 := by
       rw [Nat.add_mul, Nat.one_mul, hcomm]
