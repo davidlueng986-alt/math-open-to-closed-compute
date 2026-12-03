@@ -1,0 +1,143 @@
+name: "E64 Wave 22 Agent 5 — Exact C++20/OpenMP Near4 g>=7 (n=39, 64 shards)"
+
+on:
+  workflow_dispatch:
+
+jobs:
+  near4-g7-n39-control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=7 W22 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave22-near4-g7-n39
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g7_n39_siege.cpp -o near4_g7_n39_siege
+      - name: Run Independent Unit & Positive SAT Controls (--relax 1 at n=35,37,38,39)
+        run: |
+          cd jobs/erdos64-wave22-near4-g7-n39
+          python3 test_and_verify.py | tee near4_g7_n39_control.log
+          grep -q "ALL INDEPENDENT TESTS PASSED!" near4_g7_n39_control.log
+          grep -q "PASS control n=39 relax=1:" near4_g7_n39_control.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wave22-agent5-near4-g7-n39-control
+          path: jobs/erdos64-wave22-near4-g7-n39/near4_g7_n39_control.log
+
+  near4-g7-n39:
+    needs: near4-g7-n39-control
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Near4 g>=7 W22 C++20/OpenMP
+        run: |
+          cd jobs/erdos64-wave22-near4-g7-n39
+          g++ -O3 -std=c++20 -fopenmp -march=native -Wall -Wextra -Werror near4_g7_n39_siege.cpp -o near4_g7_n39_siege
+      - name: Run Exhaustive Near4 g>=7 n=39 Shard ${{ matrix.shard }}/64
+        run: |
+          cd jobs/erdos64-wave22-near4-g7-n39
+          ./near4_g7_n39_siege --n 39 --split 12 --shard-idx ${{ matrix.shard }} --shard-total 64 | tee near4_g7_n39_s${{ matrix.shard }}.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wave22-agent5-near4-g7-n39-s${{ matrix.shard }}
+          path: jobs/erdos64-wave22-near4-g7-n39/near4_g7_n39_s${{ matrix.shard }}.log
+
+  aggregate-near4-g7-n39:
+    needs: [near4-g7-n39-control, near4-g7-n39]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Aggregate All 64 Shards & Verify Completeness
+        run: |
+          python3 - << 'EOF'
+          import glob, re, sys
+
+          print("=== POSITIVE CONTROL LOG ===")
+          control_ok = False
+          for cf in sorted(glob.glob("artifacts/**/near4_g7_n39_control.log", recursive=True)):
+              with open(cf) as f:
+                  ctxt = f.read()
+                  print(ctxt)
+                  if "ALL INDEPENDENT TESTS PASSED!" in ctxt and "PASS control n=39 relax=1:" in ctxt:
+                      control_ok = True
+
+          print("=== 64-SHARD AGGREGATION (Near4 g>=7, n=39) ===")
+          pat = re.compile(
+              r"NEAR4_G7_W22 n=(\d+) def<=(\d+) eff_def<=(\d+) shard=(\d+)/(\d+) relax=(\d+) status=(\w+) "
+              r"wall_sec=([0-9.]+) roots=(\d+) worklist=(\d+) nodes=(\d+) complete_graphs=(\d+) threads=(\d+)"
+          )
+          shards = {}
+          witnesses = []
+          for lf in sorted(glob.glob("artifacts/**/near4_g7_n39_s*.log", recursive=True)):
+              with open(lf) as f:
+                  txt = f.read()
+              m = pat.search(txt)
+              if m:
+                  s_idx = int(m.group(4))
+                  shards[s_idx] = {
+                      "n": int(m.group(1)),
+                      "def": int(m.group(2)),
+                      "eff_def": int(m.group(3)),
+                      "shard_total": int(m.group(5)),
+                      "relax": int(m.group(6)),
+                      "status": m.group(7),
+                      "wall_sec": float(m.group(8)),
+                      "roots": int(m.group(9)),
+                      "worklist": int(m.group(10)),
+                      "nodes": int(m.group(11)),
+                      "complete_graphs": int(m.group(12)),
+                      "threads": int(m.group(13)),
+                  }
+              if "WITNESS_EDGES:" in txt:
+                  witnesses.append((lf, txt))
+
+          missing = [i for i in range(64) if i not in shards]
+          total_nodes = sum(d["nodes"] for d in shards.values())
+          total_complete = sum(d["complete_graphs"] for d in shards.values())
+          walls = [d["wall_sec"] for d in shards.values()]
+          statuses = sorted(set(d["status"] for d in shards.values()))
+          worklists = sorted(set(d["worklist"] for d in shards.values()))
+
+          for i in range(64):
+              if i in shards:
+                  d = shards[i]
+                  print(
+                      f"shard {i:2d}/64: status={d['status']} wall={d['wall_sec']:8.2f}s "
+                      f"worklist={d['worklist']} nodes={d['nodes']:14d} "
+                      f"complete={d['complete_graphs']:10d} threads={d['threads']}"
+                  )
+              else:
+                  print(f"shard {i:2d}/64: MISSING")
+
+          print("\n=== SUMMARY ===")
+          print(f"positive_control_sat: {control_ok}")
+          print(f"shards_completed: {len(shards)}/64")
+          print(f"missing_shards: {missing}")
+          print(f"statuses: {statuses}")
+          print(f"worklist_sizes: {worklists}")
+          print(f"total_nodes: {total_nodes:,}")
+          print(f"total_complete_c8free_graphs: {total_complete:,}")
+          if walls:
+              print(f"wall_sec_min: {min(walls):.2f}")
+              print(f"wall_sec_max: {max(walls):.2f}")
+              print(f"wall_sec_sum: {sum(walls):.2f}")
+              print(f"wall_sec_avg: {sum(walls)/len(walls):.2f}")
+          if witnesses:
+              print("\n=== WITNESSES FOUND ===")
+              for lf, txt in witnesses:
+                  print(lf)
+                  print(txt)
+          if not control_ok or missing:
+              sys.exit(1)
+          EOF
