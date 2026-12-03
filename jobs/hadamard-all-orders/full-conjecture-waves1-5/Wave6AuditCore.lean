@@ -52,16 +52,18 @@ theorem kakeya_tail_product_bound (a k : Nat) (hk : 1 ≤ k) :
       simp only [tailProd, tailExpSum, Nat.add_zero, Nat.zero_add, Nat.one_mul]
       have hp : 2 ^ 1 = 2 := by decide
       rw [hp]
-      omega
+      have h21 : 2 ^ (a + 1) + 2 - 1 = 2 ^ (a + 1) + 1 := by omega
+      rw [h21]
+      exact Nat.le_refl _
     | succ m' =>
       have hm_ge : 1 ≤ m' + 1 := by omega
       have h_ih := ih hm_ge
       have h_step : 2 ^ (a + (m' + 1 + 1)) = 2 ^ (a + (m' + 1)) * 2 := by
         have h1 : a + (m' + 1 + 1) = (a + (m' + 1)) + 1 := by omega
         rw [h1, Nat.pow_succ]
-      have h_kstep : 2 ^ (m' + 1 + 1) = 2 ^ (m' + 1) * 2 := Nat.pow_succ 2 (m' + 1)
       have h_2m : 2 ≤ 2 ^ (m' + 1 + 1) := by
         have hp : 0 < 2 ^ (m' + 1) := pow2_pos (m' + 1)
+        have h_kstep : 2 ^ (m' + 1 + 1) = 2 ^ (m' + 1) * 2 := Nat.pow_succ 2 (m' + 1)
         omega
       have h_lhs :
           2 ^ (a + (m' + 1 + 1)) * tailProd a (m' + 1 + 1) =
@@ -88,6 +90,7 @@ theorem kakeya_tail_product_bound (a k : Nat) (hk : 1 ≤ k) :
           omega
         rw [Nat.mul_comm 2 (2 ^ (tailExpSum a (m' + 1)) * _), Nat.mul_assoc,
             Nat.mul_comm _ 2]
+        have h_kstep : 2 ^ (m' + 1 + 1) = 2 ^ (m' + 1) * 2 := Nat.pow_succ 2 (m' + 1)
         have h2sub : 2 * (2 ^ (a + (m' + 1)) + 2 ^ (m' + 1) - 1) =
             2 ^ (a + (m' + 1 + 1)) + 2 ^ (m' + 1 + 1) - 2 := by
           omega
