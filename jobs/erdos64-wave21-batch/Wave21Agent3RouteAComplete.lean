@@ -93,6 +93,22 @@ theorem control_pow3_misses_octave_4_8 :
       have h9 := pow3_ge_9_of_ge_2 (k' + 2) (by omega)
       omega
 
+private theorem pow2_ge_16 : ∀ n : Nat, 16 ≤ 2 ^ (n + 4)
+  | 0 => by decide
+  | n + 1 => by
+      have ih := pow2_ge_16 n
+      have hadd : n + 1 + 4 = (n + 4) + 1 := by omega
+      rw [hadd, pow2_succ]
+      omega
+
+private theorem pow2_ge_32 : ∀ n : Nat, 32 ≤ 2 ^ (n + 5)
+  | 0 => by decide
+  | n + 1 => by
+      have ih := pow2_ge_32 n
+      have hadd : n + 1 + 5 = (n + 5) + 1 := by omega
+      rw [hadd, pow2_succ]
+      omega
+
 /-- Control-system sanity test: `H^(5)` modular lock at `L_base = 10` with steps `5, 5`
     achieves `{10, 15, 20}` and misses `16` (the unique power of `2` in `[10, 20]`). -/
 theorem control_Hp_modular_lock_misses_pow2 :
@@ -106,46 +122,22 @@ theorem control_Hp_modular_lock_misses_pow2 :
   · match t with
     | 0 | 1 | 2 | 3 => exact absurd ht (by decide)
     | t' + 4 =>
-        have : 16 ≤ 2 ^ (t' + 4) := by
-          induction t' with
-          | zero => decide
-          | succ k ih =>
-            have hadd : k + 1 + 4 = (k + 4) + 1 := by omega
-            rw [hadd, pow2_succ]
-            omega
+        have := pow2_ge_16 t'
         omega
   · match t with
     | 0 | 1 | 2 | 3 => exact absurd ht (by decide)
     | t' + 4 =>
-        have : 16 ≤ 2 ^ (t' + 4) := by
-          induction t' with
-          | zero => decide
-          | succ k ih =>
-            have hadd : k + 1 + 4 = (k + 4) + 1 := by omega
-            rw [hadd, pow2_succ]
-            omega
+        have := pow2_ge_16 t'
         omega
   · match t with
     | 0 | 1 | 2 | 3 => exact absurd ht (by decide)
     | t' + 4 =>
-        have : 16 ≤ 2 ^ (t' + 4) := by
-          induction t' with
-          | zero => decide
-          | succ k ih =>
-            have hadd : k + 1 + 4 = (k + 4) + 1 := by omega
-            rw [hadd, pow2_succ]
-            omega
+        have := pow2_ge_16 t'
         omega
   · match t with
     | 0 | 1 | 2 | 3 | 4 => exact absurd ht (by decide)
     | t' + 5 =>
-        have : 32 ≤ 2 ^ (t' + 5) := by
-          induction t' with
-          | zero => decide
-          | succ k ih =>
-            have hadd : k + 1 + 5 = (k + 5) + 1 := by omega
-            rw [hadd, pow2_succ]
-            omega
+        have := pow2_ge_32 t'
         omega
 
 /-! ## Section 2: Port-Gap Pigeonhole & Self-Paying Giant Cycle -/

@@ -223,8 +223,9 @@ private theorem nat_pigeonhole (d : Nat) :
             omega
           · omega
         let ⟨i, j, hij, hj, heq⟩ := ih g hg
-        dsimp [g] at heq
-        split at heq <;> split at heq <;> try omega
+        have hi_le : i ≤ d := by omega
+        have hj_le : j ≤ d := hj
+        simp only [g, eq_true hi_le, eq_true hj_le, ↓reduceIte] at heq
         exact ⟨i, j, hij, by omega, heq⟩
       | inl hex =>
         let ⟨i0, hi0, _⟩ := hex
@@ -250,8 +251,8 @@ private theorem nat_pigeonhole (d : Nat) :
             · omega
           let ⟨i, j, hij, hj, heq⟩ := ih g hg
           have hi_le : i ≤ d := by omega
-          dsimp only [g] at heq
-          simp only [eq_true hi_le, eq_true hj, ↓reduceIte] at heq
+          have hj_le : j ≤ d := hj
+          simp only [g, eq_true hi_le, eq_true hj_le, ↓reduceIte] at heq
           by_cases hi : i < i0
           · by_cases hjj : j < i0
             · simp only [eq_true hi, eq_true hjj, ↓reduceIte] at heq
