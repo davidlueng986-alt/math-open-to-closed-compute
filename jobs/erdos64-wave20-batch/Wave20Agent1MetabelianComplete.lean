@@ -1024,6 +1024,7 @@ theorem collision_implies_triple {k : Nat} (M : MetabelianModule k) (hk : 7 ≤ 
   split at hstep2
   · have hcond : ((evalSym (w.take i)).rp == (evalSym (w.take j)).rp &&
         (evalSym (w.take i)).te == (evalSym (w.take j)).te) = true := by
+      unfold evalSym
       rw [hcoset.1, hcoset.2, beq_self_eq_true, beq_self_eq_true]
       rfl
     split at hstep2
