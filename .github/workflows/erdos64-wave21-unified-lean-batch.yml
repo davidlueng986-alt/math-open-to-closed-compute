@@ -1,0 +1,32 @@
+name: E64 Wave 21 — Unified 5-Module Lean 4.36.0 Batch Verification
+
+on:
+  push:
+    paths:
+      - 'jobs/erdos64-wave21-batch/**'
+      - '.github/workflows/erdos64-wave21-unified-lean-batch.yml'
+  workflow_dispatch:
+
+jobs:
+  verify-wave21-lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - Wave21Agent1Torus100Percent.lean
+          - Wave21Agent2Branch2B100Percent.lean
+          - Wave21Agent3RouteAComplete.lean
+          - Wave21Agent4RouteBCComplete.lean
+          - Erdos64GlobalDAGv6.lean
+    steps:
+      - name: Configure git safe.directory
+        run: git config --global --add safe.directory '*'
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile and Axiom-Audit ${{ matrix.file }}
+        run: |
+          python3 jobs/erdos64-wave19-batch/audit_batch.py "jobs/erdos64-wave21-batch/${{ matrix.file }}"
