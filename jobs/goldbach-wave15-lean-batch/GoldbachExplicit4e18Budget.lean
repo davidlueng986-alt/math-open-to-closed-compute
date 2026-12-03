@@ -128,7 +128,11 @@ theorem goldbach_of_power_saving_third
           (B.twoN * B.twoN) := by
     rw [hLHS_eq]
     have hMul := Nat.mul_le_mul_left (100000000 * 100000000 * 100000000) hE_cube_1
-    rw [← Nat.mul_assoc] at hMul
+    have hR :
+        (100000000 * 100000000 * 100000000) * ((1933000 * 1933000 * 1933000) * (B.twoN * B.twoN)) =
+          ((100000000 * 100000000 * 100000000) * (1933000 * 1933000 * 1933000)) * (B.twoN * B.twoN) := by
+      ac_rfl
+    rw [hR] at hMul
     exact hMul
   have hStep2 :
       ((100000000 * 100000000 * 100000000) * (1933000 * 1933000 * 1933000)) * (B.twoN * B.twoN) <

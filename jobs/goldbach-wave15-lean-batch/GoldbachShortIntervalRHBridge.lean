@@ -74,26 +74,26 @@ theorem goldbach_weight_pos_of_short_interval
   have hMainScaled :
       (B.C1_den : Int) * ((B.c0_num : Int) * ((B.H * B.X : Nat) : Int)) ≤
         (B.C1_den : Int) * ((B.c0_den : Int) * B.fejerMain) :=
-    Int.mul_le_mul_of_nonneg_left B.fejer_main_lb (Int.ofNat_nonneg B.C1_den)
+    Int.mul_le_mul_of_nonneg_left B.fejer_main_lb (Int.natCast_nonneg B.C1_den)
   have hErrScaled :
       (B.c0_den : Int) * ((B.C1_den : Int) * B.rhL2Err) ≤
         (B.c0_den : Int) * ((B.C1_num : Int) * ((B.X * B.logSq : Nat) : Int)) :=
-    Int.mul_le_mul_of_nonneg_left B.rh_l2_err_ub (Int.ofNat_nonneg B.c0_den)
+    Int.mul_le_mul_of_nonneg_left B.rh_l2_err_ub (Int.natCast_nonneg B.c0_den)
   have hErrInt :
       (B.c0_den : Int) * ((B.C1_den : Int) * B.rhL2Err) <
         (B.C1_den : Int) * ((B.c0_den : Int) * B.fejerMain) := by
     have hCastL :
         ((B.c0_den * (B.C1_num * (B.X * B.logSq)) : Nat) : Int) =
           (B.c0_den : Int) * ((B.C1_num : Int) * ((B.X * B.logSq : Nat) : Int)) := by
-      simp only [Int.ofNat_mul]
+      simp only [Int.natCast_mul]
     have hCastR :
         ((B.C1_den * (B.c0_num * (B.H * B.X)) : Nat) : Int) =
           (B.C1_den : Int) * ((B.c0_num : Int) * ((B.H * B.X : Nat) : Int)) := by
-      simp only [Int.ofNat_mul]
+      simp only [Int.natCast_mul]
     rw [hCastL, hCastR] at hStrictInt
     exact Int.lt_of_le_of_lt hErrScaled (Int.lt_of_lt_of_le hStrictInt hMainScaled)
   have hDenNonNeg : (0 : Int) ≤ (B.c0_den : Int) * (B.C1_den : Int) :=
-    Int.mul_nonneg (Int.ofNat_nonneg B.c0_den) (Int.ofNat_nonneg B.C1_den)
+    Int.mul_nonneg (Int.natCast_nonneg B.c0_den) (Int.natCast_nonneg B.C1_den)
   have hDiffPos :
       (0 : Int) < ((B.c0_den : Int) * (B.C1_den : Int)) * (B.fejerMain - B.rhL2Err) := by
     have hEqL :
@@ -215,6 +215,6 @@ theorem short_interval_boundary_necessity_witness :
     fejer_main_lb     := by omega
     rh_l2_err_ub      := by omega
     fejer_decomp      := by omega
-  }, rfl, by omega, rfl⟩
+  }, rfl, rfl, rfl⟩
 
 end GoldbachShortIntervalRHBridge
