@@ -46,6 +46,13 @@ import time
 from functools import lru_cache
 from pathlib import Path
 
+# Kissat 4 "factor" (bounded variable addition) emits RAT lemmas that make drat-trim's
+# backward check ~6x slower while not speeding up these CNFs. D6 fixed-core instances are
+# easy (<~3 s), and probing off cut solve time a further ~30-35% on 144 sampled cores
+# (e(T)=85/88/90/91/92); it hurt the harder D78 instances, so only D6 turns it off.
+# Override with RAMSEY_KISSAT_OPTS (empty string restores stock Kissat behaviour).
+KISSAT_OPTS = os.environ.get("RAMSEY_KISSAT_OPTS", "--factor=false --probe=false").split()
+
 N_G = 40
 E9 = {6: 118, 7: 104, 8: 95, 9: 86}
 E8 = {21: 35, 22: 42, 23: 49, 24: 56, 25: 65, 26: 73, 27: 85}
@@ -723,7 +730,7 @@ def proof_first_solve_core(
         t_solve0 = time.monotonic()
         with open(out_dir / "kissat.log", "w") as log:
             proc = subprocess.run(
-                ["kissat", f"--time={rem_sec}", str(cnf_path), str(drat_path)],
+                ["kissat", *KISSAT_OPTS, f"--time={rem_sec}", str(cnf_path), str(drat_path)],
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 timeout=rem_sec + 30,
@@ -762,7 +769,7 @@ def proof_first_solve_core(
                     )
                 ok_lrat = (
                     lv.returncode == 0
-                    and "s VERIFIED" in (out_dir / "lrat-check.log").read_text(errors="replace")
+                    and any(_ln.strip() in ('c VERIFIED', 's VERIFIED') for _ln in (out_dir / 'lrat-check.log').read_text(errors='replace').splitlines())
                 )
                 if ok_lrat:
                     lrat_sha = sha256_file(lrat_path)

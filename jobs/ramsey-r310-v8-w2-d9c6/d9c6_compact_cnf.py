@@ -69,6 +69,10 @@ import subprocess
 import time
 from pathlib import Path
 
+# Kissat 4 "factor" (bounded variable addition) emits RAT lemmas that make drat-trim's
+# backward check ~6x slower while not speeding up these CNFs. Override with RAMSEY_KISSAT_OPTS.
+KISSAT_OPTS = os.environ.get("RAMSEY_KISSAT_OPTS", "--factor=false").split()
+
 N_T = 26
 N_G = 40
 NUM_S = 6
@@ -890,7 +894,7 @@ def proof_first_solve_instance(
         try:
             with open(out_dir / "kissat.log", "w", encoding="utf-8") as log:
                 r = subprocess.run(
-                    ["kissat", f"--time={rem_sec}", str(cnf_path), str(drat_path)],
+                    ["kissat", *KISSAT_OPTS, f"--time={rem_sec}", str(cnf_path), str(drat_path)],
                     stdout=log,
                     stderr=subprocess.STDOUT,
                     timeout=rem_sec + 30,
@@ -940,7 +944,7 @@ def proof_first_solve_instance(
                         )
                     ok_lrat = (
                         lv.returncode == 0
-                        and "s VERIFIED" in (out_dir / "lrat-check.log").read_text(errors="replace")
+                        and any(_ln.strip() in ('c VERIFIED', 's VERIFIED') for _ln in (out_dir / 'lrat-check.log').read_text(errors='replace').splitlines())
                     )
                     if ok_lrat:
                         lrat_sha = sha256_file(lrat_path)

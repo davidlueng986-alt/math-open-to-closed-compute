@@ -28,6 +28,10 @@ All encoded constraints are proved necessary conditions (zero heuristic pruning)
 import argparse, gzip, hashlib, itertools, json, os, resource, shutil, subprocess, sys, time
 from pathlib import Path
 
+# Kissat 4 "factor" (bounded variable addition) emits RAT lemmas that make drat-trim's
+# backward check ~6x slower while not speeding up these CNFs. Override with RAMSEY_KISSAT_OPTS.
+KISSAT_OPTS = os.environ.get("RAMSEY_KISSAT_OPTS", "--factor=false").split()
+
 N_T = 27
 N_G = 40
 
@@ -364,7 +368,7 @@ def proof_first_solve_core(g6: str, out_dir: Path, seconds: int = 1800, include_
         t_solve0 = time.monotonic()
         with open(out_dir / 'kissat.log', 'w') as log:
             r = subprocess.run(
-                ['kissat', f'--time={rem_sec}', str(cnf_path), str(drat_path)],
+                ['kissat', *KISSAT_OPTS, f'--time={rem_sec}', str(cnf_path), str(drat_path)],
                 stdout=log, stderr=subprocess.STDOUT, timeout=rem_sec + 30, preexec_fn=cap_fsize
             )
         solve_sec = time.monotonic() - t_solve0
@@ -387,7 +391,7 @@ def proof_first_solve_core(g6: str, out_dir: Path, seconds: int = 1800, include_
                         ['lrat-check', str(cnf_path), str(lrat_path)],
                         stdout=log, stderr=subprocess.STDOUT, timeout=max(60, rem_sec)
                     )
-                ok_lrat = (lv.returncode == 0 and 's VERIFIED' in (out_dir / 'lrat-check.log').read_text(errors='replace'))
+                ok_lrat = (lv.returncode == 0 and any(_ln.strip() in ('c VERIFIED', 's VERIFIED') for _ln in (out_dir / 'lrat-check.log').read_text(errors='replace').splitlines()))
                 if ok_lrat:
                     lrat_sha = sha256_file(lrat_path)
                     with open(lrat_path, 'rb') as fi, gzip.open(out_dir / 'leaf.lrat.gz', 'wb', compresslevel=1) as fo:

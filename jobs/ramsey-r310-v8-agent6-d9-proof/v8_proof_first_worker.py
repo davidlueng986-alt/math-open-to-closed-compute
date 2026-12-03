@@ -17,6 +17,10 @@ Eliminates v7 worker.py's CaDiCaL -> Kissat double-solving waste:
 import argparse, gzip, hashlib, json, os, resource, shutil, subprocess, tempfile, time
 from pathlib import Path
 
+# Kissat 4 "factor" (bounded variable addition) emits RAT lemmas that make drat-trim's
+# backward check ~6x slower while not speeding up these CNFs. Override with RAMSEY_KISSAT_OPTS.
+KISSAT_OPTS = os.environ.get("RAMSEY_KISSAT_OPTS", "--factor=false").split()
+
 SCHEMA_VERSION = 2
 
 def sha256_file(path: Path) -> str:
@@ -61,7 +65,7 @@ def run_kissat_proof_first(cnf_path: Path, out_dir: Path, solve_seconds: int, ve
     try:
         with open(out_dir / 'kissat.log', 'w') as log:
             r = subprocess.run(
-                ['kissat', f'--time={solve_seconds}', str(cnf_path), str(drat_path)],
+                ['kissat', *KISSAT_OPTS, f'--time={solve_seconds}', str(cnf_path), str(drat_path)],
                 stdout=log, stderr=subprocess.STDOUT, timeout=solve_seconds + 30, preexec_fn=cap_fsize
             )
         meta['kissat_exit'] = r.returncode
@@ -90,7 +94,7 @@ def run_kissat_proof_first(cnf_path: Path, out_dir: Path, solve_seconds: int, ve
                         ['lrat-check', str(cnf_path), str(lrat_path)],
                         stdout=log, stderr=subprocess.STDOUT, timeout=verify_seconds
                     )
-                lrat_ok = (lv.returncode == 0 and 's VERIFIED' in (out_dir / 'lrat-check.log').read_text(errors='replace'))
+                lrat_ok = (lv.returncode == 0 and any(_ln.strip() in ('c VERIFIED', 's VERIFIED') for _ln in (out_dir / 'lrat-check.log').read_text(errors='replace').splitlines()))
                 meta['lrat_check_verified'] = lrat_ok
                 if lrat_ok:
                     meta['lrat_bytes'] = lrat_path.stat().st_size

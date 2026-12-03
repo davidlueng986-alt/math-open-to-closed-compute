@@ -49,3 +49,17 @@ OPENBLAS_NUM_THREADS=1 python3 jobs/ramsey-r310-v8-w2-nadag-d6/d6_nadag_pruner.p
 python3 jobs/ramsey-r310-v8-w2-nadag-d6/d6_nadag_pruner.py --verify-only out_pruner
 python3 jobs/ramsey-r310-v8-w2-nadag-d6/selftest_d6_nadag.py
 ```
+
+## 5. Solver/verifier throughput optimization (2026-12-03)
+
+Measured on a 4-vCPU container, Kissat 4.0.4, drat-trim/lrat-check at upstream HEAD. Soundness is unchanged: every UNSAT is still replayed by `drat-trim` (DRAT) and `lrat-check` (LRAT); only solver options and a verifier-output check changed.
+
+| Change | Effect |
+|---|---|
+| `kissat --factor=false` (all Ramsey workers) | Kissat 4's bounded variable addition emitted ~1,500-1,900 RAT lemmas per proof; `drat-trim` backward check dominated runtime. With 0 RAT lemmas verify drops 2.2 s -> 0.36 s per core; solve time unchanged. |
+| `--probe=false` (D6 only) | Further -30..35% solve time on 144 sampled D6 cores (e(T)=85/88/90/91/92). **Not** applied to D78: it turned two D88-C5 cores from ~150 s CERTIFIED into 240 s OPEN_TIMEOUT. |
+| `lrat-check` success detection | It prints `c VERIFIED`, not `s VERIFIED`, so `lrat_verified` was always `false`. Now both forms are accepted. |
+
+Override with `RAMSEY_KISSAT_OPTS` (empty string = stock Kissat).
+
+Same-machine A/B, all 368 e(T)=86 work items, 4 shards: wall 312 s -> 127 s, CPU 1132 s -> 426 s, 368/368 CERTIFIED_UNSAT, 368/368 LRAT-verified (previously 0 recorded). D78 e(T)=85 PoC with 240 s cap: 12 -> 13 certified of ~22; hard cores (D88-C5, D89-C6, D99-C7) still time out and remain OPEN.
