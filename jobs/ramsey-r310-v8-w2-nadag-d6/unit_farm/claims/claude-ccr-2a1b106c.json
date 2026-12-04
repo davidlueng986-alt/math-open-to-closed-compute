@@ -4,6 +4,11 @@
   {
    "unit": "e92-K104-i010",
    "claimed_at": "2026-12-04T05:04:42Z",
+   "status": "running"
+  },
+  {
+   "unit": "e92-K104-i011",
+   "claimed_at": "2026-12-04T05:04:46Z",
    "status": "claimed"
   }
  ]
