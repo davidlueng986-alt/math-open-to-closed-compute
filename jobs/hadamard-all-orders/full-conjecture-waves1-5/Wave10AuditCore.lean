@@ -21,6 +21,7 @@ def cgpVal (a b c d e u : Nat) : Nat :=
 
 theorem cgp_doubling_closed (a b c d e u : Nat) (h : cgpValid a b c d e u) :
     cgpValid (a + 1) b c d e u ∧ cgpVal (a + 1) b c d e u = 2 * cgpVal a b c d e u := by
+  have h1 : b + c + d + e ≤ a + 2 * u + 1 := h.1
   refine ⟨⟨by omega, h.2⟩, ?_⟩
   simp only [cgpVal]
   have hexp : a + 1 + u = (a + u) + 1 := by omega
@@ -50,7 +51,7 @@ theorem yang_span_monotone_under_doubling (A B t : Nat) (hAB : A ≤ B) :
   have hB : 2 * ((q + 1) * B) + 1 = 2 * (q * B) + (2 * B + 1) := by
     rw [Nat.add_mul, Nat.one_mul, Nat.mul_add]
     omega
-  rw [hA, hB, Nat.mul_add, Nat.add_mul]
+  rw [hA, hB, Nat.mul_add (2 * B + 1), Nat.add_mul (2 * (q * B)) (2 * B + 1)]
   have hmid : (2 * B + 1) * (2 * (q * A)) ≤ (2 * (q * B)) * (2 * A + 1) := by
     rw [Nat.add_mul, Nat.one_mul, Nat.mul_add, Nat.mul_one]
     have heq : 2 * B * (2 * (q * A)) = 2 * (q * B) * (2 * A) := by
