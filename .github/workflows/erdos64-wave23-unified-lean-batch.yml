@@ -1,0 +1,33 @@
+name: E64 Wave 23 — Unified 3-Module Lean 4.36.0 Batch Verification
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'jobs/erdos64-wave23-batch/**'
+      - '.github/workflows/erdos64-wave23-unified-lean-batch.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: erdos64-wave23-unified-lean-batch
+  cancel-in-progress: true
+
+jobs:
+  verify-wave23-lean:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - Wave23Agent2GlobalThetaN90.lean
+          - Wave23Agent3Torus3Ring.lean
+          - Wave23Agent4Step2Adjuster.lean
+    steps:
+      - name: Configure git safe.directory
+        run: git config --global --add safe.directory '*'
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Compile and Axiom-Audit ${{ matrix.file }}
+        run: python3 jobs/erdos64-wave20-batch/audit_batch.py "jobs/erdos64-wave23-batch/${{ matrix.file }}"
