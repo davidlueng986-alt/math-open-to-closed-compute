@@ -17,7 +17,8 @@ from pathlib import Path
 import d6_core_cnf as core_cnf
 import d6_nadag_pruner as pruner
 
-MAX_SHARDS = 10
+# Colab-era default is 10; the multi-agent unit farm (unit_farm/) uses finer shards via RAMSEY_MAX_SHARDS.
+MAX_SHARDS = int(os.environ.get("RAMSEY_MAX_SHARDS", "10"))
 MAX_BUDGET_SECONDS = 19800  # 5.5 hours
 CKPT_INTERVAL_S = 30
 
