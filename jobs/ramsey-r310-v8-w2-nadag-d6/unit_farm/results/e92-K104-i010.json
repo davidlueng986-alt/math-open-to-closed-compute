@@ -1,0 +1,13 @@
+{
+ "unit": "e92-K104-i010",
+ "agent": "claude-ccr-2a1b106c",
+ "finished_at": "2026-12-04T14:06:47Z",
+ "items_expected": 3821,
+ "items_done": 3821,
+ "certified_lrat": 3821,
+ "not_closed": [],
+ "n_not_closed": 0,
+ "status": "DONE",
+ "full_digest_sha256": "e62895afc3390295d9d2f3268480562a9a7b22531c9fd687a62942f49a146c9a",
+ "g6_sha256": "9a2e9723342872c95327c5bc194f5d22764b87f079047bcffcba359abf5cc7b5"
+}
