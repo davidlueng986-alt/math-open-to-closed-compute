@@ -1,0 +1,10 @@
+{
+ "agent": "claude-ccr-2a1b106c",
+ "claims": [
+  {
+   "unit": "e92-K104-i010",
+   "claimed_at": "2026-12-04T05:04:42Z",
+   "status": "claimed"
+  }
+ ]
+}
