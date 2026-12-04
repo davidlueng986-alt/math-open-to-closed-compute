@@ -14,8 +14,9 @@ LEAN_FILES = [
     "Wave7AuditCore.lean",
     "Wave8AuditCore.lean",
     "Wave9AuditCore.lean",
+    "Wave10AuditCore.lean",
 ]
-EXPECTED_THEOREMS = 33
+EXPECTED_THEOREMS = 37
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 FORBIDDEN_TOKENS = ["sorry", "admit", "axiom ", "import Mathlib"]
 
@@ -30,7 +31,7 @@ for fname in LEAN_FILES:
 lean_out = sys.stdin.read()
 lines = lean_out.splitlines()
 
-prefixes = tuple(f"'Wave{i}AuditCore." for i in range(1, 10))
+prefixes = tuple(f"'Wave{i}AuditCore." for i in range(1, 11))
 merged = []
 for line in lines:
     if line.startswith(prefixes):
@@ -61,4 +62,4 @@ if len(audited) != EXPECTED_THEOREMS:
     print(f"FAIL: expected {EXPECTED_THEOREMS} audited theorems, got {len(audited)}", file=sys.stderr)
     sys.exit(1)
 
-print(f"AUDIT PASSED: {len(audited)}/{EXPECTED_THEOREMS} core wall-reducing theorems verified across Waves 1-9 with standard/empty axioms only.")
+print(f"AUDIT PASSED: {len(audited)}/{EXPECTED_THEOREMS} core wall-reducing theorems verified across Waves 1-10 with standard/empty axioms only.")
