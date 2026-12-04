@@ -41,3 +41,20 @@ Per Brendan McKay's [Ramsey Graphs catalog](https://users.cecs.anu.edu.au/~bdm/d
 `d9_incremental_cegar.py` keeps one CaDiCaL instance alive across CEGAR iterations (instead of rewriting the CNF and restarting Kissat each round) and, on incremental UNSAT, runs **one** proof-first Kissat + `drat-trim -L` + `lrat-check` on the standalone `base + cuts` CNF (every cut is a clause valid for the original problem; no proof is concatenated across incremental calls).
 
 Measured on D9-C6 orbit S11 (rows 7,7,7; e(T)=81), 4-vCPU box: stock loop 345 iterations / 170k cuts in 600 s; incremental 527 iterations / 253k cuts in 480 s (~1.9x iteration rate) — **neither converges**. Cut count grows ~480 per iteration, i.e. the explicit independent-10-set enumeration, not solver speed, is the bottleneck. Treat this module as a tool for resuming/inspecting cut sets, not as a closure result; D9-C6 remains OPEN. A symmetry-aware / SMS-style encoding is the likely next step.
+
+## 5. SMS (SAT Modulo Symmetries) feasibility probe (2026-12-04) — negative
+
+Built the pinned SMS (`jobs/erdos-64-sms-direct/setup.sh`, rev 464f12f; two build fixes needed: the script's
+`git clone` of glasgow fails because the submodule dir already exists, and PySMS shells out to `time smsg`, so a
+`time` executable must be on PATH). Single thread, machine shared with 4 busy proof workers (times are inflated ~2x).
+
+| Test | Result |
+|---|---|
+| `--ramsey 7 3`, n=22 / n=23 | 191 graphs / UNSAT in 26 s / 7 s — matches known (3,7;22)=191, R(3,7)=23: encoding sane |
+| `--ramsey 8 3`, n=28 (R(3,8)=28 UNSAT) | **no result after 3000 s** |
+| `--ramsey 10 3 --delta-low 9 --Delta-upp 9`, n=40 | **OOM-killed after 163 s**: PySMS `maxIndependentSet` enumerates all C(40,10)≈8.5e8 subsets eagerly |
+| lazy `--forbidden-induced-subgraph-file` (empty graph) + `--Ck-free 3`, n=27 (satisfiable) | no graph found in 600 s (slower than the eager encoding) |
+
+Conclusion: plain SMS is far from enough even for R(3,8); D9/D78 would need cube-and-conquer
+(`--assignment-cutoff`/`--cube-file`, available in smsg) with problem-specific cubes and a lot more CPU, plus an
+independent proof pipeline (SMS has no DRAT/LRAT for its symmetry clauses). Not attempted further.
