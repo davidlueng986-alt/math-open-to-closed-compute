@@ -51,6 +51,11 @@
    "unit": "e89-K56-i008",
    "claimed_at": "2026-12-04T06:03:45Z",
    "status": "running"
+  },
+  {
+   "unit": "e89-K56-i009",
+   "claimed_at": "2026-12-04T06:03:54Z",
+   "status": "claimed"
   }
  ]
 }
