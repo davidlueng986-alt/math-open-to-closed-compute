@@ -46,7 +46,6 @@ theorem shell_skip_sum_closed_form (j1 step s : Nat) :
     rw [h1, ih]
     have h2 : 2 * (k + 1) * j1 = 2 * k * j1 + 2 * j1 := by
       rw [Nat.mul_add, Nat.add_mul]
-      omega
     have h3 : (k + 1) * k * step = k * (k - 1) * step + 2 * (k * step) := by
       cases k with
       | zero => simp
@@ -55,7 +54,7 @@ theorem shell_skip_sum_closed_form (j1 step s : Nat) :
         have hkm : (m + 1 + 1) * (m + 1) = (m + 1) * m + 2 * (m + 1) := by
           rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.one_mul, Nat.mul_one]
           omega
-        rw [hkm, Nat.add_mul, Nat.mul_assoc]
+        rw [hkm, Nat.add_mul, Nat.mul_assoc 2 (m + 1) step]
     rw [h2, h3]
     omega
 
