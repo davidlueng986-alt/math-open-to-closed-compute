@@ -1,0 +1,116 @@
+name: Wave 27 Unified Lean 4.36.0 Audit (19 Files — 13 Repaired W23-W26 + 6 New W27)
+
+on:
+  push:
+    branches:
+      - ci/wave27-unified-lean-audit-20261203
+  workflow_dispatch:
+
+jobs:
+  lean-audit-19:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch all 8 Wave 27 branches and audit all 19 Lean 4.36.0 files (non-aborting)
+        shell: bash
+        run: |
+          set +e
+          git config --global --add safe.directory '*'
+          lean --version
+
+          BRANCHES=(
+            "ci/jc2-w27-lean-greenfixA-20261203"
+            "ci/jc2-w27-lean-greenfixB-20261203"
+            "ci/jc2-w27-wallA-offcong-20261203"
+            "ci/jc2-w27-wallA-seam2hi-20261203"
+            "ci/jc2-w27-wallB-q1deep-20261203"
+            "ci/jc2-w27-wallB-diagd1-20261203"
+            "ci/jc2-w27-wallB-strip16-20261203"
+            "ci/jc2-w27-g4-pat2b-20261203"
+          )
+
+          for br in "${BRANCHES[@]}"; do
+            echo "=== Fetching origin/${br} ==="
+            git fetch --no-tags --depth=1 origin "${br}:refs/remotes/origin/${br}"
+          done
+
+          ENTRIES=(
+            "ci/jc2-w27-lean-greenfixA-20261203:research/JACOBIAN-C2/wave27-lean-greenfixA/JC2QStarWall2W23.lean"
+            "ci/jc2-w27-lean-greenfixA-20261203:research/JACOBIAN-C2/wave27-lean-greenfixA/JC2QStarWall3W23.lean"
+            "ci/jc2-w27-lean-greenfixA-20261203:research/JACOBIAN-C2/wave27-lean-greenfixA/JC2QStarBarB1W24.lean"
+            "ci/jc2-w27-lean-greenfixA-20261203:research/JACOBIAN-C2/wave27-lean-greenfixA/JC2QStarW1OmegaW25.lean"
+            "ci/jc2-w27-lean-greenfixA-20261203:research/JACOBIAN-C2/wave27-lean-greenfixA/JC2QStarW2E2W25.lean"
+            "ci/jc2-w27-lean-greenfixA-20261203:research/JACOBIAN-C2/wave27-lean-greenfixA/JC2QStarW2F2CarryW25.lean"
+            "ci/jc2-w27-lean-greenfixB-20261203:research/JACOBIAN-C2/wave27-lean-greenfixB/JC2QStarW25W2C1Stitch.lean"
+            "ci/jc2-w27-lean-greenfixB-20261203:research/JACOBIAN-C2/wave27-lean-greenfixB/JC2QStarBalancedW25.lean"
+            "ci/jc2-w27-lean-greenfixB-20261203:research/JACOBIAN-C2/wave27-lean-greenfixB/JC2WallA4WeylBezoutW26.lean"
+            "ci/jc2-w27-lean-greenfixB-20261203:research/JACOBIAN-C2/wave27-lean-greenfixB/JC2W26WallB1Seam1.lean"
+            "ci/jc2-w27-lean-greenfixB-20261203:research/JACOBIAN-C2/wave27-lean-greenfixB/JC2W26WallB2RectTrunc.lean"
+            "ci/jc2-w27-lean-greenfixB-20261203:research/JACOBIAN-C2/wave27-lean-greenfixB/JC2W26WallB3MixedEdge.lean"
+            "ci/jc2-w27-lean-greenfixB-20261203:research/JACOBIAN-C2/wave27-lean-greenfixB/JC2WallB4K6ProbeW26.lean"
+            "ci/jc2-w27-wallA-offcong-20261203:research/JACOBIAN-C2/wave27-wallA-offcong/JC2WallAOffCongW27.lean"
+            "ci/jc2-w27-wallA-seam2hi-20261203:research/JACOBIAN-C2/wave27-wallA-seam2hi/JC2W27WallASeam2Hi.lean"
+            "ci/jc2-w27-wallB-q1deep-20261203:research/JACOBIAN-C2/wave27-wallB-q1deep/JC2W27WallBQ1Deep.lean"
+            "ci/jc2-w27-wallB-diagd1-20261203:research/JACOBIAN-C2/wave27-wallB-diagd1/JC2W27WallBDiagD1.lean"
+            "ci/jc2-w27-wallB-strip16-20261203:research/JACOBIAN-C2/wave27-wallB-strip16/JC2W27WallBStrip16.lean"
+            "ci/jc2-w27-g4-pat2b-20261203:research/JACOBIAN-C2/wave27-g4-pat2b/JC2W27G4Pat2B.lean"
+          )
+
+          mkdir -p /tmp/w27_audit
+          PASS=0
+          FAIL=0
+          SUMMARY=""
+
+          for entry in "${ENTRIES[@]}"; do
+            br="${entry%%:*}"
+            fpath="${entry#*:}"
+            base="$(basename "${fpath}")"
+            target="/tmp/w27_audit/${base}"
+            git show "origin/${br}:${fpath}" > "${target}" 2>/tmp/w27_audit/${base}.git.err
+            git_rc=$?
+            if [ "${git_rc}" -ne 0 ] || [ ! -s "${target}" ]; then
+              echo "MISSING | ${base} | branch=${br} path=${fpath}"
+              cat "/tmp/w27_audit/${base}.git.err"
+              FAIL=$((FAIL + 1))
+              SUMMARY="${SUMMARY}\nFAIL (missing) | ${base}"
+              continue
+            fi
+
+            echo "----------------------------------------------------------------"
+            echo "AUDITING: ${base} (${br})"
+            lean -DwarningAsError=true "${target}" > "/tmp/w27_audit/${base}.out" 2>&1
+            rc=$?
+            cat "/tmp/w27_audit/${base}.out"
+
+            bad_ax=0
+            if grep -Eq "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler|axiom " "/tmp/w27_audit/${base}.out"; then
+              bad_ax=1
+            fi
+            if grep -Eq '\bsorry\b' "${target}"; then
+              bad_ax=1
+            fi
+
+            if [ "${rc}" -eq 0 ] && [ "${bad_ax}" -eq 0 ]; then
+              echo "RESULT: PASS | ${base} (rc=0, axiom_bad=0)"
+              PASS=$((PASS + 1))
+              SUMMARY="${SUMMARY}\nPASS | ${base}"
+            else
+              echo "RESULT: FAIL | ${base} (rc=${rc}, axiom_bad=${bad_ax})"
+              FAIL=$((FAIL + 1))
+              SUMMARY="${SUMMARY}\nFAIL (rc=${rc}, axiom_bad=${bad_ax}) | ${base}"
+            fi
+          done
+
+          echo "================================================================"
+          echo "WAVE 27 UNIFIED LEAN 4.36.0 SCORECARD: ${PASS} / 19 PASSED (${FAIL} FAILED)"
+          echo -e "${SUMMARY}"
+          echo "================================================================"
+          if [ "${FAIL}" -gt 0 ]; then
+            exit 1
+          fi
