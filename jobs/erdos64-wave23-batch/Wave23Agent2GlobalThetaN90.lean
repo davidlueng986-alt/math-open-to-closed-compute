@@ -13,11 +13,11 @@ namespace Erdos64Wave23Agent2
 theorem int_sq_nonneg (x : Int) : 0 ≤ x * x := by
   cases x with
   | ofNat k =>
-    have h : Int.ofNat k * Int.ofNat k = Int.ofNat (k * k) := rfl
+    have h : Int.ofNat k * Int.ofNat k = ((k * k : Nat) : Int) := rfl
     rw [h]
     omega
   | negSucc k =>
-    have h : Int.negSucc k * Int.negSucc k = Int.ofNat (Nat.succ k * Nat.succ k) := rfl
+    have h : Int.negSucc k * Int.negSucc k = ((Nat.succ k * Nat.succ k : Nat) : Int) := rfl
     rw [h]
     omega
 

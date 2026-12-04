@@ -146,18 +146,18 @@ theorem finite_supply_frobenius_step2 (a b m_b x N : Nat)
       rw [Nat.mul_add, Nat.mul_one]
     omega
   have hq_lt : q1 < q2 + 1 := Nat.lt_of_mul_lt_mul_left hmul_lt
-  have hq_le : q1 ≤ q2 := by omega
+  have hq_le : q1 ≤ q2 := Nat.le_of_lt_succ hq_lt
   let y := q2 - q1
   have hy_mul : (b + 1) * y ≤ (b + 1) * m_b := by
     have hq2_le : (b + 1) * q2 ≤ N := by omega
-    have hy_le_q2 : (b + 1) * y ≤ (b + 1) * q2 := Nat.mul_le_mul_left (b + 1) (by omega)
+    have hy_le_q2 : (b + 1) * y ≤ (b + 1) * q2 := Nat.mul_le_mul_left (b + 1) (Nat.sub_le q2 q1)
     have hcomm : m_b * (b + 1) = (b + 1) * m_b := Nat.mul_comm m_b (b + 1)
     omega
   have hy_le : y ≤ m_b := Nat.le_of_mul_le_mul_left hy_mul (Nat.succ_pos b)
   have hsum : x * (a + 1) + y * (b + 1) = N := by
     have hdist : (b + 1) * q1 + (b + 1) * y = (b + 1) * q2 := by
       rw [← Nat.mul_add]
-      have hqeq : q1 + y = q2 := by omega
+      have hqeq : q1 + y = q2 := Nat.add_sub_of_le hq_le
       rw [hqeq]
     have hcomm_y : y * (b + 1) = (b + 1) * y := Nat.mul_comm y (b + 1)
     omega
