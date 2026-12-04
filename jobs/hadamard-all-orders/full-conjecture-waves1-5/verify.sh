@@ -5,7 +5,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TMP_OUT="$(mktemp)"
 trap 'rm -f "${TMP_OUT}"' EXIT
 
-echo "=== Lean version ===\"\n"
+echo "=== Lean version ==="
 lean --version
 
 for f in Wave1AuditCore.lean Wave2AuditCore.lean Wave3AuditCore.lean Wave4AuditCore.lean Wave5AuditCore.lean Wave6AuditCore.lean Wave7AuditCore.lean Wave8AuditCore.lean Wave9AuditCore.lean Wave10AuditCore.lean; do
