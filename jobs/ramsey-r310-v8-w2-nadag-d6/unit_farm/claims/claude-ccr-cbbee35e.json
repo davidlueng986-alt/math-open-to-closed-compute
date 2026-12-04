@@ -45,6 +45,11 @@
    "claimed_at": "2026-12-04T04:59:12Z",
    "status": "done",
    "finished_at": "2026-12-04T06:03:41Z"
+  },
+  {
+   "unit": "e89-K56-i008",
+   "claimed_at": "2026-12-04T06:03:45Z",
+   "status": "claimed"
   }
  ]
 }
