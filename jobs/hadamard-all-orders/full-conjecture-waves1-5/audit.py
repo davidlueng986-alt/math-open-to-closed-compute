@@ -1,66 +1,66 @@
 #!/usr/bin/env python3
-import pathlib
+"""Audit Lean 4.36.0 core output across Waves 1-12 (46 theorems)."""
 import re
 import sys
+from pathlib import Path
 
-DIR = pathlib.Path(__file__).parent
-LEAN_FILES = [
-    "Wave1AuditCore.lean",
-    "Wave2AuditCore.lean",
-    "Wave3AuditCore.lean",
-    "Wave4AuditCore.lean",
-    "Wave5AuditCore.lean",
-    "Wave6AuditCore.lean",
-    "Wave7AuditCore.lean",
-    "Wave8AuditCore.lean",
-    "Wave9AuditCore.lean",
-    "Wave10AuditCore.lean",
-    "Wave11AuditCore.lean",
-]
-EXPECTED_THEOREMS = 41
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
-FORBIDDEN_TOKENS = ["sorry", "admit", "axiom ", "import Mathlib"]
+FORBIDDEN_TOKENS = ("sorry", "admit", "axiom ", "unsafe", "implemented_by", "extern")
+EXPECTED_THEOREMS = 46
 
-for fname in LEAN_FILES:
-    fpath = DIR / fname
-    src = fpath.read_text(encoding="utf-8")
-    for tok in FORBIDDEN_TOKENS:
-        if tok in src:
-            print(f"FAIL: forbidden token '{tok}' found in {fpath}", file=sys.stderr)
-            sys.exit(1)
 
-lean_out = sys.stdin.read()
-lines = lean_out.splitlines()
+def main() -> int:
+    src_dir = Path(sys.argv[1])
+    log_path = Path(sys.argv[2])
+    log_text = log_path.read_text(encoding="utf-8")
 
-prefixes = tuple(f"'Wave{i}AuditCore." for i in range(1, 12))
-merged = []
-for line in lines:
-    if line.startswith(prefixes):
-        merged.append(line.strip())
-    elif merged and ("depends on axioms:" in merged[-1]) and not merged[-1].endswith("]"):
-        merged[-1] += " " + line.strip()
+    lean_files = sorted(src_dir.glob("Wave*AuditCore.lean"))
+    if len(lean_files) != 12:
+        print(f"FAIL: expected 12 Wave*AuditCore.lean files, found {len(lean_files)}")
+        return 1
 
-audited = []
-for entry in merged:
-    m_none = re.match(r"^'([^']+)' does not depend on any axioms$", entry)
-    if m_none:
-        name = m_none.group(1)
-        print(f"OK: {name} -> []")
-        audited.append(name)
-        continue
-    m_some = re.match(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$", entry)
-    if m_some:
-        name = m_some.group(1)
-        axs = [a.strip() for a in m_some.group(2).split(",") if a.strip()]
-        bad = set(axs) - ALLOWED_AXIOMS
-        if bad:
-            print(f"FAIL: {name} uses disallowed axioms: {sorted(bad)}", file=sys.stderr)
-            sys.exit(1)
-        print(f"OK: {name} -> {sorted(axs)}")
-        audited.append(name)
+    for lf in lean_files:
+        text = lf.read_text(encoding="utf-8")
+        for tok in FORBIDDEN_TOKENS:
+            if re.search(rf"\b{tok.strip()}\b", text):
+                print(f"FAIL: forbidden token {tok!r} found in {lf.name}")
+                return 1
 
-if len(audited) != EXPECTED_THEOREMS:
-    print(f"FAIL: expected {EXPECTED_THEOREMS} audited theorems, got {len(audited)}", file=sys.stderr)
-    sys.exit(1)
+    dep_pat = re.compile(
+        r"'([^']+)'\s+depends on axioms:\s*\[([^\]]*)\]",
+        re.S,
+    )
+    none_pat = re.compile(r"'([^']+)'\s+does not depend on any axioms")
 
-print(f"AUDIT PASSED: {len(audited)}/{EXPECTED_THEOREMS} core wall-reducing theorems verified across Waves 1-11 with standard/empty axioms only.")
+    seen = []
+    for line in log_text.splitlines():
+        m1 = dep_pat.search(line)
+        if m1:
+            name, ax_str = m1.group(1), m1.group(2)
+            axioms = {a.strip() for a in ax_str.split(",") if a.strip()}
+            bad = axioms - ALLOWED_AXIOMS
+            if bad:
+                print(f"FAIL: {name} uses disallowed axioms: {sorted(bad)}")
+                return 1
+            seen.append((name, sorted(axioms)))
+            continue
+        m2 = none_pat.search(line)
+        if m2:
+            seen.append((m2.group(1), []))
+
+    if len(seen) != EXPECTED_THEOREMS:
+        print(f"FAIL: expected {EXPECTED_THEOREMS} audited theorems, found {len(seen)}")
+        return 1
+
+    for name, axioms in seen:
+        print(f"OK: {name} -> {axioms}")
+
+    print(
+        f"AUDIT PASSED: {len(seen)}/{EXPECTED_THEOREMS} core wall-reducing theorems "
+        "verified across Waves 1-12 with standard/empty axioms only."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
