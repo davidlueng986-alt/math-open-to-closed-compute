@@ -231,6 +231,11 @@
    "unit": "e92-K104-i048",
    "claimed_at": "2026-12-05T22:47:43Z",
    "status": "running"
+  },
+  {
+   "unit": "e92-K104-i049",
+   "claimed_at": "2026-12-05T23:52:23Z",
+   "status": "claimed"
   }
  ]
 }
