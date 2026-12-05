@@ -202,12 +202,12 @@
   {
    "unit": "e92-K104-i043",
    "claimed_at": "2026-12-05T18:01:34Z",
-   "status": "claimed"
+   "status": "running"
   },
   {
    "unit": "e92-K104-i044",
    "claimed_at": "2026-12-05T18:03:03Z",
-   "status": "running"
+   "status": "claimed"
   },
   {
    "unit": "e92-K104-i045",
