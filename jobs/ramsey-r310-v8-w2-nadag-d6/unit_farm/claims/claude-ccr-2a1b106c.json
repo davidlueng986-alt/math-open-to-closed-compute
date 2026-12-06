@@ -286,7 +286,8 @@
   {
    "unit": "e92-K104-i057",
    "claimed_at": "2026-12-06T06:43:44Z",
-   "status": "running"
+   "status": "done",
+   "finished_at": "2026-12-06T09:53:11Z"
   },
   {
    "unit": "e92-K104-i058",
@@ -301,7 +302,7 @@
   {
    "unit": "e92-K104-i060",
    "claimed_at": "2026-12-06T08:49:36Z",
-   "status": "claimed"
+   "status": "running"
   }
  ]
 }
