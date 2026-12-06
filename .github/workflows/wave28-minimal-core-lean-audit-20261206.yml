@@ -1,0 +1,101 @@
+name: Wave 28 Minimal-Core Lean 4.36.0 Audit (6 Core Files — 37 Theorems)
+
+on:
+  push:
+    branches:
+      - ci/wave28-minimal-core-lean-audit-20261206
+  workflow_dispatch:
+
+jobs:
+  lean-core-audit-6:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Fetch all 6 Wave 28 branches and audit all 6 Minimal-Core Lean 4.36.0 files (non-aborting)
+        shell: bash
+        run: |
+          set +e
+          git config --global --add safe.directory '*'
+          lean --version
+
+          BRANCHES=(
+            "ci/jc2-w28-audit-core-20261206"
+            "ci/jc2-w28-g4-n9-20261206"
+            "ci/jc2-w28-all-primes-m-20261206"
+            "ci/jc2-w28-moh-harvest-20261206"
+            "ci/jc2-w28-dixmier-harvest-20261206"
+            "ci/jc2-w28-blackbox-audit-20261206"
+          )
+
+          for br in "${BRANCHES[@]}"; do
+            echo "=== Fetching origin/${br} ==="
+            git fetch --no-tags --depth=1 origin "${br}:refs/remotes/origin/${br}"
+          done
+
+          ENTRIES=(
+            "ci/jc2-w28-audit-core-20261206:research/JACOBIAN-C2/audit-core/JC2FrontierCore.lean"
+            "ci/jc2-w28-g4-n9-20261206:research/JACOBIAN-C2/wave28-g4-n9/Wave28G4N9Core.lean"
+            "ci/jc2-w28-all-primes-m-20261206:research/JACOBIAN-C2/wave28-all-primes-m/Wave28AllPrimesMCore.lean"
+            "ci/jc2-w28-moh-harvest-20261206:research/JACOBIAN-C2/wave28-moh-harvest/Wave28MohHarvestCore.lean"
+            "ci/jc2-w28-dixmier-harvest-20261206:research/JACOBIAN-C2/wave28-dixmier-harvest/Wave28DixmierHarvestCore.lean"
+            "ci/jc2-w28-blackbox-audit-20261206:research/JACOBIAN-C2/wave28-blackbox-audit/Wave28BlackboxCore.lean"
+          )
+
+          mkdir -p /tmp/w28_audit
+          PASS=0
+          FAIL=0
+          SUMMARY=""
+
+          for entry in "${ENTRIES[@]}"; do
+            br="${entry%%:*}"
+            fpath="${entry#*:}"
+            base="$(basename "${fpath}")"
+            target="/tmp/w28_audit/${base}"
+            git show "origin/${br}:${fpath}" > "${target}" 2>/tmp/w28_audit/${base}.git.err
+            git_rc=$?
+            if [ "${git_rc}" -ne 0 ] || [ ! -s "${target}" ]; then
+              echo "MISSING | ${base} | branch=${br} path=${fpath}"
+              cat "/tmp/w28_audit/${base}.git.err"
+              FAIL=$((FAIL + 1))
+              SUMMARY="${SUMMARY}\nFAIL (missing) | ${base}"
+              continue
+            fi
+
+            echo "----------------------------------------------------------------"
+            echo "AUDITING: ${base} (${br})"
+            lean -DwarningAsError=true "${target}" > "/tmp/w28_audit/${base}.out" 2>&1
+            rc=$?
+            cat "/tmp/w28_audit/${base}.out"
+
+            bad_ax=0
+            if grep -Eq "sorryAx|Lean\.ofReduceBool|Lean\.trustCompiler" "/tmp/w28_audit/${base}.out"; then
+              bad_ax=1
+            fi
+            if grep -Eq "^[[:space:]]*(axiom |import Mathlib)" "${target}"; then
+              bad_ax=1
+            fi
+
+            if [ "${rc}" -eq 0 ] && [ "${bad_ax}" -eq 0 ]; then
+              echo "RESULT: PASS | ${base} (rc=0, axiom_bad=0)"
+              PASS=$((PASS + 1))
+              SUMMARY="${SUMMARY}\nPASS | ${base}"
+            else
+              echo "RESULT: FAIL | ${base} (rc=${rc}, axiom_bad=${bad_ax})"
+              FAIL=$((FAIL + 1))
+              SUMMARY="${SUMMARY}\nFAIL (rc=${rc}, axiom_bad=${bad_ax}) | ${base}"
+            fi
+          done
+
+          echo "================================================================"
+          echo "WAVE 28 MINIMAL-CORE LEAN 4.36.0 SCORECARD: ${PASS} / 6 PASSED (${FAIL} FAILED)"
+          echo -e "${SUMMARY}"
+          echo "================================================================"
+          if [ "${FAIL}" -gt 0 ]; then
+            exit 1
+          fi
