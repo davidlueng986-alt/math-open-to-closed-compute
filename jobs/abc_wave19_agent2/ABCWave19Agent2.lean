@@ -80,14 +80,17 @@ theorem minimal_weierstrass_bezout_and_syzygy (u v : Int) :
 /-- Strict c4 lower bound: for all integers u, v, w with u + v = w, 4 * minC4(u,v) >= 3 * w^2. -/
 theorem minimal_c4_lower_bound (u v w : Int) (hw : u + v = w) :
     3 * w * w ≤ 4 * minC4 u v := by
+  have hid : 4 * minC4 u v = 3 * w * w + (u - v) * (u - v) := by
+    unfold minC4
+    grind
   have hsq : 0 ≤ (u - v) * (u - v) :=
     if _huv : v ≤ u then
       Int.mul_nonneg (by omega) (by omega)
     else
       have hvu : 0 ≤ (v - u) * (v - u) := Int.mul_nonneg (by omega) (by omega)
-      by grind
-  unfold minC4
-  grind
+      have heq : (u - v) * (u - v) = (v - u) * (v - u) := by grind
+      by omega
+  omega
 
 /-! ### 3. Baker-Free Square-Floor Lemma & Pasten (Dec 2026) Critical-Strip Wall -/
 
