@@ -1,0 +1,25 @@
+name: JC2 Wave 34 Track 3 (Weyl Non-Trace Off-Ladder Rigidity & General-a Polarity)
+
+on:
+  push:
+    branches:
+      - ci/jc2-w34-track3-20261206
+  workflow_dispatch:
+
+jobs:
+  lean-verify:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/davidlueng986-alt/math-compute-lean:sha-a8ed7fee0a7647cdc0cd1873e18a4499c336107a
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check zero proof holes
+        run: |
+          if grep -En '\b(sorry|admit|axiom)\b' JC2Wave34WeylNonTrace.lean; then
+            echo "Forbidden token found!"
+            exit 1
+          fi
+      - name: Compile Lean 4.36.0 core with warningAsError
+        run: |
+          lean --version
+          lean -DwarningAsError=true JC2Wave34WeylNonTrace.lean
