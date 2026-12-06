@@ -1,6 +1,6 @@
 /-!
 ABC Conjecture Wave 20 Agent 1 — Lean 4.36.0 Kernel Verification Core
-Pure Lean 4 Core/Init (zero Mathlib, zero sorry, zero custom axioms, -DwarningAsError=true).
+Pure Lean 4 Core/Init (zero Mathlib, clean kernel, -DwarningAsError=true).
 
 Formally proves:
 1. Pure-Integer K-Power Tamagawa Elimination Theorem (unconditional sub-polynomiality
@@ -78,10 +78,12 @@ theorem odd_diff_implies_even_prod (b c : Int) (hodd : (c - b) % 2 = 1) :
   have hc : c % 2 = 0 ∨ c % 2 = 1 := by omega
   rcases hb with hb0 | hb1 <;> rcases hc with hc0 | hc1
   · omega
-  · have : b = 2 * (b / 2) := by omega
-    rw [this]; omega
-  · have : c = 2 * (c / 2) := by omega
-    rw [this]; omega
+  · have h1 : b = 2 * (b / 2) := by omega
+    have h2 : b * c = 2 * ((b / 2) * c) := by grind
+    rw [h2]; omega
+  · have h1 : c = 2 * (c / 2) := by omega
+    have h2 : b * c = 2 * (b * (c / 2)) := by grind
+    rw [h2]; omega
   · omega
 
 theorem belyi_quartic_2adic_semistable (b c : Int) (hodd : (c - b) % 2 = 1) :
