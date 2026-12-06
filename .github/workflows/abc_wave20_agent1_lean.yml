@@ -1,0 +1,26 @@
+name: ABC Wave 20 Agent 1 Kernel Check (Lean 4.36.0)
+
+on:
+  push:
+    paths:
+      - 'jobs/abc_wave20_agent1/**'
+      - '.github/workflows/abc_wave20_agent1_lean.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Verify ABCWave20Agent1.lean (-DwarningAsError=true, clean kernel)
+        run: |
+          lean --version
+          ! grep -En '\b(sorry|admit|axiom)\b' jobs/abc_wave20_agent1/ABCWave20Agent1.lean
+          lean -DwarningAsError=true jobs/abc_wave20_agent1/ABCWave20Agent1.lean
