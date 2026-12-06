@@ -1,0 +1,23 @@
+name: JC2 Wave 34 W33 Master Core (Lean 4.36.0)
+
+on:
+  push:
+    paths:
+      - 'jobs/jc2-wave34-w33-master-lean/**'
+      - '.github/workflows/jc2-wave34-w33-master-lean.yml'
+  workflow_dispatch:
+
+jobs:
+  lean-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Verify Wave33MasterCore.lean (-DwarningAsError=true, zero sorry)
+        run: |
+          lean --version
+          ! grep -En '\b(sorry|admit|axiom)\b' jobs/jc2-wave34-w33-master-lean/Wave33MasterCore.lean
+          lean -DwarningAsError=true jobs/jc2-wave34-w33-master-lean/Wave33MasterCore.lean
