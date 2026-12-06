@@ -27,9 +27,11 @@ private theorem nat_pow_le_pow_left {a b : Nat} (h : a ≤ b) : ∀ n : Nat, a ^
       exact Nat.mul_le_mul (nat_pow_le_pow_left h n) h
 
 private theorem nat_pow_lt_pow_left_three {a b : Nat} (h : a < b) : a ^ 3 < b ^ 3 := by
-  have h1 : a * a < b * b := Nat.mul_lt_mul_of_lt_of_le' h (Nat.le_of_lt h) (Nat.zero_lt_of_lt h)
+  have hb : 0 < b := Nat.zero_lt_of_lt h
+  have h1 : a * a < b * b :=
+    Nat.lt_of_le_of_lt (Nat.mul_le_mul_left a (Nat.le_of_lt h)) (Nat.mul_lt_mul_of_pos_right h hb)
   have h2 : a * a * a < b * b * b :=
-    Nat.mul_lt_mul_of_lt_of_le' h1 (Nat.le_of_lt h) (Nat.zero_lt_of_lt h)
+    Nat.lt_of_le_of_lt (Nat.mul_le_mul_left (a * a) (Nat.le_of_lt h)) (Nat.mul_lt_mul_of_pos_right h1 hb)
   simpa [Nat.pow_succ] using h2
 
 private theorem le_of_cube_le_cube {a b : Nat} (h : a ^ 3 ≤ b ^ 3) : a ≤ b := by
