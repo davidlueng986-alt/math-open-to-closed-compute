@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Audit Lean 4.36.0 core output across Waves 1-12 (46 theorems)."""
+"""Audit Lean 4.36.0 core output across Waves 1-13 (52 theorems)."""
 import re
 import sys
 from pathlib import Path
 
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
 FORBIDDEN_TOKENS = ("sorry", "admit", "axiom ", "unsafe", "implemented_by", "extern")
-EXPECTED_THEOREMS = 46
+EXPECTED_THEOREMS = 52
 
 
 def main() -> int:
@@ -15,8 +15,8 @@ def main() -> int:
     log_text = log_path.read_text(encoding="utf-8")
 
     lean_files = sorted(src_dir.glob("Wave*AuditCore.lean"))
-    if len(lean_files) != 12:
-        print(f"FAIL: expected 12 Wave*AuditCore.lean files, found {len(lean_files)}")
+    if len(lean_files) != 13:
+        print(f"FAIL: expected 13 Wave*AuditCore.lean files, found {len(lean_files)}")
         return 1
 
     for lf in lean_files:
@@ -57,7 +57,7 @@ def main() -> int:
 
     print(
         f"AUDIT PASSED: {len(seen)}/{EXPECTED_THEOREMS} core wall-reducing theorems "
-        "verified across Waves 1-12 with standard/empty axioms only."
+        "verified across Waves 1-13 with standard/empty axioms only."
     )
     return 0
 

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LOG_FILE="/tmp/waves1_12_lean.log"
+LOG_FILE="/tmp/waves1_13_lean.log"
 : > "${LOG_FILE}"
 
 echo "=== Lean version ==="
@@ -21,7 +21,8 @@ for f in \
   Wave9AuditCore.lean \
   Wave10AuditCore.lean \
   Wave11AuditCore.lean \
-  Wave12AuditCore.lean; do
+  Wave12AuditCore.lean \
+  Wave13AuditCore.lean; do
   echo "=== Compiling ${f} with -DwarningAsError=true ==="
   lake env lean -DwarningAsError=true "${SCRIPT_DIR}/${f}" 2>&1 | tee -a "${LOG_FILE}"
 done
