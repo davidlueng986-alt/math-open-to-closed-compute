@@ -38,27 +38,11 @@ def twoC2T (N g d1 : Int) : Int := (N + g - 1) * (N + g - 2) - 2 * g - 2 * d1
 def bogomolovDelta (N g d1 : Int) : Int :=
   (N - 1) * twoC2T N g d1 - (N - 2) * (c1T N g * c1T N g)
 
-/-- Helper: exact algebraic identity for bogomolovDelta = g*(g + 1 - N) - 2*(N - 1)*d1
-    for ALL integers N, g, d1. -/
+/-- Exact all-N closed form: Delta(T) = g*(g + 1 - N) - 2*(N - 1)*d1 for ALL integers N, g, d1. -/
 theorem bogomolov_closed_form (N g d1 : Int) :
     bogomolovDelta N g d1 = g * (g + 1 - N) - 2 * (N - 1) * d1 := by
   unfold bogomolovDelta twoC2T c1T
-  have h1 : (-(N + g - 1)) * (-(N + g - 1)) = (N + g - 1) * (N + g - 1) := by
-    rw [Int.neg_mul_neg]
-  rw [h1]
-  -- Factor out (N + g - 1) cleanly:
-  have h2 : (N - 1) * ((N + g - 1) * (N + g - 2) - 2 * g - 2 * d1)
-          - (N - 2) * ((N + g - 1) * (N + g - 1))
-          = (N + g - 1) * ((N - 1) * (N + g - 2) - (N - 2) * (N + g - 1))
-            - (N - 1) * (2 * g) - (N - 1) * (2 * d1) := by
-    simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, Int.add_mul, Int.mul_assoc]
-    omega
-  have h3 : (N - 1) * (N + g - 2) - (N - 2) * (N + g - 1) = g := by
-    simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, Int.add_mul]
-    omega
-  rw [h2, h3]
-  simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, Int.add_mul, Int.mul_assoc]
-  omega
+  grind
 
 /-- Theorem W35-1b (All-N Bogomolov Instability Window):
     For ALL N >= 3, ALL 1 <= g <= N - 2, and ALL d1 >= 0,
@@ -67,14 +51,8 @@ theorem bogomolov_unstable_all_N (N g d1 : Int)
     (hN : 3 ≤ N) (hg1 : 1 ≤ g) (hg2 : g ≤ N - 2) (hd1 : 0 ≤ d1) :
     bogomolovDelta N g d1 ≤ -(N - 2) ∧ bogomolovDelta N g d1 < 0 := by
   rw [bogomolov_closed_form]
-  -- Since 1 <= g <= N - 2, we have g + 1 - N <= -1, and g * (g + 1 - N) <= -(N - 2)
-  -- because (g - 1) * (N - 2 - g) >= 0 <=> g * (g + 1 - N) <= -(N - 2)!
   have hprod : 0 ≤ (g - 1) * (N - 2 - g) := Int.mul_nonneg (by omega) (by omega)
-  have hquad : g * (g + 1 - N) ≤ -(N - 2) := by
-    have hexp : (g - 1) * (N - 2 - g) = -(N - 2) - g * (g + 1 - N) := by
-      simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, Int.add_mul]
-      omega
-    omega
+  have hquad : g * (g + 1 - N) ≤ -(N - 2) := by grind
   have hd_nonneg : 0 ≤ 2 * (N - 1) * d1 := Int.mul_nonneg (by omega) hd1
   omega
 
@@ -82,16 +60,8 @@ theorem bogomolov_unstable_all_N (N g d1 : Int)
 theorem rank1_N2_consistency (g d1 : Int) (hd : 2 * d1 = g * (g - 1)) :
     twoC2T 2 g d1 = 0 ∧ bogomolovDelta 2 g d1 = 0 := by
   constructor
-  · unfold twoC2T
-    have h : (2 + g - 1) * (2 + g - 2) - 2 * g = g * (g - 1) := by
-      simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, Int.add_mul]
-      omega
-    omega
-  · rw [bogomolov_closed_form]
-    have h : g * (g + 1 - 2) = g * (g - 1) := by
-      simp only [Int.mul_sub, Int.mul_add]
-      omega
-    omega
+  · unfold twoC2T; grind
+  · rw [bogomolov_closed_form]; grind
 
 /-- Control (v): Tame N = 1 vanishing (c1 = c2 = Delta = 0 at N = 1, g = 0, d1 = 0). -/
 theorem tame_N1_vanishing :
@@ -103,7 +73,7 @@ theorem tame_N1_vanishing :
 /-- For ALL g <= 2 and ALL N >= g + 2, d1 >= 0, h^2(T(1)) = 0 implies
     h^0(T(1)) >= N - 1 - g + d1 >= 1, so h^0(O_X(Z)) = 3 + h^0(T(1)) >= 4 (no tight net!). -/
 theorem all_N_no_tight_net_low_genus (N g d1 h0T1 h1T1 : Nat)
-    (hg : g ≤ 2) (hN : g + 2 ≤ N)
+    (_hg : g ≤ 2) (hN : g + 2 ≤ N)
     (hchi : h0T1 = (N - 1 - g) + d1 + h1T1) :
     1 ≤ h0T1 ∧ 4 ≤ 3 + h0T1 := by
   omega
@@ -125,22 +95,9 @@ theorem nonkeller_deg_m2_bogomolov_neg (m g : Int) (hm : 3 ≤ m)
     4 * bogomolovDelta (m * m) g 0 = -(m - 2) * (m - 1) * (m - 1) * (m + 4) ∧
     4 * bogomolovDelta (m * m) g 0 < 0 := by
   rw [bogomolov_closed_form]
-  have h1 : 4 * (g * (g + 1 - m * m) - 2 * (m * m - 1) * 0)
-          = (2 * g) * (2 * g + 2 - 2 * (m * m)) := by
-    simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, Int.add_mul, Int.mul_assoc]
-    omega
-  rw [h1, hg]
-  have h2 : (m - 1) * (m - 2) * ((m - 1) * (m - 2) + 2 - 2 * (m * m))
+  have h2 : 4 * (g * (g + 1 - m * m) - 2 * (m * m - 1) * 0)
           = -(m - 2) * (m - 1) * (m - 1) * (m + 4) := by
-    have hinner : (m - 1) * (m - 2) + 2 - 2 * (m * m) = -(m - 1) * (m + 4) := by
-      simp only [Int.mul_sub, Int.sub_mul, Int.mul_add, Int.add_mul]
-      omega
-    rw [hinner]
-    simp only [Int.mul_neg, Int.neg_mul, Int.mul_assoc]
-    have hc : (m - 1) * ((m - 2) * ((m - 1) * (m + 4)))
-            = (m - 2) * ((m - 1) * ((m - 1) * (m + 4))) := by
-      rw [Int.mul_left_comm]
-    rw [hc]
+    grind
   refine ⟨h2, ?_⟩
   rw [h2]
   have hp1 : 0 < m - 2 := by omega
@@ -148,8 +105,7 @@ theorem nonkeller_deg_m2_bogomolov_neg (m g : Int) (hm : 3 ≤ m)
   have hp3 : 0 < m + 4 := by omega
   have hpos : 0 < (m - 2) * (m - 1) * (m - 1) * (m + 4) :=
     Int.mul_pos (Int.mul_pos (Int.mul_pos hp1 hp2) hp2) hp3
-  simp only [Int.neg_mul]
-  omega
+  grind
 
 /-! ### Theorem W35-4: Exact All-N Parabolic c1^par = 0 Cancellation -/
 
