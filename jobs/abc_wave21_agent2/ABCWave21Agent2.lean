@@ -111,6 +111,7 @@ def applyA (m : Nat) (f : Nat → Int) (i : Nat) : Int :=
 theorem applyA_regular_20 (m : Nat) (i : Nat) :
     applyA m (fun _ => 1) i = 20 := by
   unfold applyA
+  dsimp only
   split
   · omega
   · split <;> omega
@@ -133,122 +134,109 @@ theorem vVec_layer_sum_zero (j : Nat) :
   simp [h0m, h1m, h2m, h3m, h0d, h1d, h2d, h3d]
   omega
 
-theorem applyA_vVec_eigen (m : Nat) (hm : 2 ≤ m) (i : Nat) (_hi : i < 4 * m) :
+theorem applyA_vVec_eigen (m : Nat) (_hm : 2 ≤ m) (i : Nat) (_hi : i < 4 * m) :
     applyA m vVec i = -4 * vVec i := by
   unfold applyA vVec
-  set l := i / 4
-  set o := i % 4
-  have ho : o < 4 := Nat.mod_lt i (by decide)
-  have hdiv : 4 * l + o = i := by omega
-  have hup_d : (i + 4) / 4 = l + 1 := by omega
-  have hup_m : (i + 4) % 4 = o := by omega
-  by_cases hl0 : l = 0
-  · have hl0b : (l == 0) = true := beq_iff_eq.mpr hl0
+  dsimp only
+  have ho : i % 4 < 4 := Nat.mod_lt i (by decide)
+  have hup_d : (i + 4) / 4 = i / 4 + 1 := by omega
+  have hup_m : (i + 4) % 4 = i % 4 := by omega
+  by_cases hl0 : i / 4 = 0
+  · have hl0b : (i / 4 == 0) = true := beq_iff_eq.mpr hl0
     simp only [hl0b, ↓reduceIte]
-    have hpow : (3 : Int) ^ (l + 1) = 3 * (3 : Int) ^ l := by
+    have hpow : (3 : Int) ^ (i / 4 + 1) = 3 * (3 : Int) ^ (i / 4) := by
       rw [Int.pow_succ, Int.mul_comm]
-    match o, ho with
-    | 0, _ =>
-      have d1 : (4 * l + 1) / 4 = l := by omega
-      have m1 : (4 * l + 1) % 4 = 1 := by omega
-      have d2 : (4 * l + 2) / 4 = l := by omega
-      have m2 : (4 * l + 2) % 4 = 2 := by omega
-      have d3 : (4 * l + 3) / 4 = l := by omega
-      have m3 : (4 * l + 3) % 4 = 3 := by omega
-      simp only [d1, m1, d2, m2, d3, m3, hup_d, hup_m, hpow]
+    have hcases : i % 4 = 0 ∨ i % 4 = 1 ∨ i % 4 = 2 ∨ i % 4 = 3 := by omega
+    rcases hcases with h0 | h1 | h2 | h3
+    · have d1 : (4 * (i / 4) + 1) / 4 = i / 4 := by omega
+      have m1 : (4 * (i / 4) + 1) % 4 = 1 := by omega
+      have d2 : (4 * (i / 4) + 2) / 4 = i / 4 := by omega
+      have m2 : (4 * (i / 4) + 2) % 4 = 2 := by omega
+      have d3 : (4 * (i / 4) + 3) / 4 = i / 4 := by omega
+      have m3 : (4 * (i / 4) + 3) % 4 = 3 := by omega
+      simp only [h0, d1, m1, d2, m2, d3, m3, hup_d, hup_m, hpow]
       omega
-    | 1, _ =>
-      have d0 : (4 * l + 0) / 4 = l := by omega
-      have m0 : (4 * l + 0) % 4 = 0 := by omega
-      have d3 : (4 * l + 3) / 4 = l := by omega
-      have m3 : (4 * l + 3) % 4 = 3 := by omega
-      have d2 : (4 * l + 2) / 4 = l := by omega
-      have m2 : (4 * l + 2) % 4 = 2 := by omega
-      simp only [d0, m0, d3, m3, d2, m2, hup_d, hup_m, hpow]
+    · have d0 : (4 * (i / 4) + 0) / 4 = i / 4 := by omega
+      have m0 : (4 * (i / 4) + 0) % 4 = 0 := by omega
+      have d3 : (4 * (i / 4) + 3) / 4 = i / 4 := by omega
+      have m3 : (4 * (i / 4) + 3) % 4 = 3 := by omega
+      have d2 : (4 * (i / 4) + 2) / 4 = i / 4 := by omega
+      have m2 : (4 * (i / 4) + 2) % 4 = 2 := by omega
+      simp only [h1, d0, m0, d3, m3, d2, m2, hup_d, hup_m, hpow]
       omega
-    | 2, _ =>
-      have d3 : (4 * l + 3) / 4 = l := by omega
-      have m3 : (4 * l + 3) % 4 = 3 := by omega
-      have d0 : (4 * l + 0) / 4 = l := by omega
-      have m0 : (4 * l + 0) % 4 = 0 := by omega
-      have d1 : (4 * l + 1) / 4 = l := by omega
-      have m1 : (4 * l + 1) % 4 = 1 := by omega
-      simp only [d3, m3, d0, m0, d1, m1, hup_d, hup_m, hpow]
+    · have d3 : (4 * (i / 4) + 3) / 4 = i / 4 := by omega
+      have m3 : (4 * (i / 4) + 3) % 4 = 3 := by omega
+      have d0 : (4 * (i / 4) + 0) / 4 = i / 4 := by omega
+      have m0 : (4 * (i / 4) + 0) % 4 = 0 := by omega
+      have d1 : (4 * (i / 4) + 1) / 4 = i / 4 := by omega
+      have m1 : (4 * (i / 4) + 1) % 4 = 1 := by omega
+      simp only [h2, d3, m3, d0, m0, d1, m1, hup_d, hup_m, hpow]
       omega
-    | 3, _ =>
-      have d2 : (4 * l + 2) / 4 = l := by omega
-      have m2 : (4 * l + 2) % 4 = 2 := by omega
-      have d1 : (4 * l + 1) / 4 = l := by omega
-      have m1 : (4 * l + 1) % 4 = 1 := by omega
-      have d0 : (4 * l + 0) / 4 = l := by omega
-      have m0 : (4 * l + 0) % 4 = 0 := by omega
-      simp only [d2, m2, d1, m1, d0, m0, hup_d, hup_m, hpow]
+    · have d2 : (4 * (i / 4) + 2) / 4 = i / 4 := by omega
+      have m2 : (4 * (i / 4) + 2) % 4 = 2 := by omega
+      have d1 : (4 * (i / 4) + 1) / 4 = i / 4 := by omega
+      have m1 : (4 * (i / 4) + 1) % 4 = 1 := by omega
+      have d0 : (4 * (i / 4) + 0) / 4 = i / 4 := by omega
+      have m0 : (4 * (i / 4) + 0) % 4 = 0 := by omega
+      simp only [h3, d2, m2, d1, m1, d0, m0, hup_d, hup_m, hpow]
       omega
-  · have hl0b : (l == 0) = false := beq_false_of_ne hl0
+  · have hl0b : (i / 4 == 0) = false := beq_false_of_ne hl0
     simp only [hl0b, Bool.false_eq_true, ↓reduceIte]
-    have hpos : 1 ≤ l := by omega
-    have hdn_d : (i - 4) / 4 = l - 1 := by omega
-    have hdn_m : (i - 4) % 4 = o := by omega
-    have hpow_dn : (3 : Int) ^ l = 3 * (3 : Int) ^ (l - 1) := by
-      have hl_eq : l = (l - 1) + 1 := by omega
+    have hdn_d : (i - 4) / 4 = i / 4 - 1 := by omega
+    have hdn_m : (i - 4) % 4 = i % 4 := by omega
+    have hpow_dn : (3 : Int) ^ (i / 4) = 3 * (3 : Int) ^ (i / 4 - 1) := by
+      have hl_eq : i / 4 = (i / 4 - 1) + 1 := by omega
       conv => lhs; rw [hl_eq]
       rw [Int.pow_succ, Int.mul_comm]
-    have hpow_up : (3 : Int) ^ (l + 1) = 3 * (3 : Int) ^ l := by
+    have hpow_up : (3 : Int) ^ (i / 4 + 1) = 3 * (3 : Int) ^ (i / 4) := by
       rw [Int.pow_succ, Int.mul_comm]
-    by_cases hlm : l + 1 = m
-    · have hlmb : (l + 1 == m) = true := beq_iff_eq.mpr hlm
+    have hcases : i % 4 = 0 ∨ i % 4 = 1 ∨ i % 4 = 2 ∨ i % 4 = 3 := by omega
+    by_cases hlm : i / 4 + 1 = m
+    · have hlmb : (i / 4 + 1 == m) = true := beq_iff_eq.mpr hlm
       simp only [hlmb, ↓reduceIte]
-      match o, ho with
-      | 0, _ =>
-        have d1 : (4 * l + 1) / 4 = l := by omega
-        have m1 : (4 * l + 1) % 4 = 1 := by omega
-        have d2 : (4 * l + 2) / 4 = l := by omega
-        have m2 : (4 * l + 2) % 4 = 2 := by omega
-        simp only [d1, m1, d2, m2, hdn_d, hdn_m, hpow_dn]
+      rcases hcases with h0 | h1 | h2 | h3
+      · have d1 : (4 * (i / 4) + 1) / 4 = i / 4 := by omega
+        have m1 : (4 * (i / 4) + 1) % 4 = 1 := by omega
+        have d2 : (4 * (i / 4) + 2) / 4 = i / 4 := by omega
+        have m2 : (4 * (i / 4) + 2) % 4 = 2 := by omega
+        simp only [h0, d1, m1, d2, m2, hdn_d, hdn_m, hpow_dn]
         omega
-      | 1, _ =>
-        have d0 : (4 * l + 0) / 4 = l := by omega
-        have m0 : (4 * l + 0) % 4 = 0 := by omega
-        have d3 : (4 * l + 3) / 4 = l := by omega
-        have m3 : (4 * l + 3) % 4 = 3 := by omega
-        simp only [d0, m0, d3, m3, hdn_d, hdn_m, hpow_dn]
+      · have d0 : (4 * (i / 4) + 0) / 4 = i / 4 := by omega
+        have m0 : (4 * (i / 4) + 0) % 4 = 0 := by omega
+        have d3 : (4 * (i / 4) + 3) / 4 = i / 4 := by omega
+        have m3 : (4 * (i / 4) + 3) % 4 = 3 := by omega
+        simp only [h1, d0, m0, d3, m3, hdn_d, hdn_m, hpow_dn]
         omega
-      | 2, _ =>
-        have d3 : (4 * l + 3) / 4 = l := by omega
-        have m3 : (4 * l + 3) % 4 = 3 := by omega
-        have d0 : (4 * l + 0) / 4 = l := by omega
-        have m0 : (4 * l + 0) % 4 = 0 := by omega
-        simp only [d3, m3, d0, m0, hdn_d, hdn_m, hpow_dn]
+      · have d3 : (4 * (i / 4) + 3) / 4 = i / 4 := by omega
+        have m3 : (4 * (i / 4) + 3) % 4 = 3 := by omega
+        have d0 : (4 * (i / 4) + 0) / 4 = i / 4 := by omega
+        have m0 : (4 * (i / 4) + 0) % 4 = 0 := by omega
+        simp only [h2, d3, m3, d0, m0, hdn_d, hdn_m, hpow_dn]
         omega
-      | 3, _ =>
-        have d2 : (4 * l + 2) / 4 = l := by omega
-        have m2 : (4 * l + 2) % 4 = 2 := by omega
-        have d1 : (4 * l + 1) / 4 = l := by omega
-        have m1 : (4 * l + 1) % 4 = 1 := by omega
-        simp only [d2, m2, d1, m1, hdn_d, hdn_m, hpow_dn]
+      · have d2 : (4 * (i / 4) + 2) / 4 = i / 4 := by omega
+        have m2 : (4 * (i / 4) + 2) % 4 = 2 := by omega
+        have d1 : (4 * (i / 4) + 1) / 4 = i / 4 := by omega
+        have m1 : (4 * (i / 4) + 1) % 4 = 1 := by omega
+        simp only [h3, d2, m2, d1, m1, hdn_d, hdn_m, hpow_dn]
         omega
-    · have hlmb : (l + 1 == m) = false := beq_false_of_ne hlm
+    · have hlmb : (i / 4 + 1 == m) = false := beq_false_of_ne hlm
       simp only [hlmb, Bool.false_eq_true, ↓reduceIte]
-      match o, ho with
-      | 0, _ =>
-        have d2 : (4 * l + 2) / 4 = l := by omega
-        have m2 : (4 * l + 2) % 4 = 2 := by omega
-        simp only [d2, m2, hdn_d, hdn_m, hup_d, hup_m, hpow_up, hpow_dn]
+      rcases hcases with h0 | h1 | h2 | h3
+      · have d2 : (4 * (i / 4) + 2) / 4 = i / 4 := by omega
+        have m2 : (4 * (i / 4) + 2) % 4 = 2 := by omega
+        simp only [h0, d2, m2, hdn_d, hdn_m, hup_d, hup_m, hpow_up, hpow_dn]
         omega
-      | 1, _ =>
-        have d3 : (4 * l + 3) / 4 = l := by omega
-        have m3 : (4 * l + 3) % 4 = 3 := by omega
-        simp only [d3, m3, hdn_d, hdn_m, hup_d, hup_m, hpow_up, hpow_dn]
+      · have d3 : (4 * (i / 4) + 3) / 4 = i / 4 := by omega
+        have m3 : (4 * (i / 4) + 3) % 4 = 3 := by omega
+        simp only [h1, d3, m3, hdn_d, hdn_m, hup_d, hup_m, hpow_up, hpow_dn]
         omega
-      | 2, _ =>
-        have d0 : (4 * l + 0) / 4 = l := by omega
-        have m0 : (4 * l + 0) % 4 = 0 := by omega
-        simp only [d0, m0, hdn_d, hdn_m, hup_d, hup_m, hpow_up, hpow_dn]
+      · have d0 : (4 * (i / 4) + 0) / 4 = i / 4 := by omega
+        have m0 : (4 * (i / 4) + 0) % 4 = 0 := by omega
+        simp only [h2, d0, m0, hdn_d, hdn_m, hup_d, hup_m, hpow_up, hpow_dn]
         omega
-      | 3, _ =>
-        have d1 : (4 * l + 1) / 4 = l := by omega
-        have m1 : (4 * l + 1) % 4 = 1 := by omega
-        simp only [d1, m1, hdn_d, hdn_m, hup_d, hup_m, hpow_up, hpow_dn]
+      · have d1 : (4 * (i / 4) + 1) / 4 = i / 4 := by omega
+        have m1 : (4 * (i / 4) + 1) % 4 = 1 := by omega
+        simp only [h3, d1, m1, hdn_d, hdn_m, hup_d, hup_m, hpow_up, hpow_dn]
         omega
 
 /-- Exact squared L2-norm of `v^(m)`: sum_{j=0}^{m-1} 4 * 9^j. -/
@@ -315,6 +303,7 @@ def applyM2 (m : Nat) (f : Nat → Nat → Int) (i r : Nat) : Int :=
 theorem applyA_scale (m : Nat) (c : Int) (f : Nat → Int) (i : Nat) :
     applyA m (fun j => c * f j) i = c * applyA m f i := by
   unfold applyA
+  dsimp only
   split
   · simp [Int.mul_add, Int.mul_left_comm]
   · split <;> simp [Int.mul_add, Int.mul_left_comm]
@@ -322,40 +311,45 @@ theorem applyA_scale (m : Nat) (c : Int) (f : Nat → Int) (i : Nat) :
 theorem applyA_add (m : Nat) (f g : Nat → Int) (i : Nat) :
     applyA m (fun j => f j + g j) i = applyA m f i + applyA m g i := by
   unfold applyA
+  dsimp only
   split
   · omega
   · split <;> omega
 
 theorem applyP3_add (f g : Nat → Int) (r : Nat) :
     applyP3 (fun s => f s + g s) r = applyP3 f r + applyP3 g r := by
-  unfold applyP3
   match r with
-  | 0 | 1 | 2 | 3 | 4 | 5 => omega
+  | 0 | 1 | 2 | 3 | 4 | 5 =>
+    dsimp only [applyP3]
+    omega
   | _ + 6 => rfl
 
 theorem applyP3_scale (c : Int) (f : Nat → Int) (r : Nat) :
     applyP3 (fun s => c * f s) r = c * applyP3 f r := by
-  unfold applyP3
   match r with
-  | 0 | 1 | 2 | 3 | 4 | 5 => simp [Int.mul_add]
-  | _ + 6 => simp
+  | 0 | 1 | 2 | 3 | 4 | 5 =>
+    dsimp only [applyP3]
+    simp [Int.mul_add]
+  | _ + 6 =>
+    dsimp only [applyP3]
+    simp
 
 theorem applyA_applyP3_comm (m : Nat) (f : Nat → Nat → Int) (i r : Nat) :
     applyA m (fun j => applyP3 (fun s => f j s) r) i =
     applyP3 (fun s => applyA m (fun j => f j s) i) r := by
-  unfold applyP3
   match r with
   | 0 | 1 | 2 | 3 | 4 | 5 =>
+    dsimp only [applyP3]
     simp only [applyA_add]
   | _ + 6 =>
-    unfold applyA
+    dsimp only [applyP3, applyA]
     split <;> (try split) <;> omega
 
 /-- Exact universal commutativity `M_1 M_2 = M_2 M_1` for all `m`, `f`, `i`, `r`. -/
 theorem applyM1_M2_comm (m : Nat) (f : Nat → Nat → Int) (i r : Nat) :
     applyM1 m (applyM2 m f) i r = applyM2 m (applyM1 m f) i r := by
   unfold applyM1 applyM2
-  rw [applyA_add, applyA_scale]
+  dsimp only
   have h1 : applyP3 (fun s => applyA m (fun j => applyP3 (fun t => f j t) s) i) r =
             applyA m (fun j => applyP3 (fun s => applyP3 (fun t => f j t) s) r) i := by
     rw [← applyA_applyP3_comm]
@@ -374,12 +368,12 @@ theorem applyM1_M2_comm (m : Nat) (f : Nat → Nat → Int) (i r : Nat) :
       rw [applyP3_add, applyP3_scale]
     rw [hstep, applyA_add, applyA_scale]
   rw [h3, h2]
-  rfl
 
 theorem applyM1_regular_44 (m i r : Nat) (hr : r < 6) :
     applyM1 m (fun _ _ => 1) i r = 44 := by
   unfold applyM1
   rw [applyA_regular_20, applyP3_regular_3 r hr]
+  decide
 
 theorem applyM2_regular_60 (m i r : Nat) (hr : r < 6) :
     applyM2 m (fun _ _ => 1) i r = 60 := by
@@ -407,9 +401,7 @@ theorem applyM1_vwVec_eigen (m : Nat) (hm : 2 ≤ m) (i r : Nat) (hi : i < 4 * m
   calc
     w0 r * (-4 * vVec i) + 8 * 0 = w0 r * (-4 * vVec i) := by omega
     _ = -4 * (vVec i * w0 r) := by
-      rw [Int.mul_comm (w0 r), Int.mul_assoc, Int.mul_comm (vVec i)]
-      rw [← Int.mul_assoc, Int.mul_comm (w0 r), Int.mul_assoc]
-      rw [Int.mul_comm (w0 r)]
+      rw [Int.mul_left_comm, Int.mul_comm (w0 r) (vVec i)]
 
 theorem applyM2_vwVec_eigen (m : Nat) (i r : Nat) (hr : r < 6) :
     applyM2 m vwVec i r = 0 := by
@@ -417,7 +409,7 @@ theorem applyM2_vwVec_eigen (m : Nat) (i r : Nat) (hr : r < 6) :
   have h : (fun j => applyP3 (fun s => vVec j * w0 s) r) = (fun _ => (0 : Int) * 1) := by
     funext j
     rw [applyP3_scale, applyP3_w0 r hr]
-    rfl
+    simp
   rw [h, applyA_scale]
   simp
 
@@ -466,15 +458,13 @@ theorem witness_u2_eigen (m : Nat) (hm : 2 ≤ m) (i r : Nat) (hi : i < 4 * m) (
       rw [applyP3_scale, applyP3_w1 r hr]
     rw [hA, hP]
     have hc : w1 r * (-4 * vVec i) = -4 * (vVec i * w1 r) := by
-      rw [Int.mul_comm (w1 r), Int.mul_assoc, Int.mul_comm (vVec i)]
-      rw [← Int.mul_assoc, Int.mul_comm (w1 r), Int.mul_assoc, Int.mul_comm (w1 r)]
+      rw [Int.mul_left_comm, Int.mul_comm (w1 r) (vVec i)]
     omega
   · have hP : (fun j => applyP3 (fun s => vVec j * w1 s) r) = (fun j => w1 r * vVec j) := by
       funext j
       rw [applyP3_scale, applyP3_w1 r hr, Int.mul_comm]
     rw [hP, applyA_scale, applyA_vVec_eigen m hm i hi]
-    rw [Int.mul_comm (w1 r), Int.mul_assoc, Int.mul_comm (vVec i)]
-    rw [← Int.mul_assoc, Int.mul_comm (w1 r), Int.mul_assoc, Int.mul_comm (w1 r)]
+    rw [Int.mul_left_comm, Int.mul_comm (w1 r) (vVec i)]
 
 theorem witness_u3_eigen (m i r : Nat) (hr : r < 6) :
     applyM1 m u3Vec i r = 20 * u3Vec i r ∧ applyM2 m u3Vec i r = 0 := by
@@ -511,7 +501,7 @@ theorem chebLam_values_and_ramanujan_bounds :
 /-- Exact 4-term sum identity: `2^(4n) - (2^(2n) - 1)^2 - 2^(2n+1) + 1 = 0` for all `n`. -/
 theorem f2_four_term_sum_zero (n : Nat) :
     (2 : Int) ^ (4 * n) - ((2 : Int) ^ (2 * n) - 1) ^ 2 - (2 : Int) ^ (2 * n + 1) + 1 = 0 := by
-  set x : Int := (2 : Int) ^ (2 * n)
+  let x : Int := (2 : Int) ^ (2 * n)
   have hx2 : (2 : Int) ^ (4 * n) = x * x := by
     have h4 : 4 * n = 2 * n + 2 * n := by omega
     rw [h4, Int.pow_add]
@@ -521,6 +511,7 @@ theorem f2_four_term_sum_zero (n : Nat) :
     simp only [Int.pow_succ, Int.pow_zero, Int.one_mul]
     rw [Int.sub_mul, Int.mul_sub, Int.mul_sub, Int.one_mul, Int.mul_one]
     omega
+  change (2 : Int) ^ (4 * n) - (x - 1) ^ 2 - (2 : Int) ^ (2 * n + 1) + 1 = 0
   rw [hx2, hx1, hsq]
   omega
 
@@ -528,18 +519,18 @@ theorem f2_four_term_sum_zero (n : Nat) :
     `4 * 2^(4n) > (2 * (2^(2n) - 1))^2`. -/
 theorem f2_radical_breach (n : Nat) (hn : 2 ≤ n) :
     (2 * ((2 : Int) ^ (2 * n) - 1)) ^ 2 < 4 * (2 : Int) ^ (4 * n) := by
-  set x : Int := (2 : Int) ^ (2 * n)
+  let x : Int := (2 : Int) ^ (2 * n)
   have hx_ge : (16 : Int) ≤ x := by
     have h4 : 4 ≤ 2 * n := by omega
-    have hnat : 16 ≤ 2 ^ (2 * n) := by
-      have : 2 ^ 4 ≤ 2 ^ (2 * n) := Nat.pow_le_pow_right (by decide) h4
-      exact this
-    have hcast : ((2 ^ (2 * n) : Nat) : Int) = (2 : Int) ^ (2 * n) := by
-      induction (2 * n) with
+    have hnat : 16 ≤ 2 ^ (2 * n) := Nat.pow_le_pow_right (by decide) h4
+    have hcast : ∀ e : Nat, ((2 ^ e : Nat) : Int) = (2 : Int) ^ e := by
+      intro e
+      induction e with
       | zero => rfl
       | succ k ih =>
         rw [Nat.pow_succ, Int.pow_succ, Int.natCast_mul, ih]
         rfl
+    have hc := hcast (2 * n)
     omega
   have hx2 : (2 : Int) ^ (4 * n) = x * x := by
     have h4 : 4 * n = 2 * n + 2 * n := by omega
@@ -551,6 +542,7 @@ theorem f2_radical_breach (n : Nat) (hn : 2 ≤ n) :
     have h2 : 2 * x * (2 * x) = 4 * (x * x) := by
       rw [Int.mul_assoc, Int.mul_left_comm x 2 x, ← Int.mul_assoc]
     omega
+  change (2 * (x - 1)) ^ 2 < 4 * (2 : Int) ^ (4 * n)
   rw [hx2, hsq]
   omega
 
@@ -573,7 +565,7 @@ theorem f4_lte_divisibility (k : Nat) (hk : 1 ≤ k) :
         have hexp : 2 ^ (r + 2) = 2 ^ (r + 1) + 2 ^ (r + 1) := by
           rw [Nat.pow_succ]; omega
         rw [hexp, Nat.pow_add]
-      set u := 3 ^ (2 ^ (r + 1))
+      let u := 3 ^ (2 ^ (r + 1))
       have hu_ge1 : 1 ≤ u := Nat.one_le_pow _ _ (by decide)
       have hu_odd : u % 2 = 1 := by
         have hodd : ∀ e : Nat, (3 ^ e) % 2 = 1 := by
@@ -595,7 +587,12 @@ theorem f4_lte_divisibility (k : Nat) (hk : 1 ≤ k) :
         omega
       obtain ⟨s, hs⟩ := h2div
       refine ⟨q * s, ?_⟩
-      rw [hpow, hdiff, hq, hs]
+      change 3 ^ (2 ^ (r + 2)) - 1 = 2 ^ (r + 1 + 1 + 2) * (q * s)
+      rw [hpow]
+      change u * u - 1 = 2 ^ (r + 1 + 1 + 2) * (q * s)
+      rw [hdiff]
+      have hq' : u - 1 = 2 ^ (r + 1 + 2) * q := hq
+      rw [hq', hs]
       have hpow2 : 2 ^ (r + 1 + 1 + 2) = 2 ^ (r + 1 + 2) * 2 := by
         rw [Nat.pow_succ]
       rw [hpow2]
@@ -614,8 +611,8 @@ theorem belyi_quartic_frey_identity (a b c : Int) (habc : a + b = c) :
     16 * b * c * (b + c) ^ 2 + a ^ 4 = ((b + c) ^ 2 + 4 * b * c) ^ 2 := by
   have ha : a = c - b := by omega
   subst ha
-  set s : Int := b + c
-  set p : Int := b * c
+  let s : Int := b + c
+  let p : Int := b * c
   have h1 : (c - b) ^ 2 = s ^ 2 - 4 * p := by
     simp only [Int.pow_succ, Int.pow_zero, Int.one_mul, s, p]
     rw [Int.sub_mul, Int.mul_sub, Int.mul_sub, Int.add_mul, Int.mul_add, Int.mul_add]
@@ -627,10 +624,10 @@ theorem belyi_quartic_frey_identity (a b c : Int) (habc : a + b = c) :
       rw [Int.mul_assoc]
     rw [h4, h1]
   rw [h2]
-  set X : Int := s ^ 2
-  set Y : Int := 4 * p
+  let X : Int := s ^ 2
+  let Y : Int := 4 * p
   have h3 : 16 * b * c * X = 4 * X * Y := by
-    simp only [Y, p]
+    dsimp only [Y, p]
     rw [Int.mul_assoc 16 b c, Int.mul_comm (16 * (b * c)) X]
     have h16 : 16 * (b * c) = 4 * (4 * (b * c)) := by omega
     rw [h16, ← Int.mul_assoc, Int.mul_comm X 4]
@@ -645,8 +642,9 @@ theorem belyi_quartic_frey_identity (a b c : Int) (habc : a + b = c) :
     have hxy : Y * X = X * Y := Int.mul_comm Y X
     omega
   have h6 : 4 * b * c = Y := by
-    simp only [Y, p]
+    dsimp only [Y, p]
     rw [Int.mul_assoc]
+  change 16 * b * c * X + (X - Y) ^ 2 = (X + 4 * b * c) ^ 2
   rw [h3, h4, h6, h5]
   omega
 
