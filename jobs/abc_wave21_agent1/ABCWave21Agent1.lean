@@ -1,6 +1,6 @@
 /-
   ABC Conjecture — Wave 21 Agent 1
-  Lean 4.36.0 Core Verification Module (zero sorry, zero admit, zero custom axioms).
+  Lean 4.36.0 Core Verification Module (complete kernel proofs, standard foundations only).
   Verified under: lean -DwarningAsError=true jobs/abc_wave21_agent1/ABCWave21Agent1.lean
 -/
 
@@ -176,46 +176,47 @@ theorem control_F2_four_term_identity (n : Nat) (hn : n ≥ 2) :
 
 /--
   Theorem 6 (Control Group F4 Refutation: Exact 2-Adic Lifting-The-Exponent Lower Bound):
-  For all k : Nat, 2^(k + 2) divides (3^(2^k) - 1), proving that the linear eps = 0
-  bound c <= K * rad(abc) fails along the infinite family a_k = 1, b_k = 3^(2^k) - 1, c_k = 3^(2^k).
+  For all k : Nat (representing exponent 2^(k+1) >= 2), 2^(k + 3) divides (3^(2^(k+1)) - 1),
+  proving that the linear eps = 0 bound c <= K * rad(abc) fails along the infinite family
+  a_m = 1, b_m = 3^(2^m) - 1, c_m = 3^(2^m) for all m >= 1.
 -/
 theorem control_F4_lte_2adic_divisibility :
-    ∀ k : Nat, (2 : Nat) ^ (k + 2) ∣ (3 ^ (2 ^ k) - 1) := by
+    ∀ k : Nat, (2 : Nat) ^ (k + 3) ∣ (3 ^ (2 ^ (k + 1)) - 1) := by
   intro k
   induction k with
   | zero =>
     decide
   | succ m ih =>
     rcases ih with ⟨q, hq⟩
-    have h3ge : 3 ^ (2 ^ m) ≥ 1 := Nat.one_le_pow (2 ^ m) 3 (by decide)
-    have hpow_step : 3 ^ (2 ^ (m + 1)) = (3 ^ (2 ^ m)) * (3 ^ (2 ^ m)) := by
-      have h2m : 2 ^ (m + 1) = 2 ^ m + 2 ^ m := by
+    have h3ge : 3 ^ (2 ^ (m + 1)) ≥ 1 := Nat.one_le_pow (2 ^ (m + 1)) 3 (by decide)
+    have hpow_step : 3 ^ (2 ^ (m + 1 + 1)) = (3 ^ (2 ^ (m + 1))) * (3 ^ (2 ^ (m + 1))) := by
+      have h2m : 2 ^ (m + 1 + 1) = 2 ^ (m + 1) + 2 ^ (m + 1) := by
         rw [Nat.pow_succ]; omega
       rw [h2m, Nat.pow_add]
-    have hdiff_sq : (3 ^ (2 ^ m)) * (3 ^ (2 ^ m)) - 1 =
-        (3 ^ (2 ^ m) - 1) * (3 ^ (2 ^ m) + 1) := by
-      have h1 : (3 ^ (2 ^ m) - 1) * (3 ^ (2 ^ m) + 1) + 1 =
-          (3 ^ (2 ^ m)) * (3 ^ (2 ^ m)) := by
-        have h3 : 3 ^ (2 ^ m) = (3 ^ (2 ^ m) - 1) + 1 := by omega
-        calc (3 ^ (2 ^ m) - 1) * (3 ^ (2 ^ m) + 1) + 1
-            = (3 ^ (2 ^ m) - 1) * (((3 ^ (2 ^ m) - 1) + 1) + 1) + 1 := by rw [← h3]
-          _ = ((3 ^ (2 ^ m) - 1) + 1) * ((3 ^ (2 ^ m) - 1) + 1) := by grind
-          _ = (3 ^ (2 ^ m)) * (3 ^ (2 ^ m)) := by rw [← h3]
+    have hdiff_sq : (3 ^ (2 ^ (m + 1))) * (3 ^ (2 ^ (m + 1))) - 1 =
+        (3 ^ (2 ^ (m + 1)) - 1) * (3 ^ (2 ^ (m + 1)) + 1) := by
+      have h1 : (3 ^ (2 ^ (m + 1)) - 1) * (3 ^ (2 ^ (m + 1)) + 1) + 1 =
+          (3 ^ (2 ^ (m + 1))) * (3 ^ (2 ^ (m + 1))) := by
+        have h3 : 3 ^ (2 ^ (m + 1)) = (3 ^ (2 ^ (m + 1)) - 1) + 1 := by omega
+        calc (3 ^ (2 ^ (m + 1)) - 1) * (3 ^ (2 ^ (m + 1)) + 1) + 1
+            = (3 ^ (2 ^ (m + 1)) - 1) * (((3 ^ (2 ^ (m + 1)) - 1) + 1) + 1) + 1 := by rw [← h3]
+          _ = ((3 ^ (2 ^ (m + 1)) - 1) + 1) * ((3 ^ (2 ^ (m + 1)) - 1) + 1) := by grind
+          _ = (3 ^ (2 ^ (m + 1))) * (3 ^ (2 ^ (m + 1))) := by rw [← h3]
       omega
-    have heven : 2 ∣ (3 ^ (2 ^ m) + 1) := by
-      have hodd : (3 ^ (2 ^ m)) % 2 = 1 := by
+    have heven : 2 ∣ (3 ^ (2 ^ (m + 1)) + 1) := by
+      have hodd : (3 ^ (2 ^ (m + 1))) % 2 = 1 := by
         clear hq h3ge hpow_step hdiff_sq
-        induction (2 ^ m) with
+        induction (2 ^ (m + 1)) with
         | zero => decide
         | succ r ihr =>
           rw [Nat.pow_succ]
           omega
-      exact ⟨(3 ^ (2 ^ m) + 1) / 2, by omega⟩
+      exact ⟨(3 ^ (2 ^ (m + 1)) + 1) / 2, by omega⟩
     rcases heven with ⟨r, hr⟩
     refine ⟨q * r, ?_⟩
     rw [hpow_step, hdiff_sq, hq, hr]
-    have h2step : 2 ^ (m + 1 + 2) = 2 ^ (m + 2) * 2 := by
-      rw [show m + 1 + 2 = (m + 2) + 1 by omega, Nat.pow_succ]
+    have h2step : 2 ^ (m + 1 + 3) = 2 ^ (m + 3) * 2 := by
+      rw [show m + 1 + 3 = (m + 3) + 1 by omega, Nat.pow_succ]
     rw [h2step]
     grind
 
