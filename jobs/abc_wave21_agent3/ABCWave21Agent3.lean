@@ -83,10 +83,11 @@ theorem minimal_weierstrass_invariants (u v : Int) :
   · grind
   · have hc4 : c4 = 16 * (64 * u ^ 2 + 32 * u * v + 2 * u + 16 * v ^ 2 + 2 * v) + 1 := by grind
     omega
-  · have hc6 : c6 = 16 * (2048 * u ^ 3 + 1536 * u ^ 2 * v + 96 * u ^ 2 + 192 * u * v ^ 2 + 24 * u * v - 256 * v ^ 3 - 48 * v ^ 2 - 3 * v - 1) + 15 := by grind
+  · have hc6 : c6 = 16 * (2048 * u ^ 3 + 1536 * u ^ 2 * v + 96 * u ^ 2 - 768 * u * v ^ 2 - 96 * u * v - 3 * u - 256 * v ^ 3 - 48 * v ^ 2 - 3 * v - 1) + 15 := by grind
     omega
   · omega
-  · omega
+  · have ha4 : a4 = 2 * (-(u * V0)) := by grind
+    omega
 
 /-- At p = 2, the tangent cone T^2 + a1*T - a2 ≡ T^2 + T (mod 2) splits with two distinct roots 0, 1 in F_2. -/
 theorem p2_split_multiplicative_tangent_cone (a2 : Int) (ha2 : a2 % 2 = 0) :
@@ -105,8 +106,8 @@ theorem c4_coprime_to_U_V_W (U V : Nat) (hcop : Nat.Coprime U V) :
     have hdU : Nat.gcd (U ^ 2 + U * V + V ^ 2) U ∣ U := Nat.gcd_dvd_right _ _
     have hdUV : Nat.gcd (U ^ 2 + U * V + V ^ 2) U ∣ U * (U + V) := Nat.dvd_mul_right_of_dvd hdU _
     have heq : U ^ 2 + U * V + V ^ 2 = U * (U + V) + V * V := by grind
-    rw [heq] at hd1
-    have hdV2 : Nat.gcd (U ^ 2 + U * V + V ^ 2) U ∣ V * V := (Nat.dvd_add_right hdUV).mp hd1
+    have hdV2 : Nat.gcd (U ^ 2 + U * V + V ^ 2) U ∣ V * V :=
+      (Nat.dvd_add_right hdUV).mp (heq ▸ hd1)
     have hcop_gV : Nat.Coprime (Nat.gcd (U ^ 2 + U * V + V ^ 2) U) V :=
       Nat.Coprime.coprime_dvd_left hdU hcop
     have hcop_gV2 : Nat.Coprime (Nat.gcd (U ^ 2 + U * V + V ^ 2) U) (V * V) :=
@@ -120,8 +121,8 @@ theorem c4_coprime_to_U_V_W (U V : Nat) (hcop : Nat.Coprime U V) :
     have hdV : Nat.gcd (U ^ 2 + U * V + V ^ 2) V ∣ V := Nat.gcd_dvd_right _ _
     have hdVU : Nat.gcd (U ^ 2 + U * V + V ^ 2) V ∣ V * (U + V) := Nat.dvd_mul_right_of_dvd hdV _
     have heq : U ^ 2 + U * V + V ^ 2 = V * (U + V) + U * U := by grind
-    rw [heq] at hd1
-    have hdU2 : Nat.gcd (U ^ 2 + U * V + V ^ 2) V ∣ U * U := (Nat.dvd_add_right hdVU).mp hd1
+    have hdU2 : Nat.gcd (U ^ 2 + U * V + V ^ 2) V ∣ U * U :=
+      (Nat.dvd_add_right hdVU).mp (heq ▸ hd1)
     have hcop_gU : Nat.Coprime (Nat.gcd (U ^ 2 + U * V + V ^ 2) V) U :=
       Nat.Coprime.coprime_dvd_left hdV hcop.symm
     have hcop_gU2 : Nat.Coprime (Nat.gcd (U ^ 2 + U * V + V ^ 2) V) (U * U) :=
