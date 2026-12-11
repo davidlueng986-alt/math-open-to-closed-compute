@@ -266,6 +266,18 @@ theorem f4_lte_three_divides (k : Nat) : 3 ^ (k + 1) ∣ (2 ^ (2 * 3 ^ k) - 1) :
       rw [this, ← Nat.pow_add]
       have h3 : 3 * 3 ^ ((k + 1) * 2) = 3 ^ ((k + 1) * 2 + 1) := by rw [Nat.pow_succ]; grind
       rw [h3]; congr 1; omega
+    have hcube_sub : (3 ^ (k + 1) * q + 1) ^ 3 - 1 =
+        (3 ^ (k + 1)) ^ 3 * q ^ 3 + 3 * (3 ^ (k + 1)) ^ 2 * q ^ 2 + 3 * 3 ^ (k + 1) * q := by
+      have h1 : (3 ^ (k + 1) * q + 1) ^ 3 =
+          ((3 ^ (k + 1)) ^ 3 * q ^ 3 + 3 * (3 ^ (k + 1)) ^ 2 * q ^ 2 + 3 * 3 ^ (k + 1) * q) + 1 := by
+        generalize 3 ^ (k + 1) = P
+        grind
+      rw [h1]
+      exact Nat.add_sub_cancel _ 1
+    rw [hcube_sub, ← hp2, ← hp3, ← hp1]
+    generalize 3 ^ (k + 2) = P2
+    generalize 3 ^ (2 * k + 1) = P3
+    generalize 3 ^ (k + 1) = P
     grind
 
 /-! ## 5. Shimura Area / Goldfeld-Szpiro Exponent Closure Identity -/
