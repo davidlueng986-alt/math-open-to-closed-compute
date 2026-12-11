@@ -70,9 +70,12 @@ theorem entryA_symm (m i j : Nat) : entryA m i j = entryA m j i := by
     simp only [hij, hji, Bool.false_eq_true, ↓reduceIte]
     have h1 : ((i / 4 + 1 == j / 4 || j / 4 + 1 == i / 4) && (i % 4 == j % 4)) =
               ((j / 4 + 1 == i / 4 || i / 4 + 1 == j / 4) && (j % 4 == i % 4)) := by
-      by_cases ha : i / 4 + 1 = j / 4 <;>
-      by_cases hb : j / 4 + 1 = i / 4 <;>
-      by_cases hc : i % 4 = j % 4 <;> simp_all [eq_comm]
+      rw [Bool.or_comm (i / 4 + 1 == j / 4)]
+      have hmod : (i % 4 == j % 4) = (j % 4 == i % 4) := by
+        by_cases hc : i % 4 = j % 4
+        · rw [hc]
+        · rw [beq_false_of_ne hc, beq_false_of_ne (Ne.symm hc)]
+      rw [hmod]
     rw [h1]
     split
     · rfl
