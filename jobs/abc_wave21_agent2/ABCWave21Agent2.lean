@@ -341,8 +341,13 @@ theorem applyA_applyP3_comm (m : Nat) (f : Nat → Nat → Int) (i r : Nat) :
   | 0 | 1 | 2 | 3 | 4 | 5 =>
     dsimp only [applyP3]
     simp only [applyA_add]
-  | _ + 6 =>
-    dsimp only [applyP3, applyA]
+  | n + 6 =>
+    have hzero : (fun j => applyP3 (fun s => f j s) (n + 6)) = (fun _ => 0) := by
+      funext j; rfl
+    rw [hzero]
+    change applyA m (fun _ => 0) i = 0
+    unfold applyA
+    dsimp only
     split <;> (try split) <;> omega
 
 /-- Exact universal commutativity `M_1 M_2 = M_2 M_1` for all `m`, `f`, `i`, `r`. -/
@@ -522,7 +527,7 @@ theorem f2_radical_breach (n : Nat) (hn : 2 ≤ n) :
   let x : Int := (2 : Int) ^ (2 * n)
   have hx_ge : (16 : Int) ≤ x := by
     have h4 : 4 ≤ 2 * n := by omega
-    have hnat : 16 ≤ 2 ^ (2 * n) := Nat.pow_le_pow_right (by decide) h4
+    have hnat : 16 ≤ 2 ^ (2 * n) := Nat.pow_le_pow_right (by decide : 0 < 2) h4
     have hcast : ∀ e : Nat, ((2 ^ e : Nat) : Int) = (2 : Int) ^ e := by
       intro e
       induction e with
@@ -541,6 +546,7 @@ theorem f2_radical_breach (n : Nat) (hn : 2 ≤ n) :
     rw [h1, Int.sub_mul, Int.mul_sub, Int.mul_sub]
     have h2 : 2 * x * (2 * x) = 4 * (x * x) := by
       rw [Int.mul_assoc, Int.mul_left_comm x 2 x, ← Int.mul_assoc]
+      rfl
     omega
   change (2 * (x - 1)) ^ 2 < 4 * (2 : Int) ^ (4 * n)
   rw [hx2, hsq]
@@ -576,11 +582,13 @@ theorem f4_lte_divisibility (k : Nat) (hk : 1 ≤ k) :
             rw [Nat.pow_succ, Nat.mul_mod, ihj]
         exact hodd (2 ^ (r + 1))
       have hdiff : u * u - 1 = (u - 1) * (u + 1) := by
-        have h1 : (u - 1) * (u + 1) + 1 = u * u := by
-          have := Nat.sub_add_cancel hu_ge1
-          have hmul : (u - 1 + 1) * (u - 1 + 1) = u * u := by rw [this]
-          rw [Nat.add_mul, Nat.mul_add, Nat.mul_add] at hmul
+        let w := u - 1
+        have huw : u = w + 1 := by omega
+        have h1 : (w + 1) * (w + 1) = w * (w + 1 + 1) + 1 := by
+          rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.one_mul, Nat.mul_one]
           omega
+        change u * u - 1 = w * (u + 1)
+        rw [huw, h1]
         omega
       have h2div : 2 ∣ (u + 1) := by
         refine ⟨(u + 1) / 2, ?_⟩
@@ -626,17 +634,17 @@ theorem belyi_quartic_frey_identity (a b c : Int) (habc : a + b = c) :
   rw [h2]
   let X : Int := s ^ 2
   let Y : Int := 4 * p
-  have h3 : 16 * b * c * X = 4 * X * Y := by
+  have h3 : 16 * b * c * X = 4 * (X * Y) := by
     dsimp only [Y, p]
     rw [Int.mul_assoc 16 b c, Int.mul_comm (16 * (b * c)) X]
     have h16 : 16 * (b * c) = 4 * (4 * (b * c)) := by omega
-    rw [h16, ← Int.mul_assoc, Int.mul_comm X 4]
-  have h4 : (X - Y) ^ 2 = X * X - 2 * X * Y + Y * Y := by
+    rw [h16, Int.mul_left_comm X 4]
+  have h4 : (X - Y) ^ 2 = X * X - 2 * (X * Y) + Y * Y := by
     simp only [Int.pow_succ, Int.pow_zero, Int.one_mul]
     rw [Int.sub_mul, Int.mul_sub, Int.mul_sub]
     have hxy : Y * X = X * Y := Int.mul_comm Y X
     omega
-  have h5 : (X + Y) ^ 2 = X * X + 2 * X * Y + Y * Y := by
+  have h5 : (X + Y) ^ 2 = X * X + 2 * (X * Y) + Y * Y := by
     simp only [Int.pow_succ, Int.pow_zero, Int.one_mul]
     rw [Int.add_mul, Int.mul_add, Int.mul_add]
     have hxy : Y * X = X * Y := Int.mul_comm Y X
