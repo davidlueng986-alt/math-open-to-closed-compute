@@ -320,7 +320,7 @@ theorem applyP3_add (f g : Nat → Int) (r : Nat) :
     applyP3 (fun s => f s + g s) r = applyP3 f r + applyP3 g r := by
   match r with
   | 0 | 1 | 2 | 3 | 4 | 5 =>
-    dsimp only [applyP3]
+    simp only [applyP3]
     omega
   | _ + 6 => rfl
 
@@ -585,7 +585,7 @@ theorem f4_lte_divisibility (k : Nat) (hk : 1 ≤ k) :
         let w := u - 1
         have huw : u = w + 1 := by omega
         have h1 : (w + 1) * (w + 1) = w * (w + 1 + 1) + 1 := by
-          rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.one_mul, Nat.mul_one]
+          rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.one_mul, Nat.mul_one]
           omega
         change u * u - 1 = w * (u + 1)
         rw [huw, h1]
