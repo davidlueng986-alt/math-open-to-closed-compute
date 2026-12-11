@@ -79,13 +79,11 @@ theorem entryA_symm (m i j : Nat) : entryA m i j = entryA m j i := by
     · by_cases hl : i / 4 = j / 4
       · rw [hl]
         simp only [beq_self_eq_true, ↓reduceIte]
-        have hoi : i % 4 < 4 := Nat.mod_lt i (by decide)
-        have hoj : j % 4 < 4 := Nat.mod_lt j (by decide)
-        split
-        · split <;> split <;> omega
-        · split
-          · split <;> split <;> omega
-          · split <;> split <;> omega
+        have hoi : i % 4 = 0 ∨ i % 4 = 1 ∨ i % 4 = 2 ∨ i % 4 = 3 := by omega
+        have hoj : j % 4 = 0 ∨ j % 4 = 1 ∨ j % 4 = 2 ∨ j % 4 = 3 := by omega
+        rcases hoi with h | h | h | h <;>
+        rcases hoj with g | g | g | g <;>
+        simp [h, g]
       · have hne1 : (i / 4 == j / 4) = false := beq_false_of_ne hl
         have hne2 : (j / 4 == i / 4) = false := beq_false_of_ne (Ne.symm hl)
         simp [hne1, hne2]
