@@ -381,10 +381,10 @@
       15
     ],
     "status": "OPEN",
-    "iters_total": 135,
-    "cuts": 70398,
-    "seconds_total": 95.942,
-    "updated_hkt": "2026-12-25 19:39:29 HKT",
+    "iters_total": 215,
+    "cuts": 109465,
+    "seconds_total": 243.206,
+    "updated_hkt": "2026-12-25 19:41:56 HKT",
     "solver": "kissat"
   },
   {
@@ -397,10 +397,10 @@
       14
     ],
     "status": "OPEN",
-    "iters_total": 140,
-    "cuts": 72135,
-    "seconds_total": 98.946,
-    "updated_hkt": "2026-12-25 19:39:32 HKT",
+    "iters_total": 218,
+    "cuts": 109530,
+    "seconds_total": 243.097,
+    "updated_hkt": "2026-12-25 19:41:56 HKT",
     "solver": "kissat"
   },
   {
@@ -413,10 +413,10 @@
       14
     ],
     "status": "OPEN",
-    "iters_total": 135,
-    "cuts": 70286,
-    "seconds_total": 93.967,
-    "updated_hkt": "2026-12-25 19:39:29 HKT",
+    "iters_total": 215,
+    "cuts": 109048,
+    "seconds_total": 241.844,
+    "updated_hkt": "2026-12-25 19:41:57 HKT",
     "solver": "kissat"
   },
   {
@@ -429,10 +429,10 @@
       14
     ],
     "status": "OPEN",
-    "iters_total": 130,
-    "cuts": 68557,
-    "seconds_total": 91.447,
-    "updated_hkt": "2026-12-25 19:39:29 HKT",
+    "iters_total": 210,
+    "cuts": 107729,
+    "seconds_total": 243.917,
+    "updated_hkt": "2026-12-25 19:42:01 HKT",
     "solver": "kissat"
   },
   {
@@ -445,10 +445,10 @@
       14
     ],
     "status": "OPEN",
-    "iters_total": 130,
-    "cuts": 68581,
-    "seconds_total": 93.361,
-    "updated_hkt": "2026-12-25 19:39:31 HKT",
+    "iters_total": 211,
+    "cuts": 108228,
+    "seconds_total": 243.064,
+    "updated_hkt": "2026-12-25 19:42:00 HKT",
     "solver": "kissat"
   },
   {
@@ -461,10 +461,298 @@
       15
     ],
     "status": "OPEN",
-    "iters_total": 135,
-    "cuts": 69992,
-    "seconds_total": 93.16,
-    "updated_hkt": "2026-12-25 19:39:32 HKT",
+    "iters_total": 217,
+    "cuts": 110387,
+    "seconds_total": 241.941,
+    "updated_hkt": "2026-12-25 19:42:01 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0071",
+    "c": 5,
+    "rows": [
+      9,
+      12,
+      14,
+      15
+    ],
+    "status": "OPEN",
+    "iters_total": 211,
+    "cuts": 107596,
+    "seconds_total": 244.23,
+    "updated_hkt": "2026-12-25 19:46:02 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0072",
+    "c": 5,
+    "rows": [
+      9,
+      13,
+      14,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 211,
+    "cuts": 109041,
+    "seconds_total": 242.392,
+    "updated_hkt": "2026-12-25 19:46:00 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0073",
+    "c": 5,
+    "rows": [
+      9,
+      14,
+      14,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 218,
+    "cuts": 109487,
+    "seconds_total": 242.248,
+    "updated_hkt": "2026-12-25 19:46:00 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0074",
+    "c": 5,
+    "rows": [
+      10,
+      12,
+      14,
+      15
+    ],
+    "status": "OPEN",
+    "iters_total": 212,
+    "cuts": 108012,
+    "seconds_total": 242.728,
+    "updated_hkt": "2026-12-25 19:46:04 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0075",
+    "c": 5,
+    "rows": [
+      10,
+      13,
+      14,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 210,
+    "cuts": 107145,
+    "seconds_total": 241.703,
+    "updated_hkt": "2026-12-25 19:46:03 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0076",
+    "c": 5,
+    "rows": [
+      11,
+      12,
+      12,
+      15
+    ],
+    "status": "OPEN",
+    "iters_total": 211,
+    "cuts": 107977,
+    "seconds_total": 242.303,
+    "updated_hkt": "2026-12-25 19:46:04 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0077",
+    "c": 5,
+    "rows": [
+      11,
+      12,
+      13,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 213,
+    "cuts": 109105,
+    "seconds_total": 242.323,
+    "updated_hkt": "2026-12-25 19:50:04 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0078",
+    "c": 5,
+    "rows": [
+      12,
+      12,
+      14,
+      15
+    ],
+    "status": "OPEN",
+    "iters_total": 212,
+    "cuts": 108609,
+    "seconds_total": 241.572,
+    "updated_hkt": "2026-12-25 19:50:03 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0079",
+    "c": 5,
+    "rows": [
+      12,
+      13,
+      14,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 210,
+    "cuts": 106656,
+    "seconds_total": 243.262,
+    "updated_hkt": "2026-12-25 19:50:07 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0049",
+    "c": 5,
+    "rows": [
+      1,
+      14,
+      14,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 216,
+    "cuts": 107773,
+    "seconds_total": 241.457,
+    "updated_hkt": "2026-12-25 19:50:05 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0050",
+    "c": 5,
+    "rows": [
+      2,
+      13,
+      14,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 215,
+    "cuts": 110386,
+    "seconds_total": 244.587,
+    "updated_hkt": "2026-12-25 19:50:10 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0051",
+    "c": 5,
+    "rows": [
+      3,
+      12,
+      13,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 213,
+    "cuts": 110148,
+    "seconds_total": 242.702,
+    "updated_hkt": "2026-12-25 19:50:08 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0052",
+    "c": 5,
+    "rows": [
+      3,
+      12,
+      14,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 205,
+    "cuts": 104438,
+    "seconds_total": 228.745,
+    "updated_hkt": "2026-12-25 19:53:53 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0053",
+    "c": 5,
+    "rows": [
+      5,
+      10,
+      13,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 205,
+    "cuts": 105368,
+    "seconds_total": 227.486,
+    "updated_hkt": "2026-12-25 19:53:53 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0054",
+    "c": 5,
+    "rows": [
+      5,
+      11,
+      12,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 200,
+    "cuts": 103377,
+    "seconds_total": 222.909,
+    "updated_hkt": "2026-12-25 19:53:49 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0055",
+    "c": 5,
+    "rows": [
+      6,
+      10,
+      12,
+      15
+    ],
+    "status": "OPEN",
+    "iters_total": 200,
+    "cuts": 103967,
+    "seconds_total": 219.736,
+    "updated_hkt": "2026-12-25 19:53:48 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0056",
+    "c": 5,
+    "rows": [
+      6,
+      10,
+      13,
+      14
+    ],
+    "status": "OPEN",
+    "iters_total": 200,
+    "cuts": 102680,
+    "seconds_total": 217.805,
+    "updated_hkt": "2026-12-25 19:53:48 HKT",
+    "solver": "kissat"
+  },
+  {
+    "orbit_id": "D9-C5-S0057",
+    "c": 5,
+    "rows": [
+      7,
+      11,
+      12,
+      12
+    ],
+    "status": "OPEN",
+    "iters_total": 205,
+    "cuts": 104901,
+    "seconds_total": 224.399,
+    "updated_hkt": "2026-12-25 19:53:56 HKT",
     "solver": "kissat"
   }
 ]

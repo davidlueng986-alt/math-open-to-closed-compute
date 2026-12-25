@@ -20,30 +20,69 @@
     "branch": "D6-R6-Q8",
     "tier": "d6",
     "mode": "free_T",
-    "status": "OPEN",
-    "iters_total": 15,
-    "cuts": 9083,
+    "status": "OPEN_TIMEOUT",
+    "iters_total": 62,
+    "cuts": 37331,
     "cut_kinds": {
-      "i8T": 3000,
-      "i7": 5242,
-      "i10": 840,
-      "cg": 1
+      "i8T": 12047,
+      "i7": 21720,
+      "i10": 3560,
+      "cg": 4
     },
-    "seconds_total": 33.369,
-    "updated_hkt": "2026-12-25 19:39:20 HKT",
+    "seconds_total": 245.121,
+    "updated_hkt": "2026-12-25 19:42:52 HKT",
     "solver": "kissat"
   },
   {
     "branch": "D6-R6-Q9",
-    "status": "PENDING"
+    "tier": "d6",
+    "mode": "free_T",
+    "status": "OPEN_TIMEOUT",
+    "iters_total": 78,
+    "cuts": 42133,
+    "cut_kinds": {
+      "i8T": 15338,
+      "i7": 22416,
+      "i10": 4367,
+      "cg": 12
+    },
+    "seconds_total": 244.735,
+    "updated_hkt": "2026-12-25 19:46:58 HKT",
+    "solver": "kissat"
   },
   {
     "branch": "D6-R7-Q8",
-    "status": "PENDING"
+    "tier": "d6",
+    "mode": "free_T",
+    "status": "OPEN_TIMEOUT",
+    "iters_total": 50,
+    "cuts": 32809,
+    "cut_kinds": {
+      "i8T": 9320,
+      "i7": 20298,
+      "i10": 3184,
+      "cg": 7
+    },
+    "seconds_total": 240.493,
+    "updated_hkt": "2026-12-25 19:50:59 HKT",
+    "solver": "kissat"
   },
   {
     "branch": "D6-R7-Q9",
-    "status": "PENDING"
+    "tier": "d6",
+    "mode": "free_T",
+    "status": "OPEN",
+    "iters_total": 45,
+    "cuts": 26063,
+    "cut_kinds": {
+      "i8T": 8789,
+      "i7": 14552,
+      "i10": 2719,
+      "cg": 3
+    },
+    "seconds_total": 154.112,
+    "updated_hkt": "2026-12-25 19:53:36 HKT",
+    "solver": "kissat"
   },
   {
     "branch": "D78-T26-D99-C6",
