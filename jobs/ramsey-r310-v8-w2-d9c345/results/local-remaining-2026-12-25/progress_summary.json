@@ -6,7 +6,7 @@
     "D9-C6/C5/C4/C3 surviving skeleton orbits"
   ],
   "problem_status": "OPEN",
-  "updated_hkt": "2026-12-25 19:23:51 HKT",
+  "updated_hkt": "2026-12-25 19:38:54 HKT",
   "d9": {
     "mode": "free_T",
     "reason_free_T_for_C6": "https://users.cecs.anu.edu.au/~bdm/data/r38_26.g6.gz returned HTTP 404; free-T skeleton mode is the project's Mode A and also supports c=6",
@@ -18,16 +18,16 @@
       "total": 2066
     },
     "status_counts": {
-      "OPEN": 6,
-      "PENDING": 2060
+      "OPEN": 30,
+      "PENDING": 2036
     },
     "by_case": {
       "C6": {
-        "OPEN": 6,
-        "PENDING": 6
+        "OPEN": 12
       },
       "C5": {
-        "PENDING": 95
+        "OPEN": 18,
+        "PENDING": 77
       },
       "C4": {
         "PENDING": 956
@@ -36,7 +36,7 @@
         "PENDING": 1003
       }
     },
-    "attempted_orbits": 6,
+    "attempted_orbits": 30,
     "certified_unsat": 0,
     "verified_witness": 0
   },
