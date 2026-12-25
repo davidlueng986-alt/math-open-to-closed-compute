@@ -1,0 +1,112 @@
+[
+  {
+    "branch": "D6-R6-Q7",
+    "tier": "d6",
+    "mode": "free_T",
+    "status": "OPEN",
+    "iters_total": 27,
+    "cuts": 21163,
+    "cut_kinds": {
+      "i8T": 5400,
+      "i7": 14247,
+      "i10": 1512,
+      "cg": 4
+    },
+    "seconds_total": 60.411,
+    "updated_hkt": "2026-12-25 19:32:48 HKT",
+    "solver": "kissat"
+  },
+  {
+    "branch": "D6-R6-Q8",
+    "tier": "d6",
+    "mode": "free_T",
+    "status": "OPEN",
+    "iters_total": 15,
+    "cuts": 9083,
+    "cut_kinds": {
+      "i8T": 3000,
+      "i7": 5242,
+      "i10": 840,
+      "cg": 1
+    },
+    "seconds_total": 33.369,
+    "updated_hkt": "2026-12-25 19:39:20 HKT",
+    "solver": "kissat"
+  },
+  {
+    "branch": "D6-R6-Q9",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D6-R7-Q8",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D6-R7-Q9",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T26-D99-C6",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T26-D89-C5",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T26-D88-C4",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T26-D79-C4",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T26-D78-C3",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T26-D77-C2",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T25-D99-C5",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T25-D89-C4",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T25-D88-C3",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T25-D79-C3",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T25-D78-C2",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T25-D77-C1",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T24-D99-C4",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T24-D89-C3",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T24-D88-C2",
+    "status": "PENDING"
+  },
+  {
+    "branch": "D78-T24-D79-C2",
+    "status": "PENDING"
+  }
+]

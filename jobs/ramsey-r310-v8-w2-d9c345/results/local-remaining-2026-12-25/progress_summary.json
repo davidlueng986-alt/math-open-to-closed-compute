@@ -6,7 +6,7 @@
     "D9-C6/C5/C4/C3 surviving skeleton orbits"
   ],
   "problem_status": "OPEN",
-  "updated_hkt": "2026-12-25 19:38:54 HKT",
+  "updated_hkt": "2026-12-25 19:39:35 HKT",
   "d9": {
     "mode": "free_T",
     "reason_free_T_for_C6": "https://users.cecs.anu.edu.au/~bdm/data/r38_26.g6.gz returned HTTP 404; free-T skeleton mode is the project's Mode A and also supports c=6",
@@ -48,9 +48,64 @@
       "D6-R7-Q8",
       "D6-R7-Q9"
     ],
-    "solver_started": false,
-    "blocker": "Fixed-core solver requires complete (3,8;26) and (3,8;25) catalogs. McKay URLs r38_26.g6.gz and r38_25.g6.gz returned HTTP 404. No copy found in the compute repo or Drive search. No free-T encoder exists for these NA-DAG branches.",
-    "pruner_verification": "PURE_INTEGER_VERIFICATION_PASSED"
+    "solver_started": true,
+    "mode": "free_T",
+    "method": "Free-T CEGAR: T edges are variables, so no (3,8;n) catalog is needed. Static constraints are branch-necessary conditions independent of T; T-dependent necessary conditions are enforced statically with auxiliaries or by lazy clauses implied by them. UNSAT of this relaxation, verified by drat-trim, closes the branch for every core. See tier12_free_t_method.md.",
+    "catalog_note": "McKay r38_24.g6.gz, r38_25.g6.gz, r38_26.g6.gz returned HTTP 404; no copy found in the repo or Drive. Catalog generation was not used.",
+    "status_counts": {
+      "OPEN": 2,
+      "PENDING": 3
+    },
+    "certified_unsat": 0,
+    "verified_witness": 0,
+    "branch_results": [
+      {
+        "branch": "D6-R6-Q7",
+        "tier": "d6",
+        "mode": "free_T",
+        "status": "OPEN",
+        "iters_total": 27,
+        "cuts": 21163,
+        "cut_kinds": {
+          "i8T": 5400,
+          "i7": 14247,
+          "i10": 1512,
+          "cg": 4
+        },
+        "seconds_total": 60.411,
+        "updated_hkt": "2026-12-25 19:32:48 HKT",
+        "solver": "kissat"
+      },
+      {
+        "branch": "D6-R6-Q8",
+        "tier": "d6",
+        "mode": "free_T",
+        "status": "OPEN",
+        "iters_total": 15,
+        "cuts": 9083,
+        "cut_kinds": {
+          "i8T": 3000,
+          "i7": 5242,
+          "i10": 840,
+          "cg": 1
+        },
+        "seconds_total": 33.369,
+        "updated_hkt": "2026-12-25 19:39:20 HKT",
+        "solver": "kissat"
+      },
+      {
+        "branch": "D6-R6-Q9",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D6-R7-Q8",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D6-R7-Q9",
+        "status": "PENDING"
+      }
+    ]
   },
   "tier2_t24_t25_t26": {
     "branches": [
@@ -71,10 +126,81 @@
       "D78-T24-D88-C2",
       "D78-T24-D79-C2"
     ],
-    "branch_count": 16,
     "solver_started": false,
-    "blocker": "Fixed-core solver requires complete (3,8;24), (3,8;25), and (3,8;26) catalogs. Those McKay URLs returned HTTP 404. r38_27.g6.gz is available but is the T*=27 catalog, which is outside this remaining queue.",
-    "pruner_verification": "PURE_INTEGER_VERIFICATION_PASSED"
+    "mode": "free_T",
+    "method": "Free-T CEGAR: T edges are variables, so no (3,8;n) catalog is needed. Static constraints are branch-necessary conditions independent of T; T-dependent necessary conditions are enforced statically with auxiliaries or by lazy clauses implied by them. UNSAT of this relaxation, verified by drat-trim, closes the branch for every core. See tier12_free_t_method.md.",
+    "catalog_note": "McKay r38_24.g6.gz, r38_25.g6.gz, r38_26.g6.gz returned HTTP 404; no copy found in the repo or Drive. Catalog generation was not used.",
+    "status_counts": {
+      "PENDING": 16
+    },
+    "certified_unsat": 0,
+    "verified_witness": 0,
+    "branch_results": [
+      {
+        "branch": "D78-T26-D99-C6",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T26-D89-C5",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T26-D88-C4",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T26-D79-C4",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T26-D78-C3",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T26-D77-C2",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T25-D99-C5",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T25-D89-C4",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T25-D88-C3",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T25-D79-C3",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T25-D78-C2",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T25-D77-C1",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T24-D99-C4",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T24-D89-C3",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T24-D88-C2",
+        "status": "PENDING"
+      },
+      {
+        "branch": "D78-T24-D79-C2",
+        "status": "PENDING"
+      }
+    ]
   },
   "not_rerun": [
     "Tier-1 D6 r=5 e(T)=85..89 already certified",
