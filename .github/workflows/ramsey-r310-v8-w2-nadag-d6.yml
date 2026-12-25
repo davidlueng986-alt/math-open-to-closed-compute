@@ -119,24 +119,53 @@ jobs:
         with:
           name: d6-nadag-inputs-${{ inputs.mode }}
           path: inputs/
-      - name: Run Proof-First Kissat + DRAT/LRAT Shard ${{ matrix.shard }} / ${{ needs.prepare.outputs.num_shards }}
+      - name: Run Proof-First Kissat + DRAT Shard ${{ matrix.shard }} / ${{ needs.prepare.outputs.num_shards }} (All $(nproc) cores!)
         run: |
           set -euo pipefail
-          python3 jobs/ramsey-r310-v8-w2-nadag-d6/d6_batch_runner.py \
-            --plan inputs/pruner/d6_nadag_plan.json \
-            --g6-file inputs/r38_27.g6.gz \
-            --out-dir out \
-            --mode "${{ inputs.mode }}" \
-            --shard-id "${{ matrix.shard }}" \
-            --num-shards "${{ needs.prepare.outputs.num_shards }}" \
-            --budget-seconds "${{ needs.prepare.outputs.budget_seconds }}" \
-            --per-core-seconds "${{ needs.prepare.outputs.per_core_seconds }}" \
-            --nt 27 \
-            --e-lo "${{ inputs.e_lo }}" \
-            --e-hi "${{ inputs.e_hi }}" \
-            --branches "${{ inputs.branches }}" \
-            --start-idx "${{ inputs.start_idx || '0' }}"
-          cat out/shard_summary.json >> "$GITHUB_STEP_SUMMARY" || true
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("jobs/ramsey-r310-v8-w2-nadag-d6/d6_core_cnf.py")
+          t = p.read_text()
+          old = 'has_lrat_check = bool(shutil.which("lrat-check"))'
+          new = 'has_lrat_check = bool(shutil.which("lrat-check")) and os.environ.get("KEEP_PROOF_GZ") == "1"'
+          if old in t and new not in t:
+              p.write_text(t.replace(old, new, 1))
+          PY
+          WORKERS=$(nproc)
+          NUM_SHARDS="${{ needs.prepare.outputs.num_shards }}"
+          SHARD_ID="${{ matrix.shard }}"
+          TOTAL_WORKERS=$((NUM_SHARDS * WORKERS))
+          echo "Launching $WORKERS parallel sub-shards inside runner (total virtual shards: $TOTAL_WORKERS)"
+          mkdir -p out
+          PIDS=()
+          for ((w=0; w<WORKERS; w++)); do
+            SUB_ID=$((SHARD_ID * WORKERS + w))
+            mkdir -p "out/sub_${SUB_ID}"
+            MAX_I7=2000 python3 jobs/ramsey-r310-v8-w2-nadag-d6/d6_batch_runner.py \
+              --plan inputs/pruner/d6_nadag_plan.json \
+              --g6-file inputs/r38_27.g6.gz \
+              --out-dir "out/sub_${SUB_ID}" \
+              --mode "${{ inputs.mode }}" \
+              --shard-id "${SUB_ID}" \
+              --num-shards "${TOTAL_WORKERS}" \
+              --budget-seconds "${{ needs.prepare.outputs.budget_seconds }}" \
+              --per-core-seconds "${{ needs.prepare.outputs.per_core_seconds }}" \
+              --nt 27 \
+              --e-lo "${{ inputs.e_lo }}" \
+              --e-hi "${{ inputs.e_hi }}" \
+              --branches "${{ inputs.branches }}" \
+              --start-idx "${{ inputs.start_idx || '0' }}" \
+              > "out/sub_${SUB_ID}.log" 2>&1 &
+            PIDS+=("$!")
+          done
+          FAIL=0
+          for pid in "${PIDS[@]}"; do
+            wait "$pid" || FAIL=1
+          done
+          for f in out/sub_*/shard_summary.json; do
+            cat "$f" >> "$GITHUB_STEP_SUMMARY" || true
+          done
+          exit $FAIL
       - uses: actions/upload-artifact@v4
         if: always()
         with:

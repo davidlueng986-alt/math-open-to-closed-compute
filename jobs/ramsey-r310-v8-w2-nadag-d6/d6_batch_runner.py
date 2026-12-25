@@ -17,7 +17,7 @@ from pathlib import Path
 import d6_core_cnf as core_cnf
 import d6_nadag_pruner as pruner
 
-MAX_SHARDS = 10
+MAX_SHARDS = 100
 MAX_BUDGET_SECONDS = 19800  # 5.5 hours
 
 
