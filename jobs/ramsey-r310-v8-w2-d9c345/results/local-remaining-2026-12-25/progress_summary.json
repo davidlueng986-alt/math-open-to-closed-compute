@@ -1,0 +1,85 @@
+{
+  "problem": "RAMSEY-R3-10",
+  "scope": [
+    "Tier-1 r=6,7 (n_T=25,26; 5 branches)",
+    "Tier-2 T*=24,25,26 (16 branches)",
+    "D9-C6/C5/C4/C3 surviving skeleton orbits"
+  ],
+  "problem_status": "OPEN",
+  "updated_hkt": "2026-12-25 19:23:35 HKT",
+  "d9": {
+    "mode": "free_T",
+    "reason_free_T_for_C6": "https://users.cecs.anu.edu.au/~bdm/data/r38_26.g6.gz returned HTTP 404; free-T skeleton mode is the project's Mode A and also supports c=6",
+    "surviving_orbits_measured": {
+      "C6": 12,
+      "C5": 95,
+      "C4": 956,
+      "C3": 1003,
+      "total": 2066
+    },
+    "status_counts": {
+      "OPEN": 6,
+      "PENDING": 2060
+    },
+    "by_case": {
+      "C6": {
+        "OPEN": 6,
+        "PENDING": 6
+      },
+      "C5": {
+        "PENDING": 95
+      },
+      "C4": {
+        "PENDING": 956
+      },
+      "C3": {
+        "PENDING": 1003
+      }
+    },
+    "attempted_orbits": 6,
+    "certified_unsat": 0,
+    "verified_witness": 0
+  },
+  "tier1_r6_r7": {
+    "branches": [
+      "D6-R6-Q7",
+      "D6-R6-Q8",
+      "D6-R6-Q9",
+      "D6-R7-Q8",
+      "D6-R7-Q9"
+    ],
+    "solver_started": false,
+    "blocker": "Fixed-core solver requires complete (3,8;26) and (3,8;25) catalogs. McKay URLs r38_26.g6.gz and r38_25.g6.gz returned HTTP 404. No copy found in the compute repo or Drive search. No free-T encoder exists for these NA-DAG branches.",
+    "pruner_verification": "PURE_INTEGER_VERIFICATION_PASSED"
+  },
+  "tier2_t24_t25_t26": {
+    "branches": [
+      "D78-T26-D99-C6",
+      "D78-T26-D89-C5",
+      "D78-T26-D88-C4",
+      "D78-T26-D79-C4",
+      "D78-T26-D78-C3",
+      "D78-T26-D77-C2",
+      "D78-T25-D99-C5",
+      "D78-T25-D89-C4",
+      "D78-T25-D88-C3",
+      "D78-T25-D79-C3",
+      "D78-T25-D78-C2",
+      "D78-T25-D77-C1",
+      "D78-T24-D99-C4",
+      "D78-T24-D89-C3",
+      "D78-T24-D88-C2",
+      "D78-T24-D79-C2"
+    ],
+    "branch_count": 16,
+    "solver_started": false,
+    "blocker": "Fixed-core solver requires complete (3,8;24), (3,8;25), and (3,8;26) catalogs. Those McKay URLs returned HTTP 404. r38_27.g6.gz is available but is the T*=27 catalog, which is outside this remaining queue.",
+    "pruner_verification": "PURE_INTEGER_VERIFICATION_PASSED"
+  },
+  "not_rerun": [
+    "Tier-1 D6 r=5 e(T)=85..89 already certified",
+    "Tier-2 D78 T*=27 e(T)=85 already certified",
+    "Tier-3 D9-C7 already 4/4 DRAT-certified UNSAT"
+  ],
+  "closure_claim": "No branch is marked CLOSED. R(3,10) remains OPEN."
+}
