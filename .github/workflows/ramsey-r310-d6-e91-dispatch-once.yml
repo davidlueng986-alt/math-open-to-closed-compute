@@ -1,0 +1,49 @@
+name: One-shot Ramsey R(3,10) D6 e(T)=91 dispatch
+
+on:
+  push:
+    branches: [main]
+    paths: ['jobs/ramsey-r310-v8-w2-nadag-d6/launch_e91.json']
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: ramsey-r310-d6-e91-dispatch-once
+  cancel-in-progress: false
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate one-shot request
+        id: req
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json
+          r = json.load(open('jobs/ramsey-r310-v8-w2-nadag-d6/launch_e91.json'))
+          assert r['mode'] in ('poc', 'full')
+          assert r['e_lo'] == r['e_hi'] == '91'
+          print(f"mode={r['mode']}")
+          print(f"num_shards={r['num_shards']}")
+          print(f"e_lo={r['e_lo']}")
+          print(f"e_hi={r['e_hi']}")
+          print(f"start_idx={r['start_idx']}")
+          PY
+      - name: Dispatch ramsey-r310-v8-w2-nadag-d6.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run ramsey-r310-v8-w2-nadag-d6.yml \
+            --repo "$GITHUB_REPOSITORY" \
+            --ref main \
+            -f mode="${{ steps.req.outputs.mode }}" \
+            -f num_shards="${{ steps.req.outputs.num_shards }}" \
+            -f e_lo="${{ steps.req.outputs.e_lo }}" \
+            -f e_hi="${{ steps.req.outputs.e_hi }}" \
+            -f start_idx="${{ steps.req.outputs.start_idx }}"
