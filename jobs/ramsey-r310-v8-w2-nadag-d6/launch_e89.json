@@ -1,0 +1,10 @@
+{
+  "problem": "RAMSEY-R3-10",
+  "tier": "D6",
+  "mode": "full",
+  "num_shards": "10",
+  "e_lo": "89",
+  "e_hi": "89",
+  "start_idx": "0",
+  "authorized_by": "explicit_user_request_2026-12-26"
+}
