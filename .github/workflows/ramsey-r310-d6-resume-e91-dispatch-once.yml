@@ -39,6 +39,7 @@ jobs:
       - name: Dispatch ramsey-r310-v8-w2-nadag-d6.yml with per-sub-shard offsets
         env:
           GH_TOKEN: ${{ github.token }}
+          START_IDX_MAP: ${{ steps.req.outputs.start_idx_map }}
         run: |
           gh workflow run ramsey-r310-v8-w2-nadag-d6.yml \
             --repo "$GITHUB_REPOSITORY" \
@@ -48,4 +49,4 @@ jobs:
             -f e_lo="${{ steps.req.outputs.e_lo }}" \
             -f e_hi="${{ steps.req.outputs.e_hi }}" \
             -f start_idx="${{ steps.req.outputs.start_idx }}" \
-            -f start_idx_map="${{ steps.req.outputs.start_idx_map }}"
+            -f start_idx_map="$START_IDX_MAP"
