@@ -134,17 +134,35 @@ jobs:
           PER_CORE_SECONDS: ${{ inputs.per_core_seconds }}
         run: |
           set -euo pipefail
-          python3 jobs/ramsey-r310-v8-w2-nadag-d78/d78_batch_runner.py \
-            --manifest inputs/pruner/d78_nadag_manifest.json \
-            --cores-json inputs/cores.json \
-            --out-dir out \
-            --shard-id "$SHARD_ID" \
-            --num-shards "$NUM_SHARDS" \
-            --mode "$INPUT_MODE" \
-            --budget-seconds 19800 \
-            --per-core-seconds "$PER_CORE_SECONDS" \
-            --branches "$INPUT_BRANCHES"
-          cat out/shard_summary.json >> "$GITHUB_STEP_SUMMARY" || true
+          WORKERS=$(nproc)
+          TOTAL_WORKERS=$((NUM_SHARDS * WORKERS))
+          echo "Launching $WORKERS parallel sub-shards inside runner (TOTAL_WORKERS=$TOTAL_WORKERS)"
+          mkdir -p out
+          PIDS=()
+          for ((w=0; w<WORKERS; w++)); do
+            SUB_ID=$((SHARD_ID * WORKERS + w))
+            mkdir -p "out/sub_${SUB_ID}"
+            python3 jobs/ramsey-r310-v8-w2-nadag-d78/d78_batch_runner.py \
+              --manifest inputs/pruner/d78_nadag_manifest.json \
+              --cores-json inputs/cores.json \
+              --out-dir "out/sub_${SUB_ID}" \
+              --shard-id "${SUB_ID}" \
+              --num-shards "${TOTAL_WORKERS}" \
+              --mode "$INPUT_MODE" \
+              --budget-seconds 19800 \
+              --per-core-seconds "$PER_CORE_SECONDS" \
+              --branches "$INPUT_BRANCHES" \
+              > "out/sub_${SUB_ID}.log" 2>&1 &
+            PIDS+=("$!")
+          done
+          FAIL=0
+          for pid in "${PIDS[@]}"; do
+            wait "$pid" || FAIL=1
+          done
+          for f in out/sub_*/shard_summary.json; do
+            cat "$f" >> "$GITHUB_STEP_SUMMARY" || true
+          done
+          exit $FAIL
       - uses: actions/upload-artifact@v4
         if: always()
         with:
