@@ -20,7 +20,7 @@ from pathlib import Path
 
 from d78_core_cnf import decode_g6, proof_first_solve_core, verify_r38_core
 
-MAX_SHARDS = 10
+MAX_SHARDS = 100
 MAX_BUDGET_SECONDS = 19800  # 5.5 hours hard cap (leaves 30 min buffer inside 6h GHA limit)
 
 
