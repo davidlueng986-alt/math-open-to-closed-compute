@@ -1,0 +1,17 @@
+{
+  "run_id": 52268999728,
+  "target_edges": "94",
+  "mode": "full",
+  "per_core_seconds": 1800,
+  "attempted": 23624,
+  "remaining": 0,
+  "counts": {
+    "CERTIFIED_UNSAT": 23624,
+    "OPEN_TIMEOUT": 0,
+    "VERIFIED_WITNESS_R310_40": 0,
+    "OTHER": 0,
+    "SKIPPED_BUDGET": 0
+  },
+  "total_e94_certified_so_far": 28462,
+  "note": "run2 solved remaining 23,624 all CERTIFIED_UNSAT; combined with run1 4,838 -> 28,462/28,476; 14 run1 OPEN_TIMEOUT items remain"
+}
