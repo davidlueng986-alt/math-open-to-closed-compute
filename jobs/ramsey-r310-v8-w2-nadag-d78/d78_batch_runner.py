@@ -116,6 +116,7 @@ def run_shard(
     per_core_seconds: int,
     branch_filter=None,
     max_i7: int = 2000,
+    start_idx: int = 0,
 ):
     assert 1 <= num_shards <= MAX_SHARDS
     assert 0 <= shard_id < num_shards
@@ -125,6 +126,8 @@ def run_shard(
     cores_by_nT_eT = json.loads(cores_path.read_text())
     full_queue = build_work_queue(manifest, cores_by_nT_eT, mode=mode, branch_filter=branch_filter)
     my_items = partition_shard(full_queue, shard_id, num_shards)
+    if start_idx > 0:
+        my_items = my_items[start_idx:]
 
     out_dir.mkdir(parents=True, exist_ok=True)
     ckpt_path = out_dir / 'checkpoint.json'
@@ -183,6 +186,8 @@ def run_shard(
             'shard_items': len(my_items),
             'counts': counts,
             'elapsed_seconds': round(time.monotonic() - t0, 2),
+            'start_idx': start_idx,
+            'attempted': len(completed),
             'results': completed,
         })
         if st == 'VERIFIED_WITNESS_R310_40':
@@ -197,6 +202,9 @@ def run_shard(
         'shard_items': len(my_items),
         'counts': counts,
         'elapsed_seconds': round(time.monotonic() - t0, 2),
+        'start_idx': start_idx,
+        'attempted': len(completed),
+        'remaining_after': max(0, len(my_items) - len(completed)),
     }
     write_atomic_json(out_dir / 'shard_summary.json', summary)
     print(json.dumps(summary, indent=2), flush=True)
@@ -219,6 +227,7 @@ def main():
     ap.add_argument('--per-core-seconds', type=int, default=1500)
     ap.add_argument('--branches', type=str, default='', help='Optional comma-separated branch_id filter')
     ap.add_argument('--max-i7', type=int, default=2000)
+    ap.add_argument('--start-idx', type=int, default=0, help='Start offset within this virtual shard work list')
     args = ap.parse_args()
 
     if args.extract_mckay_27:
@@ -243,6 +252,7 @@ def main():
         per_core_seconds=args.per_core_seconds,
         branch_filter=br_filter,
         max_i7=args.max_i7,
+        start_idx=args.start_idx,
     )
 
 
