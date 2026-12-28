@@ -98,5 +98,5 @@ jobs:
         if: always()
         with:
           name: d9c345-${{ inputs.case }}-shard-${{ matrix.shard }}
-          path: out/
+          path: out/shard_summary.json
           retention-days: 30
