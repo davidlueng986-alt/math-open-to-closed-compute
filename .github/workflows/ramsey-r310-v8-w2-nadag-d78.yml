@@ -37,6 +37,11 @@ on:
         type: string
         required: false
         default: '1500'
+      start_idx_map:
+        description: 'Optional JSON object mapping virtual sub-shard ID to start offset'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -132,6 +137,7 @@ jobs:
           INPUT_MODE: ${{ inputs.mode }}
           INPUT_BRANCHES: ${{ inputs.branches }}
           PER_CORE_SECONDS: ${{ inputs.per_core_seconds }}
+          START_IDX_MAP: ${{ inputs.start_idx_map }}
         run: |
           set -euo pipefail
           WORKERS=$(nproc)
@@ -141,6 +147,10 @@ jobs:
           PIDS=()
           for ((w=0; w<WORKERS; w++)); do
             SUB_ID=$((SHARD_ID * WORKERS + w))
+            START_IDX="0"
+            if [ -n "${START_IDX_MAP:-}" ]; then
+              START_IDX=$(python3 -c 'import json,sys; m=json.loads(sys.argv[1]); print(m.get(sys.argv[2], 0))' "$START_IDX_MAP" "$SUB_ID")
+            fi
             mkdir -p "out/sub_${SUB_ID}"
             python3 jobs/ramsey-r310-v8-w2-nadag-d78/d78_batch_runner.py \
               --manifest inputs/pruner/d78_nadag_manifest.json \
@@ -152,6 +162,7 @@ jobs:
               --budget-seconds 19800 \
               --per-core-seconds "$PER_CORE_SECONDS" \
               --branches "$INPUT_BRANCHES" \
+              --start-idx "$START_IDX" \
               > "out/sub_${SUB_ID}.log" 2>&1 &
             PIDS+=("$!")
           done
