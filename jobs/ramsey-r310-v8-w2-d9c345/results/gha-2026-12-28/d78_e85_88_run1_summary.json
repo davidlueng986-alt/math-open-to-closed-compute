@@ -1,0 +1,43 @@
+{
+  "run_id": 52208092287,
+  "target_edges": "85,86,87,88",
+  "mode": "full",
+  "per_core_seconds": 1800,
+  "attempted": 262,
+  "remaining": 49931,
+  "counts": {
+    "CERTIFIED_UNSAT": 97,
+    "OPEN_TIMEOUT": 165,
+    "VERIFIED_WITNESS_R310_40": 0,
+    "OTHER": 0,
+    "SKIPPED_BUDGET": 49931
+  },
+  "sub_attempted": {
+    "0": 11,
+    "4": 11,
+    "5": 10,
+    "6": 12,
+    "7": 10,
+    "11": 11,
+    "9": 10,
+    "13": 11,
+    "15": 10,
+    "20": 10,
+    "22": 9,
+    "23": 10,
+    "24": 10,
+    "25": 10,
+    "26": 10,
+    "27": 12,
+    "28": 11,
+    "29": 12,
+    "30": 10,
+    "31": 9,
+    "32": 9,
+    "33": 12,
+    "36": 12,
+    "37": 11,
+    "38": 9
+  },
+  "note": "partial: only 25/40 sub-shards produced summaries; 6 shards failed during run"
+}
