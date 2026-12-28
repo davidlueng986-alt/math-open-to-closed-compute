@@ -178,5 +178,7 @@ jobs:
         if: always()
         with:
           name: d78-nadag-${{ inputs.mode }}-shard-${{ matrix.shard_id }}
-          path: out/
+          path: |
+            out/sub_*/shard_summary.json
+            out/sub_*/checkpoint.json
           retention-days: 30
