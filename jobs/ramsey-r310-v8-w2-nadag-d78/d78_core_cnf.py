@@ -900,6 +900,7 @@ def proof_first_solve_core(
         else:
             drat_path.unlink(missing_ok=True)
             cnf_path.unlink(missing_ok=True)
+            (out_dir / 'kissat.log').unlink(missing_ok=True)
             report.update(status='OPEN_TIMEOUT', kissat_exit=r.returncode, iters=iters, cuts=len(extra_cuts))
             break
 
