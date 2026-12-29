@@ -149,19 +149,33 @@ def run_shard(
             counts['SKIPPED_BUDGET'] += 1
             continue
         sec = min(per_core_seconds, rem - 15)
-        res = proof_first_solve_core(
-            g6=item['g6'],
-            Tstar=item['Tstar'],
-            du=item['du'],
-            dv=item['dv'],
-            out_dir=out_dir / wid,
-            seconds=sec,
-            t_range=item['t_range'],
-            include_b2=False,
-            include_i7=True,
-            max_i7=max_i7,
-            d78_strict=False,
-        )
+        try:
+            res = proof_first_solve_core(
+                g6=item['g6'],
+                Tstar=item['Tstar'],
+                du=item['du'],
+                dv=item['dv'],
+                out_dir=out_dir / wid,
+                seconds=sec,
+                t_range=item['t_range'],
+                include_b2=False,
+                include_i7=True,
+                max_i7=max_i7,
+                d78_strict=False,
+            )
+        except Exception as exc:
+            # Never lose the whole shard summary because one core hit a disk/FS or worker error.
+            for fname in ('leaf.cnf', 'leaf.drat', 'leaf.lrat', 'kissat.log', 'drat-trim.log', 'lrat-check.log'):
+                try:
+                    (out_dir / wid / fname).unlink(missing_ok=True)
+                except Exception:
+                    pass
+            res = {
+                'status': 'OTHER',
+                'error': repr(exc),
+                'cuts': 0,
+                'total_seconds': None,
+            }
         completed[wid] = {
             'work_id': wid,
             'branch_id': item['branch_id'],
@@ -174,6 +188,7 @@ def run_shard(
             'cnf_sha256': res.get('cnf_sha256'),
             'drat_sha256': res.get('drat_sha256'),
             'lrat_verified': res.get('lrat_verified'),
+            'error': res.get('error'),
         }
         st = res['status']
         counts[st if st in counts else 'OTHER'] += 1
@@ -189,6 +204,22 @@ def run_shard(
             'start_idx': start_idx,
             'attempted': len(completed),
             'results': completed,
+        })
+        # Keep a summary on disk after every item so partial artifacts remain usable even if
+        # the outer runner is killed/OOM/timeout before reaching the final write below.
+        write_atomic_json(out_dir / 'shard_summary.json', {
+            'schema': 1,
+            'mode': mode,
+            'shard_id': shard_id,
+            'num_shards': num_shards,
+            'total_queue': len(full_queue),
+            'shard_items': len(my_items),
+            'counts': counts,
+            'elapsed_seconds': round(time.monotonic() - t0, 2),
+            'start_idx': start_idx,
+            'attempted': len(completed),
+            'remaining_after': max(0, len(my_items) - len(completed)),
+            'partial': True,
         })
         if st == 'VERIFIED_WITNESS_R310_40':
             break
