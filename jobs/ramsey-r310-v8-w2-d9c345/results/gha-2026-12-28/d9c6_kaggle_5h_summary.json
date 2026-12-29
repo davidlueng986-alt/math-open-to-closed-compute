@@ -1,0 +1,103 @@
+{
+  "source": "Kaggle 3 parallel notebooks (ramsey-r310-d6-e91-k1/k2/k3, repurposed to D9-C6) 2026-12-29",
+  "case": "C6",
+  "free_T": true,
+  "notebooks": 3,
+  "vcpu": 12,
+  "num_shards": 12,
+  "per_orbit_seconds": 18000,
+  "budget_seconds": 19200,
+  "attempted_orbits": 12,
+  "total_orbits": 12,
+  "status_counts": {
+    "CERTIFIED_UNSAT": 0,
+    "OPEN_TIMEOUT": 12,
+    "VERIFIED_WITNESS": 0
+  },
+  "orbits": [
+    {
+      "id": "D9-C6-S0000",
+      "e_xy": 3,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18001.889,
+      "cuts": 307651
+    },
+    {
+      "id": "D9-C6-S0001",
+      "e_xy": 4,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18002.839,
+      "cuts": 312435
+    },
+    {
+      "id": "D9-C6-S0002",
+      "e_xy": 5,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18002.152,
+      "cuts": 305848
+    },
+    {
+      "id": "D9-C6-S0003",
+      "e_xy": 5,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18001.919,
+      "cuts": 316477
+    },
+    {
+      "id": "D9-C6-S0004",
+      "e_xy": 5,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18002.025,
+      "cuts": 319767
+    },
+    {
+      "id": "D9-C6-S0005",
+      "e_xy": 6,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18002.973,
+      "cuts": 319772
+    },
+    {
+      "id": "D9-C6-S0006",
+      "e_xy": 6,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18002.252,
+      "cuts": 319209
+    },
+    {
+      "id": "D9-C6-S0007",
+      "e_xy": 6,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18002.153,
+      "cuts": 309677
+    },
+    {
+      "id": "D9-C6-S0008",
+      "e_xy": 7,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18002.996,
+      "cuts": 320627
+    },
+    {
+      "id": "D9-C6-S0009",
+      "e_xy": 7,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18002.233,
+      "cuts": 323390
+    },
+    {
+      "id": "D9-C6-S0010",
+      "e_xy": 8,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18003.115,
+      "cuts": 322570
+    },
+    {
+      "id": "D9-C6-S0011",
+      "e_xy": 9,
+      "status": "OPEN_TIMEOUT",
+      "seconds": 18002.882,
+      "cuts": 328848
+    }
+  ]
+}
