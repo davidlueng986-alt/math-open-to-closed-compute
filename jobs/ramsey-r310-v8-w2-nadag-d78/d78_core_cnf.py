@@ -788,7 +788,11 @@ def proof_first_solve_core(
 
         def cap_fsize():
             if resource is not None:
-                resource.setrlimit(resource.RLIMIT_FSIZE, (8192 * 1024 ** 2, 8192 * 1024 ** 2))
+                # Keep DRAT/LRAT proof files bounded so 4 parallel workers cannot exhaust the
+                # ~14 GB GitHub-hosted runner disk. Oversized hard cores are cleanly timed out
+                # (kissat receives SIGXFSZ / nonzero exit) and retried in a later targeted pass.
+                cap = 512 * 1024 ** 2
+                resource.setrlimit(resource.RLIMIT_FSIZE, (cap, cap))
 
         t_solve0 = time.monotonic()
         with open(out_dir / 'kissat.log', 'w') as log:
