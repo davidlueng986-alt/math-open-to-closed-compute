@@ -1,11 +1,11 @@
 {
-  "source": "Kaggle notebooks k1+k3 2026-12-29",
+  "source": "Kaggle notebooks 2026-12-29",
   "target_edges": "93",
-  "retried_work_ids_completed": 10,
+  "retried_work_ids_completed": 15,
   "status_counts": {
-    "CERTIFIED_UNSAT": 10
+    "CERTIFIED_UNSAT": 15
   },
-  "note": "10/34 e93 timeout cores certified; 15 in flight (k1/k2/k3), remaining 9 queued",
+  "note": "15/34 e93 timeout cores certified; k1 batch2 and k3 batch2 in flight, 14 remaining",
   "results": [
     {
       "work_id": "D78-T27-D99-C7_e93_c01842",
@@ -126,6 +126,66 @@
       "cnf_sha256": "090cb9804a628056159d558361a072f3dd26e90dae9bd3cb52b58960ee38b7c9",
       "drat_sha256": "9aa2a669ec097f49683ecfbed6457296d861ff7700ad53738d0068c41fe7c33f",
       "notebook": "ramsey-r310-d6-e90-k3"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e93_c02327",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 549.601,
+      "solve_seconds": 303.021,
+      "verify_seconds": 245.786,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "b5c94a5fa11ea0cb6cdabfe670602237394e8ef75ef48527cae49ee07c6ee710",
+      "drat_sha256": "124f0dec5b9697e995706f0d36bc95c22b8f74e5b96c83af37382cce13e0b0f8",
+      "notebook": "ramsey-r310-d6-e91-k2"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e93_c02357",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 1324.665,
+      "solve_seconds": 736.56,
+      "verify_seconds": 586.488,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "5f55606ec2bed2abe1772d76b5204b6d2d0b90c0ffef33b264833352c4991c47",
+      "drat_sha256": "aa430d6caad3586d025bf67dc42c9a6cf7a840667aae2293ddc36fe3dab52365",
+      "notebook": "ramsey-r310-d6-e91-k2"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e93_c02479",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 1721.358,
+      "solve_seconds": 1025.11,
+      "verify_seconds": 694.931,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "33458412e84c7c4285f1db20a45e0257a975bb84baeb7e7da39304d456f36ff6",
+      "drat_sha256": "9d798e071899668a6bba575f0f406519ae1dc46e62ca4075618809a41a94589d",
+      "notebook": "ramsey-r310-d6-e91-k2"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e93_c02533",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 738.983,
+      "solve_seconds": 409.995,
+      "verify_seconds": 327.974,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "4bbe69fc9eadccd16068e978c3e0c56aec2680562bedf1f2547834477cabd818",
+      "drat_sha256": "216549e45d8d7150018398ee77d322f6d6f6650c9afd21d1e7ec46715123337e",
+      "notebook": "ramsey-r310-d6-e91-k2"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e93_c02534",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 589.916,
+      "solve_seconds": 338.135,
+      "verify_seconds": 250.895,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "cdd601e34aa798119c9de97d32338a182eb02f1b8b9aead1938aa1c19c6d3e83",
+      "drat_sha256": "ea28f5ec12973efc852326210d092a62ad81dcf126e968067745b08c78356cea",
+      "notebook": "ramsey-r310-d6-e91-k2"
     }
   ]
 }
