@@ -1,0 +1,60 @@
+{
+  "source": "Kaggle notebook k1 2026-12-30",
+  "target_edges": "90",
+  "retried_work_ids_attempted": 4,
+  "status_counts": {
+    "CERTIFIED_UNSAT": 3,
+    "OPEN_TIMEOUT": 1
+  },
+  "note": "2.5GB cap + 7200s residual retry: 3 CERTIFIED_UNSAT (incl c00280), 1 timeout (c00748)",
+  "results": [
+    {
+      "work_id": "D78-T27-D99-C7_e90_c00129",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 11431.571,
+      "solve_seconds": 5745.22,
+      "verify_seconds": 5678.361,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "d1a3850038beec5c5d2c699814219ab3852e42e77c3943dabee4439add13e9f0",
+      "drat_sha256": "35200b1e257c537f7ddce5244a8eb2e5288238ee2f667eab2aa2435647a7a78e",
+      "notebook": "ramsey-r310-d6-e91-k1"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e90_c00280",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 10698.106,
+      "solve_seconds": 4751.453,
+      "verify_seconds": 5939.52,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "fea2237a186a1ee43ca4e39a807cbcee80e4b3407f0db7b0e66f23d677951e41",
+      "drat_sha256": "3f50bdbbb341cc76c35dd54e9cdfba87017ca33e20bbc8549e504b599dfb7721",
+      "notebook": "ramsey-r310-d6-e91-k1"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e90_c00748",
+      "status": "OPEN_TIMEOUT",
+      "total_seconds": 7199.306,
+      "solve_seconds": null,
+      "verify_seconds": null,
+      "cuts": 0,
+      "lrat_verified": null,
+      "cnf_sha256": null,
+      "drat_sha256": null,
+      "notebook": "ramsey-r310-d6-e91-k1"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e90_c00764",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 12481.526,
+      "solve_seconds": 5907.445,
+      "verify_seconds": 6566.812,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "77524285d493e2554435f60ce99173d2f5d70e7174d38b19d447cb3d8e35a623",
+      "drat_sha256": "6b38e8e8509363881a84daa8d2861f7df1f39c652bded17654096dfc0b9233d1",
+      "notebook": "ramsey-r310-d6-e91-k1"
+    }
+  ]
+}
