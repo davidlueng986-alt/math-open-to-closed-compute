@@ -1,0 +1,61 @@
+{
+  "source": "Kaggle notebook k2 2026-12-30 (partial)",
+  "target_edges": "90",
+  "run": "GHA run2 (52427563151) timeouts",
+  "retried_work_ids_attempted": 4,
+  "status_counts": {
+    "CERTIFIED_UNSAT": 3,
+    "OPEN_TIMEOUT": 1
+  },
+  "note": "first 4 e90 Run2 timeout cores: 3 CERTIFIED_UNSAT, 1 OPEN_TIMEOUT; k1/k3 other batches in flight, 19 remaining",
+  "results": [
+    {
+      "work_id": "D78-T27-D99-C7_e90_c00125",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 6517.256,
+      "solve_seconds": 3336.045,
+      "verify_seconds": 3176.185,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "b27b648dabd509e8317de97df1c85d6f8d4e955fc1e1fb4dd634c5e82dd2b1c4",
+      "drat_sha256": "d9c1521661c6a8574150a52201fcccb630443686c2ddbac860d89d88b4c199d8",
+      "notebook": "ramsey-r310-d6-e91-k2"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e90_c00129",
+      "status": "OPEN_TIMEOUT",
+      "total_seconds": 5399.289,
+      "solve_seconds": null,
+      "verify_seconds": null,
+      "cuts": 0,
+      "lrat_verified": null,
+      "cnf_sha256": null,
+      "drat_sha256": null,
+      "notebook": "ramsey-r310-d6-e91-k2"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e90_c00249",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 5827.274,
+      "solve_seconds": 2943.381,
+      "verify_seconds": 2879.836,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "f451f231115113132700146409543176bbb65e508e717d522533cffb6e2adc36",
+      "drat_sha256": "9405d46f2744a4d28e36bff8f872b50aa477858c284ca93881661d7e411240e9",
+      "notebook": "ramsey-r310-d6-e91-k2"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e90_c00288",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 5695.098,
+      "solve_seconds": 2906.13,
+      "verify_seconds": 2785.362,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "b3ee86bee1a1a7f37bd2e27aaf97ca04766867252e357f522da762f49ef940dd",
+      "drat_sha256": "36ae98556f3715c85ccfede93eda4bb182b56475bd6e7d3a94c836509fb6b2fa",
+      "notebook": "ramsey-r310-d6-e91-k2"
+    }
+  ]
+}
