@@ -1,0 +1,292 @@
+{
+  "schema": 1,
+  "source": "closure_ledger_v8.json + jobs/ramsey-r310-v8-w2-d9c345/certificates/d9c345_pruning_summary.json + d9c345_pruner.enumerate_canonical_skeletons(6)",
+  "leaf": "D9 (9-regular 40-vertex triangle-free alpha<=9); D9-C7 certified DRAT; unexplored leaves D9-C6/C5/C4/C3",
+  "total_unresolved_orbits": 2066,
+  "cases": {
+    "C6": {
+      "c": 6,
+      "n_T": 26,
+      "surviving_orbits": 12,
+      "slices": [
+        {
+          "e_xy": 3,
+          "e_T": 75,
+          "orbits": 1
+        },
+        {
+          "e_xy": 4,
+          "e_T": 76,
+          "orbits": 1
+        },
+        {
+          "e_xy": 5,
+          "e_T": 77,
+          "orbits": 3
+        },
+        {
+          "e_xy": 6,
+          "e_T": 78,
+          "orbits": 3
+        },
+        {
+          "e_xy": 7,
+          "e_T": 79,
+          "orbits": 2
+        },
+        {
+          "e_xy": 8,
+          "e_T": 80,
+          "orbits": 1
+        },
+        {
+          "e_xy": 9,
+          "e_T": 81,
+          "orbits": 1
+        }
+      ],
+      "status": "12/12 attempted in 5h/orbit Kaggle run: all OPEN_TIMEOUT (0 certified); unresolved",
+      "work_unit": "one canonical skeleton orbit (d9c345_batch_runner --certs manifest --case C6 --shard-index K --num-shards 10 --per-orbit-seconds 1800..18000)"
+    },
+    "C5": {
+      "c": 5,
+      "n_T": 25,
+      "surviving_orbits": 95,
+      "slices": [
+        {
+          "e_xy": 4,
+          "e_T": 67,
+          "orbits": 1
+        },
+        {
+          "e_xy": 5,
+          "e_T": 68,
+          "orbits": 1
+        },
+        {
+          "e_xy": 6,
+          "e_T": 69,
+          "orbits": 4
+        },
+        {
+          "e_xy": 7,
+          "e_T": 70,
+          "orbits": 9
+        },
+        {
+          "e_xy": 8,
+          "e_T": 71,
+          "orbits": 16
+        },
+        {
+          "e_xy": 9,
+          "e_T": 72,
+          "orbits": 18
+        },
+        {
+          "e_xy": 10,
+          "e_T": 73,
+          "orbits": 19
+        },
+        {
+          "e_xy": 11,
+          "e_T": 74,
+          "orbits": 12
+        },
+        {
+          "e_xy": 12,
+          "e_T": 75,
+          "orbits": 9
+        },
+        {
+          "e_xy": 13,
+          "e_T": 76,
+          "orbits": 4
+        },
+        {
+          "e_xy": 14,
+          "e_T": 77,
+          "orbits": 2
+        }
+      ],
+      "status": "95 surviving canonical skeleton orbits after exact pure-integer pruning; unexplored (0 attempted)",
+      "work_unit": "one canonical skeleton orbit (d9c345_batch_runner --certs manifest --case C5 --shard-index K --num-shards 10 --per-orbit-seconds 1800..18000)"
+    },
+    "C4": {
+      "c": 4,
+      "n_T": 24,
+      "surviving_orbits": 956,
+      "slices": [
+        {
+          "e_xy": 5,
+          "e_T": 59,
+          "orbits": 1
+        },
+        {
+          "e_xy": 6,
+          "e_T": 60,
+          "orbits": 1
+        },
+        {
+          "e_xy": 7,
+          "e_T": 61,
+          "orbits": 4
+        },
+        {
+          "e_xy": 8,
+          "e_T": 62,
+          "orbits": 12
+        },
+        {
+          "e_xy": 9,
+          "e_T": 63,
+          "orbits": 37
+        },
+        {
+          "e_xy": 10,
+          "e_T": 64,
+          "orbits": 81
+        },
+        {
+          "e_xy": 11,
+          "e_T": 65,
+          "orbits": 151
+        },
+        {
+          "e_xy": 12,
+          "e_T": 66,
+          "orbits": 201
+        },
+        {
+          "e_xy": 13,
+          "e_T": 67,
+          "orbits": 196
+        },
+        {
+          "e_xy": 14,
+          "e_T": 68,
+          "orbits": 144
+        },
+        {
+          "e_xy": 15,
+          "e_T": 69,
+          "orbits": 76
+        },
+        {
+          "e_xy": 16,
+          "e_T": 70,
+          "orbits": 35
+        },
+        {
+          "e_xy": 17,
+          "e_T": 71,
+          "orbits": 11
+        },
+        {
+          "e_xy": 18,
+          "e_T": 72,
+          "orbits": 4
+        },
+        {
+          "e_xy": 19,
+          "e_T": 73,
+          "orbits": 1
+        },
+        {
+          "e_xy": 20,
+          "e_T": 74,
+          "orbits": 1
+        }
+      ],
+      "status": "956 surviving canonical skeleton orbits after exact pure-integer pruning; unexplored (0 attempted)",
+      "work_unit": "one canonical skeleton orbit (d9c345_batch_runner --certs manifest --case C4 --shard-index K --num-shards 10 --per-orbit-seconds 1800..18000)"
+    },
+    "C3": {
+      "c": 3,
+      "n_T": 23,
+      "surviving_orbits": 1003,
+      "slices": [
+        {
+          "e_xy": 6,
+          "e_T": 51,
+          "orbits": 1
+        },
+        {
+          "e_xy": 7,
+          "e_T": 52,
+          "orbits": 1
+        },
+        {
+          "e_xy": 8,
+          "e_T": 53,
+          "orbits": 3
+        },
+        {
+          "e_xy": 9,
+          "e_T": 54,
+          "orbits": 9
+        },
+        {
+          "e_xy": 10,
+          "e_T": 55,
+          "orbits": 33
+        },
+        {
+          "e_xy": 11,
+          "e_T": 56,
+          "orbits": 84
+        },
+        {
+          "e_xy": 12,
+          "e_T": 57,
+          "orbits": 185
+        },
+        {
+          "e_xy": 13,
+          "e_T": 58,
+          "orbits": 254
+        },
+        {
+          "e_xy": 14,
+          "e_T": 59,
+          "orbits": 242
+        },
+        {
+          "e_xy": 15,
+          "e_T": 60,
+          "orbits": 128
+        },
+        {
+          "e_xy": 16,
+          "e_T": 61,
+          "orbits": 50
+        },
+        {
+          "e_xy": 17,
+          "e_T": 62,
+          "orbits": 11
+        },
+        {
+          "e_xy": 18,
+          "e_T": 63,
+          "orbits": 2
+        }
+      ],
+      "status": "1003 surviving canonical skeleton orbits after exact pure-integer pruning; unexplored (0 attempted)",
+      "work_unit": "one canonical skeleton orbit (d9c345_batch_runner --certs manifest --case C3 --shard-index K --num-shards 10 --per-orbit-seconds 1800..18000)"
+    }
+  },
+  "queue_plan": {
+    "unit": "canonical skeleton orbit (Free-T Mode A compact CNF + CEGAR I10/codegree cuts)",
+    "gha_workflow": ".github/workflows/ramsey-r310-v8-w2-d9c345.yml",
+    "gha_shards": 10,
+    "kaggle_orbit_threads": "4 per notebook",
+    "priority_note": "D9-C6 12 orbits already timed out at 5h each; apply 4x cut-limit optimization (commit 0088b98) and test C5 lowest e_xy slices first before broad rollout",
+    "open_counts_by_case": {
+      "C6": 12,
+      "C5": 95,
+      "C4": 956,
+      "C3": 1003
+    }
+  }
+}
