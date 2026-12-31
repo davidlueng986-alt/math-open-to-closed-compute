@@ -814,7 +814,8 @@ def proof_first_solve(c: int, skeleton_rows, out_dir: Path, seconds: int = 600,
 
             # 2. Fast structural I8(T), I9(H0), I9(H1), and general I10(G) universal cuts
             bad_i10 = set()
-            for verts, k2, prefix, lim in ((T, 8, (0, 1), 128), (H0, 9, (0,), 128), (H1, 9, (1,), 128), (range(N_G), 10, (), 256)):
+            cut_scale = max(1, int(os.environ.get('D9_CUT_LIMIT_SCALE', '4')))
+            for verts, k2, prefix, lim in ((T, 8, (0, 1), 128 * cut_scale), (H0, 9, (0,), 128 * cut_scale), (H1, 9, (1,), 128 * cut_scale), (range(N_G), 10, (), 256 * cut_scale)):
                 for mask in enum_indep(g40, k2, limit=lim, verts=verts, rng=rng):
                     full_mask = mask
                     for pv in prefix:
