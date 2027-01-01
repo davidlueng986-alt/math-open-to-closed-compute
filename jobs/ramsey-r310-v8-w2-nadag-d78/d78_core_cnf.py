@@ -738,6 +738,7 @@ def proof_first_solve_core(
     include_i7: bool = True,
     max_i7: int = 2000,
     d78_strict: bool = False,
+    verify_extra_seconds: int = 0,
 ):
     """Proof-first single-pass Kissat + drat-trim (-L LRAT) + lrat-check loop for one core."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -789,27 +790,18 @@ def proof_first_solve_core(
         def cap_fsize():
             if resource is not None:
                 # Keep DRAT/LRAT proof files bounded so 4 parallel workers cannot exhaust the
-                # ~14 GB GitHub-hosted runner disk. 2 GB matches the Kaggle retry cap which
-                # certified 3/4 hard e88 cores; override via D78_PROOF_CAP_MB if needed.
-                cap_mb = int(os.environ.get('D78_PROOF_CAP_MB', '2048'))
-                cap = cap_mb * 1024 ** 2
+                # ~14 GB GitHub-hosted runner disk. Oversized hard cores are cleanly timed out
+                # (kissat receives SIGXFSZ / nonzero exit) and retried in a later targeted pass.
+                cap = 512 * 1024 ** 2
                 resource.setrlimit(resource.RLIMIT_FSIZE, (cap, cap))
 
         t_solve0 = time.monotonic()
-        try:
-            with open(out_dir / 'kissat.log', 'w') as log:
-                r = subprocess.run(
-                    ['kissat', f'--time={rem_sec}', str(cnf_path), str(drat_path)],
-                    stdout=log, stderr=subprocess.STDOUT, timeout=rem_sec + 30,
-                    preexec_fn=cap_fsize if resource is not None else None,
-                )
-        except subprocess.TimeoutExpired:
-            drat_path.unlink(missing_ok=True)
-            cnf_path.unlink(missing_ok=True)
-            (out_dir / 'kissat.log').unlink(missing_ok=True)
-            report.update(status='OPEN_TIMEOUT', kissat_exit=-1, iters=iters,
-                          cuts=len(extra_cuts), timeout_phase='kissat')
-            break
+        with open(out_dir / 'kissat.log', 'w') as log:
+            r = subprocess.run(
+                ['kissat', f'--time={rem_sec}', str(cnf_path), str(drat_path)],
+                stdout=log, stderr=subprocess.STDOUT, timeout=rem_sec + 30,
+                preexec_fn=cap_fsize if resource is not None else None,
+            )
         solve_sec = time.monotonic() - t_solve0
 
         if r.returncode == 20:
@@ -820,35 +812,28 @@ def proof_first_solve_core(
             drat_cmd = ['drat-trim', str(cnf_path), str(drat_path)]
             if has_lrat_check:
                 drat_cmd += ['-L', str(lrat_path)]
-            ok_drat = False
-            drat_timed_out = False
-            try:
-                with open(out_dir / 'drat-trim.log', 'w') as log:
-                    v = subprocess.run(
-                        drat_cmd,
-                        stdout=log, stderr=subprocess.STDOUT, timeout=max(60, rem_sec),
-                    )
-                ok_drat = (
-                    v.returncode == 0
-                    and 's VERIFIED' in (out_dir / 'drat-trim.log').read_text(errors='replace')
+            with open(out_dir / 'drat-trim.log', 'w') as log:
+                v = subprocess.run(
+                    drat_cmd,
+                    stdout=log, stderr=subprocess.STDOUT,
+                    timeout=max(60, rem_sec + verify_extra_seconds),
                 )
-            except subprocess.TimeoutExpired:
-                drat_timed_out = True
+            ok_drat = (
+                v.returncode == 0
+                and 's VERIFIED' in (out_dir / 'drat-trim.log').read_text(errors='replace')
+            )
             ok_lrat = False
             lrat_sha = None
             if ok_drat and has_lrat_check and lrat_path.exists():
-                try:
-                    with open(out_dir / 'lrat-check.log', 'w') as log:
-                        lv = subprocess.run(
-                            ['lrat-check', str(cnf_path), str(lrat_path)],
-                            stdout=log, stderr=subprocess.STDOUT, timeout=max(60, rem_sec),
-                        )
-                    ok_lrat = (
-                        lv.returncode == 0
-                        and 's VERIFIED' in (out_dir / 'lrat-check.log').read_text(errors='replace')
+                with open(out_dir / 'lrat-check.log', 'w') as log:
+                    lv = subprocess.run(
+                        ['lrat-check', str(cnf_path), str(lrat_path)],
+                        stdout=log, stderr=subprocess.STDOUT, timeout=max(60, rem_sec),
                     )
-                except subprocess.TimeoutExpired:
-                    ok_lrat = False
+                ok_lrat = (
+                    lv.returncode == 0
+                    and 's VERIFIED' in (out_dir / 'lrat-check.log').read_text(errors='replace')
+                )
                 if ok_lrat:
                     lrat_sha = sha256_file(lrat_path)
                     if os.environ.get('KEEP_PROOF_GZ') == '1':
@@ -873,12 +858,6 @@ def proof_first_solve_core(
                     solve_seconds=round(solve_sec, 3),
                     verify_seconds=round(ver_sec, 3),
                 )
-            elif drat_timed_out:
-                # Proof was produced but verification exceeded the per-core budget; keep it
-                # retryable as OPEN_TIMEOUT rather than losing it as OTHER.
-                report.update(status='OPEN_TIMEOUT', iters=iters, cuts=len(extra_cuts),
-                              solve_seconds=round(solve_sec, 3), timeout_phase='verify',
-                              verification_timeout=True)
             else:
                 report.update(status='UNSAT_VERIFICATION_FAILED', iters=iters, cuts=len(extra_cuts))
             drat_path.unlink(missing_ok=True)
