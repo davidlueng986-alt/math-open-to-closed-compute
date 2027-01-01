@@ -1,0 +1,818 @@
+{
+  "run_id": 53027799628,
+  "target_edges": "90",
+  "subs": {
+    "1": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 1,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18300,
+      "counts": {
+        "CERTIFIED_UNSAT": 11,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18288
+      },
+      "elapsed_seconds": 19814.14,
+      "start_idx": 63,
+      "attempted": 12,
+      "remaining_after": 18288
+    },
+    "0": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 0,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18295,
+      "counts": {
+        "CERTIFIED_UNSAT": 8,
+        "OPEN_TIMEOUT": 3,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18284
+      },
+      "elapsed_seconds": 19783.54,
+      "start_idx": 68,
+      "attempted": 11,
+      "remaining_after": 18284
+    },
+    "2": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 2,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18309,
+      "counts": {
+        "CERTIFIED_UNSAT": 9,
+        "OPEN_TIMEOUT": 2,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18298
+      },
+      "elapsed_seconds": 19783.32,
+      "start_idx": 54,
+      "attempted": 11,
+      "remaining_after": 18298
+    },
+    "3": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 3,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18289,
+      "counts": {
+        "CERTIFIED_UNSAT": 11,
+        "OPEN_TIMEOUT": 0,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18278
+      },
+      "elapsed_seconds": 19802.6,
+      "start_idx": 74,
+      "attempted": 11,
+      "remaining_after": 18278
+    },
+    "4": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 4,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18265,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 3,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18252
+      },
+      "elapsed_seconds": 19783.8,
+      "start_idx": 98,
+      "attempted": 13,
+      "remaining_after": 18252
+    },
+    "5": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 5,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18298,
+      "counts": {
+        "CERTIFIED_UNSAT": 9,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18288
+      },
+      "elapsed_seconds": 20061.23,
+      "start_idx": 65,
+      "attempted": 10,
+      "remaining_after": 18288
+    },
+    "6": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 6,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18280,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18269
+      },
+      "elapsed_seconds": 19784.28,
+      "start_idx": 83,
+      "attempted": 11,
+      "remaining_after": 18269
+    },
+    "7": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 7,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18268,
+      "counts": {
+        "CERTIFIED_UNSAT": 9,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18258
+      },
+      "elapsed_seconds": 19956.92,
+      "start_idx": 95,
+      "attempted": 10,
+      "remaining_after": 18258
+    },
+    "11": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 11,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18279,
+      "counts": {
+        "CERTIFIED_UNSAT": 7,
+        "OPEN_TIMEOUT": 4,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18268
+      },
+      "elapsed_seconds": 19783.88,
+      "start_idx": 84,
+      "attempted": 11,
+      "remaining_after": 18268
+    },
+    "10": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 10,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18280,
+      "counts": {
+        "CERTIFIED_UNSAT": 8,
+        "OPEN_TIMEOUT": 2,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18270
+      },
+      "elapsed_seconds": 19938.66,
+      "start_idx": 83,
+      "attempted": 10,
+      "remaining_after": 18270
+    },
+    "8": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 8,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18291,
+      "counts": {
+        "CERTIFIED_UNSAT": 5,
+        "OPEN_TIMEOUT": 5,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18281
+      },
+      "elapsed_seconds": 19783.88,
+      "start_idx": 72,
+      "attempted": 10,
+      "remaining_after": 18281
+    },
+    "9": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 9,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18304,
+      "counts": {
+        "CERTIFIED_UNSAT": 6,
+        "OPEN_TIMEOUT": 3,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18295
+      },
+      "elapsed_seconds": 19783.41,
+      "start_idx": 59,
+      "attempted": 9,
+      "remaining_after": 18295
+    },
+    "12": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 12,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18304,
+      "counts": {
+        "CERTIFIED_UNSAT": 16,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18287
+      },
+      "elapsed_seconds": 19783.39,
+      "start_idx": 59,
+      "attempted": 17,
+      "remaining_after": 18287
+    },
+    "13": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 13,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18307,
+      "counts": {
+        "CERTIFIED_UNSAT": 13,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18293
+      },
+      "elapsed_seconds": 19784.15,
+      "start_idx": 56,
+      "attempted": 14,
+      "remaining_after": 18293
+    },
+    "14": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 14,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18296,
+      "counts": {
+        "CERTIFIED_UNSAT": 11,
+        "OPEN_TIMEOUT": 0,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18285
+      },
+      "elapsed_seconds": 20123.97,
+      "start_idx": 67,
+      "attempted": 11,
+      "remaining_after": 18285
+    },
+    "15": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 15,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18309,
+      "counts": {
+        "CERTIFIED_UNSAT": 13,
+        "OPEN_TIMEOUT": 0,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18296
+      },
+      "elapsed_seconds": 20043.82,
+      "start_idx": 54,
+      "attempted": 13,
+      "remaining_after": 18296
+    },
+    "16": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 16,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18309,
+      "counts": {
+        "CERTIFIED_UNSAT": 11,
+        "OPEN_TIMEOUT": 0,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18298
+      },
+      "elapsed_seconds": 20289.14,
+      "start_idx": 54,
+      "attempted": 11,
+      "remaining_after": 18298
+    },
+    "17": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 17,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18310,
+      "counts": {
+        "CERTIFIED_UNSAT": 8,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18301
+      },
+      "elapsed_seconds": 20141.74,
+      "start_idx": 53,
+      "attempted": 9,
+      "remaining_after": 18301
+    },
+    "18": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 18,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18295,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18284
+      },
+      "elapsed_seconds": 20258.36,
+      "start_idx": 68,
+      "attempted": 11,
+      "remaining_after": 18284
+    },
+    "19": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 19,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18291,
+      "counts": {
+        "CERTIFIED_UNSAT": 8,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18282
+      },
+      "elapsed_seconds": 20537.85,
+      "start_idx": 72,
+      "attempted": 9,
+      "remaining_after": 18282
+    },
+    "20": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 20,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18287,
+      "counts": {
+        "CERTIFIED_UNSAT": 6,
+        "OPEN_TIMEOUT": 4,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18277
+      },
+      "elapsed_seconds": 19783.35,
+      "start_idx": 76,
+      "attempted": 10,
+      "remaining_after": 18277
+    },
+    "21": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 21,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18291,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18280
+      },
+      "elapsed_seconds": 20231.59,
+      "start_idx": 72,
+      "attempted": 11,
+      "remaining_after": 18280
+    },
+    "22": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 22,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18286,
+      "counts": {
+        "CERTIFIED_UNSAT": 11,
+        "OPEN_TIMEOUT": 0,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18275
+      },
+      "elapsed_seconds": 20022.71,
+      "start_idx": 77,
+      "attempted": 11,
+      "remaining_after": 18275
+    },
+    "23": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 23,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18298,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18287
+      },
+      "elapsed_seconds": 19784.07,
+      "start_idx": 65,
+      "attempted": 11,
+      "remaining_after": 18287
+    },
+    "24": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 24,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18282,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18271
+      },
+      "elapsed_seconds": 19859.15,
+      "start_idx": 81,
+      "attempted": 11,
+      "remaining_after": 18271
+    },
+    "25": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 25,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18285,
+      "counts": {
+        "CERTIFIED_UNSAT": 7,
+        "OPEN_TIMEOUT": 3,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18275
+      },
+      "elapsed_seconds": 19783.45,
+      "start_idx": 78,
+      "attempted": 10,
+      "remaining_after": 18275
+    },
+    "26": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 26,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18284,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 2,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18272
+      },
+      "elapsed_seconds": 19784.37,
+      "start_idx": 79,
+      "attempted": 12,
+      "remaining_after": 18272
+    },
+    "27": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 27,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18285,
+      "counts": {
+        "CERTIFIED_UNSAT": 9,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18275
+      },
+      "elapsed_seconds": 20067.93,
+      "start_idx": 78,
+      "attempted": 10,
+      "remaining_after": 18275
+    },
+    "28": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 28,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18289,
+      "counts": {
+        "CERTIFIED_UNSAT": 8,
+        "OPEN_TIMEOUT": 2,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18279
+      },
+      "elapsed_seconds": 19783.8,
+      "start_idx": 74,
+      "attempted": 10,
+      "remaining_after": 18279
+    },
+    "29": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 29,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18292,
+      "counts": {
+        "CERTIFIED_UNSAT": 6,
+        "OPEN_TIMEOUT": 3,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18283
+      },
+      "elapsed_seconds": 19906.94,
+      "start_idx": 71,
+      "attempted": 9,
+      "remaining_after": 18283
+    },
+    "30": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 30,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18292,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18281
+      },
+      "elapsed_seconds": 19783.58,
+      "start_idx": 71,
+      "attempted": 11,
+      "remaining_after": 18281
+    },
+    "31": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 31,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18290,
+      "counts": {
+        "CERTIFIED_UNSAT": 5,
+        "OPEN_TIMEOUT": 4,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18281
+      },
+      "elapsed_seconds": 19783.45,
+      "start_idx": 73,
+      "attempted": 9,
+      "remaining_after": 18281
+    },
+    "32": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 32,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18295,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 0,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18285
+      },
+      "elapsed_seconds": 20214.05,
+      "start_idx": 68,
+      "attempted": 10,
+      "remaining_after": 18285
+    },
+    "33": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 33,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18280,
+      "counts": {
+        "CERTIFIED_UNSAT": 8,
+        "OPEN_TIMEOUT": 2,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18270
+      },
+      "elapsed_seconds": 19783.84,
+      "start_idx": 83,
+      "attempted": 10,
+      "remaining_after": 18270
+    },
+    "34": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 34,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18280,
+      "counts": {
+        "CERTIFIED_UNSAT": 9,
+        "OPEN_TIMEOUT": 0,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18271
+      },
+      "elapsed_seconds": 20269.2,
+      "start_idx": 82,
+      "attempted": 9,
+      "remaining_after": 18271
+    },
+    "35": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 35,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18295,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18284
+      },
+      "elapsed_seconds": 20000.56,
+      "start_idx": 67,
+      "attempted": 11,
+      "remaining_after": 18284
+    },
+    "36": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 36,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18288,
+      "counts": {
+        "CERTIFIED_UNSAT": 6,
+        "OPEN_TIMEOUT": 2,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18280
+      },
+      "elapsed_seconds": 20172.24,
+      "start_idx": 74,
+      "attempted": 8,
+      "remaining_after": 18280
+    },
+    "37": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 37,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18285,
+      "counts": {
+        "CERTIFIED_UNSAT": 8,
+        "OPEN_TIMEOUT": 1,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18276
+      },
+      "elapsed_seconds": 19783.48,
+      "start_idx": 77,
+      "attempted": 9,
+      "remaining_after": 18276
+    },
+    "38": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 38,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18288,
+      "counts": {
+        "CERTIFIED_UNSAT": 7,
+        "OPEN_TIMEOUT": 2,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18279
+      },
+      "elapsed_seconds": 19784.1,
+      "start_idx": 74,
+      "attempted": 9,
+      "remaining_after": 18279
+    },
+    "39": {
+      "schema": 1,
+      "mode": "full",
+      "shard_id": 39,
+      "num_shards": 40,
+      "total_queue": 734514,
+      "shard_items": 18288,
+      "counts": {
+        "CERTIFIED_UNSAT": 10,
+        "OPEN_TIMEOUT": 0,
+        "VERIFIED_WITNESS_R310_40": 0,
+        "OTHER": 0,
+        "SKIPPED_BUDGET": 18278
+      },
+      "elapsed_seconds": 20142.81,
+      "start_idx": 74,
+      "attempted": 10,
+      "remaining_after": 18278
+    }
+  },
+  "attempted": 425,
+  "remaining": 731214,
+  "counts": {
+    "CERTIFIED_UNSAT": 363,
+    "OPEN_TIMEOUT": 62,
+    "VERIFIED_WITNESS_R310_40": 0,
+    "OTHER": 0,
+    "SKIPPED_BUDGET": 731214
+  },
+  "next_start_map": {
+    "0": 79,
+    "1": 75,
+    "2": 65,
+    "3": 85,
+    "4": 111,
+    "5": 75,
+    "6": 94,
+    "7": 105,
+    "8": 82,
+    "9": 68,
+    "10": 93,
+    "11": 95,
+    "12": 76,
+    "13": 70,
+    "14": 78,
+    "15": 67,
+    "16": 65,
+    "17": 62,
+    "18": 79,
+    "19": 81,
+    "20": 86,
+    "21": 83,
+    "22": 88,
+    "23": 76,
+    "24": 92,
+    "25": 88,
+    "26": 91,
+    "27": 88,
+    "28": 84,
+    "29": 80,
+    "30": 82,
+    "31": 82,
+    "32": 78,
+    "33": 93,
+    "34": 91,
+    "35": 78,
+    "36": 82,
+    "37": 86,
+    "38": 83,
+    "39": 84
+  },
+  "note": "e=90 resume5 (run 53027799628, NEW 2GB proof cap code d3881c20/14223e71): 40/40 summaries; 363 certified, 62 OPEN_TIMEOUT; map sum 3300"
+}
