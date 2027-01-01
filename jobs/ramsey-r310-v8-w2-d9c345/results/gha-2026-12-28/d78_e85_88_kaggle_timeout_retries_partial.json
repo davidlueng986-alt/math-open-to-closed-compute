@@ -2,12 +2,12 @@
   "source": "Kaggle notebooks k1/k2/k3 2026-12-31..2027-01-01",
   "target_edges": "85,86,87,88",
   "run": "GHA resume5 52843328181 timeouts (731)",
-  "retried_work_ids_attempted": 80,
+  "retried_work_ids_attempted": 84,
   "status_counts": {
-    "CERTIFIED_UNSAT": 47,
+    "CERTIFIED_UNSAT": 51,
     "OPEN_TIMEOUT": 33
   },
-  "note": "80/731 e85-88 run5 timeout cores attempted: 47 CERTIFIED_UNSAT, 33 OPEN_TIMEOUT (5400s budget); k2 b22 + k3 b21 running, k1 b23 launched",
+  "note": "84/731 e85-88 run5 timeout cores attempted: 51 CERTIFIED_UNSAT, 33 OPEN_TIMEOUT (5400s budget); k1 b23 + k2 b22 running, k3 b24 launched",
   "results": [
     {
       "work_id": "D78-T27-D99-C7_e88_c00186",
@@ -968,6 +968,54 @@
       "cnf_sha256": "f63e28135727ed3f2fa16fb821dfe4a07bc4dd6aa926908ff15f99786620181d",
       "drat_sha256": "1b8da02eff59274ce720da06608bec892c38f46ac74af3d2ebd26272e2e62c42",
       "notebook": "ramsey-r310-d6-e91-k1"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e88_c00666",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 8983.808,
+      "solve_seconds": 4962.438,
+      "verify_seconds": 4016.183,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "238e408f312585f0cd0c58b0627238d1c891acbbb4af060c0d4e7a1b708a9d5a",
+      "drat_sha256": "c18ffab76dd62e0b204d06fe2ec4e11205f6d37c9f61bab5ac443ff7f7c1cb87",
+      "notebook": "ramsey-r310-d6-e90-k3"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e88_c00667",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 7061.917,
+      "solve_seconds": 3660.266,
+      "verify_seconds": 3397.929,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "ded1c56f5fa76f49d54af5c9027ed5868638b2db17084b7a5fa23ef5e49a4876",
+      "drat_sha256": "d817bbd2436b7dc4249428e558f02a19c5396a617ab007280abc1ac5b7a6489f",
+      "notebook": "ramsey-r310-d6-e90-k3"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e88_c00668",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 8236.919,
+      "solve_seconds": 4346.326,
+      "verify_seconds": 3886.149,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "09fe501c4b4781a13687b3d7ed7e73f6e012cd2a85307b96bf2daf408fdb661c",
+      "drat_sha256": "2b5401db2e8b72af3068b8364c8206774fe4691e931c864af4dc139a5362d708",
+      "notebook": "ramsey-r310-d6-e90-k3"
+    },
+    {
+      "work_id": "D78-T27-D99-C7_e88_c00669",
+      "status": "CERTIFIED_UNSAT",
+      "total_seconds": 6069.499,
+      "solve_seconds": 2913.948,
+      "verify_seconds": 3152.69,
+      "cuts": 0,
+      "lrat_verified": false,
+      "cnf_sha256": "9c9ecf42d57c8d75fe3eb3e3866eca24e60e35f73d0a01de5427520c66b6e5e8",
+      "drat_sha256": "d450240b4ed5da7352801f09c3ada34c61109f03493409998477668d2e856945",
+      "notebook": "ramsey-r310-d6-e90-k3"
     }
   ]
 }
