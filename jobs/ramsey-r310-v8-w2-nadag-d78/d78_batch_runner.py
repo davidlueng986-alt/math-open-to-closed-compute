@@ -117,6 +117,7 @@ def run_shard(
     branch_filter=None,
     max_i7: int = 2000,
     start_idx: int = 0,
+    verify_extra_seconds: int = 600,
 ):
     assert 1 <= num_shards <= MAX_SHARDS
     assert 0 <= shard_id < num_shards
@@ -145,10 +146,10 @@ def run_shard(
             counts[st] = counts.get(st, 0) + 1
             continue
         rem = int(budget_seconds - (time.monotonic() - t0))
-        if rem < 30:
+        if rem < 30 + verify_extra_seconds:
             counts['SKIPPED_BUDGET'] += 1
             continue
-        sec = min(per_core_seconds, rem - 15)
+        sec = min(per_core_seconds, max(5, rem - 15 - verify_extra_seconds))
         try:
             res = proof_first_solve_core(
                 g6=item['g6'],
@@ -162,6 +163,7 @@ def run_shard(
                 include_i7=True,
                 max_i7=max_i7,
                 d78_strict=False,
+                verify_extra_seconds=verify_extra_seconds,
             )
         except Exception as exc:
             # Never lose the whole shard summary because one core hit a disk/FS or worker error.
