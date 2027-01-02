@@ -42,6 +42,11 @@ on:
         type: string
         required: false
         default: ''
+      work_ids:
+        description: 'Optional comma-separated exact work_id values to retry (targeted timeout retry; ignores start_idx_map)'
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -138,6 +143,7 @@ jobs:
           INPUT_BRANCHES: ${{ inputs.branches }}
           PER_CORE_SECONDS: ${{ inputs.per_core_seconds }}
           START_IDX_MAP: ${{ inputs.start_idx_map }}
+          INPUT_WORK_IDS: ${{ inputs.work_ids }}
         run: |
           set -euo pipefail
           WORKERS=$(nproc)
@@ -163,6 +169,7 @@ jobs:
               --per-core-seconds "$PER_CORE_SECONDS" \
               --branches "$INPUT_BRANCHES" \
               --start-idx "$START_IDX" \
+              --work-ids "$INPUT_WORK_IDS" \
               > "out/sub_${SUB_ID}.log" 2>&1 &
             PIDS+=("$!")
           done
