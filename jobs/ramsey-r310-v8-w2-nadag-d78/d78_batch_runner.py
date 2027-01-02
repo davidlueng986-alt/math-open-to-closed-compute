@@ -22,6 +22,7 @@ from d78_core_cnf import decode_g6, proof_first_solve_core, verify_r38_core
 
 MAX_SHARDS = 100
 MAX_BUDGET_SECONDS = 19800  # 5.5 hours hard cap (leaves 30 min buffer inside 6h GHA limit)
+MAX_JOB_WALL_SECONDS = 21000  # 5h50m from runner t0; safety cap inside 6h GHA job timeout
 
 
 def write_atomic_json(path: Path, obj: dict):
@@ -118,6 +119,7 @@ def run_shard(
     max_i7: int = 2000,
     start_idx: int = 0,
     verify_extra_seconds: int = 600,
+    work_ids=None,
 ):
     assert 1 <= num_shards <= MAX_SHARDS
     assert 0 <= shard_id < num_shards
@@ -126,6 +128,10 @@ def run_shard(
     manifest = json.loads(manifest_path.read_text())
     cores_by_nT_eT = json.loads(cores_path.read_text())
     full_queue = build_work_queue(manifest, cores_by_nT_eT, mode=mode, branch_filter=branch_filter)
+    if work_ids:
+        wanted = set(work_ids)
+        full_queue = [it for it in full_queue if it['work_id'] in wanted]
+        assert len(full_queue) == len(wanted), (len(full_queue), len(wanted), sorted(wanted - {it['work_id'] for it in full_queue})[:10])
     my_items = partition_shard(full_queue, shard_id, num_shards)
     if start_idx > 0:
         my_items = my_items[start_idx:]
@@ -145,11 +151,13 @@ def run_shard(
             st = completed[wid]['status']
             counts[st] = counts.get(st, 0) + 1
             continue
-        rem = int(budget_seconds - (time.monotonic() - t0))
-        if rem < 30 + verify_extra_seconds:
+        elapsed = time.monotonic() - t0
+        wall_rem = int(min(budget_seconds, MAX_JOB_WALL_SECONDS) - elapsed)
+        if wall_rem < 30 + verify_extra_seconds:
             counts['SKIPPED_BUDGET'] += 1
             continue
-        sec = min(per_core_seconds, max(5, rem - 15 - verify_extra_seconds))
+        # Worst-case core wall = solve(sec) + verify(sec + verify_extra); keep total <= MAX_JOB_WALL_SECONDS.
+        sec = min(per_core_seconds, max(5, (wall_rem - 15 - verify_extra_seconds) // 2))
         try:
             res = proof_first_solve_core(
                 g6=item['g6'],
@@ -261,6 +269,7 @@ def main():
     ap.add_argument('--branches', type=str, default='', help='Optional comma-separated branch_id filter')
     ap.add_argument('--max-i7', type=int, default=2000)
     ap.add_argument('--start-idx', type=int, default=0, help='Start offset within this virtual shard work list')
+    ap.add_argument('--work-ids', type=str, default='', help='Optional comma-separated list of exact work_id values to retry')
     args = ap.parse_args()
 
     if args.extract_mckay_27:
@@ -274,6 +283,7 @@ def main():
 
     assert args.manifest and args.cores_json, 'Provide --manifest and --cores-json'
     br_filter = [x.strip() for x in args.branches.split(',') if x.strip()] or None
+    work_ids = [x.strip() for x in args.work_ids.split(',') if x.strip()] or None
     run_shard(
         manifest_path=args.manifest,
         cores_path=args.cores_json,
@@ -286,6 +296,7 @@ def main():
         branch_filter=br_filter,
         max_i7=args.max_i7,
         start_idx=args.start_idx,
+        work_ids=work_ids,
     )
 
 
